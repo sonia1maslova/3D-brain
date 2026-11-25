@@ -2,8 +2,8 @@
 
 交互式三维脑区图谱、体素切片与文献功能探索工具（纯前端离线可运行，支持在线多图谱按需加载）。
 
-- **在线体验（GitHub Pages）**：https://sonia1maslova.github.io/3D-brain/
-- **技术路线交互式说明**：https://sonia1maslova.github.io/3D-brain/pipeline.html
+- **在线体验（Cloudflare Pages）**：https://3d-brain.pages.dev/
+- **技术路线交互式说明**：https://3d-brain.pages.dev/pipeline.html
 
 ## 核心特性
 
