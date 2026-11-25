@@ -3,7 +3,7 @@ node_modules/
 .openai/
 dist/
 test-results/
-index.html
+/index.html
 *.log
 *.zip
 .DS_Store
