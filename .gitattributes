@@ -1,0 +1,10 @@
+# Preserve exact byte sequences for SHA-256 verified atlas and analysis files
+docs/** -text
+public/** -text
+*.json -text
+*.txt -text
+*.md -text
+*.gz binary
+*.nii binary
+*.gii binary
+*.ttf binary

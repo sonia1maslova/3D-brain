@@ -1,0 +1,12 @@
+Interface polish informed by unslop, by Damir Sokolovsky (@heydamir).
+Source: https://github.com/heydamir/unslop
+Author: https://x.com/heydamir
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Adaptation for 3D_brain, 2026-11-04: an initial polish followed by a full-window
+graphite workbench, a large interactive model beside a vertical slice stack,
+control hierarchy, type, responsive layout, and interface details. The original skill
+and its references were saved in the project's references/unslop-20261104
+directory with source URLs and SHA-256 values. This is not an endorsement
+of the project or its scientific analyses by the skill author.

@@ -1,0 +1,660 @@
+{
+  "schema": "3d-brain-standard-surface-assets-v1",
+  "binaryFormat": "BRAINSM1+u32LE(V,F)+float32LE(3V)+uint32LE(3F), gzip",
+  "templates": [
+    {
+      "id": "fsLR32k",
+      "name": "fs_LR · 32k",
+      "family": "fs_LR",
+      "density": "32k",
+      "shape": "midthickness",
+      "sourceCommit": "634f676630929a71297852d01dd92a287103e861",
+      "coordinateSpace": "surface RAS; display geometry, not a declared MNI152 transform",
+      "hemispheres": {
+        "left": {
+          "file": "fsLR32k-left.bin.gz",
+          "vertexCount": 32492,
+          "triangleCount": 64980,
+          "bytes": 538989,
+          "sha256": "d9e05469ef87374b78eddc2a25ac2601b6822c747f406ed9875d5d2932313701",
+          "uncompressedSha256": "3c174c0985ef2754218db49d346bb5b85d92ddb489fec88a19a6fd904646b35b"
+        },
+        "right": {
+          "file": "fsLR32k-right.bin.gz",
+          "vertexCount": 32492,
+          "triangleCount": 64980,
+          "bytes": 530147,
+          "sha256": "2635e8b1b8260ea8b756093ec65404e9ce421a9cd24e2ee789f953bfff82525b",
+          "uncompressedSha256": "ebaddcfb014733d60f4789b2fecd365b6737aac817e2541fb6ce6b7e8716e8ea"
+        }
+      },
+      "optionalShapes": {
+        "inflated": {
+          "left": {
+            "file": "fsLR32k-left-inflated.bin.gz",
+            "vertexCount": 32492,
+            "triangleCount": 64980,
+            "bytes": 539629,
+            "sha256": "cd0784e0bb0a063b6cbd8a32803184ba6f57b3b530c3ffaa855d442c74152265",
+            "uncompressedSha256": "28f429a3680254aadb1bc1f1d5827c9e590cabda0fd02f99229933cbc0e04137"
+          },
+          "right": {
+            "file": "fsLR32k-right-inflated.bin.gz",
+            "vertexCount": 32492,
+            "triangleCount": 64980,
+            "bytes": 531588,
+            "sha256": "eb68446a92f2cd7f5180a334fe0bbf687f5e3d751d7d9e10da97eecfc9b63973",
+            "uncompressedSha256": "bab494f8a1b49109c4eacecffbb1a3fdebaaaf4b75dccadade2c1baa2530d36e"
+          }
+        }
+      },
+      "demoLabels": {
+        "left": {
+          "file": "Schaefer100_fsLR32k-left.label.gii",
+          "sha256": "9cba60b1836ab2328b97eec4f43de9ec6c0d34fe18e4b90a8a131c246f7c3af1",
+          "nonzeroVertices": 29300,
+          "nonzeroLabels": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50
+          ]
+        },
+        "right": {
+          "file": "Schaefer100_fsLR32k-right.label.gii",
+          "sha256": "2c69cfb8aff6882b1e1b5e0a9c3cdd665ebc9559f46ed69cb9257b29bf80c02a",
+          "nonzeroVertices": 29309,
+          "nonzeroLabels": [
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100
+          ]
+        }
+      }
+    },
+    {
+      "id": "fsaverage5",
+      "name": "fsaverage5 · 10k",
+      "family": "fsaverage",
+      "density": "10k",
+      "shape": "pial",
+      "sourceCommit": "634f676630929a71297852d01dd92a287103e861",
+      "coordinateSpace": "surface RAS; display geometry, not a declared MNI152 transform",
+      "hemispheres": {
+        "left": {
+          "file": "fsaverage5-left.bin.gz",
+          "vertexCount": 10242,
+          "triangleCount": 20480,
+          "bytes": 202107,
+          "sha256": "8a2b1cc540eb6c6072825b9cc67b5d7c10ad756bfda49741143a589227c51f9b",
+          "uncompressedSha256": "14020b050d87f17cc3b897bbe823806c426c66b2cd7574e5bb366d3f9a328108"
+        },
+        "right": {
+          "file": "fsaverage5-right.bin.gz",
+          "vertexCount": 10242,
+          "triangleCount": 20480,
+          "bytes": 202149,
+          "sha256": "6ed334c0842300cb0b14c1af9a67314064638a7d17ff9cf3094b9b71cc82534a",
+          "uncompressedSha256": "6602716c641399b0598dd8254ee758744c2e132b6d8b01dfad09d8438889f1e6"
+        }
+      },
+      "optionalShapes": {
+        "inflated": {
+          "left": {
+            "file": "fsaverage5-left-inflated.bin.gz",
+            "vertexCount": 10242,
+            "triangleCount": 20480,
+            "bytes": 202559,
+            "sha256": "d5050e7e63fd66a4c3082695899dd77640d9601ebc7f44c9cfbe99fcd0382eb1",
+            "uncompressedSha256": "f1a631a2ae858bfff660880160cdf8808fb0f892fbd4d3195dc231fc99bd3fe0"
+          },
+          "right": {
+            "file": "fsaverage5-right-inflated.bin.gz",
+            "vertexCount": 10242,
+            "triangleCount": 20480,
+            "bytes": 202571,
+            "sha256": "87b8b8dfa08287505c5e0e0b2ff087d9fa3e5261c822a22b83be9745bad32cdd",
+            "uncompressedSha256": "8a00a251ab70fef72df93ca3b4e5c6aaf7b06b8a1384cfd83ff7f3a2f23843f7"
+          }
+        }
+      },
+      "demoLabels": {
+        "left": {
+          "file": "Schaefer100_fsaverage5-left.label.gii",
+          "sha256": "611b1fad0233f17c4dd9a5a9b34de2a19e6a81a59ba8144eaf626bcc56954eb0",
+          "nonzeroVertices": 9372,
+          "nonzeroLabels": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50
+          ]
+        },
+        "right": {
+          "file": "Schaefer100_fsaverage5-right.label.gii",
+          "sha256": "1115d9272c355aa3afe57bc9cbfdf543ee4081f8abbb96023aa4464befaca861",
+          "nonzeroVertices": 9369,
+          "nonzeroLabels": [
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100
+          ]
+        }
+      }
+    }
+  ],
+  "demo": {
+    "file": "Schaefer100_fsLR32k.dlabel.nii",
+    "format": "cifti-label",
+    "templateId": "fsLR32k",
+    "name": "Schaefer 2018 · 100分区 · fs_LR32k",
+    "mapName": "parcels",
+    "sha256": "8b25c527d3d507bdc2d74c6cca57ceca9edc2eb210cbc980a7238db42ed1cae6",
+    "giftiLabels": {
+      "left": {
+        "file": "Schaefer100_fsLR32k-left.label.gii",
+        "sha256": "9cba60b1836ab2328b97eec4f43de9ec6c0d34fe18e4b90a8a131c246f7c3af1",
+        "nonzeroVertices": 29300,
+        "nonzeroLabels": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50
+        ]
+      },
+      "right": {
+        "file": "Schaefer100_fsLR32k-right.label.gii",
+        "sha256": "2c69cfb8aff6882b1e1b5e0a9c3cdd665ebc9559f46ed69cb9257b29bf80c02a",
+        "nonzeroVertices": 29309,
+        "nonzeroLabels": [
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100
+        ]
+      }
+    }
+  },
+  "sources": [
+    {
+      "file": "source-files/fsaverage.L.midthickness_orig.32k_fs_LR.surf.gii",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/data/templates/surface/fs_LR_32k/fsaverage.L.midthickness_orig.32k_fs_LR.surf.gii",
+      "bytes": 723251,
+      "sha256": "68ad5cb11ef78c3784fb8096719c44525efe7e7a7539869748aea30e9d9f73d8"
+    },
+    {
+      "file": "source-files/fsaverage.L.inflated.32k_fs_LR.surf.gii",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/data/templates/surface/fs_LR_32k/fsaverage.L.inflated.32k_fs_LR.surf.gii",
+      "bytes": 724097,
+      "sha256": "34de10227f4010a0a04eaa437d02b6526d3cec004736d9f70f4178c292906c29"
+    },
+    {
+      "file": "source-files/fsaverage5_lh.pial",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/FreeSurfer5.3/fsaverage5/surf/lh.pial",
+      "bytes": 368962,
+      "sha256": "d3e772b74f39ed7a979d78dab5b98d1fe5916f1354b52d05c23b85a8080b72bd"
+    },
+    {
+      "file": "source-files/fsaverage5_lh.inflated",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/FreeSurfer5.3/fsaverage5/surf/lh.inflated",
+      "bytes": 368946,
+      "sha256": "e09e3029d5d8142f90a9e6fa56a2872b6c0c2a92c646254ae856d29a9e75ec61"
+    },
+    {
+      "file": "source-files/lh.Schaefer2018_100Parcels_7Networks_order.annot",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/FreeSurfer5.3/fsaverage5/label/lh.Schaefer2018_100Parcels_7Networks_order.annot",
+      "bytes": 84576,
+      "sha256": "b19c45830f473c802db40171d6af745950edccd614d58f1cf5a25d1b2aa6adce"
+    },
+    {
+      "file": "source-files/fsaverage.R.midthickness_orig.32k_fs_LR.surf.gii",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/data/templates/surface/fs_LR_32k/fsaverage.R.midthickness_orig.32k_fs_LR.surf.gii",
+      "bytes": 710704,
+      "sha256": "7957dee081c37af178117664a2b730f627e587a123cd73143b86fa0f14127ef0"
+    },
+    {
+      "file": "source-files/fsaverage.R.inflated.32k_fs_LR.surf.gii",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/data/templates/surface/fs_LR_32k/fsaverage.R.inflated.32k_fs_LR.surf.gii",
+      "bytes": 712614,
+      "sha256": "6a53b516630296232a03816f07dce1706cecd5b7e5085e91227adc4af23bd3cc"
+    },
+    {
+      "file": "source-files/fsaverage5_rh.pial",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/FreeSurfer5.3/fsaverage5/surf/rh.pial",
+      "bytes": 368962,
+      "sha256": "64440462e8d1cec650d100c0fb16cb4704937e19e0bc42f58997a6a09e5e536b"
+    },
+    {
+      "file": "source-files/fsaverage5_rh.inflated",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/FreeSurfer5.3/fsaverage5/surf/rh.inflated",
+      "bytes": 368946,
+      "sha256": "7b08a24c6a2f2e685f3706d7111ff91bcee5e28cc293e6741814d1dbe939b528"
+    },
+    {
+      "file": "source-files/rh.Schaefer2018_100Parcels_7Networks_order.annot",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/FreeSurfer5.3/fsaverage5/label/rh.Schaefer2018_100Parcels_7Networks_order.annot",
+      "bytes": 84571,
+      "sha256": "49f7fa5960baca9b291557499a125eb242f3dd17001cc41e5d345d69d3f30c86"
+    },
+    {
+      "file": "Schaefer100_fsLR32k.dlabel.nii",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/HCP/fslr32k/cifti/Schaefer2018_100Parcels_7Networks_order.dlabel.nii",
+      "bytes": 643520,
+      "sha256": "8b25c527d3d507bdc2d74c6cca57ceca9edc2eb210cbc980a7238db42ed1cae6"
+    },
+    {
+      "file": "licenses/CBIG-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/LICENSE.md",
+      "bytes": 1084,
+      "sha256": "0e38f0e8b304f13de2ce2911320faaa08ced178e031d3bbebc3e4769762e5f50"
+    },
+    {
+      "file": "licenses/NILEARN-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/nilearn/nilearn/cccc7ab5b157fcd2e747323ace72599a3a04fb98/LICENSE",
+      "bytes": 1478,
+      "sha256": "51c7f2782990909d5c7a7aa31c9b7976fddb455b96519d1d599af1f303504a8c"
+    },
+    {
+      "file": "licenses/FREESURFER-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/freesurfer/freesurfer/4d62e6707105e4292196724dc12fdd846efaab69/LICENSE.txt",
+      "bytes": 10297,
+      "sha256": "632d404ea17b9101d9ac87cf8f09e651d18eb20d2cc0ba8dbee77e85b8516307"
+    }
+  ],
+  "comparisonSources": [
+    {
+      "file": "source-files/fsaverage5_pial_left.gii.gz",
+      "url": "https://raw.githubusercontent.com/nilearn/nilearn/cccc7ab5b157fcd2e747323ace72599a3a04fb98/nilearn/datasets/data/fsaverage5/pial_left.gii.gz",
+      "sha256": "1e76fe43ac194c15fd272643f7ae7995621e2a496b3102b2d6175f0f8e6d7fc8",
+      "runtime": false
+    },
+    {
+      "file": "source-files/fsaverage5_infl_left.gii.gz",
+      "url": "https://raw.githubusercontent.com/nilearn/nilearn/cccc7ab5b157fcd2e747323ace72599a3a04fb98/nilearn/datasets/data/fsaverage5/infl_left.gii.gz",
+      "sha256": "1a571c9d598a476a202c7295c235a709de63360047b92c0e7b75ed18b0f37e74",
+      "runtime": false
+    },
+    {
+      "file": "source-files/fsaverage5_pial_right.gii.gz",
+      "url": "https://raw.githubusercontent.com/nilearn/nilearn/cccc7ab5b157fcd2e747323ace72599a3a04fb98/nilearn/datasets/data/fsaverage5/pial_right.gii.gz",
+      "sha256": "fdfae008bc10acf7cba82737ea5db9a7298948c41884a2d3330a785783a60a91",
+      "runtime": false
+    },
+    {
+      "file": "source-files/fsaverage5_infl_right.gii.gz",
+      "url": "https://raw.githubusercontent.com/nilearn/nilearn/cccc7ab5b157fcd2e747323ace72599a3a04fb98/nilearn/datasets/data/fsaverage5/infl_right.gii.gz",
+      "sha256": "9f66b009e1da72158d75b4e739c6289aba0c1b08d818b2f0f9f61204aa4ba895",
+      "runtime": false
+    }
+  ],
+  "geometryChecks": {
+    "fsLR32k-left": {
+      "vertices": 32492,
+      "triangles": 64980,
+      "edges": 97470,
+      "eulerCharacteristic": 2,
+      "boundaryEdges": 0,
+      "nonManifoldEdges": 0,
+      "signedVolumeMM3": 406184.4112373069,
+      "bounds": [
+        [
+          -67.07102966308594,
+          -103.51704406738281,
+          -44.655399322509766
+        ],
+        [
+          1.7088687419891357,
+          66.75495147705078,
+          76.59181213378906
+        ]
+      ]
+    },
+    "fsLR32k-right": {
+      "vertices": 32492,
+      "triangles": 64980,
+      "edges": 97470,
+      "eulerCharacteristic": 2,
+      "boundaryEdges": 0,
+      "nonManifoldEdges": 0,
+      "signedVolumeMM3": 403019.17311881,
+      "bounds": [
+        [
+          -0.8041814565658569,
+          -102.47843933105469,
+          -45.54898452758789
+        ],
+        [
+          68.31517028808594,
+          67.30535125732422,
+          77.54224395751953
+        ]
+      ]
+    },
+    "fsaverage5-left": {
+      "vertices": 10242,
+      "triangles": 20480,
+      "edges": 30720,
+      "eulerCharacteristic": 2,
+      "boundaryEdges": 0,
+      "nonManifoldEdges": 0,
+      "signedVolumeMM3": 500035.5907430509,
+      "bounds": [
+        [
+          -68.78880310058594,
+          -104.69203186035156,
+          -48.324432373046875
+        ],
+        [
+          1.2215628623962402,
+          68.94737243652344,
+          78.12399291992188
+        ]
+      ]
+    },
+    "fsaverage5-right": {
+      "vertices": 10242,
+      "triangles": 20480,
+      "edges": 30720,
+      "eulerCharacteristic": 2,
+      "boundaryEdges": 0,
+      "nonManifoldEdges": 0,
+      "signedVolumeMM3": 499286.90068877605,
+      "bounds": [
+        [
+          -0.1246027797460556,
+          -104.43106842041016,
+          -48.39225387573242
+        ],
+        [
+          69.846435546875,
+          69.1561050415039,
+          79.21095275878906
+        ]
+      ]
+    }
+  },
+  "licenses": [
+    "licenses/CBIG-LICENSE.txt",
+    "licenses/NILEARN-LICENSE.txt",
+    "licenses/FREESURFER-LICENSE.txt"
+  ],
+  "combinedLicense": "SURFACE-LICENSES.txt"
+}

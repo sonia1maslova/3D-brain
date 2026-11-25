@@ -1,0 +1,121 @@
+import { chromium } from 'playwright-core';
+import { mkdir,readFile,writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const root=resolve(import.meta.dirname,'../..');
+const output=resolve(root,'写作材料/报告配图/素材');
+const entry=resolve(root,'3D_brain.html');
+await mkdir(output,{recursive:true});
+const viewport={width:1440,height:960},deviceScaleFactor=2;
+const closeOnly=process.argv.includes('--close-only');
+const htmlSHA256=createHash('sha256').update(await readFile(entry)).digest('hex');
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});
+const manifest={entry,htmlSHA256,viewport,deviceScaleFactor,network:'HTTP and HTTPS requests blocked; standalone file loaded',screenshots:[],errors:[]};
+try {
+  const page=await browser.newPage({viewport,deviceScaleFactor});
+  page.on('pageerror',e=>manifest.errors.push(e.message));
+  await page.route(/^https?:\/\//,r=>r.abort());
+  await page.goto(pathToFileURL(entry).href);
+  await page.waitForFunction(()=>document.body.dataset.ready==='true'&&!window.brainDebug.state.smoothingBusy,{},{timeout:120000});
+  assert.equal((await page.evaluate(()=>window.brainDebug.state)).meshes,100);
+  const settle=async()=>{
+    await page.mouse.move(1,1);
+    await page.evaluate(async()=>{await document.fonts.ready;for(let i=0;i<45;i++)await new Promise(requestAnimationFrame);});
+    const state=await page.evaluate(()=>window.brainDebug.state);
+    assert.equal(state.ready,true);assert.equal(state.meshes,100);assert.equal(state.smoothingBusy,false);
+    return state;
+  };
+  const capture=async(name,selector=null,description='')=>{
+    const state=await settle(),path=resolve(output,name+'.png');
+    if(selector)await page.locator(selector).screenshot({path});
+    else await page.screenshot({path,fullPage:true});
+    manifest.screenshots.push({name,file:path,selector,description,state,viewport:page.viewportSize(),deviceScaleFactor});
+    console.log('CAPTURE',name,JSON.stringify(state));
+  };
+  const smooth=async(level)=>{
+    await page.locator('#settingsButton').click();
+    await page.locator('#smoothing').selectOption(String(level));
+    await page.waitForFunction(()=>!window.brainDebug.state.smoothingBusy,{},{timeout:120000});
+    await page.keyboard.press('Escape');
+    assert.equal((await page.evaluate(()=>window.brainDebug.state)).smoothing,level);
+  };
+  const captureClose=async(name,description)=>{
+    const state=await settle(),bounds=await page.locator('#scene').boundingBox();
+    const clip={x:bounds.x+(bounds.width-600)/2,y:bounds.y,width:600,height:bounds.height};
+    const path=resolve(output,name+'.png');
+    await page.screenshot({path,clip});
+    manifest.screenshots.push({name,file:path,selector:'#scene (central 600 CSS px)',description,state,clip,viewport:page.viewportSize(),deviceScaleFactor});
+    console.log('CAPTURE',name,JSON.stringify(state));
+  };
+  if(closeOnly){
+    await smooth(0);
+    await captureClose('03_model_raw_close','Real browser central crop, no smoothing; identical camera and viewport to medium.');
+    await smooth(2);
+    await captureClose('03_model_medium_close','Real browser central crop, default medium; camera unchanged from raw.');
+    await smooth(3);
+    await captureClose('03_model_strong_close','Real browser central crop, strong; camera unchanged from raw.');
+  }else{
+  await capture('01_interface_overview',null,'Default real interface, medium smoothing, no selected ROI.');
+  await capture('01_model_medium','#scene','Default full model with medium smoothing.');
+  await page.locator('#mobileList').click();
+  await page.locator('#search').fill('躯体运动');
+  assert.ok(await page.locator('.region-row[data-id="15"]').isVisible());
+  await capture('02_name_search',null,'Real Chinese search drawer before selecting label 15.');
+  await capture('02_search_drawer','#sidebar','Search drawer cropped from real UI.');
+  await page.locator('.region-row[data-id="15"]').click();
+  assert.equal((await page.evaluate(()=>window.brainDebug.state)).selected,15);
+  await capture('02_selected_roi15',null,'Label 15 selected by name, three original label slices linked.');
+  await capture('02_selected_model','#scene','Selected label 15 with unselected regions translucent.');
+  await capture('02_selected_model_panel','.model-panel','Model and actual selected region name.');
+  await capture('02_selected_slices','.slices-panel','Three linked voxel slices after selecting label 15.');
+  await page.locator('#regionDetails').click();
+  await capture('02_selected_details','#regionDialog','Actual selected label ID, voxel count, volume and position.');
+  await page.keyboard.press('Escape');
+  await page.locator('#mobileList').click();
+  await page.locator('[data-language="en"]').click();
+  assert.equal((await page.evaluate(()=>window.brainDebug.state)).selected,15);
+  await capture('02_english_same_roi15',null,'Same selected ID 15 after switching names to English.');
+  await capture('02_english_drawer','#sidebar','English result list, same selection.');
+  await page.locator('[data-language="zh"]').click();
+  await page.keyboard.press('Escape');
+  await page.locator('#clearSelection').click();
+  await page.locator('#resetView').click();
+  await smooth(0);
+  await capture('03_model_raw','#scene','No smoothing; same viewport and camera as following medium.');
+  await captureClose('03_model_raw_close','Central 600 CSS px real browser crop, no camera change.');
+  await smooth(2);
+  await capture('03_model_medium','#scene','Current default medium; camera unchanged from raw.');
+  await captureClose('03_model_medium_close','Central 600 CSS px real browser crop, camera unchanged from raw.');
+  await smooth(3);
+  await capture('03_model_strong','#scene','Strong smoothing; camera unchanged from raw.');
+  await captureClose('03_model_strong_close','Central 600 CSS px real browser crop, camera unchanged from raw.');
+  await smooth(2);
+  await page.locator('#mobileList').click();
+  await page.locator('#search').fill('15');
+  await page.locator('.region-row[data-id="15"]').click();
+  await page.locator('#settingsButton').click();
+  await page.locator('#isolate').check();
+  await page.keyboard.press('Escape');
+  await smooth(0);
+  await capture('03_roi15_raw','#scene','Isolated ROI15, raw, no camera changes.');
+  await smooth(2);
+  await capture('03_roi15_medium','#scene','Isolated ROI15, medium, camera unchanged from raw.');
+  await page.locator('#settingsButton').click();
+  await page.locator('#isolate').uncheck();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1200,height:960});
+  await page.locator('#resetView').click();
+  await capture('02_selected_sheet1200','.sheet','Compact 1200 CSS px sheet with selected label15 and all three slices.');
+  await capture('02_selected_panel1200','.model-panel','Compact model, selected region name and controls.');
+  await capture('02_selected_slices1200','.slices-panel','Compact three-slice panel.');
+  await page.locator('#clearSelection').click();
+  await capture('01_overview_sheet1200','.sheet','Compact 1200 CSS px actual sheet, default medium and no selection.');
+  }
+  assert.deepEqual(manifest.errors,[]);
+} finally {
+  await browser.close();
+  await writeFile(resolve(output,closeOnly?'capture-close-manifest.json':'capture-manifest.json'),JSON.stringify(manifest,null,2));
+}

@@ -1,0 +1,3105 @@
+{
+  "schema_version": 1,
+  "id": "anatomical-mni152",
+  "space": "MNI152NLin6Asym",
+  "name": "Harvard–Oxford 解剖组合",
+  "name_en": "Harvard–Oxford and Cerebellar Atlas",
+  "version": "FSL 0710b98b · 2 mm · 应用侧化",
+  "license": "CC-BY-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "grid": {
+    "shape": [
+      91,
+      109,
+      91
+    ],
+    "affine": [
+      [
+        -2.0,
+        0.0,
+        0.0,
+        90.0
+      ],
+      [
+        0.0,
+        2.0,
+        0.0,
+        -126.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.0,
+        -72.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "voxel_size_mm": [
+      2,
+      2,
+      2
+    ],
+    "voxel_axis_codes": [
+      "L",
+      "A",
+      "S"
+    ],
+    "world_axis_codes": [
+      "R",
+      "A",
+      "S"
+    ]
+  },
+  "layers": [
+    {
+      "id": "cortex",
+      "file": "cortex.nii.gz",
+      "sha256": "03ac66c4305da48ca8a29e3313b14d0ec5ce82a2b07d907d45f3b2628bd09b0f",
+      "label_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96
+      ],
+      "source": {
+        "atlas_name": "Harvard-Oxford Cortical Structural Atlas",
+        "nifti": "gitlab-0710b98b/HarvardOxford-cort-maxprob-thr25-2mm.nii.gz",
+        "xml": "gitlab-0710b98b/HarvardOxford-Cortical.xml",
+        "sha256": "7397ffdbae7559e0f0aa6237f998dc0f6aca3f9db9009f6ffa637c0c62b686ca",
+        "nifti_bytes": 27867,
+        "xml_sha256": "b8eb5ba5e787a4d3b442f75041f533f31b278a83e467bd2ab22438c1cff36581",
+        "xml_bytes": 4335,
+        "shape": [
+          91,
+          109,
+          91
+        ],
+        "affine": [
+          [
+            -2.0,
+            0.0,
+            0.0,
+            90.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0,
+            -126.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.0,
+            -72.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "voxel_size_mm": [
+          2.0,
+          2.0,
+          2.0
+        ],
+        "axis_codes": [
+          "L",
+          "A",
+          "S"
+        ],
+        "qform_code": 4,
+        "sform_code": 4,
+        "dtype": "uint8",
+        "positive_voxels": 131074,
+        "labels": {
+          "1": "Frontal Pole",
+          "2": "Insular Cortex",
+          "3": "Superior Frontal Gyrus",
+          "4": "Middle Frontal Gyrus",
+          "5": "Inferior Frontal Gyrus, pars triangularis",
+          "6": "Inferior Frontal Gyrus, pars opercularis",
+          "7": "Precentral Gyrus",
+          "8": "Temporal Pole",
+          "9": "Superior Temporal Gyrus, anterior division",
+          "10": "Superior Temporal Gyrus, posterior division",
+          "11": "Middle Temporal Gyrus, anterior division",
+          "12": "Middle Temporal Gyrus, posterior division",
+          "13": "Middle Temporal Gyrus, temporooccipital part",
+          "14": "Inferior Temporal Gyrus, anterior division",
+          "15": "Inferior Temporal Gyrus, posterior division",
+          "16": "Inferior Temporal Gyrus, temporooccipital part",
+          "17": "Postcentral Gyrus",
+          "18": "Superior Parietal Lobule",
+          "19": "Supramarginal Gyrus, anterior division",
+          "20": "Supramarginal Gyrus, posterior division",
+          "21": "Angular Gyrus",
+          "22": "Lateral Occipital Cortex, superior division",
+          "23": "Lateral Occipital Cortex, inferior division",
+          "24": "Intracalcarine Cortex",
+          "25": "Frontal Medial Cortex",
+          "26": "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+          "27": "Subcallosal Cortex",
+          "28": "Paracingulate Gyrus",
+          "29": "Cingulate Gyrus, anterior division",
+          "30": "Cingulate Gyrus, posterior division",
+          "31": "Precuneous Cortex",
+          "32": "Cuneal Cortex",
+          "33": "Frontal Orbital Cortex",
+          "34": "Parahippocampal Gyrus, anterior division",
+          "35": "Parahippocampal Gyrus, posterior division",
+          "36": "Lingual Gyrus",
+          "37": "Temporal Fusiform Cortex, anterior division",
+          "38": "Temporal Fusiform Cortex, posterior division",
+          "39": "Temporal Occipital Fusiform Cortex",
+          "40": "Occipital Fusiform Gyrus",
+          "41": "Frontal Operculum Cortex",
+          "42": "Central Opercular Cortex",
+          "43": "Parietal Operculum Cortex",
+          "44": "Planum Polare",
+          "45": "Heschl's Gyrus (includes H1 and H2)",
+          "46": "Planum Temporale",
+          "47": "Supracalcarine Cortex",
+          "48": "Occipital Pole"
+        },
+        "active_label_count": 48,
+        "xml_index_offset": 1,
+        "resolution_mm": 2,
+        "max_probability_threshold_percent": 25,
+        "package": "FSL data_atlases",
+        "version": "0710b98b574ac89f91cfac0a47eb95cc21f034a9",
+        "release_date": "2017-10-12",
+        "space": "MNI152NLin6Asym",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "license_source": "https://fsl.fmrib.ox.ac.uk/fsl/docs/license.html",
+        "repository": "https://git.fmrib.ox.ac.uk/fsl/data_atlases",
+        "nifti_url": "https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/HarvardOxford/HarvardOxford-cort-maxprob-thr25-2mm.nii.gz",
+        "xml_url": "https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/HarvardOxford-Cortical.xml",
+        "publisher_sha256_verified": true,
+        "publisher_sha256_method": "FSL GitLab metadata content_sha256 or Git LFS oid sha256"
+      },
+      "partition": {
+        "axis": "MNI world X in mm",
+        "left": "X <= 0",
+        "right": "X > 0",
+        "midline_assignment": "left"
+      }
+    },
+    {
+      "id": "subcortex",
+      "file": "subcortex.nii.gz",
+      "sha256": "0948b4dbbd24302337e659fffe16bb98ce419865759bebb89fc5790aa91f0a00",
+      "label_ids": [
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121
+      ],
+      "source": {
+        "atlas_name": "Harvard-Oxford Subcortical Structural Atlas",
+        "nifti": "gitlab-0710b98b/HarvardOxford-sub-maxprob-thr25-2mm.nii.gz",
+        "xml": "gitlab-0710b98b/HarvardOxford-Subcortical.xml",
+        "sha256": "72140df8117250d915b753ca2937e078c917525d206e6185e2c1b4ab703fbfcc",
+        "nifti_bytes": 36627,
+        "xml_sha256": "4aa369944d514843a07b5e6febac0c844e76fc1980ab203a0021b083de699650",
+        "xml_bytes": 1968,
+        "shape": [
+          91,
+          109,
+          91
+        ],
+        "affine": [
+          [
+            -2.0,
+            0.0,
+            0.0,
+            90.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0,
+            -126.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.0,
+            -72.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "voxel_size_mm": [
+          2.0,
+          2.0,
+          2.0
+        ],
+        "axis_codes": [
+          "L",
+          "A",
+          "S"
+        ],
+        "qform_code": 4,
+        "sform_code": 4,
+        "dtype": "float32",
+        "positive_voxels": 206870,
+        "labels": {
+          "1": "Left Cerebral White Matter",
+          "2": "Left Cerebral Cortex",
+          "3": "Left Lateral Ventricle",
+          "4": "Left Thalamus",
+          "5": "Left Caudate",
+          "6": "Left Putamen",
+          "7": "Left Pallidum",
+          "8": "Brain-Stem",
+          "9": "Left Hippocampus",
+          "10": "Left Amygdala",
+          "11": "Left Accumbens",
+          "12": "Right Cerebral White Matter",
+          "13": "Right Cerebral Cortex",
+          "14": "Right Lateral Ventricle",
+          "15": "Right Thalamus",
+          "16": "Right Caudate",
+          "17": "Right Putamen",
+          "18": "Right Pallidum",
+          "19": "Right Hippocampus",
+          "20": "Right Amygdala",
+          "21": "Right Accumbens"
+        },
+        "active_label_count": 21,
+        "xml_index_offset": 1,
+        "resolution_mm": 2,
+        "max_probability_threshold_percent": 25,
+        "package": "FSL data_atlases",
+        "version": "0710b98b574ac89f91cfac0a47eb95cc21f034a9",
+        "release_date": "2017-10-12",
+        "space": "MNI152NLin6Asym",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "license_source": "https://fsl.fmrib.ox.ac.uk/fsl/docs/license.html",
+        "repository": "https://git.fmrib.ox.ac.uk/fsl/data_atlases",
+        "nifti_url": "https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/HarvardOxford/HarvardOxford-sub-maxprob-thr25-2mm.nii.gz",
+        "xml_url": "https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/HarvardOxford-Subcortical.xml",
+        "publisher_sha256_verified": true,
+        "publisher_sha256_method": "FSL GitLab metadata content_sha256 or Git LFS oid sha256"
+      }
+    },
+    {
+      "id": "cerebellum",
+      "file": "cerebellum.nii.gz",
+      "sha256": "d3680660df03366edc7e1552d5717240c27204b3551656ae7a6b7dc744644394",
+      "label_ids": [
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228
+      ],
+      "source": {
+        "atlas_name": "Cerebellar Atlas in MNI152 space after normalization with FNIRT",
+        "nifti": "gitlab-0710b98b/Cerebellum-MNIfnirt-maxprob-thr25-2mm.nii.gz",
+        "xml": "gitlab-0710b98b/Cerebellum_MNIfnirt.xml",
+        "sha256": "1f1790a67a12329c66d242d7077e25b34e06c72a5c89652a18f448b4f74da73e",
+        "nifti_bytes": 6543,
+        "xml_sha256": "7972423c1284d57e49d353a46ea178143d7881de8d6fd2a8c2cba819f6b55380",
+        "xml_bytes": 2271,
+        "shape": [
+          91,
+          109,
+          91
+        ],
+        "affine": [
+          [
+            -2.0,
+            0.0,
+            0.0,
+            90.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0,
+            -126.0
+          ],
+          [
+            0.0,
+            0.0,
+            2.0,
+            -72.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "voxel_size_mm": [
+          2.0,
+          2.0,
+          2.0
+        ],
+        "axis_codes": [
+          "L",
+          "A",
+          "S"
+        ],
+        "qform_code": 4,
+        "sform_code": 4,
+        "dtype": "uint8",
+        "positive_voxels": 21522,
+        "labels": {
+          "1": "Left I-IV",
+          "2": "Right I-IV",
+          "3": "Left V",
+          "4": "Right V",
+          "5": "Left VI",
+          "6": "Vermis VI",
+          "7": "Right VI",
+          "8": "Left Crus I",
+          "9": "Vermis Crus I",
+          "10": "Right Crus I",
+          "11": "Left Crus II",
+          "12": "Vermis Crus II",
+          "13": "Right Crus II",
+          "14": "Left VIIb",
+          "15": "Vermis VIIb",
+          "16": "Right VIIb",
+          "17": "Left VIIIa",
+          "18": "Vermis VIIIa",
+          "19": "Right VIIIa",
+          "20": "Left VIIIb",
+          "21": "Vermis VIIIb",
+          "22": "Right VIIIb",
+          "23": "Left IX",
+          "24": "Vermis IX",
+          "25": "Right IX",
+          "26": "Left X",
+          "27": "Vermis X",
+          "28": "Right X"
+        },
+        "active_label_count": 28,
+        "xml_index_offset": 1,
+        "resolution_mm": 2,
+        "max_probability_threshold_percent": 25,
+        "package": "FSL data_atlases",
+        "version": "0710b98b574ac89f91cfac0a47eb95cc21f034a9",
+        "release_date": "2017-10-12",
+        "space": "MNI152NLin6Asym",
+        "license": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "license_source": "https://fsl.fmrib.ox.ac.uk/fsl/docs/license.html",
+        "repository": "https://git.fmrib.ox.ac.uk/fsl/data_atlases",
+        "nifti_url": "https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/Cerebellum/Cerebellum-MNIfnirt-maxprob-thr25-2mm.nii.gz",
+        "xml_url": "https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/Cerebellum_MNIfnirt.xml",
+        "publisher_sha256_verified": true,
+        "publisher_sha256_method": "FSL GitLab metadata content_sha256 or Git LFS oid sha256"
+      }
+    }
+  ],
+  "labels": [
+    {
+      "id": 1,
+      "source_id": 1,
+      "source_name": "Frontal Pole",
+      "layer": "cortex",
+      "name_en": "Left Frontal Pole",
+      "name_zh": "左侧额极",
+      "aliases": [
+        "Frontal Pole",
+        "额极"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 2,
+      "source_id": 1,
+      "source_name": "Frontal Pole",
+      "layer": "cortex",
+      "name_en": "Right Frontal Pole",
+      "name_zh": "右侧额极",
+      "aliases": [
+        "Frontal Pole",
+        "额极"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 3,
+      "source_id": 2,
+      "source_name": "Insular Cortex",
+      "layer": "cortex",
+      "name_en": "Left Insular Cortex",
+      "name_zh": "左侧岛叶皮层",
+      "aliases": [
+        "Insular Cortex",
+        "岛叶皮层",
+        "岛叶",
+        "岛皮层",
+        "insula"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 4,
+      "source_id": 2,
+      "source_name": "Insular Cortex",
+      "layer": "cortex",
+      "name_en": "Right Insular Cortex",
+      "name_zh": "右侧岛叶皮层",
+      "aliases": [
+        "Insular Cortex",
+        "岛叶皮层",
+        "岛叶",
+        "岛皮层",
+        "insula"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 5,
+      "source_id": 3,
+      "source_name": "Superior Frontal Gyrus",
+      "layer": "cortex",
+      "name_en": "Left Superior Frontal Gyrus",
+      "name_zh": "左侧额上回",
+      "aliases": [
+        "Superior Frontal Gyrus",
+        "额上回"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC",
+        "背外侧前额叶",
+        "dorsolateral prefrontal cortex",
+        "dlPFC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 6,
+      "source_id": 3,
+      "source_name": "Superior Frontal Gyrus",
+      "layer": "cortex",
+      "name_en": "Right Superior Frontal Gyrus",
+      "name_zh": "右侧额上回",
+      "aliases": [
+        "Superior Frontal Gyrus",
+        "额上回"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC",
+        "背外侧前额叶",
+        "dorsolateral prefrontal cortex",
+        "dlPFC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 7,
+      "source_id": 4,
+      "source_name": "Middle Frontal Gyrus",
+      "layer": "cortex",
+      "name_en": "Left Middle Frontal Gyrus",
+      "name_zh": "左侧额中回",
+      "aliases": [
+        "Middle Frontal Gyrus",
+        "额中回"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC",
+        "背外侧前额叶",
+        "dorsolateral prefrontal cortex",
+        "dlPFC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 8,
+      "source_id": 4,
+      "source_name": "Middle Frontal Gyrus",
+      "layer": "cortex",
+      "name_en": "Right Middle Frontal Gyrus",
+      "name_zh": "右侧额中回",
+      "aliases": [
+        "Middle Frontal Gyrus",
+        "额中回"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC",
+        "背外侧前额叶",
+        "dorsolateral prefrontal cortex",
+        "dlPFC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 9,
+      "source_id": 5,
+      "source_name": "Inferior Frontal Gyrus, pars triangularis",
+      "layer": "cortex",
+      "name_en": "Left Inferior Frontal Gyrus, pars triangularis",
+      "name_zh": "左侧额下回三角部",
+      "aliases": [
+        "Inferior Frontal Gyrus, pars triangularis",
+        "额下回三角部"
+      ],
+      "related_terms": [
+        "Inferior Frontal Gyrus",
+        "额下回",
+        "inferior frontal gyrus",
+        "IFG"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 10,
+      "source_id": 5,
+      "source_name": "Inferior Frontal Gyrus, pars triangularis",
+      "layer": "cortex",
+      "name_en": "Right Inferior Frontal Gyrus, pars triangularis",
+      "name_zh": "右侧额下回三角部",
+      "aliases": [
+        "Inferior Frontal Gyrus, pars triangularis",
+        "额下回三角部"
+      ],
+      "related_terms": [
+        "Inferior Frontal Gyrus",
+        "额下回",
+        "inferior frontal gyrus",
+        "IFG"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 11,
+      "source_id": 6,
+      "source_name": "Inferior Frontal Gyrus, pars opercularis",
+      "layer": "cortex",
+      "name_en": "Left Inferior Frontal Gyrus, pars opercularis",
+      "name_zh": "左侧额下回盖部",
+      "aliases": [
+        "Inferior Frontal Gyrus, pars opercularis",
+        "额下回盖部"
+      ],
+      "related_terms": [
+        "Inferior Frontal Gyrus",
+        "额下回",
+        "inferior frontal gyrus",
+        "IFG"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 12,
+      "source_id": 6,
+      "source_name": "Inferior Frontal Gyrus, pars opercularis",
+      "layer": "cortex",
+      "name_en": "Right Inferior Frontal Gyrus, pars opercularis",
+      "name_zh": "右侧额下回盖部",
+      "aliases": [
+        "Inferior Frontal Gyrus, pars opercularis",
+        "额下回盖部"
+      ],
+      "related_terms": [
+        "Inferior Frontal Gyrus",
+        "额下回",
+        "inferior frontal gyrus",
+        "IFG"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 13,
+      "source_id": 7,
+      "source_name": "Precentral Gyrus",
+      "layer": "cortex",
+      "name_en": "Left Precentral Gyrus",
+      "name_zh": "左侧中央前回",
+      "aliases": [
+        "Precentral Gyrus",
+        "中央前回"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 14,
+      "source_id": 7,
+      "source_name": "Precentral Gyrus",
+      "layer": "cortex",
+      "name_en": "Right Precentral Gyrus",
+      "name_zh": "右侧中央前回",
+      "aliases": [
+        "Precentral Gyrus",
+        "中央前回"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 15,
+      "source_id": 8,
+      "source_name": "Temporal Pole",
+      "layer": "cortex",
+      "name_en": "Left Temporal Pole",
+      "name_zh": "左侧颞极",
+      "aliases": [
+        "Temporal Pole",
+        "颞极"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 16,
+      "source_id": 8,
+      "source_name": "Temporal Pole",
+      "layer": "cortex",
+      "name_en": "Right Temporal Pole",
+      "name_zh": "右侧颞极",
+      "aliases": [
+        "Temporal Pole",
+        "颞极"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 17,
+      "source_id": 9,
+      "source_name": "Superior Temporal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Left Superior Temporal Gyrus, anterior division",
+      "name_zh": "左侧颞上回前部",
+      "aliases": [
+        "Superior Temporal Gyrus, anterior division",
+        "颞上回前部"
+      ],
+      "related_terms": [
+        "Superior Temporal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 18,
+      "source_id": 9,
+      "source_name": "Superior Temporal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Right Superior Temporal Gyrus, anterior division",
+      "name_zh": "右侧颞上回前部",
+      "aliases": [
+        "Superior Temporal Gyrus, anterior division",
+        "颞上回前部"
+      ],
+      "related_terms": [
+        "Superior Temporal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 19,
+      "source_id": 10,
+      "source_name": "Superior Temporal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Left Superior Temporal Gyrus, posterior division",
+      "name_zh": "左侧颞上回后部",
+      "aliases": [
+        "Superior Temporal Gyrus, posterior division",
+        "颞上回后部"
+      ],
+      "related_terms": [
+        "Superior Temporal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 20,
+      "source_id": 10,
+      "source_name": "Superior Temporal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Right Superior Temporal Gyrus, posterior division",
+      "name_zh": "右侧颞上回后部",
+      "aliases": [
+        "Superior Temporal Gyrus, posterior division",
+        "颞上回后部"
+      ],
+      "related_terms": [
+        "Superior Temporal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 21,
+      "source_id": 11,
+      "source_name": "Middle Temporal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Left Middle Temporal Gyrus, anterior division",
+      "name_zh": "左侧颞中回前部",
+      "aliases": [
+        "Middle Temporal Gyrus, anterior division",
+        "颞中回前部"
+      ],
+      "related_terms": [
+        "Middle Temporal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 22,
+      "source_id": 11,
+      "source_name": "Middle Temporal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Right Middle Temporal Gyrus, anterior division",
+      "name_zh": "右侧颞中回前部",
+      "aliases": [
+        "Middle Temporal Gyrus, anterior division",
+        "颞中回前部"
+      ],
+      "related_terms": [
+        "Middle Temporal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 23,
+      "source_id": 12,
+      "source_name": "Middle Temporal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Left Middle Temporal Gyrus, posterior division",
+      "name_zh": "左侧颞中回后部",
+      "aliases": [
+        "Middle Temporal Gyrus, posterior division",
+        "颞中回后部"
+      ],
+      "related_terms": [
+        "Middle Temporal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 24,
+      "source_id": 12,
+      "source_name": "Middle Temporal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Right Middle Temporal Gyrus, posterior division",
+      "name_zh": "右侧颞中回后部",
+      "aliases": [
+        "Middle Temporal Gyrus, posterior division",
+        "颞中回后部"
+      ],
+      "related_terms": [
+        "Middle Temporal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 25,
+      "source_id": 13,
+      "source_name": "Middle Temporal Gyrus, temporooccipital part",
+      "layer": "cortex",
+      "name_en": "Left Middle Temporal Gyrus, temporooccipital part",
+      "name_zh": "左侧颞中回颞枕部",
+      "aliases": [
+        "Middle Temporal Gyrus, temporooccipital part",
+        "颞中回颞枕部"
+      ],
+      "related_terms": [
+        "Middle Temporal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 26,
+      "source_id": 13,
+      "source_name": "Middle Temporal Gyrus, temporooccipital part",
+      "layer": "cortex",
+      "name_en": "Right Middle Temporal Gyrus, temporooccipital part",
+      "name_zh": "右侧颞中回颞枕部",
+      "aliases": [
+        "Middle Temporal Gyrus, temporooccipital part",
+        "颞中回颞枕部"
+      ],
+      "related_terms": [
+        "Middle Temporal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 27,
+      "source_id": 14,
+      "source_name": "Inferior Temporal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Left Inferior Temporal Gyrus, anterior division",
+      "name_zh": "左侧颞下回前部",
+      "aliases": [
+        "Inferior Temporal Gyrus, anterior division",
+        "颞下回前部"
+      ],
+      "related_terms": [
+        "Inferior Temporal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 28,
+      "source_id": 14,
+      "source_name": "Inferior Temporal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Right Inferior Temporal Gyrus, anterior division",
+      "name_zh": "右侧颞下回前部",
+      "aliases": [
+        "Inferior Temporal Gyrus, anterior division",
+        "颞下回前部"
+      ],
+      "related_terms": [
+        "Inferior Temporal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 29,
+      "source_id": 15,
+      "source_name": "Inferior Temporal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Left Inferior Temporal Gyrus, posterior division",
+      "name_zh": "左侧颞下回后部",
+      "aliases": [
+        "Inferior Temporal Gyrus, posterior division",
+        "颞下回后部"
+      ],
+      "related_terms": [
+        "Inferior Temporal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 30,
+      "source_id": 15,
+      "source_name": "Inferior Temporal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Right Inferior Temporal Gyrus, posterior division",
+      "name_zh": "右侧颞下回后部",
+      "aliases": [
+        "Inferior Temporal Gyrus, posterior division",
+        "颞下回后部"
+      ],
+      "related_terms": [
+        "Inferior Temporal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 31,
+      "source_id": 16,
+      "source_name": "Inferior Temporal Gyrus, temporooccipital part",
+      "layer": "cortex",
+      "name_en": "Left Inferior Temporal Gyrus, temporooccipital part",
+      "name_zh": "左侧颞下回颞枕部",
+      "aliases": [
+        "Inferior Temporal Gyrus, temporooccipital part",
+        "颞下回颞枕部"
+      ],
+      "related_terms": [
+        "Inferior Temporal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 32,
+      "source_id": 16,
+      "source_name": "Inferior Temporal Gyrus, temporooccipital part",
+      "layer": "cortex",
+      "name_en": "Right Inferior Temporal Gyrus, temporooccipital part",
+      "name_zh": "右侧颞下回颞枕部",
+      "aliases": [
+        "Inferior Temporal Gyrus, temporooccipital part",
+        "颞下回颞枕部"
+      ],
+      "related_terms": [
+        "Inferior Temporal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 33,
+      "source_id": 17,
+      "source_name": "Postcentral Gyrus",
+      "layer": "cortex",
+      "name_en": "Left Postcentral Gyrus",
+      "name_zh": "左侧中央后回",
+      "aliases": [
+        "Postcentral Gyrus",
+        "中央后回"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 34,
+      "source_id": 17,
+      "source_name": "Postcentral Gyrus",
+      "layer": "cortex",
+      "name_en": "Right Postcentral Gyrus",
+      "name_zh": "右侧中央后回",
+      "aliases": [
+        "Postcentral Gyrus",
+        "中央后回"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 35,
+      "source_id": 18,
+      "source_name": "Superior Parietal Lobule",
+      "layer": "cortex",
+      "name_en": "Left Superior Parietal Lobule",
+      "name_zh": "左侧顶上小叶",
+      "aliases": [
+        "Superior Parietal Lobule",
+        "顶上小叶"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 36,
+      "source_id": 18,
+      "source_name": "Superior Parietal Lobule",
+      "layer": "cortex",
+      "name_en": "Right Superior Parietal Lobule",
+      "name_zh": "右侧顶上小叶",
+      "aliases": [
+        "Superior Parietal Lobule",
+        "顶上小叶"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 37,
+      "source_id": 19,
+      "source_name": "Supramarginal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Left Supramarginal Gyrus, anterior division",
+      "name_zh": "左侧缘上回前部",
+      "aliases": [
+        "Supramarginal Gyrus, anterior division",
+        "缘上回前部"
+      ],
+      "related_terms": [
+        "Supramarginal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 38,
+      "source_id": 19,
+      "source_name": "Supramarginal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Right Supramarginal Gyrus, anterior division",
+      "name_zh": "右侧缘上回前部",
+      "aliases": [
+        "Supramarginal Gyrus, anterior division",
+        "缘上回前部"
+      ],
+      "related_terms": [
+        "Supramarginal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 39,
+      "source_id": 20,
+      "source_name": "Supramarginal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Left Supramarginal Gyrus, posterior division",
+      "name_zh": "左侧缘上回后部",
+      "aliases": [
+        "Supramarginal Gyrus, posterior division",
+        "缘上回后部"
+      ],
+      "related_terms": [
+        "Supramarginal Gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 40,
+      "source_id": 20,
+      "source_name": "Supramarginal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Right Supramarginal Gyrus, posterior division",
+      "name_zh": "右侧缘上回后部",
+      "aliases": [
+        "Supramarginal Gyrus, posterior division",
+        "缘上回后部"
+      ],
+      "related_terms": [
+        "Supramarginal Gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 41,
+      "source_id": 21,
+      "source_name": "Angular Gyrus",
+      "layer": "cortex",
+      "name_en": "Left Angular Gyrus",
+      "name_zh": "左侧角回",
+      "aliases": [
+        "Angular Gyrus",
+        "角回"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 42,
+      "source_id": 21,
+      "source_name": "Angular Gyrus",
+      "layer": "cortex",
+      "name_en": "Right Angular Gyrus",
+      "name_zh": "右侧角回",
+      "aliases": [
+        "Angular Gyrus",
+        "角回"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 43,
+      "source_id": 22,
+      "source_name": "Lateral Occipital Cortex, superior division",
+      "layer": "cortex",
+      "name_en": "Left Lateral Occipital Cortex, superior division",
+      "name_zh": "左侧外侧枕叶皮层上部",
+      "aliases": [
+        "Lateral Occipital Cortex, superior division",
+        "外侧枕叶皮层上部"
+      ],
+      "related_terms": [
+        "Lateral Occipital Cortex"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 44,
+      "source_id": 22,
+      "source_name": "Lateral Occipital Cortex, superior division",
+      "layer": "cortex",
+      "name_en": "Right Lateral Occipital Cortex, superior division",
+      "name_zh": "右侧外侧枕叶皮层上部",
+      "aliases": [
+        "Lateral Occipital Cortex, superior division",
+        "外侧枕叶皮层上部"
+      ],
+      "related_terms": [
+        "Lateral Occipital Cortex"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 45,
+      "source_id": 23,
+      "source_name": "Lateral Occipital Cortex, inferior division",
+      "layer": "cortex",
+      "name_en": "Left Lateral Occipital Cortex, inferior division",
+      "name_zh": "左侧外侧枕叶皮层下部",
+      "aliases": [
+        "Lateral Occipital Cortex, inferior division",
+        "外侧枕叶皮层下部"
+      ],
+      "related_terms": [
+        "Lateral Occipital Cortex"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 46,
+      "source_id": 23,
+      "source_name": "Lateral Occipital Cortex, inferior division",
+      "layer": "cortex",
+      "name_en": "Right Lateral Occipital Cortex, inferior division",
+      "name_zh": "右侧外侧枕叶皮层下部",
+      "aliases": [
+        "Lateral Occipital Cortex, inferior division",
+        "外侧枕叶皮层下部"
+      ],
+      "related_terms": [
+        "Lateral Occipital Cortex"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 47,
+      "source_id": 24,
+      "source_name": "Intracalcarine Cortex",
+      "layer": "cortex",
+      "name_en": "Left Intracalcarine Cortex",
+      "name_zh": "左侧距状沟内皮层",
+      "aliases": [
+        "Intracalcarine Cortex",
+        "距状沟内皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 48,
+      "source_id": 24,
+      "source_name": "Intracalcarine Cortex",
+      "layer": "cortex",
+      "name_en": "Right Intracalcarine Cortex",
+      "name_zh": "右侧距状沟内皮层",
+      "aliases": [
+        "Intracalcarine Cortex",
+        "距状沟内皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 49,
+      "source_id": 25,
+      "source_name": "Frontal Medial Cortex",
+      "layer": "cortex",
+      "name_en": "Left Frontal Medial Cortex",
+      "name_zh": "左侧额叶内侧皮层",
+      "aliases": [
+        "Frontal Medial Cortex",
+        "额叶内侧皮层"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC",
+        "内侧前额叶",
+        "medial prefrontal cortex",
+        "mPFC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 50,
+      "source_id": 25,
+      "source_name": "Frontal Medial Cortex",
+      "layer": "cortex",
+      "name_en": "Right Frontal Medial Cortex",
+      "name_zh": "右侧额叶内侧皮层",
+      "aliases": [
+        "Frontal Medial Cortex",
+        "额叶内侧皮层"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC",
+        "内侧前额叶",
+        "medial prefrontal cortex",
+        "mPFC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 51,
+      "source_id": 26,
+      "source_name": "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+      "layer": "cortex",
+      "name_en": "Left Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+      "name_zh": "左侧并置小叶皮层（原称辅助运动皮层）",
+      "aliases": [
+        "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+        "并置小叶皮层（原称辅助运动皮层）",
+        "辅助运动皮层",
+        "补充运动皮层",
+        "juxtapositional lobule cortex",
+        "supplementary motor cortex"
+      ],
+      "related_terms": [
+        "辅助运动区",
+        "补充运动区",
+        "supplementary motor area",
+        "SMA"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 52,
+      "source_id": 26,
+      "source_name": "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+      "layer": "cortex",
+      "name_en": "Right Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+      "name_zh": "右侧并置小叶皮层（原称辅助运动皮层）",
+      "aliases": [
+        "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+        "并置小叶皮层（原称辅助运动皮层）",
+        "辅助运动皮层",
+        "补充运动皮层",
+        "juxtapositional lobule cortex",
+        "supplementary motor cortex"
+      ],
+      "related_terms": [
+        "辅助运动区",
+        "补充运动区",
+        "supplementary motor area",
+        "SMA"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 53,
+      "source_id": 27,
+      "source_name": "Subcallosal Cortex",
+      "layer": "cortex",
+      "name_en": "Left Subcallosal Cortex",
+      "name_zh": "左侧胼胝体下皮层",
+      "aliases": [
+        "Subcallosal Cortex",
+        "胼胝体下皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 54,
+      "source_id": 27,
+      "source_name": "Subcallosal Cortex",
+      "layer": "cortex",
+      "name_en": "Right Subcallosal Cortex",
+      "name_zh": "右侧胼胝体下皮层",
+      "aliases": [
+        "Subcallosal Cortex",
+        "胼胝体下皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 55,
+      "source_id": 28,
+      "source_name": "Paracingulate Gyrus",
+      "layer": "cortex",
+      "name_en": "Left Paracingulate Gyrus",
+      "name_zh": "左侧旁扣带回",
+      "aliases": [
+        "Paracingulate Gyrus",
+        "旁扣带回"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 56,
+      "source_id": 28,
+      "source_name": "Paracingulate Gyrus",
+      "layer": "cortex",
+      "name_en": "Right Paracingulate Gyrus",
+      "name_zh": "右侧旁扣带回",
+      "aliases": [
+        "Paracingulate Gyrus",
+        "旁扣带回"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 57,
+      "source_id": 29,
+      "source_name": "Cingulate Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Left Cingulate Gyrus, anterior division",
+      "name_zh": "左侧扣带回前部",
+      "aliases": [
+        "Cingulate Gyrus, anterior division",
+        "扣带回前部",
+        "前扣带回",
+        "anterior cingulate gyrus"
+      ],
+      "related_terms": [
+        "Cingulate Gyrus",
+        "扣带回",
+        "cingulate gyrus",
+        "前扣带皮层",
+        "anterior cingulate cortex",
+        "ACC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 58,
+      "source_id": 29,
+      "source_name": "Cingulate Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Right Cingulate Gyrus, anterior division",
+      "name_zh": "右侧扣带回前部",
+      "aliases": [
+        "Cingulate Gyrus, anterior division",
+        "扣带回前部",
+        "前扣带回",
+        "anterior cingulate gyrus"
+      ],
+      "related_terms": [
+        "Cingulate Gyrus",
+        "扣带回",
+        "cingulate gyrus",
+        "前扣带皮层",
+        "anterior cingulate cortex",
+        "ACC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 59,
+      "source_id": 30,
+      "source_name": "Cingulate Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Left Cingulate Gyrus, posterior division",
+      "name_zh": "左侧扣带回后部",
+      "aliases": [
+        "Cingulate Gyrus, posterior division",
+        "扣带回后部",
+        "后扣带回",
+        "posterior cingulate gyrus"
+      ],
+      "related_terms": [
+        "Cingulate Gyrus",
+        "扣带回",
+        "cingulate gyrus",
+        "后扣带皮层",
+        "posterior cingulate cortex",
+        "PCC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 60,
+      "source_id": 30,
+      "source_name": "Cingulate Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Right Cingulate Gyrus, posterior division",
+      "name_zh": "右侧扣带回后部",
+      "aliases": [
+        "Cingulate Gyrus, posterior division",
+        "扣带回后部",
+        "后扣带回",
+        "posterior cingulate gyrus"
+      ],
+      "related_terms": [
+        "Cingulate Gyrus",
+        "扣带回",
+        "cingulate gyrus",
+        "后扣带皮层",
+        "posterior cingulate cortex",
+        "PCC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 61,
+      "source_id": 31,
+      "source_name": "Precuneous Cortex",
+      "layer": "cortex",
+      "name_en": "Left Precuneous Cortex",
+      "name_zh": "左侧楔前叶皮层",
+      "aliases": [
+        "Precuneous Cortex",
+        "楔前叶皮层",
+        "楔前叶",
+        "precuneus"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 62,
+      "source_id": 31,
+      "source_name": "Precuneous Cortex",
+      "layer": "cortex",
+      "name_en": "Right Precuneous Cortex",
+      "name_zh": "右侧楔前叶皮层",
+      "aliases": [
+        "Precuneous Cortex",
+        "楔前叶皮层",
+        "楔前叶",
+        "precuneus"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 63,
+      "source_id": 32,
+      "source_name": "Cuneal Cortex",
+      "layer": "cortex",
+      "name_en": "Left Cuneal Cortex",
+      "name_zh": "左侧楔叶皮层",
+      "aliases": [
+        "Cuneal Cortex",
+        "楔叶皮层",
+        "楔叶",
+        "cuneus"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 64,
+      "source_id": 32,
+      "source_name": "Cuneal Cortex",
+      "layer": "cortex",
+      "name_en": "Right Cuneal Cortex",
+      "name_zh": "右侧楔叶皮层",
+      "aliases": [
+        "Cuneal Cortex",
+        "楔叶皮层",
+        "楔叶",
+        "cuneus"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 65,
+      "source_id": 33,
+      "source_name": "Frontal Orbital Cortex",
+      "layer": "cortex",
+      "name_en": "Left Frontal Orbital Cortex",
+      "name_zh": "左侧眶额皮层",
+      "aliases": [
+        "Frontal Orbital Cortex",
+        "眶额皮层",
+        "眶额叶皮层",
+        "orbitofrontal cortex",
+        "OFC"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 66,
+      "source_id": 33,
+      "source_name": "Frontal Orbital Cortex",
+      "layer": "cortex",
+      "name_en": "Right Frontal Orbital Cortex",
+      "name_zh": "右侧眶额皮层",
+      "aliases": [
+        "Frontal Orbital Cortex",
+        "眶额皮层",
+        "眶额叶皮层",
+        "orbitofrontal cortex",
+        "OFC"
+      ],
+      "related_terms": [
+        "前额叶",
+        "前额叶皮层",
+        "prefrontal cortex",
+        "PFC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 67,
+      "source_id": 34,
+      "source_name": "Parahippocampal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Left Parahippocampal Gyrus, anterior division",
+      "name_zh": "左侧海马旁回前部",
+      "aliases": [
+        "Parahippocampal Gyrus, anterior division",
+        "海马旁回前部"
+      ],
+      "related_terms": [
+        "Parahippocampal Gyrus",
+        "海马旁回",
+        "parahippocampal gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 68,
+      "source_id": 34,
+      "source_name": "Parahippocampal Gyrus, anterior division",
+      "layer": "cortex",
+      "name_en": "Right Parahippocampal Gyrus, anterior division",
+      "name_zh": "右侧海马旁回前部",
+      "aliases": [
+        "Parahippocampal Gyrus, anterior division",
+        "海马旁回前部"
+      ],
+      "related_terms": [
+        "Parahippocampal Gyrus",
+        "海马旁回",
+        "parahippocampal gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 69,
+      "source_id": 35,
+      "source_name": "Parahippocampal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Left Parahippocampal Gyrus, posterior division",
+      "name_zh": "左侧海马旁回后部",
+      "aliases": [
+        "Parahippocampal Gyrus, posterior division",
+        "海马旁回后部"
+      ],
+      "related_terms": [
+        "Parahippocampal Gyrus",
+        "海马旁回",
+        "parahippocampal gyrus"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 70,
+      "source_id": 35,
+      "source_name": "Parahippocampal Gyrus, posterior division",
+      "layer": "cortex",
+      "name_en": "Right Parahippocampal Gyrus, posterior division",
+      "name_zh": "右侧海马旁回后部",
+      "aliases": [
+        "Parahippocampal Gyrus, posterior division",
+        "海马旁回后部"
+      ],
+      "related_terms": [
+        "Parahippocampal Gyrus",
+        "海马旁回",
+        "parahippocampal gyrus"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 71,
+      "source_id": 36,
+      "source_name": "Lingual Gyrus",
+      "layer": "cortex",
+      "name_en": "Left Lingual Gyrus",
+      "name_zh": "左侧舌回",
+      "aliases": [
+        "Lingual Gyrus",
+        "舌回"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 72,
+      "source_id": 36,
+      "source_name": "Lingual Gyrus",
+      "layer": "cortex",
+      "name_en": "Right Lingual Gyrus",
+      "name_zh": "右侧舌回",
+      "aliases": [
+        "Lingual Gyrus",
+        "舌回"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 73,
+      "source_id": 37,
+      "source_name": "Temporal Fusiform Cortex, anterior division",
+      "layer": "cortex",
+      "name_en": "Left Temporal Fusiform Cortex, anterior division",
+      "name_zh": "左侧颞叶梭状皮层前部",
+      "aliases": [
+        "Temporal Fusiform Cortex, anterior division",
+        "颞叶梭状皮层前部"
+      ],
+      "related_terms": [
+        "Temporal Fusiform Cortex",
+        "梭状回",
+        "梭状皮层",
+        "fusiform gyrus",
+        "fusiform cortex"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 74,
+      "source_id": 37,
+      "source_name": "Temporal Fusiform Cortex, anterior division",
+      "layer": "cortex",
+      "name_en": "Right Temporal Fusiform Cortex, anterior division",
+      "name_zh": "右侧颞叶梭状皮层前部",
+      "aliases": [
+        "Temporal Fusiform Cortex, anterior division",
+        "颞叶梭状皮层前部"
+      ],
+      "related_terms": [
+        "Temporal Fusiform Cortex",
+        "梭状回",
+        "梭状皮层",
+        "fusiform gyrus",
+        "fusiform cortex"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 75,
+      "source_id": 38,
+      "source_name": "Temporal Fusiform Cortex, posterior division",
+      "layer": "cortex",
+      "name_en": "Left Temporal Fusiform Cortex, posterior division",
+      "name_zh": "左侧颞叶梭状皮层后部",
+      "aliases": [
+        "Temporal Fusiform Cortex, posterior division",
+        "颞叶梭状皮层后部"
+      ],
+      "related_terms": [
+        "Temporal Fusiform Cortex",
+        "梭状回",
+        "梭状皮层",
+        "fusiform gyrus",
+        "fusiform cortex"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 76,
+      "source_id": 38,
+      "source_name": "Temporal Fusiform Cortex, posterior division",
+      "layer": "cortex",
+      "name_en": "Right Temporal Fusiform Cortex, posterior division",
+      "name_zh": "右侧颞叶梭状皮层后部",
+      "aliases": [
+        "Temporal Fusiform Cortex, posterior division",
+        "颞叶梭状皮层后部"
+      ],
+      "related_terms": [
+        "Temporal Fusiform Cortex",
+        "梭状回",
+        "梭状皮层",
+        "fusiform gyrus",
+        "fusiform cortex"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 77,
+      "source_id": 39,
+      "source_name": "Temporal Occipital Fusiform Cortex",
+      "layer": "cortex",
+      "name_en": "Left Temporal Occipital Fusiform Cortex",
+      "name_zh": "左侧颞枕部梭状皮层",
+      "aliases": [
+        "Temporal Occipital Fusiform Cortex",
+        "颞枕部梭状皮层"
+      ],
+      "related_terms": [
+        "梭状回",
+        "梭状皮层",
+        "fusiform gyrus",
+        "fusiform cortex"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 78,
+      "source_id": 39,
+      "source_name": "Temporal Occipital Fusiform Cortex",
+      "layer": "cortex",
+      "name_en": "Right Temporal Occipital Fusiform Cortex",
+      "name_zh": "右侧颞枕部梭状皮层",
+      "aliases": [
+        "Temporal Occipital Fusiform Cortex",
+        "颞枕部梭状皮层"
+      ],
+      "related_terms": [
+        "梭状回",
+        "梭状皮层",
+        "fusiform gyrus",
+        "fusiform cortex"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 79,
+      "source_id": 40,
+      "source_name": "Occipital Fusiform Gyrus",
+      "layer": "cortex",
+      "name_en": "Left Occipital Fusiform Gyrus",
+      "name_zh": "左侧枕叶梭状回",
+      "aliases": [
+        "Occipital Fusiform Gyrus",
+        "枕叶梭状回"
+      ],
+      "related_terms": [
+        "梭状回",
+        "梭状皮层",
+        "fusiform gyrus",
+        "fusiform cortex"
+      ],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 80,
+      "source_id": 40,
+      "source_name": "Occipital Fusiform Gyrus",
+      "layer": "cortex",
+      "name_en": "Right Occipital Fusiform Gyrus",
+      "name_zh": "右侧枕叶梭状回",
+      "aliases": [
+        "Occipital Fusiform Gyrus",
+        "枕叶梭状回"
+      ],
+      "related_terms": [
+        "梭状回",
+        "梭状皮层",
+        "fusiform gyrus",
+        "fusiform cortex"
+      ],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 81,
+      "source_id": 41,
+      "source_name": "Frontal Operculum Cortex",
+      "layer": "cortex",
+      "name_en": "Left Frontal Operculum Cortex",
+      "name_zh": "左侧额叶盖部皮层",
+      "aliases": [
+        "Frontal Operculum Cortex",
+        "额叶盖部皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 82,
+      "source_id": 41,
+      "source_name": "Frontal Operculum Cortex",
+      "layer": "cortex",
+      "name_en": "Right Frontal Operculum Cortex",
+      "name_zh": "右侧额叶盖部皮层",
+      "aliases": [
+        "Frontal Operculum Cortex",
+        "额叶盖部皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 83,
+      "source_id": 42,
+      "source_name": "Central Opercular Cortex",
+      "layer": "cortex",
+      "name_en": "Left Central Opercular Cortex",
+      "name_zh": "左侧中央盖部皮层",
+      "aliases": [
+        "Central Opercular Cortex",
+        "中央盖部皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 84,
+      "source_id": 42,
+      "source_name": "Central Opercular Cortex",
+      "layer": "cortex",
+      "name_en": "Right Central Opercular Cortex",
+      "name_zh": "右侧中央盖部皮层",
+      "aliases": [
+        "Central Opercular Cortex",
+        "中央盖部皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 85,
+      "source_id": 43,
+      "source_name": "Parietal Operculum Cortex",
+      "layer": "cortex",
+      "name_en": "Left Parietal Operculum Cortex",
+      "name_zh": "左侧顶叶盖部皮层",
+      "aliases": [
+        "Parietal Operculum Cortex",
+        "顶叶盖部皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 86,
+      "source_id": 43,
+      "source_name": "Parietal Operculum Cortex",
+      "layer": "cortex",
+      "name_en": "Right Parietal Operculum Cortex",
+      "name_zh": "右侧顶叶盖部皮层",
+      "aliases": [
+        "Parietal Operculum Cortex",
+        "顶叶盖部皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 87,
+      "source_id": 44,
+      "source_name": "Planum Polare",
+      "layer": "cortex",
+      "name_en": "Left Planum Polare",
+      "name_zh": "左侧颞极平面",
+      "aliases": [
+        "Planum Polare",
+        "颞极平面"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 88,
+      "source_id": 44,
+      "source_name": "Planum Polare",
+      "layer": "cortex",
+      "name_en": "Right Planum Polare",
+      "name_zh": "右侧颞极平面",
+      "aliases": [
+        "Planum Polare",
+        "颞极平面"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 89,
+      "source_id": 45,
+      "source_name": "Heschl's Gyrus (includes H1 and H2)",
+      "layer": "cortex",
+      "name_en": "Left Heschl's Gyrus (includes H1 and H2)",
+      "name_zh": "左侧赫施尔回（含 H1 和 H2）",
+      "aliases": [
+        "Heschl's Gyrus (includes H1 and H2)",
+        "赫施尔回（含 H1 和 H2）",
+        "颞横回",
+        "Heschl's gyrus",
+        "transverse temporal gyri"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 90,
+      "source_id": 45,
+      "source_name": "Heschl's Gyrus (includes H1 and H2)",
+      "layer": "cortex",
+      "name_en": "Right Heschl's Gyrus (includes H1 and H2)",
+      "name_zh": "右侧赫施尔回（含 H1 和 H2）",
+      "aliases": [
+        "Heschl's Gyrus (includes H1 and H2)",
+        "赫施尔回（含 H1 和 H2）",
+        "颞横回",
+        "Heschl's gyrus",
+        "transverse temporal gyri"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 91,
+      "source_id": 46,
+      "source_name": "Planum Temporale",
+      "layer": "cortex",
+      "name_en": "Left Planum Temporale",
+      "name_zh": "左侧颞平面",
+      "aliases": [
+        "Planum Temporale",
+        "颞平面"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 92,
+      "source_id": 46,
+      "source_name": "Planum Temporale",
+      "layer": "cortex",
+      "name_en": "Right Planum Temporale",
+      "name_zh": "右侧颞平面",
+      "aliases": [
+        "Planum Temporale",
+        "颞平面"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 93,
+      "source_id": 47,
+      "source_name": "Supracalcarine Cortex",
+      "layer": "cortex",
+      "name_en": "Left Supracalcarine Cortex",
+      "name_zh": "左侧距状沟上皮层",
+      "aliases": [
+        "Supracalcarine Cortex",
+        "距状沟上皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 94,
+      "source_id": 47,
+      "source_name": "Supracalcarine Cortex",
+      "layer": "cortex",
+      "name_en": "Right Supracalcarine Cortex",
+      "name_zh": "右侧距状沟上皮层",
+      "aliases": [
+        "Supracalcarine Cortex",
+        "距状沟上皮层"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 95,
+      "source_id": 48,
+      "source_name": "Occipital Pole",
+      "layer": "cortex",
+      "name_en": "Left Occipital Pole",
+      "name_zh": "左侧枕极",
+      "aliases": [
+        "Occipital Pole",
+        "枕极"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "cortex"
+    },
+    {
+      "id": 96,
+      "source_id": 48,
+      "source_name": "Occipital Pole",
+      "layer": "cortex",
+      "name_en": "Right Occipital Pole",
+      "name_zh": "右侧枕极",
+      "aliases": [
+        "Occipital Pole",
+        "枕极"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "cortex"
+    },
+    {
+      "id": 104,
+      "source_id": 4,
+      "source_name": "Left Thalamus",
+      "layer": "subcortex",
+      "name_en": "Left Thalamus",
+      "name_zh": "左侧丘脑",
+      "aliases": [
+        "Thalamus",
+        "丘脑",
+        "背侧丘脑",
+        "dorsal thalamus"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "subcortex"
+    },
+    {
+      "id": 105,
+      "source_id": 5,
+      "source_name": "Left Caudate",
+      "layer": "subcortex",
+      "name_en": "Left Caudate",
+      "name_zh": "左侧尾状核",
+      "aliases": [
+        "Caudate",
+        "尾状核",
+        "caudate nucleus"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "subcortex"
+    },
+    {
+      "id": 106,
+      "source_id": 6,
+      "source_name": "Left Putamen",
+      "layer": "subcortex",
+      "name_en": "Left Putamen",
+      "name_zh": "左侧壳核",
+      "aliases": [
+        "Putamen",
+        "壳核"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "subcortex"
+    },
+    {
+      "id": 107,
+      "source_id": 7,
+      "source_name": "Left Pallidum",
+      "layer": "subcortex",
+      "name_en": "Left Pallidum",
+      "name_zh": "左侧苍白球",
+      "aliases": [
+        "Pallidum",
+        "苍白球",
+        "globus pallidus"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "subcortex"
+    },
+    {
+      "id": 108,
+      "source_id": 8,
+      "source_name": "Brain-Stem",
+      "layer": "subcortex",
+      "name_en": "Brainstem",
+      "name_zh": "脑干",
+      "aliases": [
+        "brain stem"
+      ],
+      "related_terms": [],
+      "hemisphere": null,
+      "group": "brainstem"
+    },
+    {
+      "id": 109,
+      "source_id": 9,
+      "source_name": "Left Hippocampus",
+      "layer": "subcortex",
+      "name_en": "Left Hippocampus",
+      "name_zh": "左侧海马",
+      "aliases": [
+        "Hippocampus",
+        "海马"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "subcortex"
+    },
+    {
+      "id": 110,
+      "source_id": 10,
+      "source_name": "Left Amygdala",
+      "layer": "subcortex",
+      "name_en": "Left Amygdala",
+      "name_zh": "左侧杏仁核",
+      "aliases": [
+        "Amygdala",
+        "杏仁核",
+        "杏仁体",
+        "amygdaloid complex"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "subcortex"
+    },
+    {
+      "id": 111,
+      "source_id": 11,
+      "source_name": "Left Accumbens",
+      "layer": "subcortex",
+      "name_en": "Left Nucleus Accumbens",
+      "name_zh": "左侧伏隔核",
+      "aliases": [
+        "Accumbens",
+        "伏隔核",
+        "nucleus accumbens",
+        "NAcc",
+        "NAc"
+      ],
+      "related_terms": [],
+      "hemisphere": "left",
+      "group": "subcortex"
+    },
+    {
+      "id": 115,
+      "source_id": 15,
+      "source_name": "Right Thalamus",
+      "layer": "subcortex",
+      "name_en": "Right Thalamus",
+      "name_zh": "右侧丘脑",
+      "aliases": [
+        "Thalamus",
+        "丘脑",
+        "背侧丘脑",
+        "dorsal thalamus"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "subcortex"
+    },
+    {
+      "id": 116,
+      "source_id": 16,
+      "source_name": "Right Caudate",
+      "layer": "subcortex",
+      "name_en": "Right Caudate",
+      "name_zh": "右侧尾状核",
+      "aliases": [
+        "Caudate",
+        "尾状核",
+        "caudate nucleus"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "subcortex"
+    },
+    {
+      "id": 117,
+      "source_id": 17,
+      "source_name": "Right Putamen",
+      "layer": "subcortex",
+      "name_en": "Right Putamen",
+      "name_zh": "右侧壳核",
+      "aliases": [
+        "Putamen",
+        "壳核"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "subcortex"
+    },
+    {
+      "id": 118,
+      "source_id": 18,
+      "source_name": "Right Pallidum",
+      "layer": "subcortex",
+      "name_en": "Right Pallidum",
+      "name_zh": "右侧苍白球",
+      "aliases": [
+        "Pallidum",
+        "苍白球",
+        "globus pallidus"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "subcortex"
+    },
+    {
+      "id": 119,
+      "source_id": 19,
+      "source_name": "Right Hippocampus",
+      "layer": "subcortex",
+      "name_en": "Right Hippocampus",
+      "name_zh": "右侧海马",
+      "aliases": [
+        "Hippocampus",
+        "海马"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "subcortex"
+    },
+    {
+      "id": 120,
+      "source_id": 20,
+      "source_name": "Right Amygdala",
+      "layer": "subcortex",
+      "name_en": "Right Amygdala",
+      "name_zh": "右侧杏仁核",
+      "aliases": [
+        "Amygdala",
+        "杏仁核",
+        "杏仁体",
+        "amygdaloid complex"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "subcortex"
+    },
+    {
+      "id": 121,
+      "source_id": 21,
+      "source_name": "Right Accumbens",
+      "layer": "subcortex",
+      "name_en": "Right Nucleus Accumbens",
+      "name_zh": "右侧伏隔核",
+      "aliases": [
+        "Accumbens",
+        "伏隔核",
+        "nucleus accumbens",
+        "NAcc",
+        "NAc"
+      ],
+      "related_terms": [],
+      "hemisphere": "right",
+      "group": "subcortex"
+    },
+    {
+      "id": 201,
+      "source_id": 1,
+      "source_name": "Left I-IV",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Lobule I-IV",
+      "name_zh": "小脑左侧 I-IV 小叶",
+      "aliases": [
+        "Left I-IV",
+        "I-IV",
+        "Lobule I-IV",
+        "I-IV 小叶",
+        "小脑I-IV 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 202,
+      "source_id": 2,
+      "source_name": "Right I-IV",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Lobule I-IV",
+      "name_zh": "小脑右侧 I-IV 小叶",
+      "aliases": [
+        "Right I-IV",
+        "I-IV",
+        "Lobule I-IV",
+        "I-IV 小叶",
+        "小脑I-IV 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 203,
+      "source_id": 3,
+      "source_name": "Left V",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Lobule V",
+      "name_zh": "小脑左侧 V 小叶",
+      "aliases": [
+        "Left V",
+        "V",
+        "Lobule V",
+        "V 小叶",
+        "小脑V 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 204,
+      "source_id": 4,
+      "source_name": "Right V",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Lobule V",
+      "name_zh": "小脑右侧 V 小叶",
+      "aliases": [
+        "Right V",
+        "V",
+        "Lobule V",
+        "V 小叶",
+        "小脑V 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 205,
+      "source_id": 5,
+      "source_name": "Left VI",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Lobule VI",
+      "name_zh": "小脑左侧 VI 小叶",
+      "aliases": [
+        "Left VI",
+        "VI",
+        "Lobule VI",
+        "VI 小叶",
+        "小脑VI 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 206,
+      "source_id": 6,
+      "source_name": "Vermis VI",
+      "layer": "cerebellum",
+      "name_en": "Cerebellar Vermis Lobule VI",
+      "name_zh": "小脑蚓部 VI 小叶",
+      "aliases": [
+        "Vermis VI",
+        "VI",
+        "Lobule VI",
+        "VI 小叶",
+        "小脑VI 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum",
+        "小脑蚓部",
+        "cerebellar vermis",
+        "vermis"
+      ],
+      "hemisphere": null,
+      "group": "cerebellum"
+    },
+    {
+      "id": 207,
+      "source_id": 7,
+      "source_name": "Right VI",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Lobule VI",
+      "name_zh": "小脑右侧 VI 小叶",
+      "aliases": [
+        "Right VI",
+        "VI",
+        "Lobule VI",
+        "VI 小叶",
+        "小脑VI 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 208,
+      "source_id": 8,
+      "source_name": "Left Crus I",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Crus I",
+      "name_zh": "小脑左侧 第一脚（Crus I）",
+      "aliases": [
+        "Left Crus I",
+        "Crus I",
+        "第一脚（Crus I）",
+        "小脑第一脚（Crus I）"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 209,
+      "source_id": 9,
+      "source_name": "Vermis Crus I",
+      "layer": "cerebellum",
+      "name_en": "Cerebellar Vermis Crus I",
+      "name_zh": "小脑蚓部 第一脚（Crus I）",
+      "aliases": [
+        "Vermis Crus I",
+        "Crus I",
+        "第一脚（Crus I）",
+        "小脑第一脚（Crus I）"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum",
+        "小脑蚓部",
+        "cerebellar vermis",
+        "vermis"
+      ],
+      "hemisphere": null,
+      "group": "cerebellum"
+    },
+    {
+      "id": 210,
+      "source_id": 10,
+      "source_name": "Right Crus I",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Crus I",
+      "name_zh": "小脑右侧 第一脚（Crus I）",
+      "aliases": [
+        "Right Crus I",
+        "Crus I",
+        "第一脚（Crus I）",
+        "小脑第一脚（Crus I）"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 211,
+      "source_id": 11,
+      "source_name": "Left Crus II",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Crus II",
+      "name_zh": "小脑左侧 第二脚（Crus II）",
+      "aliases": [
+        "Left Crus II",
+        "Crus II",
+        "第二脚（Crus II）",
+        "小脑第二脚（Crus II）"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 212,
+      "source_id": 12,
+      "source_name": "Vermis Crus II",
+      "layer": "cerebellum",
+      "name_en": "Cerebellar Vermis Crus II",
+      "name_zh": "小脑蚓部 第二脚（Crus II）",
+      "aliases": [
+        "Vermis Crus II",
+        "Crus II",
+        "第二脚（Crus II）",
+        "小脑第二脚（Crus II）"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum",
+        "小脑蚓部",
+        "cerebellar vermis",
+        "vermis"
+      ],
+      "hemisphere": null,
+      "group": "cerebellum"
+    },
+    {
+      "id": 213,
+      "source_id": 13,
+      "source_name": "Right Crus II",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Crus II",
+      "name_zh": "小脑右侧 第二脚（Crus II）",
+      "aliases": [
+        "Right Crus II",
+        "Crus II",
+        "第二脚（Crus II）",
+        "小脑第二脚（Crus II）"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 214,
+      "source_id": 14,
+      "source_name": "Left VIIb",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Lobule VIIb",
+      "name_zh": "小脑左侧 VIIb 小叶",
+      "aliases": [
+        "Left VIIb",
+        "VIIb",
+        "Lobule VIIb",
+        "VIIb 小叶",
+        "小脑VIIb 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 215,
+      "source_id": 15,
+      "source_name": "Vermis VIIb",
+      "layer": "cerebellum",
+      "name_en": "Cerebellar Vermis Lobule VIIb",
+      "name_zh": "小脑蚓部 VIIb 小叶",
+      "aliases": [
+        "Vermis VIIb",
+        "VIIb",
+        "Lobule VIIb",
+        "VIIb 小叶",
+        "小脑VIIb 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum",
+        "小脑蚓部",
+        "cerebellar vermis",
+        "vermis"
+      ],
+      "hemisphere": null,
+      "group": "cerebellum"
+    },
+    {
+      "id": 216,
+      "source_id": 16,
+      "source_name": "Right VIIb",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Lobule VIIb",
+      "name_zh": "小脑右侧 VIIb 小叶",
+      "aliases": [
+        "Right VIIb",
+        "VIIb",
+        "Lobule VIIb",
+        "VIIb 小叶",
+        "小脑VIIb 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 217,
+      "source_id": 17,
+      "source_name": "Left VIIIa",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Lobule VIIIa",
+      "name_zh": "小脑左侧 VIIIa 小叶",
+      "aliases": [
+        "Left VIIIa",
+        "VIIIa",
+        "Lobule VIIIa",
+        "VIIIa 小叶",
+        "小脑VIIIa 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 218,
+      "source_id": 18,
+      "source_name": "Vermis VIIIa",
+      "layer": "cerebellum",
+      "name_en": "Cerebellar Vermis Lobule VIIIa",
+      "name_zh": "小脑蚓部 VIIIa 小叶",
+      "aliases": [
+        "Vermis VIIIa",
+        "VIIIa",
+        "Lobule VIIIa",
+        "VIIIa 小叶",
+        "小脑VIIIa 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum",
+        "小脑蚓部",
+        "cerebellar vermis",
+        "vermis"
+      ],
+      "hemisphere": null,
+      "group": "cerebellum"
+    },
+    {
+      "id": 219,
+      "source_id": 19,
+      "source_name": "Right VIIIa",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Lobule VIIIa",
+      "name_zh": "小脑右侧 VIIIa 小叶",
+      "aliases": [
+        "Right VIIIa",
+        "VIIIa",
+        "Lobule VIIIa",
+        "VIIIa 小叶",
+        "小脑VIIIa 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 220,
+      "source_id": 20,
+      "source_name": "Left VIIIb",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Lobule VIIIb",
+      "name_zh": "小脑左侧 VIIIb 小叶",
+      "aliases": [
+        "Left VIIIb",
+        "VIIIb",
+        "Lobule VIIIb",
+        "VIIIb 小叶",
+        "小脑VIIIb 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 221,
+      "source_id": 21,
+      "source_name": "Vermis VIIIb",
+      "layer": "cerebellum",
+      "name_en": "Cerebellar Vermis Lobule VIIIb",
+      "name_zh": "小脑蚓部 VIIIb 小叶",
+      "aliases": [
+        "Vermis VIIIb",
+        "VIIIb",
+        "Lobule VIIIb",
+        "VIIIb 小叶",
+        "小脑VIIIb 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum",
+        "小脑蚓部",
+        "cerebellar vermis",
+        "vermis"
+      ],
+      "hemisphere": null,
+      "group": "cerebellum"
+    },
+    {
+      "id": 222,
+      "source_id": 22,
+      "source_name": "Right VIIIb",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Lobule VIIIb",
+      "name_zh": "小脑右侧 VIIIb 小叶",
+      "aliases": [
+        "Right VIIIb",
+        "VIIIb",
+        "Lobule VIIIb",
+        "VIIIb 小叶",
+        "小脑VIIIb 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 223,
+      "source_id": 23,
+      "source_name": "Left IX",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Lobule IX",
+      "name_zh": "小脑左侧 IX 小叶",
+      "aliases": [
+        "Left IX",
+        "IX",
+        "Lobule IX",
+        "IX 小叶",
+        "小脑IX 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 224,
+      "source_id": 24,
+      "source_name": "Vermis IX",
+      "layer": "cerebellum",
+      "name_en": "Cerebellar Vermis Lobule IX",
+      "name_zh": "小脑蚓部 IX 小叶",
+      "aliases": [
+        "Vermis IX",
+        "IX",
+        "Lobule IX",
+        "IX 小叶",
+        "小脑IX 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum",
+        "小脑蚓部",
+        "cerebellar vermis",
+        "vermis"
+      ],
+      "hemisphere": null,
+      "group": "cerebellum"
+    },
+    {
+      "id": 225,
+      "source_id": 25,
+      "source_name": "Right IX",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Lobule IX",
+      "name_zh": "小脑右侧 IX 小叶",
+      "aliases": [
+        "Right IX",
+        "IX",
+        "Lobule IX",
+        "IX 小叶",
+        "小脑IX 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    },
+    {
+      "id": 226,
+      "source_id": 26,
+      "source_name": "Left X",
+      "layer": "cerebellum",
+      "name_en": "Left Cerebellar Lobule X",
+      "name_zh": "小脑左侧 X 小叶",
+      "aliases": [
+        "Left X",
+        "X",
+        "Lobule X",
+        "X 小叶",
+        "小脑X 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "left",
+      "group": "cerebellum"
+    },
+    {
+      "id": 227,
+      "source_id": 27,
+      "source_name": "Vermis X",
+      "layer": "cerebellum",
+      "name_en": "Cerebellar Vermis Lobule X",
+      "name_zh": "小脑蚓部 X 小叶",
+      "aliases": [
+        "Vermis X",
+        "X",
+        "Lobule X",
+        "X 小叶",
+        "小脑X 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum",
+        "小脑蚓部",
+        "cerebellar vermis",
+        "vermis"
+      ],
+      "hemisphere": null,
+      "group": "cerebellum"
+    },
+    {
+      "id": 228,
+      "source_id": 28,
+      "source_name": "Right X",
+      "layer": "cerebellum",
+      "name_en": "Right Cerebellar Lobule X",
+      "name_zh": "小脑右侧 X 小叶",
+      "aliases": [
+        "Right X",
+        "X",
+        "Lobule X",
+        "X 小叶",
+        "小脑X 小叶"
+      ],
+      "related_terms": [
+        "小脑",
+        "cerebellum"
+      ],
+      "hemisphere": "right",
+      "group": "cerebellum"
+    }
+  ]
+}

@@ -1,0 +1,2390 @@
+{
+  "schema_version": 1,
+  "id": "anatomical-mni152",
+  "space": "MNI152NLin6Asym",
+  "grid": {
+    "shape": [
+      91,
+      109,
+      91
+    ],
+    "affine": [
+      [
+        -2.0,
+        0.0,
+        0.0,
+        90.0
+      ],
+      [
+        0.0,
+        2.0,
+        0.0,
+        -126.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.0,
+        -72.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "voxel_size_mm": [
+      2,
+      2,
+      2
+    ],
+    "voxel_axis_codes": [
+      "L",
+      "A",
+      "S"
+    ],
+    "world_axis_codes": [
+      "R",
+      "A",
+      "S"
+    ]
+  },
+  "source_manifest_sha256": "86aaa1ac327a508776150340a4c00bed210e6bceac47a0d95482941e4ed55eb0",
+  "mask_hash_encoding": "C-order flattened binary mask, packed least-significant bit first, zero padded, SHA-256",
+  "layers": [
+    {
+      "id": "cortex",
+      "input_sform_code": 4,
+      "input_qform_code": 4,
+      "output_sform_code": 4,
+      "output_qform_code": 4,
+      "label_count": 96,
+      "foreground_voxels": 131074,
+      "union_mask_sha256": "77a46bbeb9ef4a6d7a5d49ad35bc7bb20735ab5904a7728e9ee9a20d81e9556c",
+      "labels": [
+        {
+          "id": 1,
+          "source_id": 1,
+          "source_name": "Frontal Pole",
+          "source_voxels": 7201,
+          "derived_voxels": 7201,
+          "source_mask_sha256": "9ac9f39528893a8df76692e7629ac1b38d835deecbb8e855ddc58dbda599f7f8",
+          "derived_mask_sha256": "9ac9f39528893a8df76692e7629ac1b38d835deecbb8e855ddc58dbda599f7f8",
+          "left_voxels": 7061,
+          "midline_voxels": 140,
+          "right_voxels": 0
+        },
+        {
+          "id": 2,
+          "source_id": 1,
+          "source_name": "Frontal Pole",
+          "source_voxels": 8196,
+          "derived_voxels": 8196,
+          "source_mask_sha256": "45687efe7766ed02d81b17883975c04612112565d7c0c00bfd542a4267aade74",
+          "derived_mask_sha256": "45687efe7766ed02d81b17883975c04612112565d7c0c00bfd542a4267aade74",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 8196
+        },
+        {
+          "id": 3,
+          "source_id": 2,
+          "source_name": "Insular Cortex",
+          "source_voxels": 1160,
+          "derived_voxels": 1160,
+          "source_mask_sha256": "9263e9bb3bace72a926bb3303cc4c40b70a585b84991607c1444c95010054eaa",
+          "derived_mask_sha256": "9263e9bb3bace72a926bb3303cc4c40b70a585b84991607c1444c95010054eaa",
+          "left_voxels": 1160,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 4,
+          "source_id": 2,
+          "source_name": "Insular Cortex",
+          "source_voxels": 1181,
+          "derived_voxels": 1181,
+          "source_mask_sha256": "a682739c39dca800610d9c4c6e7aab56abd516cd27bf8dce8d1da5813f3cd4fd",
+          "derived_mask_sha256": "a682739c39dca800610d9c4c6e7aab56abd516cd27bf8dce8d1da5813f3cd4fd",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1181
+        },
+        {
+          "id": 5,
+          "source_id": 3,
+          "source_name": "Superior Frontal Gyrus",
+          "source_voxels": 2668,
+          "derived_voxels": 2668,
+          "source_mask_sha256": "130f56be332279c7102fc054eeb72047f3a048ac422c82e6f6067d3703b1c1dc",
+          "derived_mask_sha256": "130f56be332279c7102fc054eeb72047f3a048ac422c82e6f6067d3703b1c1dc",
+          "left_voxels": 2538,
+          "midline_voxels": 130,
+          "right_voxels": 0
+        },
+        {
+          "id": 6,
+          "source_id": 3,
+          "source_name": "Superior Frontal Gyrus",
+          "source_voxels": 2412,
+          "derived_voxels": 2412,
+          "source_mask_sha256": "cb32c62a4b396877b2ac2bbd909a21df728f2654beda88fd4186c559f5fcde4b",
+          "derived_mask_sha256": "cb32c62a4b396877b2ac2bbd909a21df728f2654beda88fd4186c559f5fcde4b",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 2412
+        },
+        {
+          "id": 7,
+          "source_id": 4,
+          "source_name": "Middle Frontal Gyrus",
+          "source_voxels": 2755,
+          "derived_voxels": 2755,
+          "source_mask_sha256": "e01dd4f9dcc9b20789a27041c6568a655794e32f548ef5db74a9e06ab0ef316d",
+          "derived_mask_sha256": "e01dd4f9dcc9b20789a27041c6568a655794e32f548ef5db74a9e06ab0ef316d",
+          "left_voxels": 2755,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 8,
+          "source_id": 4,
+          "source_name": "Middle Frontal Gyrus",
+          "source_voxels": 2561,
+          "derived_voxels": 2561,
+          "source_mask_sha256": "b42e284067bfa3db90987a2f5aeb95dc1dcc2c932439c8b7d90dd7dd6cdee86b",
+          "derived_mask_sha256": "b42e284067bfa3db90987a2f5aeb95dc1dcc2c932439c8b7d90dd7dd6cdee86b",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 2561
+        },
+        {
+          "id": 9,
+          "source_id": 5,
+          "source_name": "Inferior Frontal Gyrus, pars triangularis",
+          "source_voxels": 607,
+          "derived_voxels": 607,
+          "source_mask_sha256": "176794562ed7555b6bb40711ebd5b7c5e87e7d12f79ee47e086c6557a907bc90",
+          "derived_mask_sha256": "176794562ed7555b6bb40711ebd5b7c5e87e7d12f79ee47e086c6557a907bc90",
+          "left_voxels": 607,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 10,
+          "source_id": 5,
+          "source_name": "Inferior Frontal Gyrus, pars triangularis",
+          "source_voxels": 496,
+          "derived_voxels": 496,
+          "source_mask_sha256": "f278ec03c3b4746f70aa82361575d572c69a4386bf29bf928fb264e62d4c331c",
+          "derived_mask_sha256": "f278ec03c3b4746f70aa82361575d572c69a4386bf29bf928fb264e62d4c331c",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 496
+        },
+        {
+          "id": 11,
+          "source_id": 6,
+          "source_name": "Inferior Frontal Gyrus, pars opercularis",
+          "source_voxels": 729,
+          "derived_voxels": 729,
+          "source_mask_sha256": "4c661b8e192950a00dcbc3a1e8990e95036040c9a829d4135975535dacc56a0e",
+          "derived_mask_sha256": "4c661b8e192950a00dcbc3a1e8990e95036040c9a829d4135975535dacc56a0e",
+          "left_voxels": 729,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 12,
+          "source_id": 6,
+          "source_name": "Inferior Frontal Gyrus, pars opercularis",
+          "source_voxels": 655,
+          "derived_voxels": 655,
+          "source_mask_sha256": "35b13a6b68db1ad24ad25531701567440bdb0b0231b39c28c704ffb5e0c26e57",
+          "derived_mask_sha256": "35b13a6b68db1ad24ad25531701567440bdb0b0231b39c28c704ffb5e0c26e57",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 655
+        },
+        {
+          "id": 13,
+          "source_id": 7,
+          "source_name": "Precentral Gyrus",
+          "source_voxels": 4424,
+          "derived_voxels": 4424,
+          "source_mask_sha256": "5c5764effb9796b2e32f9d8624b7d833034034359b958dcc0826d037fd299857",
+          "derived_mask_sha256": "5c5764effb9796b2e32f9d8624b7d833034034359b958dcc0826d037fd299857",
+          "left_voxels": 4296,
+          "midline_voxels": 128,
+          "right_voxels": 0
+        },
+        {
+          "id": 14,
+          "source_id": 7,
+          "source_name": "Precentral Gyrus",
+          "source_voxels": 4149,
+          "derived_voxels": 4149,
+          "source_mask_sha256": "6a54bdb5bf6315f431e98c78fd57987634e54a951ed4e5a1981a9fc17a61f43c",
+          "derived_mask_sha256": "6a54bdb5bf6315f431e98c78fd57987634e54a951ed4e5a1981a9fc17a61f43c",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 4149
+        },
+        {
+          "id": 15,
+          "source_id": 8,
+          "source_name": "Temporal Pole",
+          "source_voxels": 2350,
+          "derived_voxels": 2350,
+          "source_mask_sha256": "726ac3fc0c25f64314d10853aa68dd480c6fa0839176b77ecfe6df548085e406",
+          "derived_mask_sha256": "726ac3fc0c25f64314d10853aa68dd480c6fa0839176b77ecfe6df548085e406",
+          "left_voxels": 2350,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 16,
+          "source_id": 8,
+          "source_name": "Temporal Pole",
+          "source_voxels": 2361,
+          "derived_voxels": 2361,
+          "source_mask_sha256": "f9dc4eaaaebfe750dca77d26570b6fc9573fdc3f0ae3253c5b92290d4ea67322",
+          "derived_mask_sha256": "f9dc4eaaaebfe750dca77d26570b6fc9573fdc3f0ae3253c5b92290d4ea67322",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 2361
+        },
+        {
+          "id": 17,
+          "source_id": 9,
+          "source_name": "Superior Temporal Gyrus, anterior division",
+          "source_voxels": 253,
+          "derived_voxels": 253,
+          "source_mask_sha256": "0a55210f454eb1885f6ff0ee540aed7c1c36974335453eb81bd1d9c1eb11e5f4",
+          "derived_mask_sha256": "0a55210f454eb1885f6ff0ee540aed7c1c36974335453eb81bd1d9c1eb11e5f4",
+          "left_voxels": 253,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 18,
+          "source_id": 9,
+          "source_name": "Superior Temporal Gyrus, anterior division",
+          "source_voxels": 268,
+          "derived_voxels": 268,
+          "source_mask_sha256": "a466592d6eeb72d603143c8b80fe6a66a27ca0569c0278e257ac6be2dafc4217",
+          "derived_mask_sha256": "a466592d6eeb72d603143c8b80fe6a66a27ca0569c0278e257ac6be2dafc4217",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 268
+        },
+        {
+          "id": 19,
+          "source_id": 10,
+          "source_name": "Superior Temporal Gyrus, posterior division",
+          "source_voxels": 877,
+          "derived_voxels": 877,
+          "source_mask_sha256": "0a0851cae2be4741bd0e8ff4ccc0f2d92b182ec0bc02d5f5e890086927dbc8e8",
+          "derived_mask_sha256": "0a0851cae2be4741bd0e8ff4ccc0f2d92b182ec0bc02d5f5e890086927dbc8e8",
+          "left_voxels": 877,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 20,
+          "source_id": 10,
+          "source_name": "Superior Temporal Gyrus, posterior division",
+          "source_voxels": 953,
+          "derived_voxels": 953,
+          "source_mask_sha256": "a05c99cc07d5c65b90d0be861ce4d34615ec0084ffa160d34ea21b7a4046ccee",
+          "derived_mask_sha256": "a05c99cc07d5c65b90d0be861ce4d34615ec0084ffa160d34ea21b7a4046ccee",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 953
+        },
+        {
+          "id": 21,
+          "source_id": 11,
+          "source_name": "Middle Temporal Gyrus, anterior division",
+          "source_voxels": 446,
+          "derived_voxels": 446,
+          "source_mask_sha256": "23ade0ab7a3b83db023f5a3c9da3e6fa09453b0f42ef5b13f30379556c58130b",
+          "derived_mask_sha256": "23ade0ab7a3b83db023f5a3c9da3e6fa09453b0f42ef5b13f30379556c58130b",
+          "left_voxels": 446,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 22,
+          "source_id": 11,
+          "source_name": "Middle Temporal Gyrus, anterior division",
+          "source_voxels": 402,
+          "derived_voxels": 402,
+          "source_mask_sha256": "f456a9d4735a7ff6893f759e7e19128abe1af454e6a0b55bd301978d92677c78",
+          "derived_mask_sha256": "f456a9d4735a7ff6893f759e7e19128abe1af454e6a0b55bd301978d92677c78",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 402
+        },
+        {
+          "id": 23,
+          "source_id": 12,
+          "source_name": "Middle Temporal Gyrus, posterior division",
+          "source_voxels": 1270,
+          "derived_voxels": 1270,
+          "source_mask_sha256": "dc42158ab235ae87795124d58f70f42d8f9cec380b93c8c2915ce8ea179679ca",
+          "derived_mask_sha256": "dc42158ab235ae87795124d58f70f42d8f9cec380b93c8c2915ce8ea179679ca",
+          "left_voxels": 1270,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 24,
+          "source_id": 12,
+          "source_name": "Middle Temporal Gyrus, posterior division",
+          "source_voxels": 1255,
+          "derived_voxels": 1255,
+          "source_mask_sha256": "7c24d04bc2d98921c903a860d238b3e8c16e5ad0c2eaf7acda16ee7606a72fc7",
+          "derived_mask_sha256": "7c24d04bc2d98921c903a860d238b3e8c16e5ad0c2eaf7acda16ee7606a72fc7",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1255
+        },
+        {
+          "id": 25,
+          "source_id": 13,
+          "source_name": "Middle Temporal Gyrus, temporooccipital part",
+          "source_voxels": 853,
+          "derived_voxels": 853,
+          "source_mask_sha256": "2806df614617377cea9dc1e9994525c93b5b6d927647c00651fbb71d6c809b9f",
+          "derived_mask_sha256": "2806df614617377cea9dc1e9994525c93b5b6d927647c00651fbb71d6c809b9f",
+          "left_voxels": 853,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 26,
+          "source_id": 13,
+          "source_name": "Middle Temporal Gyrus, temporooccipital part",
+          "source_voxels": 1151,
+          "derived_voxels": 1151,
+          "source_mask_sha256": "c435401f06947a47a4238fbe0472beb3620837a2f34de6e6b1e6790c4419acce",
+          "derived_mask_sha256": "c435401f06947a47a4238fbe0472beb3620837a2f34de6e6b1e6790c4419acce",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1151
+        },
+        {
+          "id": 27,
+          "source_id": 14,
+          "source_name": "Inferior Temporal Gyrus, anterior division",
+          "source_voxels": 330,
+          "derived_voxels": 330,
+          "source_mask_sha256": "23233f6b8625ceda03240f4fa2587250ab01093e365e80697a9be937d9208627",
+          "derived_mask_sha256": "23233f6b8625ceda03240f4fa2587250ab01093e365e80697a9be937d9208627",
+          "left_voxels": 330,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 28,
+          "source_id": 14,
+          "source_name": "Inferior Temporal Gyrus, anterior division",
+          "source_voxels": 317,
+          "derived_voxels": 317,
+          "source_mask_sha256": "4c875e346c19746a2d14ff7e44d60d9a6cb0763e28ec4758d3e2dcd73a852b77",
+          "derived_mask_sha256": "4c875e346c19746a2d14ff7e44d60d9a6cb0763e28ec4758d3e2dcd73a852b77",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 317
+        },
+        {
+          "id": 29,
+          "source_id": 15,
+          "source_name": "Inferior Temporal Gyrus, posterior division",
+          "source_voxels": 995,
+          "derived_voxels": 995,
+          "source_mask_sha256": "afe939b2752a754092f8917409cfd33ba0c4bc8771ffec9c6c0c0245e35a8ed9",
+          "derived_mask_sha256": "afe939b2752a754092f8917409cfd33ba0c4bc8771ffec9c6c0c0245e35a8ed9",
+          "left_voxels": 995,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 30,
+          "source_id": 15,
+          "source_name": "Inferior Temporal Gyrus, posterior division",
+          "source_voxels": 947,
+          "derived_voxels": 947,
+          "source_mask_sha256": "893bd134f4d3f0a51d40b9893b224ae05c46573bd946af336a995f9c9ffe901b",
+          "derived_mask_sha256": "893bd134f4d3f0a51d40b9893b224ae05c46573bd946af336a995f9c9ffe901b",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 947
+        },
+        {
+          "id": 31,
+          "source_id": 16,
+          "source_name": "Inferior Temporal Gyrus, temporooccipital part",
+          "source_voxels": 696,
+          "derived_voxels": 696,
+          "source_mask_sha256": "b4b657318239e8055c2d9b4872e3284c891c6188946d4c60accdfbbfafee02e2",
+          "derived_mask_sha256": "b4b657318239e8055c2d9b4872e3284c891c6188946d4c60accdfbbfafee02e2",
+          "left_voxels": 696,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 32,
+          "source_id": 16,
+          "source_name": "Inferior Temporal Gyrus, temporooccipital part",
+          "source_voxels": 774,
+          "derived_voxels": 774,
+          "source_mask_sha256": "0c9f90cf79a8614ded4c1eb39bc2369a90b47ae7455725cfe05a66a544ac2282",
+          "derived_mask_sha256": "0c9f90cf79a8614ded4c1eb39bc2369a90b47ae7455725cfe05a66a544ac2282",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 774
+        },
+        {
+          "id": 33,
+          "source_id": 17,
+          "source_name": "Postcentral Gyrus",
+          "source_voxels": 3649,
+          "derived_voxels": 3649,
+          "source_mask_sha256": "1b249da2dea25cf6e22812d396554d80ad77147ff6357c404cfd9ef9cedbd1f6",
+          "derived_mask_sha256": "1b249da2dea25cf6e22812d396554d80ad77147ff6357c404cfd9ef9cedbd1f6",
+          "left_voxels": 3628,
+          "midline_voxels": 21,
+          "right_voxels": 0
+        },
+        {
+          "id": 34,
+          "source_id": 17,
+          "source_name": "Postcentral Gyrus",
+          "source_voxels": 3246,
+          "derived_voxels": 3246,
+          "source_mask_sha256": "0f02c180164da9f4962493874f4fe70de3c31648da03b46699dafbb5d8cbfe33",
+          "derived_mask_sha256": "0f02c180164da9f4962493874f4fe70de3c31648da03b46699dafbb5d8cbfe33",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 3246
+        },
+        {
+          "id": 35,
+          "source_id": 18,
+          "source_name": "Superior Parietal Lobule",
+          "source_voxels": 1449,
+          "derived_voxels": 1449,
+          "source_mask_sha256": "be541dfc359d7a7556750b820f881cbd56086e05caa31da141dfdad1b591dafc",
+          "derived_mask_sha256": "be541dfc359d7a7556750b820f881cbd56086e05caa31da141dfdad1b591dafc",
+          "left_voxels": 1449,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 36,
+          "source_id": 18,
+          "source_name": "Superior Parietal Lobule",
+          "source_voxels": 1459,
+          "derived_voxels": 1459,
+          "source_mask_sha256": "eda2b918982252ec375838821edf2f59c9fb4e58a1473db7f716166c8bd5b17d",
+          "derived_mask_sha256": "eda2b918982252ec375838821edf2f59c9fb4e58a1473db7f716166c8bd5b17d",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1459
+        },
+        {
+          "id": 37,
+          "source_id": 19,
+          "source_name": "Supramarginal Gyrus, anterior division",
+          "source_voxels": 946,
+          "derived_voxels": 946,
+          "source_mask_sha256": "44a41107768e00650076d5206c5df15904c4766025d34dbb3845387c722ad4f2",
+          "derived_mask_sha256": "44a41107768e00650076d5206c5df15904c4766025d34dbb3845387c722ad4f2",
+          "left_voxels": 946,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 38,
+          "source_id": 19,
+          "source_name": "Supramarginal Gyrus, anterior division",
+          "source_voxels": 796,
+          "derived_voxels": 796,
+          "source_mask_sha256": "7b4da79ab51871b8ee49afec74e2eda3e5b2534f28119ca82a19083285487c91",
+          "derived_mask_sha256": "7b4da79ab51871b8ee49afec74e2eda3e5b2534f28119ca82a19083285487c91",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 796
+        },
+        {
+          "id": 39,
+          "source_id": 20,
+          "source_name": "Supramarginal Gyrus, posterior division",
+          "source_voxels": 1052,
+          "derived_voxels": 1052,
+          "source_mask_sha256": "9bd471a3e29d1a641b4e3987bc262d3f1e3241ce9eb7e7188830714c6de15726",
+          "derived_mask_sha256": "9bd471a3e29d1a641b4e3987bc262d3f1e3241ce9eb7e7188830714c6de15726",
+          "left_voxels": 1052,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 40,
+          "source_id": 20,
+          "source_name": "Supramarginal Gyrus, posterior division",
+          "source_voxels": 1207,
+          "derived_voxels": 1207,
+          "source_mask_sha256": "757242d111c7d902cc24ec1c119187718f507cc1e8f215ee63b48495e00372f6",
+          "derived_mask_sha256": "757242d111c7d902cc24ec1c119187718f507cc1e8f215ee63b48495e00372f6",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1207
+        },
+        {
+          "id": 41,
+          "source_id": 21,
+          "source_name": "Angular Gyrus",
+          "source_voxels": 948,
+          "derived_voxels": 948,
+          "source_mask_sha256": "7646043a52775a9a56febd209e9017b4a405ddf6ac2d6d0bca89251652821deb",
+          "derived_mask_sha256": "7646043a52775a9a56febd209e9017b4a405ddf6ac2d6d0bca89251652821deb",
+          "left_voxels": 948,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 42,
+          "source_id": 21,
+          "source_name": "Angular Gyrus",
+          "source_voxels": 1461,
+          "derived_voxels": 1461,
+          "source_mask_sha256": "53158ba2a51706e6d57bf3e01da8d88f6c195b5be70deb17783795a70590ccf0",
+          "derived_mask_sha256": "53158ba2a51706e6d57bf3e01da8d88f6c195b5be70deb17783795a70590ccf0",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1461
+        },
+        {
+          "id": 43,
+          "source_id": 22,
+          "source_name": "Lateral Occipital Cortex, superior division",
+          "source_voxels": 4955,
+          "derived_voxels": 4955,
+          "source_mask_sha256": "cf619c0c7aa32a1140962536a57963ad06c09a2c247c6f8d416796e9ca02e1c1",
+          "derived_mask_sha256": "cf619c0c7aa32a1140962536a57963ad06c09a2c247c6f8d416796e9ca02e1c1",
+          "left_voxels": 4955,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 44,
+          "source_id": 22,
+          "source_name": "Lateral Occipital Cortex, superior division",
+          "source_voxels": 4824,
+          "derived_voxels": 4824,
+          "source_mask_sha256": "728ae10db9436c591ea789f5cc6610df6eae98e4c4a90b87053f78158adaf88e",
+          "derived_mask_sha256": "728ae10db9436c591ea789f5cc6610df6eae98e4c4a90b87053f78158adaf88e",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 4824
+        },
+        {
+          "id": 45,
+          "source_id": 23,
+          "source_name": "Lateral Occipital Cortex, inferior division",
+          "source_voxels": 2044,
+          "derived_voxels": 2044,
+          "source_mask_sha256": "e0c4e1bc8d3c8de19920a3e03b4e1d08522d1833bfe8ada9308e354033d0b594",
+          "derived_mask_sha256": "e0c4e1bc8d3c8de19920a3e03b4e1d08522d1833bfe8ada9308e354033d0b594",
+          "left_voxels": 2044,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 46,
+          "source_id": 23,
+          "source_name": "Lateral Occipital Cortex, inferior division",
+          "source_voxels": 2045,
+          "derived_voxels": 2045,
+          "source_mask_sha256": "49773aca4e1aa82fceab1b4f98da4f37f46360c04824cda56abdadcf8dbed4b5",
+          "derived_mask_sha256": "49773aca4e1aa82fceab1b4f98da4f37f46360c04824cda56abdadcf8dbed4b5",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 2045
+        },
+        {
+          "id": 47,
+          "source_id": 24,
+          "source_name": "Intracalcarine Cortex",
+          "source_voxels": 654,
+          "derived_voxels": 654,
+          "source_mask_sha256": "020da4130717533a60b64988da937128b237a2fa2c66767e2c0afd51fcab0b9b",
+          "derived_mask_sha256": "020da4130717533a60b64988da937128b237a2fa2c66767e2c0afd51fcab0b9b",
+          "left_voxels": 631,
+          "midline_voxels": 23,
+          "right_voxels": 0
+        },
+        {
+          "id": 48,
+          "source_id": 24,
+          "source_name": "Intracalcarine Cortex",
+          "source_voxels": 747,
+          "derived_voxels": 747,
+          "source_mask_sha256": "aba99d6e685e9a3269386d19ae01cb5c4ddcdfa25616558055e38352e8424a7e",
+          "derived_mask_sha256": "aba99d6e685e9a3269386d19ae01cb5c4ddcdfa25616558055e38352e8424a7e",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 747
+        },
+        {
+          "id": 49,
+          "source_id": 25,
+          "source_name": "Frontal Medial Cortex",
+          "source_voxels": 532,
+          "derived_voxels": 532,
+          "source_mask_sha256": "313ea0e4e5ab11776b1c489058d7b82b416fc823e0691f28854692f2ffd5e55d",
+          "derived_mask_sha256": "313ea0e4e5ab11776b1c489058d7b82b416fc823e0691f28854692f2ffd5e55d",
+          "left_voxels": 424,
+          "midline_voxels": 108,
+          "right_voxels": 0
+        },
+        {
+          "id": 50,
+          "source_id": 25,
+          "source_name": "Frontal Medial Cortex",
+          "source_voxels": 444,
+          "derived_voxels": 444,
+          "source_mask_sha256": "f269ed49f394ae787e3addd934c8874be0d69916d55325893e19630f29c845ef",
+          "derived_mask_sha256": "f269ed49f394ae787e3addd934c8874be0d69916d55325893e19630f29c845ef",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 444
+        },
+        {
+          "id": 51,
+          "source_id": 26,
+          "source_name": "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+          "source_voxels": 768,
+          "derived_voxels": 768,
+          "source_mask_sha256": "68718d537d168f8b2823f7f585efd68b48e207e4c1bfd1e5a969fa102c6220bf",
+          "derived_mask_sha256": "68718d537d168f8b2823f7f585efd68b48e207e4c1bfd1e5a969fa102c6220bf",
+          "left_voxels": 638,
+          "midline_voxels": 130,
+          "right_voxels": 0
+        },
+        {
+          "id": 52,
+          "source_id": 26,
+          "source_name": "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+          "source_voxels": 716,
+          "derived_voxels": 716,
+          "source_mask_sha256": "3400d772a6e9a4f9a6fbc2f2a4d1e19cf4ec921fd5053156555af9bf87585026",
+          "derived_mask_sha256": "3400d772a6e9a4f9a6fbc2f2a4d1e19cf4ec921fd5053156555af9bf87585026",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 716
+        },
+        {
+          "id": 53,
+          "source_id": 27,
+          "source_name": "Subcallosal Cortex",
+          "source_voxels": 648,
+          "derived_voxels": 648,
+          "source_mask_sha256": "d59f195ca0f774710205bc4a8a8a5cdd8387d4fc1628e2d3474516a8d635d880",
+          "derived_mask_sha256": "d59f195ca0f774710205bc4a8a8a5cdd8387d4fc1628e2d3474516a8d635d880",
+          "left_voxels": 514,
+          "midline_voxels": 134,
+          "right_voxels": 0
+        },
+        {
+          "id": 54,
+          "source_id": 27,
+          "source_name": "Subcallosal Cortex",
+          "source_voxels": 494,
+          "derived_voxels": 494,
+          "source_mask_sha256": "c145c413ace89cc7b1a54273d9ab5eee3699e482641c331cff0f4c1bdc2a670c",
+          "derived_mask_sha256": "c145c413ace89cc7b1a54273d9ab5eee3699e482641c331cff0f4c1bdc2a670c",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 494
+        },
+        {
+          "id": 55,
+          "source_id": 28,
+          "source_name": "Paracingulate Gyrus",
+          "source_voxels": 1575,
+          "derived_voxels": 1575,
+          "source_mask_sha256": "25cf50e11105672f8daae963edfb7f835f0b181b63ccd4322d69b8ec3c1fa7fd",
+          "derived_mask_sha256": "25cf50e11105672f8daae963edfb7f835f0b181b63ccd4322d69b8ec3c1fa7fd",
+          "left_voxels": 1336,
+          "midline_voxels": 239,
+          "right_voxels": 0
+        },
+        {
+          "id": 56,
+          "source_id": 28,
+          "source_name": "Paracingulate Gyrus",
+          "source_voxels": 1369,
+          "derived_voxels": 1369,
+          "source_mask_sha256": "fb7e0063f10af300e9445d1d722e62cb7698a0d753178e28cfcba1f2d0f658b6",
+          "derived_mask_sha256": "fb7e0063f10af300e9445d1d722e62cb7698a0d753178e28cfcba1f2d0f658b6",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1369
+        },
+        {
+          "id": 57,
+          "source_id": 29,
+          "source_name": "Cingulate Gyrus, anterior division",
+          "source_voxels": 1325,
+          "derived_voxels": 1325,
+          "source_mask_sha256": "1e5e1f43fab4108d29aa958dad330e771e7be822100014c9f50a7889bd3b8603",
+          "derived_mask_sha256": "1e5e1f43fab4108d29aa958dad330e771e7be822100014c9f50a7889bd3b8603",
+          "left_voxels": 999,
+          "midline_voxels": 326,
+          "right_voxels": 0
+        },
+        {
+          "id": 58,
+          "source_id": 29,
+          "source_name": "Cingulate Gyrus, anterior division",
+          "source_voxels": 1267,
+          "derived_voxels": 1267,
+          "source_mask_sha256": "97f85594db09e3096a3a7728e0316d56ff98972c8c6fde3a3ab1f04ce44dc705",
+          "derived_mask_sha256": "97f85594db09e3096a3a7728e0316d56ff98972c8c6fde3a3ab1f04ce44dc705",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1267
+        },
+        {
+          "id": 59,
+          "source_id": 30,
+          "source_name": "Cingulate Gyrus, posterior division",
+          "source_voxels": 1251,
+          "derived_voxels": 1251,
+          "source_mask_sha256": "8bddce302f3e71364ab11e237f28ee14167586ca55713e0b8064cb3f4b4e7ffa",
+          "derived_mask_sha256": "8bddce302f3e71364ab11e237f28ee14167586ca55713e0b8064cb3f4b4e7ffa",
+          "left_voxels": 1014,
+          "midline_voxels": 237,
+          "right_voxels": 0
+        },
+        {
+          "id": 60,
+          "source_id": 30,
+          "source_name": "Cingulate Gyrus, posterior division",
+          "source_voxels": 1161,
+          "derived_voxels": 1161,
+          "source_mask_sha256": "8366d3d5cec8892093577459510e0324a358310d032f448623269a962ef6fc23",
+          "derived_mask_sha256": "8366d3d5cec8892093577459510e0324a358310d032f448623269a962ef6fc23",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1161
+        },
+        {
+          "id": 61,
+          "source_id": 31,
+          "source_name": "Precuneous Cortex",
+          "source_voxels": 2822,
+          "derived_voxels": 2822,
+          "source_mask_sha256": "7ec0c6dde429313a1a1bbf7d14c4a6bbee24c82bf90e6ed7f889cc2a158effbc",
+          "derived_mask_sha256": "7ec0c6dde429313a1a1bbf7d14c4a6bbee24c82bf90e6ed7f889cc2a158effbc",
+          "left_voxels": 2478,
+          "midline_voxels": 344,
+          "right_voxels": 0
+        },
+        {
+          "id": 62,
+          "source_id": 31,
+          "source_name": "Precuneous Cortex",
+          "source_voxels": 2801,
+          "derived_voxels": 2801,
+          "source_mask_sha256": "775b51b350b757e7c300d6222a30e4e3a859aed4252f0cdaa7be503142014c38",
+          "derived_mask_sha256": "775b51b350b757e7c300d6222a30e4e3a859aed4252f0cdaa7be503142014c38",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 2801
+        },
+        {
+          "id": 63,
+          "source_id": 32,
+          "source_name": "Cuneal Cortex",
+          "source_voxels": 578,
+          "derived_voxels": 578,
+          "source_mask_sha256": "96a47f738ddc83c3c5f5ad20e453928810a64a7a3820a6b92159e89347abd368",
+          "derived_mask_sha256": "96a47f738ddc83c3c5f5ad20e453928810a64a7a3820a6b92159e89347abd368",
+          "left_voxels": 502,
+          "midline_voxels": 76,
+          "right_voxels": 0
+        },
+        {
+          "id": 64,
+          "source_id": 32,
+          "source_name": "Cuneal Cortex",
+          "source_voxels": 649,
+          "derived_voxels": 649,
+          "source_mask_sha256": "beff5f54880a8f503f85f9fd69611d83862a57c56a4bb272057eeeaffc459fe6",
+          "derived_mask_sha256": "beff5f54880a8f503f85f9fd69611d83862a57c56a4bb272057eeeaffc459fe6",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 649
+        },
+        {
+          "id": 65,
+          "source_id": 33,
+          "source_name": "Frontal Orbital Cortex",
+          "source_voxels": 1703,
+          "derived_voxels": 1703,
+          "source_mask_sha256": "c3dbba02c238250351defc5838e4243faa33895abd3eaf0ab09b3efebb654130",
+          "derived_mask_sha256": "c3dbba02c238250351defc5838e4243faa33895abd3eaf0ab09b3efebb654130",
+          "left_voxels": 1703,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 66,
+          "source_id": 33,
+          "source_name": "Frontal Orbital Cortex",
+          "source_voxels": 1445,
+          "derived_voxels": 1445,
+          "source_mask_sha256": "4c98caba363a311cf008eedc618d16120e4badcdcd99c460be77975137266c46",
+          "derived_mask_sha256": "4c98caba363a311cf008eedc618d16120e4badcdcd99c460be77975137266c46",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1445
+        },
+        {
+          "id": 67,
+          "source_id": 34,
+          "source_name": "Parahippocampal Gyrus, anterior division",
+          "source_voxels": 588,
+          "derived_voxels": 588,
+          "source_mask_sha256": "54dde708a6c66f90c894997ab664b7ad100e707332c9bd1ad31dab40fdc49f35",
+          "derived_mask_sha256": "54dde708a6c66f90c894997ab664b7ad100e707332c9bd1ad31dab40fdc49f35",
+          "left_voxels": 588,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 68,
+          "source_id": 34,
+          "source_name": "Parahippocampal Gyrus, anterior division",
+          "source_voxels": 660,
+          "derived_voxels": 660,
+          "source_mask_sha256": "3ed54bc28663761faf84d9830cdce88853bee5e23b113c07ca89fff1f37fbff7",
+          "derived_mask_sha256": "3ed54bc28663761faf84d9830cdce88853bee5e23b113c07ca89fff1f37fbff7",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 660
+        },
+        {
+          "id": 69,
+          "source_id": 35,
+          "source_name": "Parahippocampal Gyrus, posterior division",
+          "source_voxels": 390,
+          "derived_voxels": 390,
+          "source_mask_sha256": "832bb000d58d335a993e84bb896f0d3bf10818b2da4a49d74c063c081a542d19",
+          "derived_mask_sha256": "832bb000d58d335a993e84bb896f0d3bf10818b2da4a49d74c063c081a542d19",
+          "left_voxels": 390,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 70,
+          "source_id": 35,
+          "source_name": "Parahippocampal Gyrus, posterior division",
+          "source_voxels": 320,
+          "derived_voxels": 320,
+          "source_mask_sha256": "a1197f42bd72a5e5058353765fc6a410d68904c988df9c56dce1190846143b79",
+          "derived_mask_sha256": "a1197f42bd72a5e5058353765fc6a410d68904c988df9c56dce1190846143b79",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 320
+        },
+        {
+          "id": 71,
+          "source_id": 36,
+          "source_name": "Lingual Gyrus",
+          "source_voxels": 1641,
+          "derived_voxels": 1641,
+          "source_mask_sha256": "5db7e7b88827534919f3203e464e7d6e3c86d61a0aa78c1523d91d0838825050",
+          "derived_mask_sha256": "5db7e7b88827534919f3203e464e7d6e3c86d61a0aa78c1523d91d0838825050",
+          "left_voxels": 1526,
+          "midline_voxels": 115,
+          "right_voxels": 0
+        },
+        {
+          "id": 72,
+          "source_id": 36,
+          "source_name": "Lingual Gyrus",
+          "source_voxels": 1740,
+          "derived_voxels": 1740,
+          "source_mask_sha256": "8412301b0ed7fb9cae37be1a88a381197634dcbad14e3ecfdc65ec49cf01af0a",
+          "derived_mask_sha256": "8412301b0ed7fb9cae37be1a88a381197634dcbad14e3ecfdc65ec49cf01af0a",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1740
+        },
+        {
+          "id": 73,
+          "source_id": 37,
+          "source_name": "Temporal Fusiform Cortex, anterior division",
+          "source_voxels": 316,
+          "derived_voxels": 316,
+          "source_mask_sha256": "f125ab9b57841b718442dafea8b05f333a7a01962dfff432f4b2597daa9b01f2",
+          "derived_mask_sha256": "f125ab9b57841b718442dafea8b05f333a7a01962dfff432f4b2597daa9b01f2",
+          "left_voxels": 316,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 74,
+          "source_id": 37,
+          "source_name": "Temporal Fusiform Cortex, anterior division",
+          "source_voxels": 294,
+          "derived_voxels": 294,
+          "source_mask_sha256": "f7e4cc474b1ce8f946a152aca5c0474362ea6cc4f4b84a2e551cadece691ca5d",
+          "derived_mask_sha256": "f7e4cc474b1ce8f946a152aca5c0474362ea6cc4f4b84a2e551cadece691ca5d",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 294
+        },
+        {
+          "id": 75,
+          "source_id": 38,
+          "source_name": "Temporal Fusiform Cortex, posterior division",
+          "source_voxels": 873,
+          "derived_voxels": 873,
+          "source_mask_sha256": "0d8caf38897670f4f6bcbab4ae73f6c010ca99f3cb1329bb7568bc827e5687c0",
+          "derived_mask_sha256": "0d8caf38897670f4f6bcbab4ae73f6c010ca99f3cb1329bb7568bc827e5687c0",
+          "left_voxels": 873,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 76,
+          "source_id": 38,
+          "source_name": "Temporal Fusiform Cortex, posterior division",
+          "source_voxels": 721,
+          "derived_voxels": 721,
+          "source_mask_sha256": "5d6a18111e5019beb0494aee79e466751a7f5fd494ec93a06a8b45ce734efc21",
+          "derived_mask_sha256": "5d6a18111e5019beb0494aee79e466751a7f5fd494ec93a06a8b45ce734efc21",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 721
+        },
+        {
+          "id": 77,
+          "source_id": 39,
+          "source_name": "Temporal Occipital Fusiform Cortex",
+          "source_voxels": 648,
+          "derived_voxels": 648,
+          "source_mask_sha256": "e9aef2a54aaa21c8a6f1d2c88cffacec4bb699fac0869217677dbc21e8b32f47",
+          "derived_mask_sha256": "e9aef2a54aaa21c8a6f1d2c88cffacec4bb699fac0869217677dbc21e8b32f47",
+          "left_voxels": 648,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 78,
+          "source_id": 39,
+          "source_name": "Temporal Occipital Fusiform Cortex",
+          "source_voxels": 821,
+          "derived_voxels": 821,
+          "source_mask_sha256": "1b2c540014422cf033066341ff4e8f4266bbcc30038b5940d6ec2fa5448d98a7",
+          "derived_mask_sha256": "1b2c540014422cf033066341ff4e8f4266bbcc30038b5940d6ec2fa5448d98a7",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 821
+        },
+        {
+          "id": 79,
+          "source_id": 40,
+          "source_name": "Occipital Fusiform Gyrus",
+          "source_voxels": 926,
+          "derived_voxels": 926,
+          "source_mask_sha256": "f8a6d55d292aa958b3f09b7986c63e8d9fae145ea84115a7e6f00c2fd19f8ce2",
+          "derived_mask_sha256": "f8a6d55d292aa958b3f09b7986c63e8d9fae145ea84115a7e6f00c2fd19f8ce2",
+          "left_voxels": 926,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 80,
+          "source_id": 40,
+          "source_name": "Occipital Fusiform Gyrus",
+          "source_voxels": 880,
+          "derived_voxels": 880,
+          "source_mask_sha256": "6dcb14578f8bc99938c0eec4cc800a07df1d7d1dbac5ca048435be0c33328259",
+          "derived_mask_sha256": "6dcb14578f8bc99938c0eec4cc800a07df1d7d1dbac5ca048435be0c33328259",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 880
+        },
+        {
+          "id": 81,
+          "source_id": 41,
+          "source_name": "Frontal Operculum Cortex",
+          "source_voxels": 362,
+          "derived_voxels": 362,
+          "source_mask_sha256": "bcf3922584fffd3ba6385ff16f7372ffb26611496b4d0372f71c4386c542e05e",
+          "derived_mask_sha256": "bcf3922584fffd3ba6385ff16f7372ffb26611496b4d0372f71c4386c542e05e",
+          "left_voxels": 362,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 82,
+          "source_id": 41,
+          "source_name": "Frontal Operculum Cortex",
+          "source_voxels": 325,
+          "derived_voxels": 325,
+          "source_mask_sha256": "54d26c11095d6ae52e10415c9d28d93d9921ecce4c062ff23803b6e5a6eaa5c5",
+          "derived_mask_sha256": "54d26c11095d6ae52e10415c9d28d93d9921ecce4c062ff23803b6e5a6eaa5c5",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 325
+        },
+        {
+          "id": 83,
+          "source_id": 42,
+          "source_name": "Central Opercular Cortex",
+          "source_voxels": 984,
+          "derived_voxels": 984,
+          "source_mask_sha256": "afb28481e66505387d470e61ce1e75f78a12b83413953fc14f7fa52b7115f96b",
+          "derived_mask_sha256": "afb28481e66505387d470e61ce1e75f78a12b83413953fc14f7fa52b7115f96b",
+          "left_voxels": 984,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 84,
+          "source_id": 42,
+          "source_name": "Central Opercular Cortex",
+          "source_voxels": 902,
+          "derived_voxels": 902,
+          "source_mask_sha256": "4d213d665de5e6b9a45fcdec9375ec3c6406b2a03841067efb451c4ee6cf82f1",
+          "derived_mask_sha256": "4d213d665de5e6b9a45fcdec9375ec3c6406b2a03841067efb451c4ee6cf82f1",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 902
+        },
+        {
+          "id": 85,
+          "source_id": 43,
+          "source_name": "Parietal Operculum Cortex",
+          "source_voxels": 576,
+          "derived_voxels": 576,
+          "source_mask_sha256": "a09353b09defa8d7d020b3c60377a2691e1019d4b950443e3ceeb8109c851291",
+          "derived_mask_sha256": "a09353b09defa8d7d020b3c60377a2691e1019d4b950443e3ceeb8109c851291",
+          "left_voxels": 576,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 86,
+          "source_id": 43,
+          "source_name": "Parietal Operculum Cortex",
+          "source_voxels": 543,
+          "derived_voxels": 543,
+          "source_mask_sha256": "2a52adb3bc5ba4c217f4deeac55da0b51feaeca7c8f97221b49191ec37557f0c",
+          "derived_mask_sha256": "2a52adb3bc5ba4c217f4deeac55da0b51feaeca7c8f97221b49191ec37557f0c",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 543
+        },
+        {
+          "id": 87,
+          "source_id": 44,
+          "source_name": "Planum Polare",
+          "source_voxels": 360,
+          "derived_voxels": 360,
+          "source_mask_sha256": "9692580a33e8ab9b1ac39c5233bd2b33203396faf793e057aef7132e2c7c933c",
+          "derived_mask_sha256": "9692580a33e8ab9b1ac39c5233bd2b33203396faf793e057aef7132e2c7c933c",
+          "left_voxels": 360,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 88,
+          "source_id": 44,
+          "source_name": "Planum Polare",
+          "source_voxels": 389,
+          "derived_voxels": 389,
+          "source_mask_sha256": "ea15464dfbf95e176612f6ce9cd009d69bfeec464bb948a2bdde2efc3e094cec",
+          "derived_mask_sha256": "ea15464dfbf95e176612f6ce9cd009d69bfeec464bb948a2bdde2efc3e094cec",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 389
+        },
+        {
+          "id": 89,
+          "source_id": 45,
+          "source_name": "Heschl's Gyrus (includes H1 and H2)",
+          "source_voxels": 320,
+          "derived_voxels": 320,
+          "source_mask_sha256": "6d1f369720b318dfa8b9b9e0133bfda2115b66ffc21695fe614e08564057e2ee",
+          "derived_mask_sha256": "6d1f369720b318dfa8b9b9e0133bfda2115b66ffc21695fe614e08564057e2ee",
+          "left_voxels": 320,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 90,
+          "source_id": 45,
+          "source_name": "Heschl's Gyrus (includes H1 and H2)",
+          "source_voxels": 284,
+          "derived_voxels": 284,
+          "source_mask_sha256": "6799d2136ef31c63b9481f4c8d73cff166aa77d9466cdfdc5785ed43f41ae0ea",
+          "derived_mask_sha256": "6799d2136ef31c63b9481f4c8d73cff166aa77d9466cdfdc5785ed43f41ae0ea",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 284
+        },
+        {
+          "id": 91,
+          "source_id": 46,
+          "source_name": "Planum Temporale",
+          "source_voxels": 533,
+          "derived_voxels": 533,
+          "source_mask_sha256": "0b65cf1b72babfe5d4268f23c1b3b613bcde51777da2869baa9a67e387f5155a",
+          "derived_mask_sha256": "0b65cf1b72babfe5d4268f23c1b3b613bcde51777da2869baa9a67e387f5155a",
+          "left_voxels": 533,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 92,
+          "source_id": 46,
+          "source_name": "Planum Temporale",
+          "source_voxels": 419,
+          "derived_voxels": 419,
+          "source_mask_sha256": "38525174bb054b636bd2fdb1619c444d53711511b6ee641d19e4147a5b58fc75",
+          "derived_mask_sha256": "38525174bb054b636bd2fdb1619c444d53711511b6ee641d19e4147a5b58fc75",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 419
+        },
+        {
+          "id": 93,
+          "source_id": 47,
+          "source_name": "Supracalcarine Cortex",
+          "source_voxels": 120,
+          "derived_voxels": 120,
+          "source_mask_sha256": "9929673933bef9e752eb4bc0fac860bb375e412bba93ff84020e9b82bc7a72bc",
+          "derived_mask_sha256": "9929673933bef9e752eb4bc0fac860bb375e412bba93ff84020e9b82bc7a72bc",
+          "left_voxels": 72,
+          "midline_voxels": 48,
+          "right_voxels": 0
+        },
+        {
+          "id": 94,
+          "source_id": 47,
+          "source_name": "Supracalcarine Cortex",
+          "source_voxels": 141,
+          "derived_voxels": 141,
+          "source_mask_sha256": "e90e2e7e4fd04e0e1a8732f9340654e7d8c1a7800dabac82e3b974246562d761",
+          "derived_mask_sha256": "e90e2e7e4fd04e0e1a8732f9340654e7d8c1a7800dabac82e3b974246562d761",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 141
+        },
+        {
+          "id": 95,
+          "source_id": 48,
+          "source_name": "Occipital Pole",
+          "source_voxels": 2760,
+          "derived_voxels": 2760,
+          "source_mask_sha256": "9fe4272b10854cec8961d0c9762f9f6821e54f54e383973d6413c56da8e9d09b",
+          "derived_mask_sha256": "9fe4272b10854cec8961d0c9762f9f6821e54f54e383973d6413c56da8e9d09b",
+          "left_voxels": 2641,
+          "midline_voxels": 119,
+          "right_voxels": 0
+        },
+        {
+          "id": 96,
+          "source_id": 48,
+          "source_name": "Occipital Pole",
+          "source_voxels": 2516,
+          "derived_voxels": 2516,
+          "source_mask_sha256": "f64c0e0ad915a257f150e4c13692ad20859d0a5363be25b45f2bc731dc38e238",
+          "derived_mask_sha256": "f64c0e0ad915a257f150e4c13692ad20859d0a5363be25b45f2bc731dc38e238",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 2516
+        }
+      ],
+      "excluded_tissue": [],
+      "labels_absent_in_source_volume": [],
+      "partition": {
+        "axis": "MNI world X in mm",
+        "left": "X <= 0",
+        "right": "X > 0",
+        "midline_assignment": "left"
+      },
+      "source_partition_unions": [
+        {
+          "source_id": 1,
+          "source_name": "Frontal Pole",
+          "app_ids": [
+            1,
+            2
+          ],
+          "source_voxels": 15397,
+          "source_mask_sha256": "8fb2d7da27784012f03776a7c9ae5441b5b37712052fb0f963951e1947111fc4",
+          "union_voxels": 15397,
+          "union_mask_sha256": "8fb2d7da27784012f03776a7c9ae5441b5b37712052fb0f963951e1947111fc4"
+        },
+        {
+          "source_id": 2,
+          "source_name": "Insular Cortex",
+          "app_ids": [
+            3,
+            4
+          ],
+          "source_voxels": 2341,
+          "source_mask_sha256": "4046719b261ef155b1d96eb8606972213ca4967b2894c31cce343b2f4fe1b5ec",
+          "union_voxels": 2341,
+          "union_mask_sha256": "4046719b261ef155b1d96eb8606972213ca4967b2894c31cce343b2f4fe1b5ec"
+        },
+        {
+          "source_id": 3,
+          "source_name": "Superior Frontal Gyrus",
+          "app_ids": [
+            5,
+            6
+          ],
+          "source_voxels": 5080,
+          "source_mask_sha256": "0145418e21e76810b68821ac30b56b64cfb442facdb326aafce3593f2663297e",
+          "union_voxels": 5080,
+          "union_mask_sha256": "0145418e21e76810b68821ac30b56b64cfb442facdb326aafce3593f2663297e"
+        },
+        {
+          "source_id": 4,
+          "source_name": "Middle Frontal Gyrus",
+          "app_ids": [
+            7,
+            8
+          ],
+          "source_voxels": 5316,
+          "source_mask_sha256": "6b5a4904232998ac69910147283c2ac089ec70d028ed1cb81f028ee24536a981",
+          "union_voxels": 5316,
+          "union_mask_sha256": "6b5a4904232998ac69910147283c2ac089ec70d028ed1cb81f028ee24536a981"
+        },
+        {
+          "source_id": 5,
+          "source_name": "Inferior Frontal Gyrus, pars triangularis",
+          "app_ids": [
+            9,
+            10
+          ],
+          "source_voxels": 1103,
+          "source_mask_sha256": "d80f942549f8779589cd675c9ca8aca44b0d8a2f3478ae3c5dc72210114282c7",
+          "union_voxels": 1103,
+          "union_mask_sha256": "d80f942549f8779589cd675c9ca8aca44b0d8a2f3478ae3c5dc72210114282c7"
+        },
+        {
+          "source_id": 6,
+          "source_name": "Inferior Frontal Gyrus, pars opercularis",
+          "app_ids": [
+            11,
+            12
+          ],
+          "source_voxels": 1384,
+          "source_mask_sha256": "562baa0a0f7b4834820e093be608bddf90681dac2bdade1534ba216ee64a7dcc",
+          "union_voxels": 1384,
+          "union_mask_sha256": "562baa0a0f7b4834820e093be608bddf90681dac2bdade1534ba216ee64a7dcc"
+        },
+        {
+          "source_id": 7,
+          "source_name": "Precentral Gyrus",
+          "app_ids": [
+            13,
+            14
+          ],
+          "source_voxels": 8573,
+          "source_mask_sha256": "4bbcff24b59a4412030a9dbef672318f64605fdcaaac9d05bac4a2317ee3330f",
+          "union_voxels": 8573,
+          "union_mask_sha256": "4bbcff24b59a4412030a9dbef672318f64605fdcaaac9d05bac4a2317ee3330f"
+        },
+        {
+          "source_id": 8,
+          "source_name": "Temporal Pole",
+          "app_ids": [
+            15,
+            16
+          ],
+          "source_voxels": 4711,
+          "source_mask_sha256": "49369571c19d44933426d66632eb25db436a3d4aaffce96fcc547785f1498871",
+          "union_voxels": 4711,
+          "union_mask_sha256": "49369571c19d44933426d66632eb25db436a3d4aaffce96fcc547785f1498871"
+        },
+        {
+          "source_id": 9,
+          "source_name": "Superior Temporal Gyrus, anterior division",
+          "app_ids": [
+            17,
+            18
+          ],
+          "source_voxels": 521,
+          "source_mask_sha256": "9a047092ec66ecc397ef039f3f49cbb6522a0a3ce65aa49736d632eb2f60db29",
+          "union_voxels": 521,
+          "union_mask_sha256": "9a047092ec66ecc397ef039f3f49cbb6522a0a3ce65aa49736d632eb2f60db29"
+        },
+        {
+          "source_id": 10,
+          "source_name": "Superior Temporal Gyrus, posterior division",
+          "app_ids": [
+            19,
+            20
+          ],
+          "source_voxels": 1830,
+          "source_mask_sha256": "7151b1b43231bdf9237f0438597dc92d020dc9f85c24a39d5c0f3bed400f1aa0",
+          "union_voxels": 1830,
+          "union_mask_sha256": "7151b1b43231bdf9237f0438597dc92d020dc9f85c24a39d5c0f3bed400f1aa0"
+        },
+        {
+          "source_id": 11,
+          "source_name": "Middle Temporal Gyrus, anterior division",
+          "app_ids": [
+            21,
+            22
+          ],
+          "source_voxels": 848,
+          "source_mask_sha256": "54b8e52cff241f4d1496c251523133b02ddda759ea42aa83dbc784161de549a3",
+          "union_voxels": 848,
+          "union_mask_sha256": "54b8e52cff241f4d1496c251523133b02ddda759ea42aa83dbc784161de549a3"
+        },
+        {
+          "source_id": 12,
+          "source_name": "Middle Temporal Gyrus, posterior division",
+          "app_ids": [
+            23,
+            24
+          ],
+          "source_voxels": 2525,
+          "source_mask_sha256": "362de36148312a6cc2872a9cf2a30b40c504a66ccb2f3ac04ec7d585d5676c8d",
+          "union_voxels": 2525,
+          "union_mask_sha256": "362de36148312a6cc2872a9cf2a30b40c504a66ccb2f3ac04ec7d585d5676c8d"
+        },
+        {
+          "source_id": 13,
+          "source_name": "Middle Temporal Gyrus, temporooccipital part",
+          "app_ids": [
+            25,
+            26
+          ],
+          "source_voxels": 2004,
+          "source_mask_sha256": "d595c4fcbd2038f2c2de59bb43467d486a7f6c0e8199d615199d830f07d743cb",
+          "union_voxels": 2004,
+          "union_mask_sha256": "d595c4fcbd2038f2c2de59bb43467d486a7f6c0e8199d615199d830f07d743cb"
+        },
+        {
+          "source_id": 14,
+          "source_name": "Inferior Temporal Gyrus, anterior division",
+          "app_ids": [
+            27,
+            28
+          ],
+          "source_voxels": 647,
+          "source_mask_sha256": "773fe601f46b5ffe9606bf2c0dc1190d0a695d41cac95b859e27d47b77a6ce11",
+          "union_voxels": 647,
+          "union_mask_sha256": "773fe601f46b5ffe9606bf2c0dc1190d0a695d41cac95b859e27d47b77a6ce11"
+        },
+        {
+          "source_id": 15,
+          "source_name": "Inferior Temporal Gyrus, posterior division",
+          "app_ids": [
+            29,
+            30
+          ],
+          "source_voxels": 1942,
+          "source_mask_sha256": "b3966f1e13716e0682f649860c5d9ec094e81b4c61eed26fd83d54c688cd0189",
+          "union_voxels": 1942,
+          "union_mask_sha256": "b3966f1e13716e0682f649860c5d9ec094e81b4c61eed26fd83d54c688cd0189"
+        },
+        {
+          "source_id": 16,
+          "source_name": "Inferior Temporal Gyrus, temporooccipital part",
+          "app_ids": [
+            31,
+            32
+          ],
+          "source_voxels": 1470,
+          "source_mask_sha256": "eaafe2e316100c49732f3cbe53dd5ea7616907afa68efa6c14f95543d60fc443",
+          "union_voxels": 1470,
+          "union_mask_sha256": "eaafe2e316100c49732f3cbe53dd5ea7616907afa68efa6c14f95543d60fc443"
+        },
+        {
+          "source_id": 17,
+          "source_name": "Postcentral Gyrus",
+          "app_ids": [
+            33,
+            34
+          ],
+          "source_voxels": 6895,
+          "source_mask_sha256": "59f793a0613a337c54c2824c8a1823f4a9a4b07606d784777be3b1ef40bab484",
+          "union_voxels": 6895,
+          "union_mask_sha256": "59f793a0613a337c54c2824c8a1823f4a9a4b07606d784777be3b1ef40bab484"
+        },
+        {
+          "source_id": 18,
+          "source_name": "Superior Parietal Lobule",
+          "app_ids": [
+            35,
+            36
+          ],
+          "source_voxels": 2908,
+          "source_mask_sha256": "758003fa7a1aa945d829fb3e9dd74421f18d3325de9794450c7f33e2ede34c46",
+          "union_voxels": 2908,
+          "union_mask_sha256": "758003fa7a1aa945d829fb3e9dd74421f18d3325de9794450c7f33e2ede34c46"
+        },
+        {
+          "source_id": 19,
+          "source_name": "Supramarginal Gyrus, anterior division",
+          "app_ids": [
+            37,
+            38
+          ],
+          "source_voxels": 1742,
+          "source_mask_sha256": "199f4e63a82833e080a7a8dcdb98fa5e0a4302c21fa4ef2a2b006cd92be6b33a",
+          "union_voxels": 1742,
+          "union_mask_sha256": "199f4e63a82833e080a7a8dcdb98fa5e0a4302c21fa4ef2a2b006cd92be6b33a"
+        },
+        {
+          "source_id": 20,
+          "source_name": "Supramarginal Gyrus, posterior division",
+          "app_ids": [
+            39,
+            40
+          ],
+          "source_voxels": 2259,
+          "source_mask_sha256": "2f6a2f86da7002fb51fdd36358e512d2d5d72e4179a60d3a09543a8e99d505df",
+          "union_voxels": 2259,
+          "union_mask_sha256": "2f6a2f86da7002fb51fdd36358e512d2d5d72e4179a60d3a09543a8e99d505df"
+        },
+        {
+          "source_id": 21,
+          "source_name": "Angular Gyrus",
+          "app_ids": [
+            41,
+            42
+          ],
+          "source_voxels": 2409,
+          "source_mask_sha256": "8a97a8ec76e1c188fbefca3358484fe9220582273102a472bbe8075f3e51bfc4",
+          "union_voxels": 2409,
+          "union_mask_sha256": "8a97a8ec76e1c188fbefca3358484fe9220582273102a472bbe8075f3e51bfc4"
+        },
+        {
+          "source_id": 22,
+          "source_name": "Lateral Occipital Cortex, superior division",
+          "app_ids": [
+            43,
+            44
+          ],
+          "source_voxels": 9779,
+          "source_mask_sha256": "8b898d39fd90f9b56d14496cb1d87a1d0edb51ebb2453aeb9e7ce730a26611ad",
+          "union_voxels": 9779,
+          "union_mask_sha256": "8b898d39fd90f9b56d14496cb1d87a1d0edb51ebb2453aeb9e7ce730a26611ad"
+        },
+        {
+          "source_id": 23,
+          "source_name": "Lateral Occipital Cortex, inferior division",
+          "app_ids": [
+            45,
+            46
+          ],
+          "source_voxels": 4089,
+          "source_mask_sha256": "1fc8ff3efe6bf35f6c50ca472fe3e0a3caaaa9eac21b862c4e3d39b7bbf88481",
+          "union_voxels": 4089,
+          "union_mask_sha256": "1fc8ff3efe6bf35f6c50ca472fe3e0a3caaaa9eac21b862c4e3d39b7bbf88481"
+        },
+        {
+          "source_id": 24,
+          "source_name": "Intracalcarine Cortex",
+          "app_ids": [
+            47,
+            48
+          ],
+          "source_voxels": 1401,
+          "source_mask_sha256": "c1adcf674a1e2978928303532d9ab1df8d0fb6eb2a01262e40209d0b6badc8fa",
+          "union_voxels": 1401,
+          "union_mask_sha256": "c1adcf674a1e2978928303532d9ab1df8d0fb6eb2a01262e40209d0b6badc8fa"
+        },
+        {
+          "source_id": 25,
+          "source_name": "Frontal Medial Cortex",
+          "app_ids": [
+            49,
+            50
+          ],
+          "source_voxels": 976,
+          "source_mask_sha256": "a1692a4176fb64eec5c784081273987eab40acc9f168f7f8e3f729d68c4b5c52",
+          "union_voxels": 976,
+          "union_mask_sha256": "a1692a4176fb64eec5c784081273987eab40acc9f168f7f8e3f729d68c4b5c52"
+        },
+        {
+          "source_id": 26,
+          "source_name": "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+          "app_ids": [
+            51,
+            52
+          ],
+          "source_voxels": 1484,
+          "source_mask_sha256": "9e9417556d7e4407776e9dc3d2f9b4a7e5f8f94cb6422712dbcaed54e6a58ae4",
+          "union_voxels": 1484,
+          "union_mask_sha256": "9e9417556d7e4407776e9dc3d2f9b4a7e5f8f94cb6422712dbcaed54e6a58ae4"
+        },
+        {
+          "source_id": 27,
+          "source_name": "Subcallosal Cortex",
+          "app_ids": [
+            53,
+            54
+          ],
+          "source_voxels": 1142,
+          "source_mask_sha256": "97cb5259815bd6819b69f8462ab43774aed22745a7897acbcf96c5217cd2380e",
+          "union_voxels": 1142,
+          "union_mask_sha256": "97cb5259815bd6819b69f8462ab43774aed22745a7897acbcf96c5217cd2380e"
+        },
+        {
+          "source_id": 28,
+          "source_name": "Paracingulate Gyrus",
+          "app_ids": [
+            55,
+            56
+          ],
+          "source_voxels": 2944,
+          "source_mask_sha256": "818af3e93744be5a32e351abad6c9eb7539564ef2f9b1aea2d1d51d86c895c3c",
+          "union_voxels": 2944,
+          "union_mask_sha256": "818af3e93744be5a32e351abad6c9eb7539564ef2f9b1aea2d1d51d86c895c3c"
+        },
+        {
+          "source_id": 29,
+          "source_name": "Cingulate Gyrus, anterior division",
+          "app_ids": [
+            57,
+            58
+          ],
+          "source_voxels": 2592,
+          "source_mask_sha256": "8678a2b0779d8986fc59be2e1c24851835afec80c47882d86e62a99328e963fe",
+          "union_voxels": 2592,
+          "union_mask_sha256": "8678a2b0779d8986fc59be2e1c24851835afec80c47882d86e62a99328e963fe"
+        },
+        {
+          "source_id": 30,
+          "source_name": "Cingulate Gyrus, posterior division",
+          "app_ids": [
+            59,
+            60
+          ],
+          "source_voxels": 2412,
+          "source_mask_sha256": "c4b1ffe879bc30d616d7413f2746add9180ef202e823b8a6ba6d8b03793dd5ef",
+          "union_voxels": 2412,
+          "union_mask_sha256": "c4b1ffe879bc30d616d7413f2746add9180ef202e823b8a6ba6d8b03793dd5ef"
+        },
+        {
+          "source_id": 31,
+          "source_name": "Precuneous Cortex",
+          "app_ids": [
+            61,
+            62
+          ],
+          "source_voxels": 5623,
+          "source_mask_sha256": "a292fa2a459014cfa5b98d7ef1112e8acb252cd405572f630093648a2bbade59",
+          "union_voxels": 5623,
+          "union_mask_sha256": "a292fa2a459014cfa5b98d7ef1112e8acb252cd405572f630093648a2bbade59"
+        },
+        {
+          "source_id": 32,
+          "source_name": "Cuneal Cortex",
+          "app_ids": [
+            63,
+            64
+          ],
+          "source_voxels": 1227,
+          "source_mask_sha256": "235e2c0682d3bd294d310abe174ce472df62bba9961b8f26ca17e892f14884c3",
+          "union_voxels": 1227,
+          "union_mask_sha256": "235e2c0682d3bd294d310abe174ce472df62bba9961b8f26ca17e892f14884c3"
+        },
+        {
+          "source_id": 33,
+          "source_name": "Frontal Orbital Cortex",
+          "app_ids": [
+            65,
+            66
+          ],
+          "source_voxels": 3148,
+          "source_mask_sha256": "f8091e755f37616df7df6c2973f85ac2d24810df8816f1cbb560f641046505e4",
+          "union_voxels": 3148,
+          "union_mask_sha256": "f8091e755f37616df7df6c2973f85ac2d24810df8816f1cbb560f641046505e4"
+        },
+        {
+          "source_id": 34,
+          "source_name": "Parahippocampal Gyrus, anterior division",
+          "app_ids": [
+            67,
+            68
+          ],
+          "source_voxels": 1248,
+          "source_mask_sha256": "fb67e1778bce9afdfb45a911646f01b9316f15f2531cbc027cea5700ba2f2af0",
+          "union_voxels": 1248,
+          "union_mask_sha256": "fb67e1778bce9afdfb45a911646f01b9316f15f2531cbc027cea5700ba2f2af0"
+        },
+        {
+          "source_id": 35,
+          "source_name": "Parahippocampal Gyrus, posterior division",
+          "app_ids": [
+            69,
+            70
+          ],
+          "source_voxels": 710,
+          "source_mask_sha256": "df8f4f9088855a9701ead54a4d0abc8c88bf43673dbe26863a7b81a73699a42e",
+          "union_voxels": 710,
+          "union_mask_sha256": "df8f4f9088855a9701ead54a4d0abc8c88bf43673dbe26863a7b81a73699a42e"
+        },
+        {
+          "source_id": 36,
+          "source_name": "Lingual Gyrus",
+          "app_ids": [
+            71,
+            72
+          ],
+          "source_voxels": 3381,
+          "source_mask_sha256": "856459fa4ca99f9145117284afca7c76557483c65799f764ac766f7f8f63cf42",
+          "union_voxels": 3381,
+          "union_mask_sha256": "856459fa4ca99f9145117284afca7c76557483c65799f764ac766f7f8f63cf42"
+        },
+        {
+          "source_id": 37,
+          "source_name": "Temporal Fusiform Cortex, anterior division",
+          "app_ids": [
+            73,
+            74
+          ],
+          "source_voxels": 610,
+          "source_mask_sha256": "99a112145a7b1027812276318a266bf7c4640b634427d70902f4fce6c3e75a07",
+          "union_voxels": 610,
+          "union_mask_sha256": "99a112145a7b1027812276318a266bf7c4640b634427d70902f4fce6c3e75a07"
+        },
+        {
+          "source_id": 38,
+          "source_name": "Temporal Fusiform Cortex, posterior division",
+          "app_ids": [
+            75,
+            76
+          ],
+          "source_voxels": 1594,
+          "source_mask_sha256": "5991bd0a0b2fc48a175a3582748c37e063109c01d36693df969e1c531c420bf9",
+          "union_voxels": 1594,
+          "union_mask_sha256": "5991bd0a0b2fc48a175a3582748c37e063109c01d36693df969e1c531c420bf9"
+        },
+        {
+          "source_id": 39,
+          "source_name": "Temporal Occipital Fusiform Cortex",
+          "app_ids": [
+            77,
+            78
+          ],
+          "source_voxels": 1469,
+          "source_mask_sha256": "b2627ee7a44f3a09d8ef73f0594b7637fb56437113a456e108475f881c16df8e",
+          "union_voxels": 1469,
+          "union_mask_sha256": "b2627ee7a44f3a09d8ef73f0594b7637fb56437113a456e108475f881c16df8e"
+        },
+        {
+          "source_id": 40,
+          "source_name": "Occipital Fusiform Gyrus",
+          "app_ids": [
+            79,
+            80
+          ],
+          "source_voxels": 1806,
+          "source_mask_sha256": "9b017fe1460494e801064153d67880a1914d4655c969d191ad9fca64b9ddfe75",
+          "union_voxels": 1806,
+          "union_mask_sha256": "9b017fe1460494e801064153d67880a1914d4655c969d191ad9fca64b9ddfe75"
+        },
+        {
+          "source_id": 41,
+          "source_name": "Frontal Operculum Cortex",
+          "app_ids": [
+            81,
+            82
+          ],
+          "source_voxels": 687,
+          "source_mask_sha256": "0ebbf9ca0dade94a2e1703f2641cb6a54bc71fbce5ca0355b8356fbb393e0e79",
+          "union_voxels": 687,
+          "union_mask_sha256": "0ebbf9ca0dade94a2e1703f2641cb6a54bc71fbce5ca0355b8356fbb393e0e79"
+        },
+        {
+          "source_id": 42,
+          "source_name": "Central Opercular Cortex",
+          "app_ids": [
+            83,
+            84
+          ],
+          "source_voxels": 1886,
+          "source_mask_sha256": "21ad2b718d14df802297944f2bd1aae405cfd40908d82f7d1afc205df7e046da",
+          "union_voxels": 1886,
+          "union_mask_sha256": "21ad2b718d14df802297944f2bd1aae405cfd40908d82f7d1afc205df7e046da"
+        },
+        {
+          "source_id": 43,
+          "source_name": "Parietal Operculum Cortex",
+          "app_ids": [
+            85,
+            86
+          ],
+          "source_voxels": 1119,
+          "source_mask_sha256": "44b994a9d9ef5feef20026e29e71aff3b130d938f2004c85ba740c42fba3ac34",
+          "union_voxels": 1119,
+          "union_mask_sha256": "44b994a9d9ef5feef20026e29e71aff3b130d938f2004c85ba740c42fba3ac34"
+        },
+        {
+          "source_id": 44,
+          "source_name": "Planum Polare",
+          "app_ids": [
+            87,
+            88
+          ],
+          "source_voxels": 749,
+          "source_mask_sha256": "4f821580095ed773e497992c8d2da7abf8cda77dc92a71bc17756916cbd0ff3a",
+          "union_voxels": 749,
+          "union_mask_sha256": "4f821580095ed773e497992c8d2da7abf8cda77dc92a71bc17756916cbd0ff3a"
+        },
+        {
+          "source_id": 45,
+          "source_name": "Heschl's Gyrus (includes H1 and H2)",
+          "app_ids": [
+            89,
+            90
+          ],
+          "source_voxels": 604,
+          "source_mask_sha256": "e970e62d1c8679ee82dfdde5cb66d7dc185a81da6390ce7828f9dc6f0900911f",
+          "union_voxels": 604,
+          "union_mask_sha256": "e970e62d1c8679ee82dfdde5cb66d7dc185a81da6390ce7828f9dc6f0900911f"
+        },
+        {
+          "source_id": 46,
+          "source_name": "Planum Temporale",
+          "app_ids": [
+            91,
+            92
+          ],
+          "source_voxels": 952,
+          "source_mask_sha256": "20f2416a5a110dd327c2e452ed24e4a806b348d11d6d56fbfc5f947325ded45e",
+          "union_voxels": 952,
+          "union_mask_sha256": "20f2416a5a110dd327c2e452ed24e4a806b348d11d6d56fbfc5f947325ded45e"
+        },
+        {
+          "source_id": 47,
+          "source_name": "Supracalcarine Cortex",
+          "app_ids": [
+            93,
+            94
+          ],
+          "source_voxels": 261,
+          "source_mask_sha256": "305e231e4d08ee33b132ec622f08d687756d2609f46912f328eb02cd558387ba",
+          "union_voxels": 261,
+          "union_mask_sha256": "305e231e4d08ee33b132ec622f08d687756d2609f46912f328eb02cd558387ba"
+        },
+        {
+          "source_id": 48,
+          "source_name": "Occipital Pole",
+          "app_ids": [
+            95,
+            96
+          ],
+          "source_voxels": 5276,
+          "source_mask_sha256": "90589e9d04b26a0933d555bffa4d1929c6f4a63d97ecdf5547bb44d31a4f5b96",
+          "union_voxels": 5276,
+          "union_mask_sha256": "90589e9d04b26a0933d555bffa4d1929c6f4a63d97ecdf5547bb44d31a4f5b96"
+        }
+      ],
+      "midline_voxels_assigned_left": 2318
+    },
+    {
+      "id": "subcortex",
+      "input_sform_code": 4,
+      "input_qform_code": 4,
+      "output_sform_code": 4,
+      "output_qform_code": 4,
+      "label_count": 15,
+      "foreground_voxels": 12850,
+      "union_mask_sha256": "915312c169d9bc7ef8e24733d16bea1a6535eccb70d17910cc8602ba989c71ef",
+      "labels": [
+        {
+          "id": 104,
+          "source_id": 4,
+          "source_name": "Left Thalamus",
+          "source_voxels": 1321,
+          "derived_voxels": 1321,
+          "source_mask_sha256": "97d4a2c41353f6e703751c89c3b1fa0e028f29ec0a1afb2a28b4d56ca7d6ee60",
+          "derived_mask_sha256": "97d4a2c41353f6e703751c89c3b1fa0e028f29ec0a1afb2a28b4d56ca7d6ee60",
+          "left_voxels": 1261,
+          "midline_voxels": 60,
+          "right_voxels": 0
+        },
+        {
+          "id": 105,
+          "source_id": 5,
+          "source_name": "Left Caudate",
+          "source_voxels": 487,
+          "derived_voxels": 487,
+          "source_mask_sha256": "935b24940b28acc331791b66723a22690b849f1ae802355ace8374201c0c88a7",
+          "derived_mask_sha256": "935b24940b28acc331791b66723a22690b849f1ae802355ace8374201c0c88a7",
+          "left_voxels": 487,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 106,
+          "source_id": 6,
+          "source_name": "Left Putamen",
+          "source_voxels": 799,
+          "derived_voxels": 799,
+          "source_mask_sha256": "ab11840199432a65b2e428a0c9ab2629268ff1f141b75df4d15f6732d693e21b",
+          "derived_mask_sha256": "ab11840199432a65b2e428a0c9ab2629268ff1f141b75df4d15f6732d693e21b",
+          "left_voxels": 799,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 107,
+          "source_id": 7,
+          "source_name": "Left Pallidum",
+          "source_voxels": 267,
+          "derived_voxels": 267,
+          "source_mask_sha256": "d657a54a99fcce5f44986ceb1fbc7e219f6ba18ad974f78bc96cc8958a2ebd66",
+          "derived_mask_sha256": "d657a54a99fcce5f44986ceb1fbc7e219f6ba18ad974f78bc96cc8958a2ebd66",
+          "left_voxels": 267,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 108,
+          "source_id": 8,
+          "source_name": "Brain-Stem",
+          "source_voxels": 4890,
+          "derived_voxels": 4890,
+          "source_mask_sha256": "e38ce8b14e46cedf13feb481e7a734449f941ab635dcd03c8592812cb42abc22",
+          "derived_mask_sha256": "e38ce8b14e46cedf13feb481e7a734449f941ab635dcd03c8592812cb42abc22",
+          "left_voxels": 2160,
+          "midline_voxels": 369,
+          "right_voxels": 2361
+        },
+        {
+          "id": 109,
+          "source_id": 9,
+          "source_name": "Left Hippocampus",
+          "source_voxels": 691,
+          "derived_voxels": 691,
+          "source_mask_sha256": "f819e9e1a65de3f6286818c4d8c4dbbb4a69b5803044dc6a27d70cfb45dc9ef7",
+          "derived_mask_sha256": "f819e9e1a65de3f6286818c4d8c4dbbb4a69b5803044dc6a27d70cfb45dc9ef7",
+          "left_voxels": 691,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 110,
+          "source_id": 10,
+          "source_name": "Left Amygdala",
+          "source_voxels": 306,
+          "derived_voxels": 306,
+          "source_mask_sha256": "1d1d3f09531a5f75c5187c42b18dc7147bd2f354d98212a4ba385a1ea51d5874",
+          "derived_mask_sha256": "1d1d3f09531a5f75c5187c42b18dc7147bd2f354d98212a4ba385a1ea51d5874",
+          "left_voxels": 306,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 111,
+          "source_id": 11,
+          "source_name": "Left Accumbens",
+          "source_voxels": 89,
+          "derived_voxels": 89,
+          "source_mask_sha256": "b969b51daea14a90896acb492e08ae59be8da796a968d0d1bc35fb004053f6a3",
+          "derived_mask_sha256": "b969b51daea14a90896acb492e08ae59be8da796a968d0d1bc35fb004053f6a3",
+          "left_voxels": 89,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 115,
+          "source_id": 15,
+          "source_name": "Right Thalamus",
+          "source_voxels": 1283,
+          "derived_voxels": 1283,
+          "source_mask_sha256": "5b94f0b8eab880b1664ee14e8cd04fe404eece066019043927ef9eb5a313f158",
+          "derived_mask_sha256": "5b94f0b8eab880b1664ee14e8cd04fe404eece066019043927ef9eb5a313f158",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1283
+        },
+        {
+          "id": 116,
+          "source_id": 16,
+          "source_name": "Right Caudate",
+          "source_voxels": 511,
+          "derived_voxels": 511,
+          "source_mask_sha256": "44547e3fd467fe4cd70c72f16a7306441fabd96a5ba5e654f31e0bf9930a6406",
+          "derived_mask_sha256": "44547e3fd467fe4cd70c72f16a7306441fabd96a5ba5e654f31e0bf9930a6406",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 511
+        },
+        {
+          "id": 117,
+          "source_id": 17,
+          "source_name": "Right Putamen",
+          "source_voxels": 796,
+          "derived_voxels": 796,
+          "source_mask_sha256": "4909f0095210af82dfee807ac27d7b5d9e3c85a125baae641f0817285b450fbf",
+          "derived_mask_sha256": "4909f0095210af82dfee807ac27d7b5d9e3c85a125baae641f0817285b450fbf",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 796
+        },
+        {
+          "id": 118,
+          "source_id": 18,
+          "source_name": "Right Pallidum",
+          "source_voxels": 260,
+          "derived_voxels": 260,
+          "source_mask_sha256": "4332801c39cf9b3056f36d879daa28d5bdbefb895826f4ccf5b739bf5fb58e2c",
+          "derived_mask_sha256": "4332801c39cf9b3056f36d879daa28d5bdbefb895826f4ccf5b739bf5fb58e2c",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 260
+        },
+        {
+          "id": 119,
+          "source_id": 19,
+          "source_name": "Right Hippocampus",
+          "source_voxels": 700,
+          "derived_voxels": 700,
+          "source_mask_sha256": "96b489415673c8dc07cb1f16f9eed99c376d38f502e23238d5416d7cd6a8c758",
+          "derived_mask_sha256": "96b489415673c8dc07cb1f16f9eed99c376d38f502e23238d5416d7cd6a8c758",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 700
+        },
+        {
+          "id": 120,
+          "source_id": 20,
+          "source_name": "Right Amygdala",
+          "source_voxels": 366,
+          "derived_voxels": 366,
+          "source_mask_sha256": "64f7b7a5df8c695ef520f1cc5967c0602e9bc78c5b6067b34560ae40298e1f19",
+          "derived_mask_sha256": "64f7b7a5df8c695ef520f1cc5967c0602e9bc78c5b6067b34560ae40298e1f19",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 366
+        },
+        {
+          "id": 121,
+          "source_id": 21,
+          "source_name": "Right Accumbens",
+          "source_voxels": 84,
+          "derived_voxels": 84,
+          "source_mask_sha256": "411c47d14c75e395c2e6a4753362b276b3da41f345a23bbe8d8aa173be594db0",
+          "derived_mask_sha256": "411c47d14c75e395c2e6a4753362b276b3da41f345a23bbe8d8aa173be594db0",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 84
+        }
+      ],
+      "excluded_tissue": [
+        {
+          "source_id": 1,
+          "source_name": "Left Cerebral White Matter",
+          "voxels": 31371
+        },
+        {
+          "source_id": 2,
+          "source_name": "Left Cerebral Cortex",
+          "voxels": 65070
+        },
+        {
+          "source_id": 3,
+          "source_name": "Left Lateral Ventricle",
+          "voxels": 1145
+        },
+        {
+          "source_id": 12,
+          "source_name": "Right Cerebral White Matter",
+          "voxels": 31361
+        },
+        {
+          "source_id": 13,
+          "source_name": "Right Cerebral Cortex",
+          "voxels": 64054
+        },
+        {
+          "source_id": 14,
+          "source_name": "Right Lateral Ventricle",
+          "voxels": 1019
+        }
+      ],
+      "labels_absent_in_source_volume": []
+    },
+    {
+      "id": "cerebellum",
+      "input_sform_code": 4,
+      "input_qform_code": 4,
+      "output_sform_code": 4,
+      "output_qform_code": 4,
+      "label_count": 28,
+      "foreground_voxels": 21522,
+      "union_mask_sha256": "3c0f0250ee178a21610cb2421e2773c8aba4cd67a29886728cb46327c5cb8752",
+      "labels": [
+        {
+          "id": 201,
+          "source_id": 1,
+          "source_name": "Left I-IV",
+          "source_voxels": 622,
+          "derived_voxels": 622,
+          "source_mask_sha256": "d6b8f451aa584c96d3c52b6a84859934d67d93a9ea54e1444883fe41590e902f",
+          "derived_mask_sha256": "d6b8f451aa584c96d3c52b6a84859934d67d93a9ea54e1444883fe41590e902f",
+          "left_voxels": 524,
+          "midline_voxels": 98,
+          "right_voxels": 0
+        },
+        {
+          "id": 202,
+          "source_id": 2,
+          "source_name": "Right I-IV",
+          "source_voxels": 652,
+          "derived_voxels": 652,
+          "source_mask_sha256": "00b14f23d12767348f551b75bddeebf98076694c57351389492ecffe9996aafc",
+          "derived_mask_sha256": "00b14f23d12767348f551b75bddeebf98076694c57351389492ecffe9996aafc",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 652
+        },
+        {
+          "id": 203,
+          "source_id": 3,
+          "source_name": "Left V",
+          "source_voxels": 724,
+          "derived_voxels": 724,
+          "source_mask_sha256": "3a2aaeeb243cf3115a3df7e8a3173d645d215ac193df6971d9003138d3cce138",
+          "derived_mask_sha256": "3a2aaeeb243cf3115a3df7e8a3173d645d215ac193df6971d9003138d3cce138",
+          "left_voxels": 675,
+          "midline_voxels": 49,
+          "right_voxels": 0
+        },
+        {
+          "id": 204,
+          "source_id": 4,
+          "source_name": "Right V",
+          "source_voxels": 676,
+          "derived_voxels": 676,
+          "source_mask_sha256": "96176b35b79177b491a3821a62d9d09effae9df40b99996512108d324a522e76",
+          "derived_mask_sha256": "96176b35b79177b491a3821a62d9d09effae9df40b99996512108d324a522e76",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 676
+        },
+        {
+          "id": 205,
+          "source_id": 5,
+          "source_name": "Left VI",
+          "source_voxels": 1582,
+          "derived_voxels": 1582,
+          "source_mask_sha256": "ba0017da48c9b7ffc10fd632e5bcec62d741233783817ecc7fdb350276ba332c",
+          "derived_mask_sha256": "ba0017da48c9b7ffc10fd632e5bcec62d741233783817ecc7fdb350276ba332c",
+          "left_voxels": 1582,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 206,
+          "source_id": 6,
+          "source_name": "Vermis VI",
+          "source_voxels": 380,
+          "derived_voxels": 380,
+          "source_mask_sha256": "4c31cd0d5353d423d92fdf0c5c4e29ff9fcc2990430034f9be7108648d16316d",
+          "derived_mask_sha256": "4c31cd0d5353d423d92fdf0c5c4e29ff9fcc2990430034f9be7108648d16316d",
+          "left_voxels": 130,
+          "midline_voxels": 71,
+          "right_voxels": 179
+        },
+        {
+          "id": 207,
+          "source_id": 7,
+          "source_name": "Right VI",
+          "source_voxels": 1498,
+          "derived_voxels": 1498,
+          "source_mask_sha256": "630febc0fc3449c3a1061e5c634529546447fc12b57c9bd362893358ba7cce8f",
+          "derived_mask_sha256": "630febc0fc3449c3a1061e5c634529546447fc12b57c9bd362893358ba7cce8f",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1498
+        },
+        {
+          "id": 208,
+          "source_id": 8,
+          "source_name": "Left Crus I",
+          "source_voxels": 2392,
+          "derived_voxels": 2392,
+          "source_mask_sha256": "b9c76e49c540fcc6aef8de0b21efa43a5d8a82bb91bde3e270c0e09fbb07d009",
+          "derived_mask_sha256": "b9c76e49c540fcc6aef8de0b21efa43a5d8a82bb91bde3e270c0e09fbb07d009",
+          "left_voxels": 2392,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 209,
+          "source_id": 9,
+          "source_name": "Vermis Crus I",
+          "source_voxels": 1,
+          "derived_voxels": 1,
+          "source_mask_sha256": "fe38c9392fb27e1c13a9e375d8b550d3e19df4d6e550c4cccff163101a4949d3",
+          "derived_mask_sha256": "fe38c9392fb27e1c13a9e375d8b550d3e19df4d6e550c4cccff163101a4949d3",
+          "left_voxels": 1,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 210,
+          "source_id": 10,
+          "source_name": "Right Crus I",
+          "source_voxels": 2501,
+          "derived_voxels": 2501,
+          "source_mask_sha256": "6c5e6fca711d3cef0843e97611d4d64f22ad4e4a52e1454836249355bf2aa06d",
+          "derived_mask_sha256": "6c5e6fca711d3cef0843e97611d4d64f22ad4e4a52e1454836249355bf2aa06d",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 2501
+        },
+        {
+          "id": 211,
+          "source_id": 11,
+          "source_name": "Left Crus II",
+          "source_voxels": 1866,
+          "derived_voxels": 1866,
+          "source_mask_sha256": "34a7c866cdc3b42a9209f9086d0d5ffa05b633d9ad6770660936e4d95c5abc39",
+          "derived_mask_sha256": "34a7c866cdc3b42a9209f9086d0d5ffa05b633d9ad6770660936e4d95c5abc39",
+          "left_voxels": 1866,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 212,
+          "source_id": 12,
+          "source_name": "Vermis Crus II",
+          "source_voxels": 81,
+          "derived_voxels": 81,
+          "source_mask_sha256": "e7eb0bdf17de0a04d166280d5b0d5ce3e5622dbefb1ce0f57adcc7b02ee49a17",
+          "derived_mask_sha256": "e7eb0bdf17de0a04d166280d5b0d5ce3e5622dbefb1ce0f57adcc7b02ee49a17",
+          "left_voxels": 22,
+          "midline_voxels": 23,
+          "right_voxels": 36
+        },
+        {
+          "id": 213,
+          "source_id": 13,
+          "source_name": "Right Crus II",
+          "source_voxels": 1765,
+          "derived_voxels": 1765,
+          "source_mask_sha256": "40b89ae6c29a64897f4e6f0fa5ff34e9ade6611cc02153bd5babe7bfc170e8e5",
+          "derived_mask_sha256": "40b89ae6c29a64897f4e6f0fa5ff34e9ade6611cc02153bd5babe7bfc170e8e5",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 1765
+        },
+        {
+          "id": 214,
+          "source_id": 14,
+          "source_name": "Left VIIb",
+          "source_voxels": 848,
+          "derived_voxels": 848,
+          "source_mask_sha256": "241e6b5cc2968c069c2af40168927175fadf71771e1f979f7fdd597f680ce302",
+          "derived_mask_sha256": "241e6b5cc2968c069c2af40168927175fadf71771e1f979f7fdd597f680ce302",
+          "left_voxels": 848,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 215,
+          "source_id": 15,
+          "source_name": "Vermis VIIb",
+          "source_voxels": 27,
+          "derived_voxels": 27,
+          "source_mask_sha256": "ba6da9ea387d34af6ad8d88b7f588fcd1597ab270bc0d8d6df45a56e6e8a4689",
+          "derived_mask_sha256": "ba6da9ea387d34af6ad8d88b7f588fcd1597ab270bc0d8d6df45a56e6e8a4689",
+          "left_voxels": 13,
+          "midline_voxels": 4,
+          "right_voxels": 10
+        },
+        {
+          "id": 216,
+          "source_id": 16,
+          "source_name": "Right VIIb",
+          "source_voxels": 878,
+          "derived_voxels": 878,
+          "source_mask_sha256": "d31232d7271fd062dd4ccf5381b1aa4ade233c15ae991bcffd81a6e6f49780b4",
+          "derived_mask_sha256": "d31232d7271fd062dd4ccf5381b1aa4ade233c15ae991bcffd81a6e6f49780b4",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 878
+        },
+        {
+          "id": 217,
+          "source_id": 17,
+          "source_name": "Left VIIIa",
+          "source_voxels": 812,
+          "derived_voxels": 812,
+          "source_mask_sha256": "f5681ba049375ac8b4bb4efd7d0f66b0698728e9e090b54acde6356367fd1325",
+          "derived_mask_sha256": "f5681ba049375ac8b4bb4efd7d0f66b0698728e9e090b54acde6356367fd1325",
+          "left_voxels": 812,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 218,
+          "source_id": 18,
+          "source_name": "Vermis VIIIa",
+          "source_voxels": 221,
+          "derived_voxels": 221,
+          "source_mask_sha256": "ebeff31a6d27173b27d6507f3d81318ea22936dec99d1950f18818190ae1319f",
+          "derived_mask_sha256": "ebeff31a6d27173b27d6507f3d81318ea22936dec99d1950f18818190ae1319f",
+          "left_voxels": 86,
+          "midline_voxels": 40,
+          "right_voxels": 95
+        },
+        {
+          "id": 219,
+          "source_id": 19,
+          "source_name": "Right VIIIa",
+          "source_voxels": 853,
+          "derived_voxels": 853,
+          "source_mask_sha256": "eea85c0dc53fbe1883c49e373e8a79960dddcd82962d970d6471de97c76fe83b",
+          "derived_mask_sha256": "eea85c0dc53fbe1883c49e373e8a79960dddcd82962d970d6471de97c76fe83b",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 853
+        },
+        {
+          "id": 220,
+          "source_id": 20,
+          "source_name": "Left VIIIb",
+          "source_voxels": 657,
+          "derived_voxels": 657,
+          "source_mask_sha256": "bda83bea73b53917c97d344d4236aa74e138e2394b75f0b76179aec1455f9e56",
+          "derived_mask_sha256": "bda83bea73b53917c97d344d4236aa74e138e2394b75f0b76179aec1455f9e56",
+          "left_voxels": 657,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 221,
+          "source_id": 21,
+          "source_name": "Vermis VIIIb",
+          "source_voxels": 110,
+          "derived_voxels": 110,
+          "source_mask_sha256": "44717b631b1f9870fb0a90f78ef7c499e19183d8f7e1d4d58d14f617523c986e",
+          "derived_mask_sha256": "44717b631b1f9870fb0a90f78ef7c499e19183d8f7e1d4d58d14f617523c986e",
+          "left_voxels": 47,
+          "midline_voxels": 17,
+          "right_voxels": 46
+        },
+        {
+          "id": 222,
+          "source_id": 22,
+          "source_name": "Right VIIIb",
+          "source_voxels": 719,
+          "derived_voxels": 719,
+          "source_mask_sha256": "f52a456d5fc77728214f9b1e971fe655c0f636b288e58b70003b471644b6f1dd",
+          "derived_mask_sha256": "f52a456d5fc77728214f9b1e971fe655c0f636b288e58b70003b471644b6f1dd",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 719
+        },
+        {
+          "id": 223,
+          "source_id": 23,
+          "source_name": "Left IX",
+          "source_voxels": 555,
+          "derived_voxels": 555,
+          "source_mask_sha256": "979914ff5b995c4ace0e21b8fe8ff7ed4a7b11c9c8ef1ec93487c3a1fdfc1e8c",
+          "derived_mask_sha256": "979914ff5b995c4ace0e21b8fe8ff7ed4a7b11c9c8ef1ec93487c3a1fdfc1e8c",
+          "left_voxels": 555,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 224,
+          "source_id": 24,
+          "source_name": "Vermis IX",
+          "source_voxels": 130,
+          "derived_voxels": 130,
+          "source_mask_sha256": "ef5bd80c5f642de6c7e186e2caa2a228ea4749f26ac4eeac542b7a7260289b07",
+          "derived_mask_sha256": "ef5bd80c5f642de6c7e186e2caa2a228ea4749f26ac4eeac542b7a7260289b07",
+          "left_voxels": 46,
+          "midline_voxels": 40,
+          "right_voxels": 44
+        },
+        {
+          "id": 225,
+          "source_id": 25,
+          "source_name": "Right IX",
+          "source_voxels": 652,
+          "derived_voxels": 652,
+          "source_mask_sha256": "561c26d281febd36e7aac4bbc10387a1eca42f000a129016836f9ed440d1dce8",
+          "derived_mask_sha256": "561c26d281febd36e7aac4bbc10387a1eca42f000a129016836f9ed440d1dce8",
+          "left_voxels": 0,
+          "midline_voxels": 47,
+          "right_voxels": 605
+        },
+        {
+          "id": 226,
+          "source_id": 26,
+          "source_name": "Left X",
+          "source_voxels": 133,
+          "derived_voxels": 133,
+          "source_mask_sha256": "eb455f4db9530abdd1bab9da93a0ee5d663bf830364d8bf50b302819768669d1",
+          "derived_mask_sha256": "eb455f4db9530abdd1bab9da93a0ee5d663bf830364d8bf50b302819768669d1",
+          "left_voxels": 133,
+          "midline_voxels": 0,
+          "right_voxels": 0
+        },
+        {
+          "id": 227,
+          "source_id": 27,
+          "source_name": "Vermis X",
+          "source_voxels": 47,
+          "derived_voxels": 47,
+          "source_mask_sha256": "d203992b5e4bb6a718adebf8aae81432b737db63c49cbd3ad9a38f8ed94ea8df",
+          "derived_mask_sha256": "d203992b5e4bb6a718adebf8aae81432b737db63c49cbd3ad9a38f8ed94ea8df",
+          "left_voxels": 12,
+          "midline_voxels": 14,
+          "right_voxels": 21
+        },
+        {
+          "id": 228,
+          "source_id": 28,
+          "source_name": "Right X",
+          "source_voxels": 140,
+          "derived_voxels": 140,
+          "source_mask_sha256": "9acef6c450a9126e70b780512a0cbe0eac8bb223cacd763913af02b34ab2ad3d",
+          "derived_mask_sha256": "9acef6c450a9126e70b780512a0cbe0eac8bb223cacd763913af02b34ab2ad3d",
+          "left_voxels": 0,
+          "midline_voxels": 0,
+          "right_voxels": 140
+        }
+      ],
+      "excluded_tissue": [],
+      "labels_absent_in_source_volume": []
+    }
+  ],
+  "pairwise_overlap_voxels": {
+    "cortex+subcortex": 63,
+    "cortex+cerebellum": 269,
+    "subcortex+cerebellum": 281
+  },
+  "three_layer_overlap_voxels": 0,
+  "total_distinct_foreground_voxels": 164833
+}

@@ -1,0 +1,951 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { normalizeSmoothingLevel, smoothPositions } from './smoothing.js';
+import { createAtlasSmoothingData } from './atlas-smoothing.js';
+import { normalizeMeshRetention, simplifyAtlasMeshes } from './mesh-simplify.js';
+import { NativeSurfaceLayer } from './native-surface.js';
+import { normalizeHemisphereDisplay, hemisphereOffset, hemisphereVisible } from './hemisphere-layout.js';
+import { meshConcavity } from './mesh-concavity.js';
+import {
+  DEFAULT_COLOR_STYLE, DEPTH_OPACITY, attachConcavityShading, getSelectionColor, normalizeColorStyle,
+  paintFaceColors, regionDisplayColor, setConcavityStyle, setSelectionColor
+} from './mesh-style.js';
+import { VIEW_AXES } from './orientation-gizmo.js';
+
+const BACKGROUND = new THREE.Color('#f0f2f2');
+const PALETTE = ['#5b8def', '#e67e6e', '#4cb89c', '#9b7ee8', '#e5a84b', '#54b2d4', '#d977a8', '#7fb36e'];
+
+/** A world-millimetre RAS scene. Mesh coordinates must already match the atlas. */
+export class BrainScene {
+  constructor(container, { onSelect = () => {}, onViewChange = () => {} } = {}) {
+    this.container = container;
+    this.onSelect = onSelect;
+    this.onViewChange = onViewChange;
+    this.regions = new Map();
+    this.colors = new Map();
+    this.selected = null;
+    this.hovered = null;
+    this.networkRegions = new Set();
+    this.functionColors = null;
+    this.coordinate = null;
+    this.coordinateMarker = null;
+    this.hemisphereDisplay = normalizeHemisphereDisplay();
+    this.regionHemispheres = new Map();
+    this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, isolate: false, wireframe: false, clip: 1, smoothing: 2, meshRetention: 1, flipFaces:false,
+      colorStyle: DEFAULT_COLOR_STYLE, depthReveal: false };
+    this._meshStats = { originalTriangles: 0, simplifiedTriangles: 0 };
+    this._smoothingRequest = 0;
+    this._atlasSmoothing = null;
+    this.bounds = new THREE.Box3(new THREE.Vector3(-80, -100, -60), new THREE.Vector3(80, 100, 100));
+    this.clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 10000);
+    this.surface = null;
+    this.surfaceVisible = false;
+    this.nativeLayer = null;
+    this.nativeVisible = false;
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+    this.scene = new THREE.Scene();
+    this.background = BACKGROUND.clone();
+    this.scene.background = this.background.clone();
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.01, 10000);
+    this.camera.up.set(0, 0, 1);
+    try {
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+    } catch (error) {
+      throw new Error('无法启动三维视图。请使用支持 WebGL 2 的浏览器，并开启硬件加速。', { cause: error });
+    }
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.localClippingEnabled = true;
+    this.renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none;';
+    this.renderer.domElement.setAttribute('aria-label', '三维脑区模型：拖动旋转，滚轮缩放，单击选中脑区');
+    this.renderer.domElement.tabIndex = 0;
+    this.container.appendChild(this.renderer.domElement);
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.075;
+    this.controls.screenSpacePanning = true;
+    this.controls.rotateSpeed = 0.75;
+    this.needsRender=true;
+    this.controls.addEventListener('change',()=>{this.needsRender=true;});
+    this.controls.addEventListener('start', () => { this._viewMotion = null; });
+    this.scene.add(new THREE.HemisphereLight(0xfdfcf9, 0x7c8a91, 1.15));
+    const key = new THREE.DirectionalLight(0xfffdf7, 1.92);
+    key.position.set(-140, 210, 275);
+    this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0xd9e8f2, 0.84);
+    fill.position.set(210, -110, 115);
+    this.scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.66);
+    rim.position.set(35, -240, 165);
+    this.scene.add(rim);
+    this.roiGroup = new THREE.Group();
+    this.scene.add(this.roiGroup);
+    this._onPointerDown = (event) => {
+      this.setHovered(null);
+      this._viewMotion = null;
+      if (event.button === 0) this._pointerDown = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    };
+    this._onPointerUp = (event) => {
+      const down = this._pointerDown;
+      this._pointerDown = null;
+      if (!down || down.id !== event.pointerId || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return;
+      const hit = this._pick(event);
+      if (hit && hit.id !== 0) this.onSelect(hit.id, hit.point.toArray());
+    };
+    this._onPointerMove = (event) => {
+      if (event.pointerType === 'touch' || event.buttons || performance.now() - (this._lastHoverTime || 0) < 45) return;
+      this._lastHoverTime = performance.now();
+      const hit = this._pick(event);
+      const id = hit && hit.id !== 0 ? hit.id : null;
+      this.renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
+      this.setHovered(id);
+    };
+    this._onPointerLeave = () => this.setHovered(null);
+    const canvas = this.renderer.domElement;
+    canvas.addEventListener('pointerdown', this._onPointerDown);
+    canvas.addEventListener('pointerup', this._onPointerUp);
+    canvas.addEventListener('pointermove', this._onPointerMove);
+    canvas.addEventListener('pointerleave', this._onPointerLeave);
+    canvas.addEventListener('pointercancel', () => { this._pointerDown = null; });
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(container);
+    this.resetView();
+    this.resize();
+    this._animate = (time = performance.now()) => {
+      if (this.disposed) return;
+      this.animationFrame = requestAnimationFrame(this._animate);
+      this._advanceView(time);
+      const changed=this.controls.update();
+      if(!this._smoothingInProgress&&(changed||this.needsRender)){
+        this._updateCoordinateMarker();
+        this.renderer.render(this.scene,this.camera);this.onViewChange(this.camera.quaternion);this.needsRender=false;
+      }
+    };
+    this._animate();
+  }
+
+  setVolume(volume) {
+    this.volume = volume;
+    this.regionHemispheres = new Map();
+    this.affine = new THREE.Matrix4().set(...volume.affine);
+    this.inverseAffine = this.affine.clone().invert();
+    const mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];
+    for(const r of volume.regions)for(let axis=0;axis<3;axis++){mins[axis]=Math.min(mins[axis],r.bounds[axis]-.5);maxs[axis]=Math.max(maxs[axis],r.bounds[axis+3]+.5);}
+    this.bounds.makeEmpty();
+    for (const x of [mins[0],maxs[0]]) for (const y of [mins[1],maxs[1]]) for (const z of [mins[2],maxs[2]]) {
+      this.bounds.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(this.affine));
+    }
+    this.volumeBounds=this.bounds.clone();
+    this._removeSurface();
+    this._updateClipping();
+    this.resetView();
+  }
+
+  addRegion({ id, positions, indices }, color) {
+    if (!positions?.length) return;
+    id = Number(id);
+    if (this.regions.has(id)) this._removeRegion(id);
+    let geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions instanceof Float32Array ? positions : new Float32Array(positions), 3));
+    if (indices?.length) geometry.setIndex(new THREE.BufferAttribute(indices instanceof Uint32Array ? indices : new Uint32Array(indices), 1));
+    const welded = mergeVertices(geometry, 0.0001);
+    geometry.dispose();
+    geometry = welded;
+    // Keep extraction geometry while the worker is still adding labels. Smooth
+    // the complete atlas together once its shared boundaries are available.
+    const originalPositions = geometry.getAttribute('position').array.slice();
+    const originalIndices = geometry.index.array.slice();
+    this._atlasSmoothing = null;
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    geometry.setAttribute('concavity', new THREE.BufferAttribute(new Uint8Array(originalPositions.length / 3), 1, true));
+    const baseColor = new THREE.Color(color || this.colors.get(id) || PALETTE[Math.abs(id) % PALETTE.length]);
+    this.colors.set(id, baseColor);
+    const material = new THREE.MeshStandardMaterial({
+      color: baseColor,
+      roughness: 0.74,
+      metalness: 0.02,
+      side: THREE.FrontSide,
+      transparent: true,
+      opacity: this.options.opacity,
+      clippingPlanes: this.options.clip < 1 ? [this.clipPlane] : [],
+      clipShadows: false
+    });
+    attachConcavityShading(material);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.userData.regionId = id;
+    mesh.userData.originalPositions = originalPositions;
+    mesh.userData.originalIndices = originalIndices;
+    mesh.userData.smoothingLevel = 0;
+    mesh.userData.flippedFaces=false;
+    this._setRegionFaceOrientation(mesh,this.options.flipFaces);
+    this.regions.set(id, mesh);
+    this.roiGroup.add(mesh);
+    this._updateRegionAppearance(mesh);
+    this.needsRender=true;
+  }
+
+  clearRegions() {
+    this._smoothingRequest++;
+    this._smoothingInProgress=false;
+    this._atlasSmoothing=null;
+    for (const id of [...this.regions.keys()]) this._removeRegion(id);
+    this.colors.clear();
+    this.regionHemispheres?.clear();
+    this.selected = null;
+    this.hovered = null;
+    this.networkRegions?.clear();
+    this.functionColors = null;
+    this.setCoordinateMarker(null);
+    this._removeSurface();
+  }
+
+  _removeRegion(id) {
+    const mesh = this.regions.get(id);
+    if (!mesh) return;
+    this.roiGroup.remove(mesh);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+    this.regions.delete(id);
+    this._atlasSmoothing=null;
+    this.needsRender=true;
+  }
+
+  setRegionColor(id, color) {
+    id = Number(id);
+    if(this.nativeVisible){this.nativeLayer?.setRegionColor(id,color);this.needsRender=true;return;}
+    this.colors.set(id, new THREE.Color(color));
+    if (this.regions.has(id)) this._updateRegionAppearance(this.regions.get(id));
+    this._updateSurfaceAppearance();
+    this.needsRender=true;
+  }
+
+  select(id) {
+    this.selected = id === null || id === undefined ? null : Number(id);
+    this.nativeLayer?.select(this.nativeVisible?this.selected:null);
+    this._updateAppearance();
+  }
+
+  setNetworkRegions(ids) {
+    const next = new Set(ids);
+    if (next.size === this.networkRegions?.size && [...next].every(id => this.networkRegions.has(id))) return;
+    this.networkRegions = next;
+    this._updateAppearance();
+  }
+
+  setFunctionHeatmap(colors, baseStyle = DEFAULT_COLOR_STYLE) {
+    this.functionColors = colors ? new Map([...colors].map(([id, color]) => [id, new THREE.Color(color)])) : null;
+    this.setOptions({ colorStyle: colors ? 'function' : baseStyle });
+  }
+
+  setAccentColor(hex) {
+    const color = setSelectionColor(hex);
+    if (this.coordinateMarker) {
+      const darkRing = new THREE.Color(color).multiplyScalar(0.76);
+      this.coordinateMarker.children[1]?.material?.color?.copy(darkRing);
+      this.coordinateMarker.children[2]?.material?.color?.set(color);
+    }
+    if (this.nativeLayer) this.nativeLayer._colorRevision++;
+    this._updateAppearance();
+    this.needsRender = true;
+  }
+
+  setCoordinateMarker(point, id = null) {
+    this.coordinate = point ? { point: [...point], id } : null;
+    if (point && !this.coordinateMarker) {
+      const marker = new THREE.Group();
+      marker.name = 'mni-coordinate-marker';
+      const accent = getSelectionColor();
+      const darkRing = new THREE.Color(accent).multiplyScalar(0.76);
+      const pieces = [
+        [new THREE.RingGeometry(0.68, 1, 40), '#ffffff'],
+        [new THREE.RingGeometry(0.60, 0.82, 40), darkRing],
+        [new THREE.CircleGeometry(0.27, 24), accent]
+      ];
+      pieces.forEach(([geometry, color], index) => {
+        const material = new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false,
+          depthWrite: false, toneMapped: false });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.renderOrder = 10 + index;
+        marker.add(mesh);
+      });
+      this.coordinateMarker = marker;
+      this.scene.add(marker);
+    }
+    this._updateCoordinateMarker();
+    this.needsRender = true;
+  }
+
+  _updateCoordinateMarker() {
+    const marker = this.coordinateMarker;
+    if (!marker) return;
+    marker.visible = Boolean(this.coordinate);
+    if (!marker.visible) return;
+    marker.position.fromArray(this.getDisplayPoint(this.coordinate.id, this.coordinate.point));
+    marker.quaternion.copy(this.camera.quaternion);
+    const depth = Math.abs(marker.position.clone().sub(this.camera.position).dot(this.camera.getWorldDirection(new THREE.Vector3())));
+    const perPixel = 2 * depth * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.max(1, this.container.clientHeight);
+    marker.scale.setScalar(10 * perPixel);
+  }
+
+  revealCoordinate() {
+    if (!this.coordinate) return;
+    this.camera.updateMatrixWorld();
+    const point = new THREE.Vector3().fromArray(this.getDisplayPoint(this.coordinate.id, this.coordinate.point));
+    const view = point.clone().project(this.camera);
+    if (Math.abs(view.x) < 0.83 && Math.abs(view.y) < 0.83 && view.z > -1 && view.z < 1) return;
+    this._viewMotion = null;
+    this.camera.position.add(point.clone().sub(this.controls.target));
+    this.controls.target.copy(point);
+    this.controls.update();
+    this.needsRender = true;
+  }
+
+  setHovered(id) {
+    if (id === this.hovered) return;
+    const previous = this.hovered;
+    this.hovered = id;
+    if (this.nativeVisible) this.nativeLayer?.setHovered(id);
+    else if (this.surfaceVisible && this.surface) this._paintExternalColors(new Set([previous, id]));
+    else for (const regionId of [previous, id]) {
+      const mesh = this.regions.get(regionId);
+      if (mesh) this._setRegionColorStyle(mesh);
+    }
+    this.needsRender = true;
+  }
+
+  setNativeDataset(dataset){
+    const next=new NativeSurfaceLayer({parts:dataset.parts,labels:dataset.labels,metadata:{space:dataset.template.family||dataset.template.name,template:dataset.template.name},background:this.background||BACKGROUND,colorStyle:normalizeColorStyle(this.options.colorStyle)});
+    next.setHemisphereDisplay?.(this.hemisphereDisplay || normalizeHemisphereDisplay());
+    this.nativeLayer?.dispose();this.nativeLayer=next;this.scene.add(next.group);
+    this.setNativeVisible(true);return next.regions;
+  }
+
+  setNativeVisible(visible){
+    this.setHovered(null);
+    this.nativeVisible=Boolean(visible&&this.nativeLayer);this.nativeLayer?.setVisible(this.nativeVisible);
+    if(this.nativeVisible)this.bounds.copy(this.nativeLayer.bounds);
+    else if(this.volumeBounds)this.bounds.copy(this.volumeBounds);
+    this.nativeLayer?.setHemisphereDisplay?.(this.hemisphereDisplay || normalizeHemisphereDisplay());
+    this._updateClipping();this._updateAppearance();this.resetView();
+  }
+
+  setRegionHemispheres(values) {
+    const entries = values instanceof Map ? values : Object.entries(values || {});
+    this.regionHemispheres = new Map([...entries].filter(([id, side]) => Number.isSafeInteger(Number(id)) && ['left', 'right'].includes(side)).map(([id, side]) => [Number(id), side]));
+    this._updateAppearance();
+    this._refitHemisphereView();
+  }
+
+  setHemisphereDisplay(value) {
+    this.hemisphereDisplay = normalizeHemisphereDisplay({ ...(this.hemisphereDisplay || {}), ...value });
+    this.nativeLayer?.setHemisphereDisplay?.(this.hemisphereDisplay);
+    this._updateAppearance();
+    this._refitHemisphereView();
+    return this.hemisphereState;
+  }
+
+  get hemisphereState() {
+    const settings = this.hemisphereDisplay || normalizeHemisphereDisplay();
+    const ids = this.volume?.regions?.map(r => r.id) || [...this.regions.keys()];
+    const counts = { left: 0, right: 0, unknown: 0 };
+    if (this.nativeVisible && this.nativeLayer) {
+      // A template can include a grey, unlabelled opposite hemisphere. It must
+      // not keep a previous single-side preference hiding the imported labels.
+      const sides = new Set(this.nativeLayer.parts.filter(part => part.vertexLabels.some(id => id !== 0)).map(part => part.hemisphere));
+      for (const side of ['left', 'right']) counts[side] = sides.has(side) ? 1 : 0;
+    } else for (const id of ids) counts[this.regionHemispheres?.get(Number(id)) || 'unknown']++;
+    const external = this.surfaceVisible && !this.nativeVisible;
+    const supported = !external && counts.left + counts.right > 0;
+    const effective=this._effectiveHemisphereDisplay();
+    return { ...settings, supported, counts, reason: external ? 'external-surface' : supported ? null : 'no-hemisphere-labels',
+      effectiveMode: effective.mode, effectiveGap: effective.gap };
+  }
+
+  _effectiveHemisphereDisplay() {
+    if(this.nativeVisible)return this.hemisphereDisplay||normalizeHemisphereDisplay();
+    if(this.surfaceVisible)return normalizeHemisphereDisplay();
+    const ids=this.volume?.regions?.map(r=>r.id)||[...(this.regions?.keys()||[])];
+    const known=ids.some(id=>this.regionHemispheres?.has(Number(id)));
+    return known?this.hemisphereDisplay||normalizeHemisphereDisplay():normalizeHemisphereDisplay();
+  }
+
+  getDisplayPoint(id, worldPoint) {
+    if (this.nativeVisible && this.nativeLayer?.getDisplayPoint) return this.nativeLayer.getDisplayPoint(id, worldPoint);
+    const point = [...worldPoint], side = this.regionHemispheres?.get(Number(id));
+    point[0] += hemisphereOffset(side, this._effectiveHemisphereDisplay());
+    return point;
+  }
+
+  get displayBounds() {
+    const nativeBounds=this.nativeVisible?this.nativeLayer?.displayBounds:null;
+    if (nativeBounds) return nativeBounds.clone();
+    if (this.surfaceVisible) return this.bounds.clone();
+    const bounds = new THREE.Box3();
+    for (const mesh of this.regions?.values() || []) {
+      if (!mesh.visible) continue;
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      bounds.union(mesh.geometry.boundingBox.clone().translate(mesh.position));
+    }
+    // Fit the complete requested atlas even while its worker is still adding
+    // meshes. This also preserves a separated view when a new atlas is loaded.
+    if(this.affine){
+      const settings=this._effectiveHemisphereDisplay(),point=new THREE.Vector3();
+      for(const region of this.volume?.regions||[]){
+        if(this.regions?.has(region.id)||region.bounds?.length!==6)continue;
+        const side=this.regionHemispheres?.get(region.id);
+        if(!hemisphereVisible(side,settings)||this.options.isolate&&this.options.colorStyle!=='function'&&this.selected!==null&&region.id!==this.selected)continue;
+        const offset=hemisphereOffset(side,settings),b=region.bounds;
+        for(const x of [b[0]-.5,b[3]+.5])for(const y of [b[1]-.5,b[4]+.5])for(const z of [b[2]-.5,b[5]+.5]){
+          point.set(x,y,z).applyMatrix4(this.affine);point.x+=offset;bounds.expandByPoint(point);
+        }
+      }
+    }
+    return bounds;
+  }
+
+  _refitHemisphereView() {
+    if (this.camera && this.controls) this.resetView(undefined, { preserveDirection: true });
+  }
+
+  _setRegionFaceOrientation(mesh,flipped){
+    if(mesh.userData.flippedFaces===flipped)return;
+    const index=mesh.geometry.index;
+    // Swap vertices of each triangle; do not transform positions or RAS axes.
+    for(let i=0;i<index.count;i+=3){const second=index.getX(i+1);index.setX(i+1,index.getX(i+2));index.setX(i+2,second);}
+    index.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.userData.flippedFaces=flipped;
+  }
+
+  setFaceOrientation(flipped){
+    this.options.flipFaces=Boolean(flipped);
+    for(const mesh of this.regions.values())this._setRegionFaceOrientation(mesh,this.options.flipFaces);
+    this._updateAppearance();this.needsRender=true;
+  }
+
+  get meshStats() { return { ...this._meshStats }; }
+
+  async setMeshRetention(retention) {
+    this.options.meshRetention = normalizeMeshRetention(retention);
+    return this.setSmoothing(this.options.smoothing);
+  }
+
+  /** Smooth and optionally simplify only ROI display geometry. Source voxels, IDs and templates stay intact. */
+  async setSmoothing(level) {
+    const target = normalizeSmoothingLevel(level), retention = normalizeMeshRetention(this.options.meshRetention), request = ++this._smoothingRequest;
+    this.options.smoothing = target;
+    this.options.meshRetention = retention;
+    this._smoothingInProgress=true;
+    let batchStart=performance.now();
+    try{
+      // Let the status label paint before work starts. Render the full atlas once
+      // after the batch rather than on every ROI (expensive on software WebGL).
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(this.disposed||request!==this._smoothingRequest)return false;
+      if((target||retention<1)&&!this._atlasSmoothing){
+        const meshes=[...this.regions.values()].map(mesh=>({id:mesh.userData.regionId,positions:mesh.userData.originalPositions,indices:mesh.userData.originalIndices}));
+        this._atlasSmoothing={...createAtlasSmoothingData(meshes,Math.min(...(this.volume?.spacing||[1]))),cache:new Map()};
+      }
+      const atlas=this._atlasSmoothing;
+      let positions=target?atlas.cache.get(target):null;
+      if(target&&!positions){positions=smoothPositions(atlas.data,target);if(target===2)atlas.cache.set(target,positions);}
+
+      if (retention < 1 && atlas) {
+        const globalPos = positions || atlas.data.original;
+        const regionTriangles = new Map();
+        for (const mesh of this.regions.values()) {
+          const id = mesh.userData.regionId, mapping = atlas.regionMaps.get(id), orig = mesh.userData.originalIndices;
+          const mapped = new Uint32Array(orig.length);
+          for (let i = 0; i < orig.length; i++) mapped[i] = mapping[orig[i]];
+          regionTriangles.set(id, mapped);
+        }
+        const simplified = simplifyAtlasMeshes(globalPos, regionTriangles, retention);
+        if (this.disposed || request !== this._smoothingRequest) return false;
+        this._meshStats = { originalTriangles: simplified.originalTriangles, simplifiedTriangles: simplified.simplifiedTriangles };
+        for (const mesh of this.regions.values()) {
+          if (this.disposed || request !== this._smoothingRequest) return false;
+          const data = simplified.regions.get(mesh.userData.regionId);
+          const nextIdx = data.indices.slice();
+          if (this.options.flipFaces) {
+            for (let i = 0; i < nextIdx.length; i += 3) { const tmp = nextIdx[i + 1]; nextIdx[i + 1] = nextIdx[i + 2]; nextIdx[i + 2] = tmp; }
+          }
+          mesh.geometry.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
+          mesh.geometry.setIndex(new THREE.BufferAttribute(nextIdx, 1));
+          mesh.geometry.setAttribute('concavity', new THREE.BufferAttribute(new Uint8Array(data.positions.length / 3), 1, true));
+          mesh.userData.simplified = true;
+          mesh.userData.flippedFaces = this.options.flipFaces;
+          mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere(); mesh.geometry.boundingBox = null;
+          this._shadeRegion(mesh);
+          mesh.userData.smoothingLevel = target;
+          if (performance.now() - batchStart > 12) { await new Promise(resolve => setTimeout(resolve, 0)); batchStart = performance.now(); }
+        }
+        return request === this._smoothingRequest;
+      }
+
+      let originalTriangles = 0;
+      for(const mesh of this.regions.values()){
+        if(this.disposed||request!==this._smoothingRequest)return false;
+        originalTriangles += mesh.userData.originalIndices.length / 3;
+        if (mesh.userData.simplified) {
+          const restoredPos = mesh.userData.originalPositions.slice();
+          const restoredIdx = mesh.userData.originalIndices.slice();
+          mesh.geometry.setAttribute('position', new THREE.BufferAttribute(restoredPos, 3));
+          mesh.geometry.setIndex(new THREE.BufferAttribute(restoredIdx, 1));
+          mesh.geometry.setAttribute('concavity', new THREE.BufferAttribute(new Uint8Array(restoredPos.length / 3), 1, true));
+          mesh.userData.simplified = false;
+          mesh.userData.flippedFaces = false;
+          this._setRegionFaceOrientation(mesh, this.options.flipFaces);
+        }
+        const attribute=mesh.geometry.getAttribute('position');
+        if(!target)attribute.array.set(mesh.userData.originalPositions);
+        else{
+          const mapping=atlas.regionMaps.get(mesh.userData.regionId);
+          for(let vertex=0;vertex<mapping.length;vertex++){
+            const local=vertex*3,global=mapping[vertex]*3;
+            attribute.array[local]=positions[global];attribute.array[local+1]=positions[global+1];attribute.array[local+2]=positions[global+2];
+          }
+        }
+        attribute.needsUpdate=true;
+        mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();mesh.geometry.boundingBox=null;
+        this._shadeRegion(mesh);
+        mesh.userData.smoothingLevel=target;
+        if(performance.now()-batchStart>12){await new Promise(resolve=>setTimeout(resolve,0));batchStart=performance.now();}
+      }
+      this._meshStats = { originalTriangles, simplifiedTriangles: originalTriangles };
+      return request===this._smoothingRequest;
+    }finally{if(request===this._smoothingRequest){this._smoothingInProgress=false;this.needsRender=true;}}
+  }
+
+  _shadeRegion(mesh) {
+    if (!this.inverseAffine || !this.volume?.data) return;
+    const geometry = mesh.geometry, concavity = geometry.getAttribute('concavity');
+    const posArr = geometry.getAttribute('position').array;
+    if (mesh.userData.simplified) {
+      const idxArr = geometry.index.array;
+      concavity.array.set(meshConcavity(posArr, idxArr));
+      concavity.needsUpdate = true;
+      return;
+    }
+    const { originalPositions, originalIndices, regionId } = mesh.userData;
+    const source = (vertex, target) => target.fromArray(originalPositions, vertex * 3);
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const center = new THREE.Vector3(), normal = new THREE.Vector3(), edge = new THREE.Vector3(), probe = new THREE.Vector3();
+    const sampleOffset = Math.min(...this.volume.spacing) * 0.55;
+    const includeTriangle = (i, j, k) => {
+      source(i, a); source(j, b); source(k, c);
+      center.copy(a).add(b).add(c).multiplyScalar(1 / 3);
+      normal.copy(b).sub(a).cross(edge.copy(c).sub(a)).normalize().multiplyScalar(sampleOffset);
+      // Use source space and the foreground union to exclude internal parcel walls.
+      return this._sampleWorld(probe.copy(center).sub(normal), true) === regionId &&
+        this._sampleWorld(probe.copy(center).add(normal), true) === 0;
+    };
+    concavity.array.set(meshConcavity(posArr, originalIndices, { includeTriangle }));
+    concavity.needsUpdate = true;
+  }
+
+  setBackground(value) {
+    if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) throw Error('背景颜色需要有效的六位十六进制颜色。');
+    this.background = new THREE.Color(value);
+    this.scene.background = this.background.clone();
+    this.container?.ownerDocument?.documentElement?.style?.setProperty('--canvas', value.toLowerCase());
+    this._updateSurfaceAppearance();
+    this.nativeLayer?.setBackground(this.background);
+    this.needsRender = true;
+  }
+
+  setOptions(options) {
+    if (Object.prototype.hasOwnProperty.call(options, 'smoothing')) {
+      const { smoothing, ...rest } = options;
+      this.setSmoothing(smoothing);
+      options = rest;
+    }
+    Object.assign(this.options, options);
+    this.options.opacity = THREE.MathUtils.clamp(Number(this.options.opacity), 0, 1);
+    if (this.options.depthOpacity !== undefined) {
+      const nextDepth = Number(this.options.depthOpacity);
+      this.options.depthOpacity = Number.isFinite(nextDepth) ? THREE.MathUtils.clamp(nextDepth, 0.05, 0.5) : DEPTH_OPACITY;
+    }
+    this.options.clip = THREE.MathUtils.clamp(Number(this.options.clip), 0, 1);
+    this._updateClipping();
+    this._updateAppearance();
+  }
+
+  _updateClipping() {
+    // Positive signed distance is retained: x <= clip boundary.
+    // At 100% the plane is unused by both materials and picking. Display
+    // smoothing or an imported surface may extend beyond the source ROI box.
+    this.clipPlane.constant = this.bounds.min.x + (this.bounds.max.x - this.bounds.min.x) * this.options.clip + 0.001;
+  }
+
+  _updateAppearance() {
+    for (const mesh of this.regions.values()) this._updateRegionAppearance(mesh);
+    this._updateSurfaceAppearance();
+    if (this.nativeVisible) this.nativeLayer?.setOptions({...this.options,networkRegions:this.networkRegions,functionColors:this.functionColors,
+      clipPlane:this.clipPlane,clippingEnabled:this.options.clip<1,boundaries:this.options.boundaries!==false});
+    this.needsRender=true;
+  }
+
+  _updateRegionAppearance(mesh) {
+    const id = mesh.userData.regionId;
+    const selected = this.selected === id;
+    const hasSelection = this.selected !== null;
+    const heatmap = this.options.colorStyle === 'function';
+    const hemispheres=this._effectiveHemisphereDisplay(),side=this.regionHemispheres?.get(id),offset=hemisphereOffset(side,hemispheres);
+    mesh.position.x=offset;
+    mesh.visible = !this.nativeVisible && !this.surfaceVisible && hemisphereVisible(side,hemispheres) && (heatmap || !this.options.isolate || !hasSelection || selected);
+    const material = mesh.material;
+    this._setRegionColorStyle(mesh);
+    const revealDepth = this.options.depthReveal || this.volume?.deepRegionIds?.has(this.selected);
+    const faded = !heatmap && revealDepth && hasSelection && !selected;
+    const depthTarget = Number.isFinite(this.options.depthOpacity) ? this.options.depthOpacity : DEPTH_OPACITY;
+    material.opacity = faded ? Math.min(this.options.opacity, depthTarget) : this.options.opacity;
+    material.roughness = faded ? 0.46 : 0.74;
+    const style = normalizeColorStyle(this.options.colorStyle);
+    const lit = !heatmap && (selected || this.networkRegions?.has(id)) && (style === 'ivory' || style === 'soft');
+    if (material.emissive) {
+      material.emissive.set(lit ? getSelectionColor() : 0x000000);
+      material.emissiveIntensity = lit ? (revealDepth && selected ? 0.16 : 0.07) : 0;
+    }
+    material.transparent = material.opacity < 1;
+    material.depthWrite = !material.transparent;
+    material.wireframe = Boolean(this.options.wireframe);
+    if(this.options.clip<1&&offset){
+      const plane=mesh.userData.hemisphereClipPlane||(mesh.userData.hemisphereClipPlane=this.clipPlane.clone());
+      plane.copy(this.clipPlane);plane.constant-=plane.normal.x*offset;
+      material.clippingPlanes=[plane];
+    }else material.clippingPlanes = this.options.clip < 1 ? [this.clipPlane] : [];
+    mesh.renderOrder = selected ? 2 : 0;
+    material.needsUpdate = true;
+  }
+
+  _setRegionColorStyle(mesh) {
+    const id = mesh.userData.regionId, { material } = mesh;
+    const style = normalizeColorStyle(this.options.colorStyle);
+    regionDisplayColor(material.color, this.colors.get(id), style, {
+      selected: this.selected === id || this.networkRegions?.has(id),
+      hovered: this.hovered === id,
+      heat: this.functionColors?.get(id)
+    });
+    setConcavityStyle(material, style);
+  }
+
+  _viewFrame(view, preserveDirection, fromRegion) {
+    const display=this.displayBounds, bounds=display&&!display.isEmpty()?display:this.bounds;
+    const center = bounds.getCenter(new THREE.Vector3());
+    const radius = Math.max(bounds.getBoundingSphere(new THREE.Sphere()).radius, 1);
+    const aspect = Math.max(this.camera.aspect, 0.3);
+    const verticalFov = THREE.MathUtils.degToRad(this.camera.fov);
+    const savedDirection=preserveDirection?this.camera.position.clone().sub(this.controls.target):null;
+    // A tiny anterior offset keeps the two polar views stable with Z as camera-up.
+    const pole = view === 'top' || view === 'bottom';
+    const direction = fromRegion || (savedDirection&&savedDirection.lengthSq()>1e-12 ? savedDirection.toArray() :
+      pole ? [0, 0.0001, VIEW_AXES[view][2]] : VIEW_AXES[view] || [-1.15, 1.6, 1.05]);
+    const dir=new THREE.Vector3(...direction).normalize();
+    if (Math.hypot(dir.x,dir.y)<1e-5) { dir.y=0.0001; dir.normalize(); }
+    const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,0,1),dir).normalize(),up=new THREE.Vector3().crossVectors(dir,right).normalize();
+    let distance=radius;
+    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z]){
+      const corner=new THREE.Vector3(x,y,z).sub(center),depth=corner.dot(dir);
+      distance=Math.max(distance,depth+Math.abs(corner.dot(up))/Math.tan(verticalFov/2),depth+Math.abs(corner.dot(right))/(Math.tan(verticalFov/2)*aspect));
+    }
+    const hemisphereSettings=this._effectiveHemisphereDisplay();
+    distance *= this.nativeVisible || hemisphereSettings.mode!=='both' || hemisphereSettings.gap>0 ? 1.045 : 1.025;
+    return { center, direction: dir, distance, radius };
+  }
+
+  resetView(view, { preserveDirection = false } = {}) {
+    this._applyViewFrame(this._viewFrame(view, preserveDirection));
+  }
+
+  _applyViewFrame(frame) {
+    this._viewMotion = null;
+    this._setViewLimits(frame);
+    this.controls.target.copy(frame.center);
+    this.camera.position.copy(frame.center).addScaledVector(frame.direction, frame.distance);
+    this.controls.update();
+    this.needsRender = true;
+  }
+
+  _setViewLimits({ distance, radius }) {
+    this.camera.up.set(0, 0, 1);
+    this.camera.near = Math.max(radius / 10000, 0.001);
+    this.camera.far = Math.max(distance + radius * 20, 1000);
+    this.camera.updateProjectionMatrix();
+    this.controls.minDistance = radius * 0.08;
+    this.controls.maxDistance = radius * 20;
+  }
+
+  alignView(view) {
+    if (!Object.hasOwn(VIEW_AXES, view)) return;
+    this._flyTo(this._viewFrame(view, false));
+  }
+
+  focusRegion(id, point) {
+    const display = this.displayBounds;
+    const bounds = display && !display.isEmpty() ? display : this.bounds;
+    const direction = new THREE.Vector3().fromArray(this.getDisplayPoint(id, point)).sub(bounds.getCenter(new THREE.Vector3()));
+    if (direction.lengthSq() < 1e-6) return;
+    this._flyTo(this._viewFrame(undefined, false, direction.toArray()));
+  }
+
+  _flyTo(end) {
+    if (this.container.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this._applyViewFrame(end);
+      return;
+    }
+    const damping = this.controls.enableDamping;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = damping;
+    const target = this.controls.target.clone();
+    const direction = this.camera.position.clone().sub(target);
+    const distance = direction.length();
+    direction.normalize();
+    this._setViewLimits(end);
+    this._viewMotion = { start: performance.now(), target, direction, distance, end,
+      rotation: new THREE.Quaternion().setFromUnitVectors(direction, end.direction), step: new THREE.Quaternion() };
+  }
+
+  _advanceView(time) {
+    const motion = this._viewMotion;
+    if (!motion) return;
+    const t = THREE.MathUtils.clamp((time - motion.start) / 340, 0, 1);
+    const eased = t * t * (3 - 2 * t);
+    const { end } = motion;
+    this.controls.target.copy(motion.target).lerp(end.center, eased);
+    motion.step.identity().slerp(motion.rotation, eased);
+    this.camera.position.copy(motion.direction).applyQuaternion(motion.step)
+      .multiplyScalar(THREE.MathUtils.lerp(motion.distance, end.distance, eased)).add(this.controls.target);
+    if (t === 1) this._viewMotion = null;
+    this.needsRender = true;
+  }
+
+  resize() {
+    const width = Math.max(this.container.clientWidth, 1);
+    const height = Math.max(this.container.clientHeight, 1);
+    const oldAspect=this.camera.aspect;
+    this.camera.aspect = width / height;
+    if(oldAspect>0){
+      // Compensate when the narrower field of view limits a fitted model.
+      const factor=Math.min(1,oldAspect)/Math.min(1,this.camera.aspect);
+      this.camera.position.sub(this.controls.target).multiplyScalar(factor).add(this.controls.target);
+      if (oldAspect !== this.camera.aspect) this._viewMotion = null;
+    }
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height, false);
+    this.needsRender=true;
+  }
+
+  _pick(event) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    this.pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    if(this.nativeVisible&&this.nativeLayer)return this.nativeLayer.pick(this.raycaster);
+    this.roiGroup?.updateMatrixWorld(true);this.surface?.updateMatrixWorld(true);
+    const meshes = this.surfaceVisible && this.surface ? [this.surface] : [...this.regions.values()].filter(mesh => mesh.visible);
+    const hits = this.raycaster.intersectObjects(meshes, false);
+    const preferDeepSelection = !this.surfaceVisible && this.options.colorStyle !== 'function' && this.volume?.deepRegionIds?.has(this.selected);
+    let outerHit = null;
+    for (const hit of hits) {
+      const point=hit.object===this.surface?hit.point.clone():hit.object.worldToLocal(hit.point.clone());
+      if (this.options.clip < 1 && this.clipPlane.distanceToPoint(point) < 0) continue;
+      const id = hit.object === this.surface ? this.surface.userData.faceLabels[Math.floor(hit.face.a / 3)] : hit.object.userData.regionId;
+      if (!id) continue;
+      const result = { id, point, displayPoint:hit.point.clone() };
+      if (!preferDeepSelection || id === this.selected) return result;
+      outerHit ??= result;
+    }
+    return outerHit;
+  }
+
+  _sampleWorld(point, allowMutatingPoint = false) {
+    if (!this.volume || !this.inverseAffine) return 0;
+    const v = (allowMutatingPoint ? point : point.clone()).applyMatrix4(this.inverseAffine);
+    const x = Math.round(v.x), y = Math.round(v.y), z = Math.round(v.z);
+    const [nx, ny, nz] = this.volume.dims;
+    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return 0;
+    return this.volume.data[x + nx * (y + ny * z)] || 0;
+  }
+
+  /** No registration is performed. Local PLY/OBJ/STL vertices are world mm. */
+  async setSurface(file, volume = this.volume) {
+    if (!volume) throw new Error('请先载入图谱，再载入表面模板。');
+    const buffer = await file.arrayBuffer();
+    const ext = file.name.toLowerCase().split('.').pop();
+    const sourceGeometries = [];
+    if (ext === 'ply') sourceGeometries.push(new PLYLoader().parse(buffer));
+    else if (ext === 'stl') sourceGeometries.push(new STLLoader().parse(buffer));
+    else if (ext === 'obj') {
+      const object = new OBJLoader().parse(new TextDecoder().decode(buffer));
+      object.updateMatrixWorld(true);
+      object.traverse(child => {
+        if (child.isMesh) sourceGeometries.push(child.geometry.clone().applyMatrix4(child.matrixWorld));
+      });
+    } else throw new Error('表面模板支持 .ply、.obj 和 .stl 文件。');
+    if (!sourceGeometries.length) throw new Error('该文件中没有找到三角形表面。');
+    let triangleCount = 0;
+    for (const geometry of sourceGeometries) triangleCount += (geometry.index?.count || geometry.getAttribute('position')?.count || 0) / 3;
+    if (triangleCount > 1500000) {
+      sourceGeometries.forEach(geometry => geometry.dispose());
+      throw new Error('表面超过 150 万个三角形。请先减少三角形数量，再导入。');
+    }
+    const positions = new Float32Array(Math.floor(triangleCount) * 9);
+    let offset = 0;
+    for (const geometry of sourceGeometries) {
+      const attribute = geometry.getAttribute('position');
+      const count = geometry.index?.count || attribute.count;
+      for (let i = 0; i < count; i++) {
+        const index = geometry.index ? geometry.index.getX(i) : i;
+        positions[offset++] = attribute.getX(index);
+        positions[offset++] = attribute.getY(index);
+        positions[offset++] = attribute.getZ(index);
+      }
+      geometry.dispose();
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(positions.length), 3));
+    const faceLabels = new Int32Array(positions.length / 9);
+    const point = new THREE.Vector3();
+    let nonzero = 0;
+    for (let face = 0; face < faceLabels.length; face++) {
+      const start = face * 9;
+      const labels = [];
+      for (let vertex = 0; vertex < 3; vertex++) labels.push(this._sampleWorld(point.fromArray(positions, start + vertex * 3)));
+      let label = labels[0] === labels[1] || labels[0] === labels[2] ? labels[0] : labels[1] === labels[2] ? labels[1] : 0;
+      if (labels[0] !== labels[1] && labels[0] !== labels[2] && labels[1] !== labels[2]) {
+        point.set((positions[start] + positions[start + 3] + positions[start + 6]) / 3,
+          (positions[start + 1] + positions[start + 4] + positions[start + 7]) / 3,
+          (positions[start + 2] + positions[start + 5] + positions[start + 8]) / 3);
+        label = this._sampleWorld(point);
+      }
+      faceLabels[face] = label;
+      if (label !== 0) nonzero++;
+    }
+    if (!nonzero) {
+      geometry.dispose();
+      throw new Error('表面未采样到任何图谱脑区。请确认表面和图谱使用相同的世界毫米坐标；本工具不会自动配准。');
+    }
+    const source = new THREE.BufferGeometry();
+    source.setAttribute('position', geometry.getAttribute('position'));
+    const welded = mergeVertices(source, 0.0001);
+    source.dispose();
+    welded.computeVertexNormals();
+    const concavity = meshConcavity(welded.getAttribute('position').array, welded.index.array);
+    welded.setAttribute('concavity', new THREE.BufferAttribute(concavity, 1, true));
+    const smooth = welded.toNonIndexed();
+    geometry.setAttribute('normal', smooth.getAttribute('normal'));
+    geometry.setAttribute('concavity', smooth.getAttribute('concavity'));
+    welded.dispose();
+    smooth.dispose();
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.FrontSide, clippingPlanes: this.options.clip < 1 ? [this.clipPlane] : [], transparent: true });
+    attachConcavityShading(material);
+    this._removeSurface();
+    this.surface = new THREE.Mesh(geometry, material);
+    this.surface.userData.faceLabels = faceLabels;
+    this.surface.userData.originalNormals=geometry.getAttribute('normal').array.slice();
+    this.scene.add(this.surface);
+    this.setSurfaceVisible(true);
+    return { triangles: faceLabels.length, labeledTriangles: nonzero, coverage: nonzero / faceLabels.length };
+  }
+
+  setSurfaceVisible(visible) {
+    const changed=this.surfaceVisible!==Boolean(visible&&this.surface);
+    if (changed) this.setHovered(null);
+    this.surfaceVisible = Boolean(visible && this.surface);
+    if (this.surface) this.surface.visible = this.surfaceVisible;
+    this._updateAppearance();
+    if(changed)this._refitHemisphereView();
+  }
+
+  _updateSurfaceAppearance() {
+    if (!this.surface) return;
+    this.surface.visible=this.surfaceVisible&&!this.nativeVisible;
+    if (!this.surface.visible) return;
+    const geometry = this.surface.geometry;
+    const labels = this.surface.userData.faceLabels;
+    this._paintExternalColors();
+    const isolate = this.options.isolate && this.selected !== null && this.options.colorStyle !== 'function';
+    const indexState = `${isolate ? this.selected : 'all'}|${this.options.flipFaces}`;
+    if (this.surface.userData.indexState !== indexState) {
+      if (isolate || this.options.flipFaces) {
+        const activeIndices = [];
+        for (let face = 0; face < labels.length; face++) {
+          if (isolate && labels[face] !== this.selected) continue;
+          activeIndices.push(face * 3, face * 3 + (this.options.flipFaces ? 2 : 1), face * 3 + (this.options.flipFaces ? 1 : 2));
+        }
+        geometry.setIndex(activeIndices);
+      } else geometry.setIndex(null);
+      this.surface.userData.indexState = indexState;
+    }
+    if(this.surface.userData.flippedFaces!==this.options.flipFaces){
+      const normals=geometry.getAttribute('normal'),original=this.surface.userData.originalNormals,sign=this.options.flipFaces?-1:1;
+      for(let i=0;i<original.length;i++)normals.array[i]=original[i]*sign;
+      normals.needsUpdate=true;this.surface.userData.flippedFaces=this.options.flipFaces;
+    }
+    this.surface.material.opacity = this.options.opacity;
+    this.surface.material.transparent = this.options.opacity < 1;
+    this.surface.material.wireframe = Boolean(this.options.wireframe);
+    this.surface.material.clippingPlanes = this.options.clip < 1 ? [this.clipPlane] : [];
+    this.surface.material.needsUpdate = true;
+  }
+
+  _paintExternalColors(changedIds) {
+    const style = normalizeColorStyle(this.options.colorStyle);
+    paintFaceColors(this.surface.geometry.getAttribute('color'), this.surface.userData.faceLabels, this.colors, {
+      style, selected: this.selected, network: this.networkRegions, hovered: this.hovered, background: this.background,
+      functionColors: this.functionColors
+    }, changedIds);
+    setConcavityStyle(this.surface.material, style);
+  }
+
+  _removeSurface() {
+    if (this.surface) {
+      this.scene.remove(this.surface);
+      this.surface.geometry.dispose();
+      this.surface.material.dispose();
+    }
+    this.surface = null;
+    this.surfaceVisible = false;
+  }
+
+  exportSelected() {
+    if(this.nativeVisible)return this.nativeLayer?.exportSelected()||'';
+    const mesh = this.regions.get(this.selected);
+    if (!mesh) return '';
+    const position = mesh.geometry.getAttribute('position');
+    const index = mesh.geometry.index;
+    const lines = [`# 3D_brain region ${this.selected}; world RAS coordinates in mm`, `# Display smoothing level: ${mesh.userData.smoothingLevel ?? 0}; original voxel labels are unchanged`, `# Reversed triangle winding: ${mesh.userData.flippedFaces}; coordinates are not mirrored`, `o region_${this.selected}`];
+    for (let i = 0; i < position.count; i++) lines.push(`v ${position.getX(i)} ${position.getY(i)} ${position.getZ(i)}`);
+    if (index) for (let i = 0; i < index.count; i += 3) lines.push(`f ${index.getX(i) + 1} ${index.getX(i + 1) + 1} ${index.getX(i + 2) + 1}`);
+    else for (let i = 0; i < position.count; i += 3) lines.push(`f ${i + 1} ${i + 2} ${i + 3}`);
+    return lines.join('\n') + '\n';
+  }
+
+  screenshot() {
+    this._updateCoordinateMarker();
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.animationFrame);
+    this.resizeObserver.disconnect();
+    this.controls.dispose();
+    this.clearRegions();
+    if (this.coordinateMarker) {
+      for (const mesh of this.coordinateMarker.children) { mesh.geometry.dispose(); mesh.material.dispose(); }
+      this.coordinateMarker.removeFromParent();
+      this.coordinateMarker = null;
+    }
+    this.nativeLayer?.dispose();this.nativeLayer=null;
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+}

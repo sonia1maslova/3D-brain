@@ -1,0 +1,118 @@
+import { build } from 'esbuild';
+import { readFile,writeFile,mkdir,cp,readdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+const root=resolve(import.meta.dirname,'..');process.chdir(root);await mkdir('dist',{recursive:true});
+const worker=await build({absWorkingDir:root,entryPoints:[resolve(root,'src/mesh-worker.js')],tsconfigRaw:{},bundle:true,write:false,format:'iife',target:'es2020',minify:true});
+const demo=await readFile('public/demo/Schaefer100_2mm.nii.gz'),labels=await readFile('public/demo/Schaefer100_labels.txt','utf8');
+// Results can only be embedded with the exact atlas they were computed from.
+const functionalData=JSON.parse(await readFile('public/analysis/functional-associations.json','utf8'));
+const networkData=JSON.parse(await readFile('public/analysis/network-overlap.json','utf8'));
+const precomputeManifest=JSON.parse(await readFile('public/analysis/precompute-manifest.json','utf8'));
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+for(const [name,expected] of Object.entries(precomputeManifest.input_sha256||{}))if(hash(await readFile('public/'+name))!==expected)throw Error('Frozen analysis input changed: '+name+'; recompute and validate its atlas results.');
+if(hash(await readFile('public/analysis/functional-associations.json'))!==precomputeManifest.functional_sha256||hash(await readFile('public/analysis/network-overlap.json'))!==precomputeManifest.network_sha256)throw Error('Precomputed results differ from the verified delivery manifest.');
+const demoHash=createHash('sha256').update(demo).digest('hex');
+if(functionalData.atlas?.sha256!==demoHash)throw Error('Functional precomputation does not match the embedded atlas SHA-256.');
+if(Object.keys(functionalData.regions||{}).length!==100)throw Error('Functional precomputation is incomplete: expected all 100 demo parcels.');
+if(networkData.atlases?.volume?.label_file_sha256&&networkData.atlases.volume.label_file_sha256!==demoHash)throw Error('Network precomputation does not match the embedded atlas SHA-256.');
+for(const [key,count] of [['yeo7',7],['yeo17',17]])if(networkData.references?.[key]?.networks?.length!==count)throw Error('Yeo network reference is missing or incomplete: '+key);
+const surfaceManifest=JSON.parse(await readFile('public/surface/manifest.json','utf8')),surfaceFiles=new Set([surfaceManifest.demo.file]);
+for(const template of surfaceManifest.templates){for(const item of Object.values(template.hemispheres))surfaceFiles.add(item.file);for(const item of Object.values(template.demoLabels||{}))surfaceFiles.add(item.file);}
+for(const item of Object.values(surfaceManifest.demo.giftiLabels||{}))surfaceFiles.add(item.file);
+const surfaceAssets={manifest:surfaceManifest,files:Object.fromEntries(await Promise.all([...surfaceFiles].map(async name=>[name,(await readFile('public/surface/'+name)).toString('base64')])))};
+let css=await readFile('src/styles.css','utf8');css+='\n'+await readFile('src/taste-workbench.css','utf8');const font=await readFile('public/fonts/plex-sans.ttf');css=css.replace("url('./fonts/plex-sans.woff2') format('woff2')",`url('data:font/ttf;base64,${font.toString('base64')}') format('truetype')`);
+let template=await readFile('templates/app.html','utf8');
+// The source template redirects accidental browser opens to the built entry.
+// Remove its fallback UI and navigation before embedding the real application.
+template=template.replace(/<!--__TEMPLATE_ONLY_START__-->[\s\S]*?<!--__TEMPLATE_ONLY_END__-->/g,'');
+if(template.includes('__TEMPLATE_ONLY_'))throw new Error('Unclosed template-only entry guard.');
+if(!template.includes('/*__STYLE__*/')||!template.includes('/*__APP__*/'))throw new Error('Template is missing the required style or script insertion point.');
+const licenses=[];
+for(const path of ['node_modules/three/LICENSE','node_modules/nifti-reader-js/LICENSE','node_modules/fflate/LICENSE','public/demo/CBIG-LICENSE.txt','public/fonts/OFL-LICENSE.txt','public/design/UNSLOP-CREDIT.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
+for(const path of surfaceManifest.licenses||[])licenses.push('public/surface/'+path+'\n'+await readFile('public/surface/'+path,'utf8'));
+if(surfaceManifest.combinedLicense)licenses.push(await readFile('public/surface/'+surfaceManifest.combinedLicense,'utf8'));
+for(const path of ['public/analysis/YEO-CBIG-LICENSE.txt','public/analysis/YEO-SOURCES.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
+const licenseText=licenses.join('\n\n');
+
+async function renderPage(catalog = []) {
+  const offline=catalog.length===0;
+  const define=Object.fromEntries(Object.entries({
+    __WORKER_SOURCE__:worker.outputFiles[0].text,
+    __DEMO_NIFTI__:offline?demo.toString('base64'):'',
+    __DEMO_LABELS__:offline?labels:'',
+    __SURFACE_ASSETS__:surfaceAssets,
+    __BUILTIN_FUNCTIONAL__:offline?functionalData:null,
+    __BUILTIN_NETWORKS__:offline?networkData:null,
+    __ATLAS_CATALOG__:catalog,
+  }).map(([name,value])=>[name,JSON.stringify(value)]));
+  const app=await build({absWorkingDir:root,entryPoints:[resolve(root,'src/main.js')],tsconfigRaw:{},bundle:true,write:false,format:'iife',target:'es2020',minify:true,legalComments:'eof',define});
+  const html=template.replace('/*__STYLE__*/',()=>css).replace('/*__APP__*/',()=>app.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+  if(html.includes('/*__STYLE__*/')||html.includes('/*__APP__*/'))throw Error('Unresolved template markers remain in the runnable page.');
+  return html+'\n<!-- Third-party licenses\n'+licenseText.replaceAll('--','—')+'\n-->';
+}
+
+async function readPublicOrDist(file) {
+  try { return await readFile('public/'+file); }
+  catch (error) {
+    if (error.code === 'EPERM' || error.code === 'EACCES') return readFile('dist/'+file);
+    throw error;
+  }
+}
+
+async function pinned(file, expected) {
+  const sha256=hash(await readPublicOrDist(file));
+  if(expected&&sha256!==expected)throw Error('Atlas resource SHA-256 differs from the release manifest: '+file);
+  return {file,sha256};
+}
+
+async function readAtlasCatalog() {
+  const directory='atlases/anatomical-mni152/';
+  const isHash=value=>/^[0-9a-f]{64}$/.test(value||'');
+  const manifestBytes=await readPublicOrDist(directory+'atlas.json').catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+  if(!manifestBytes)return [];
+  const anatomy=JSON.parse(manifestBytes);
+  if(anatomy.id!=='anatomical-mni152'||anatomy.space!=='MNI152NLin6Asym'||!anatomy.version||!Array.isArray(anatomy.layers)||!anatomy.layers.length)throw Error('Anatomical atlas manifest is invalid.');
+  for(const layer of anatomy.layers){
+    if(!/^[a-z0-9-]+\.nii\.gz$/.test(layer.file)||!isHash(layer.sha256))throw Error('Anatomical atlas layer manifest is invalid.');
+    await pinned(directory+layer.file,layer.sha256);
+  }
+  const derivedBytes=await readPublicOrDist(directory+'analysis-manifest.json').catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+  let results;
+  if(derivedBytes){
+    const derived=JSON.parse(derivedBytes);
+    if(derived.schema_version!==1||derived.validation_passed!==true||derived.atlas_id!==anatomy.id||derived.atlas_sha256!==hash(manifestBytes)||!isHash(derived.functional_sha256)||!isHash(derived.network_sha256))throw Error('Anatomical analysis manifest does not match the atlas.');
+    results={functional:await pinned(directory+'functional-associations.json',derived.functional_sha256),network:await pinned(directory+'network-overlap.json',derived.network_sha256)};
+  }
+  const anatomyEntry={id:anatomy.id,title:anatomy.name,version:anatomy.version,space:anatomy.space,directory,results,
+    manifest:{file:directory+'atlas.json',sha256:hash(manifestBytes)},sources:await pinned(directory+'SOURCES.md'),license:await pinned(directory+'LICENSE.txt')};
+  const schaefer={id:'schaefer100',title:'Schaefer 100',version:'2018 · 7 网络 · FSL 2 mm',space:'MNI152NLin6Asym',
+    grid:await pinned('demo/Schaefer100_2mm.nii.gz',demoHash),labels:await pinned('demo/Schaefer100_labels.txt'),
+    results:{functional:await pinned('analysis/functional-associations.json',precomputeManifest.functional_sha256),network:await pinned('analysis/network-overlap.json',precomputeManifest.network_sha256)}};
+  return [anatomyEntry,schaefer];
+}
+
+const html=await renderPage();
+await writeFile('dist/THIRD_PARTY_LICENSES.txt',licenseText);await cp('README.md','dist/README.md');
+await writeFile('dist/index.html',html);await writeFile('index.html',html);await cp('public/demo','dist/demo',{recursive:true});console.log(`Built runnable index.html and dist/index.html (${(Buffer.byteLength(html)/1024/1024).toFixed(2)} MiB each), worker and real atlas embedded.`);
+await cp('public/surface','dist/surface',{recursive:true});
+await cp('public/analysis','dist/analysis',{recursive:true});
+async function copyReadableTree(src, dst) {
+  await mkdir(dst, { recursive: true });
+  for (const entry of await readdir(src, { withFileTypes: true })) {
+    const from = resolve(src, entry.name), to = resolve(dst, entry.name);
+    if (entry.isDirectory()) await copyReadableTree(from, to);
+    else {
+      try { const bytes = await readFile(from); await writeFile(to, bytes); }
+      catch (error) { if (error.code !== 'EPERM' && error.code !== 'EACCES') throw error; }
+    }
+  }
+}
+
+const catalog=await readAtlasCatalog();
+if(catalog.length){
+  const multi=await renderPage(catalog);
+  await copyReadableTree('public/atlases','dist/atlases');
+  await writeFile('dist/multi-atlas.html',multi);
+  console.log(`Built dist/multi-atlas.html (${(Buffer.byteLength(multi)/1024/1024).toFixed(2)} MiB), with volume atlases loaded on demand.`);
+}

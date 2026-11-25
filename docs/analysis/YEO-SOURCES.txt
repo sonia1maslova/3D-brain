@@ -1,0 +1,85 @@
+3D_brain — Yeo 7 / Yeo 17 network overlap references
+
+Prepared: 2026-11-03. Only computed coverage data and the source/attribution
+notices are included in the offline HTML. Full upstream network labels and
+preparation inputs remain in analysis/precompute/references/yeo2011.
+
+Reference publication
+Yeo BTT, Krienen FM, Sepulcre J, et al. (2011). The organization of the human
+cerebral cortex estimated by intrinsic functional connectivity. Journal of
+Neurophysiology, 106(3), 1125–1165. DOI: 10.1152/jn.00338.2011.
+https://doi.org/10.1152/jn.00338.2011
+https://surfer.nmr.mgh.harvard.edu/fswiki/CorticalParcellation_Yeo2011
+
+Volume references
+The two analysis references are the original named Yeo2011 MNI152
+FreeSurferConformed1mm LiberalMask 7- and 17-network files. The tight-mask
+files were also retained for a separately recorded coverage sensitivity check.
+We did not replace the reference by Schaefer parcel network names, and did not
+use the CBIG split-components volumes, whose boundary peeling changes support.
+
+The wiki's FTP archive endpoint refused connections; its HTTPS archive path
+returned 404 at retrieval. The same documented Yeo2011 file family is provided
+directly by the official FreeSurfer 2016 tutorial distribution:
+https://ftp.nmr.mgh.harvard.edu/pub/dist/freesurfer/tutorial_packages_centos6/OSX/freesurfer/average/Yeo_JNeurophysiol11_MNI152/
+
+Source file names:
+Yeo2011_7Networks_MNI152_FreeSurferConformed1mm_LiberalMask.nii.gz
+Yeo2011_17Networks_MNI152_FreeSurferConformed1mm_LiberalMask.nii.gz
+Yeo2011_7Networks_MNI152_FreeSurferConformed1mm.nii.gz
+Yeo2011_17Networks_MNI152_FreeSurferConformed1mm.nii.gz
+Yeo2011_7Networks_ColorLUT.txt
+Yeo2011_17Networks_ColorLUT.txt
+Yeo_JNeurophysiol11_MNI152_README
+
+Surface references and network names
+The author's CBIG repository, fixed commit:
+634f676630929a71297852d01dd92a287103e861
+https://github.com/ThomasYeoLab/CBIG/tree/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Yeo2011_fcMRI_clustering/1000subjects_reference
+
+fsLR32k: Yeo2011_7Networks_N1000.dlabel.nii and
+Yeo2011_17Networks_N1000.dlabel.nii from the author's fs_LR32k release.
+fsaverage5: lh/rh.Yeo2011_7Networks_N1000.annot and
+lh/rh.Yeo2011_17Networks_N1000.annot, original network labels, not the
+split-components or confidence files.
+
+The English display names are the author's 7NetworksOrderedNames.csv and
+17NetworksOrderedNames.csv. Chinese names are display translations only.
+Network IDs and RGB colors are retained from the original Yeo color tables.
+
+Area and volume definition
+Volume percentages use the entire original Schaefer100 2mm ROI as denominator.
+Each original ROI voxel centre samples the nearest Yeo 1mm reference voxel;
+its original 8mm3 voxel volume is counted once. This is a grid-based coverage
+measure, not a subvoxel partial-volume estimate. The documented MNI152 world
+coordinates are aligned through their NIfTI affine matrices, not array indices.
+
+Surface percentages use one third of every adjacent midthickness triangle's
+area for each vertex. fsLR32k uses the already included midthickness_orig
+geometry. fsaverage5 uses (pial + white) / 2 from the same pinned CBIG subject;
+its area weights do not depend on the displayed pial or inflated shape.
+Label sets are joined by the exact original Schaefer parcel name and matching
+hemisphere/vertex identity. Surface centres are area-weighted template-RAS
+centroids and are not declared to be MNI152 coordinates.
+
+Unassigned reference positions remain in the full ROI denominator. Exported
+overlap arrays contain only networks with positive overlap. Their displayed
+percentages are not renormalized to 100%. Network coverage is spatial overlap,
+not a membership probability or a subject-specific connectivity measurement.
+Display smoothing does not change the original label or overlap calculation.
+
+Reproduction and verification
+analysis/precompute/prepare_yeo_networks.py --offline
+analysis/precompute/references/yeo2011/sources.json
+analysis/precompute/network-overlap-validation.json
+The source manifest pins the SHA-256 of all raw inputs. All three built-in
+representations have 100 original parcel names and both network references.
+
+Attribution and licenses
+The CBIG repository release is distributed under the MIT license; the retained
+license text is YEO-CBIG-LICENSE.txt. The existing standard-surface distribution
+also retains the FreeSurfer license in
+source/public/surface/licenses/FREESURFER-LICENSE.txt. These notices retain their
+original scope; this source note does not assign a new license to upstream
+FreeSurfer/Yeo data. Derived numerical coverage data were produced by this
+project, with the reference publication and specific file versions recorded.

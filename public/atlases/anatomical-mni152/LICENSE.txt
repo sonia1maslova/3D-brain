@@ -1,0 +1,30 @@
+3D_brain Harvard–Oxford 解剖组合图谱许可与署名
+
+This atlas adaptation is licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Source data are the Harvard–Oxford Cortical and Subcortical Structural Atlases
+and the Probabilistic Cerebellar Atlas as distributed by FSL under CC BY-SA 4.0.
+https://fsl.fmrib.ox.ac.uk/fsl/docs/license.html
+
+Harvard–Oxford attribution: Harvard Center for Morphometric Analysis and atlas
+contributors David Kennedy, Christian Haselgrove, Bruce Fischl, Janis Breeze,
+Jean Frazier, Larry Seidman and Jill Goldstein, with FSL atlas distribution.
+https://fsl.fmrib.ox.ac.uk/fsl/docs/other/datasets.html#harvard-oxford-cortical-and-subcortical-structural-atlases
+
+Cerebellar atlas attribution: Jörn Diedrichsen, Joshua H. Balsters, Jonathan
+Flavell, Emma Cussans and Narender Ramnani (2009). A probabilistic MR atlas of
+the human cerebellum. The FNIRT version is distributed by FSL.
+https://doi.org/10.1016/j.neuroimage.2009.01.045
+https://fsl.fmrib.ox.ac.uk/fsl/docs/other/datasets.html#probabilistic-cerebellar-atlas
+https://www.diedrichsenlab.org/imaging/propatlas.htm
+
+Source release: FSL data_atlases commit 0710b98b574ac89f91cfac0a47eb95cc21f034a9.
+https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/tree/0710b98b574ac89f91cfac0a47eb95cc21f034a9
+
+Modifications by 3D_brain: Split cortical labels by MNI world X coordinate
+(X=0 is assigned to the left), selected the subcortical nuclei and brainstem,
+remapped application label IDs, and added display translations and search terms.
+All three layers retain the original voxel grid. See SOURCES.md and atlas.json.

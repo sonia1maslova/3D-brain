@@ -1,0 +1,9 @@
+node_modules/
+.taste-skill/
+.openai/
+dist/
+test-results/
+index.html
+*.log
+*.zip
+.DS_Store

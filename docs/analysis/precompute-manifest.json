@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "functional_sha256": "7f9d05e7603346cbc5d59411b6346122cf38978e7ae5c4c876e7be0c0a047177",
+  "network_sha256": "08a593febe235fc5243ad96cbb0b552d3467c9e8e2f44316aa37204fc1fb6590",
+  "input_sha256": {
+    "demo/Schaefer100_2mm.nii.gz": "101cb2e643531826e5d52d35751f3cf7134c394b08b8ce0affa259a224350f67",
+    "demo/Schaefer100_labels.txt": "ca212790d0103949c8cfa0f7689f5935cad0d1fbfc06506f1fdf7986bee72786",
+    "surface/Schaefer100_fsLR32k-left.label.gii": "9cba60b1836ab2328b97eec4f43de9ec6c0d34fe18e4b90a8a131c246f7c3af1",
+    "surface/source-files/fsaverage.L.midthickness_orig.32k_fs_LR.surf.gii": "68ad5cb11ef78c3784fb8096719c44525efe7e7a7539869748aea30e9d9f73d8",
+    "surface/Schaefer100_fsLR32k-right.label.gii": "2c69cfb8aff6882b1e1b5e0a9c3cdd665ebc9559f46ed69cb9257b29bf80c02a",
+    "surface/source-files/fsaverage.R.midthickness_orig.32k_fs_LR.surf.gii": "7957dee081c37af178117664a2b730f627e587a123cd73143b86fa0f14127ef0",
+    "surface/Schaefer100_fsaverage5-left.label.gii": "611b1fad0233f17c4dd9a5a9b34de2a19e6a81a59ba8144eaf626bcc56954eb0",
+    "surface/source-files/fsaverage5_lh.pial": "d3e772b74f39ed7a979d78dab5b98d1fe5916f1354b52d05c23b85a8080b72bd",
+    "surface/Schaefer100_fsaverage5-right.label.gii": "1115d9272c355aa3afe57bc9cbfdf543ee4081f8abbb96023aa4464befaca861",
+    "surface/source-files/fsaverage5_rh.pial": "64440462e8d1cec650d100c0fb16cb4704937e19e0bc42f58997a6a09e5e536b",
+    "surface/fsLR32k-left.bin.gz": "d9e05469ef87374b78eddc2a25ac2601b6822c747f406ed9875d5d2932313701",
+    "surface/fsLR32k-right.bin.gz": "2635e8b1b8260ea8b756093ec65404e9ce421a9cd24e2ee789f953bfff82525b",
+    "surface/fsaverage5-left.bin.gz": "8a2b1cc540eb6c6072825b9cc67b5d7c10ad756bfda49741143a589227c51f9b",
+    "surface/fsaverage5-right.bin.gz": "6ed334c0842300cb0b14c1af9a67314064638a7d17ff9cf3094b9b71cc82534a",
+    "surface/Schaefer100_fsLR32k.dlabel.nii": "8b25c527d3d507bdc2d74c6cca57ceca9edc2eb210cbc980a7238db42ed1cae6"
+  },
+  "scope": "Build must reject changed input atlas/template assets paired with these frozen results."
+}

@@ -1,0 +1,128 @@
+<?xml version='1.0' encoding='utf-8'?>
+<GIFTI Version="1.0" NumberOfDataArrays="1">
+  <MetaData>
+    <MD>
+      <Name>AnatomicalStructurePrimary</Name>
+      <Value>CortexLeft</Value>
+    </MD>
+    <MD>
+      <Name>SurfaceSpace</Name>
+      <Value>fsaverage5</Value>
+    </MD>
+    <MD>
+      <Name>GeometricType</Name>
+      <Value>Anatomical</Value>
+    </MD>
+    <MD>
+      <Name>Source</Name>
+      <Value>lh.Schaefer2018_100Parcels_7Networks_order.annot; exact structure-name mapping to CIFTI LabelTable; 634f676630929a71297852d01dd92a287103e861</Value>
+    </MD>
+  </MetaData>
+  <LabelTable>
+    <Label Key="0" Red="1" Green="1" Blue="1" Alpha="0">???</Label>
+    <Label Key="1" Red="0.470588" Green="0.0705882" Blue="0.513726" Alpha="1">7Networks_LH_Vis_1</Label>
+    <Label Key="2" Red="0.470588" Green="0.0705882" Blue="0.517647" Alpha="1">7Networks_LH_Vis_2</Label>
+    <Label Key="3" Red="0.470588" Green="0.0705882" Blue="0.521569" Alpha="1">7Networks_LH_Vis_3</Label>
+    <Label Key="4" Red="0.470588" Green="0.0705882" Blue="0.529412" Alpha="1">7Networks_LH_Vis_4</Label>
+    <Label Key="5" Red="0.470588" Green="0.0705882" Blue="0.533333" Alpha="1">7Networks_LH_Vis_5</Label>
+    <Label Key="6" Red="0.470588" Green="0.0705882" Blue="0.537255" Alpha="1">7Networks_LH_Vis_6</Label>
+    <Label Key="7" Red="0.470588" Green="0.0705882" Blue="0.541176" Alpha="1">7Networks_LH_Vis_7</Label>
+    <Label Key="8" Red="0.470588" Green="0.0705882" Blue="0.545098" Alpha="1">7Networks_LH_Vis_8</Label>
+    <Label Key="9" Red="0.470588" Green="0.0705882" Blue="0.54902" Alpha="1">7Networks_LH_Vis_9</Label>
+    <Label Key="10" Red="0.27451" Green="0.509804" Blue="0.701961" Alpha="1">7Networks_LH_SomMot_1</Label>
+    <Label Key="11" Red="0.27451" Green="0.509804" Blue="0.709804" Alpha="1">7Networks_LH_SomMot_2</Label>
+    <Label Key="12" Red="0.27451" Green="0.509804" Blue="0.713726" Alpha="1">7Networks_LH_SomMot_3</Label>
+    <Label Key="13" Red="0.27451" Green="0.509804" Blue="0.717647" Alpha="1">7Networks_LH_SomMot_4</Label>
+    <Label Key="14" Red="0.27451" Green="0.509804" Blue="0.721569" Alpha="1">7Networks_LH_SomMot_5</Label>
+    <Label Key="15" Red="0.27451" Green="0.509804" Blue="0.72549" Alpha="1">7Networks_LH_SomMot_6</Label>
+    <Label Key="16" Red="0" Green="0.462745" Blue="0.0509804" Alpha="1">7Networks_LH_DorsAttn_Post_1</Label>
+    <Label Key="17" Red="0" Green="0.462745" Blue="0.0588235" Alpha="1">7Networks_LH_DorsAttn_Post_2</Label>
+    <Label Key="18" Red="0" Green="0.462745" Blue="0.0627451" Alpha="1">7Networks_LH_DorsAttn_Post_3</Label>
+    <Label Key="19" Red="0" Green="0.462745" Blue="0.0666667" Alpha="1">7Networks_LH_DorsAttn_Post_4</Label>
+    <Label Key="20" Red="0" Green="0.462745" Blue="0.0705882" Alpha="1">7Networks_LH_DorsAttn_Post_5</Label>
+    <Label Key="21" Red="0" Green="0.462745" Blue="0.0745098" Alpha="1">7Networks_LH_DorsAttn_Post_6</Label>
+    <Label Key="22" Red="0" Green="0.462745" Blue="0.0784314" Alpha="1">7Networks_LH_DorsAttn_PrCv_1</Label>
+    <Label Key="23" Red="0" Green="0.462745" Blue="0.0823529" Alpha="1">7Networks_LH_DorsAttn_FEF_1</Label>
+    <Label Key="24" Red="0.768627" Green="0.227451" Blue="0.984314" Alpha="1">7Networks_LH_SalVentAttn_ParOper_1</Label>
+    <Label Key="25" Red="0.768627" Green="0.231373" Blue="0.984314" Alpha="1">7Networks_LH_SalVentAttn_FrOperIns_1</Label>
+    <Label Key="26" Red="0.768627" Green="0.231373" Blue="0.988235" Alpha="1">7Networks_LH_SalVentAttn_FrOperIns_2</Label>
+    <Label Key="27" Red="0.768627" Green="0.231373" Blue="0.992157" Alpha="1">7Networks_LH_SalVentAttn_PFCl_1</Label>
+    <Label Key="28" Red="0.772549" Green="0.227451" Blue="0.984314" Alpha="1">7Networks_LH_SalVentAttn_Med_1</Label>
+    <Label Key="29" Red="0.772549" Green="0.227451" Blue="0.988235" Alpha="1">7Networks_LH_SalVentAttn_Med_2</Label>
+    <Label Key="30" Red="0.772549" Green="0.227451" Blue="0.992157" Alpha="1">7Networks_LH_SalVentAttn_Med_3</Label>
+    <Label Key="31" Red="0.862745" Green="0.972549" Blue="0.647059" Alpha="1">7Networks_LH_Limbic_OFC_1</Label>
+    <Label Key="32" Red="0.862745" Green="0.972549" Blue="0.65098" Alpha="1">7Networks_LH_Limbic_TempPole_1</Label>
+    <Label Key="33" Red="0.862745" Green="0.972549" Blue="0.654902" Alpha="1">7Networks_LH_Limbic_TempPole_2</Label>
+    <Label Key="34" Red="0.901961" Green="0.580392" Blue="0.137255" Alpha="1">7Networks_LH_Cont_Par_1</Label>
+    <Label Key="35" Red="0.901961" Green="0.584314" Blue="0.141176" Alpha="1">7Networks_LH_Cont_PFCl_1</Label>
+    <Label Key="36" Red="0.905882" Green="0.584314" Blue="0.137255" Alpha="1">7Networks_LH_Cont_pCun_1</Label>
+    <Label Key="37" Red="0.905882" Green="0.584314" Blue="0.141176" Alpha="1">7Networks_LH_Cont_Cing_1</Label>
+    <Label Key="38" Red="0.803922" Green="0.243137" Blue="0.313726" Alpha="1">7Networks_LH_Default_Temp_1</Label>
+    <Label Key="39" Red="0.803922" Green="0.243137" Blue="0.317647" Alpha="1">7Networks_LH_Default_Temp_2</Label>
+    <Label Key="40" Red="0.803922" Green="0.243137" Blue="0.321569" Alpha="1">7Networks_LH_Default_Par_1</Label>
+    <Label Key="41" Red="0.803922" Green="0.243137" Blue="0.32549" Alpha="1">7Networks_LH_Default_Par_2</Label>
+    <Label Key="42" Red="0.803922" Green="0.247059" Blue="0.298039" Alpha="1">7Networks_LH_Default_PFC_1</Label>
+    <Label Key="43" Red="0.803922" Green="0.247059" Blue="0.301961" Alpha="1">7Networks_LH_Default_PFC_2</Label>
+    <Label Key="44" Red="0.803922" Green="0.247059" Blue="0.309804" Alpha="1">7Networks_LH_Default_PFC_3</Label>
+    <Label Key="45" Red="0.803922" Green="0.247059" Blue="0.313726" Alpha="1">7Networks_LH_Default_PFC_4</Label>
+    <Label Key="46" Red="0.803922" Green="0.247059" Blue="0.317647" Alpha="1">7Networks_LH_Default_PFC_5</Label>
+    <Label Key="47" Red="0.803922" Green="0.247059" Blue="0.321569" Alpha="1">7Networks_LH_Default_PFC_6</Label>
+    <Label Key="48" Red="0.803922" Green="0.247059" Blue="0.32549" Alpha="1">7Networks_LH_Default_PFC_7</Label>
+    <Label Key="49" Red="0.803922" Green="0.247059" Blue="0.329412" Alpha="1">7Networks_LH_Default_pCunPCC_1</Label>
+    <Label Key="50" Red="0.803922" Green="0.247059" Blue="0.333333" Alpha="1">7Networks_LH_Default_pCunPCC_2</Label>
+    <Label Key="51" Red="0.486275" Green="0.0705882" Blue="0.521569" Alpha="1">7Networks_RH_Vis_1</Label>
+    <Label Key="52" Red="0.486275" Green="0.0705882" Blue="0.52549" Alpha="1">7Networks_RH_Vis_2</Label>
+    <Label Key="53" Red="0.486275" Green="0.0705882" Blue="0.533333" Alpha="1">7Networks_RH_Vis_3</Label>
+    <Label Key="54" Red="0.486275" Green="0.0705882" Blue="0.537255" Alpha="1">7Networks_RH_Vis_4</Label>
+    <Label Key="55" Red="0.486275" Green="0.0705882" Blue="0.541176" Alpha="1">7Networks_RH_Vis_5</Label>
+    <Label Key="56" Red="0.486275" Green="0.0705882" Blue="0.545098" Alpha="1">7Networks_RH_Vis_6</Label>
+    <Label Key="57" Red="0.486275" Green="0.0705882" Blue="0.54902" Alpha="1">7Networks_RH_Vis_7</Label>
+    <Label Key="58" Red="0.486275" Green="0.0705882" Blue="0.552941" Alpha="1">7Networks_RH_Vis_8</Label>
+    <Label Key="59" Red="0.290196" Green="0.509804" Blue="0.701961" Alpha="1">7Networks_RH_SomMot_1</Label>
+    <Label Key="60" Red="0.290196" Green="0.509804" Blue="0.705882" Alpha="1">7Networks_RH_SomMot_2</Label>
+    <Label Key="61" Red="0.290196" Green="0.509804" Blue="0.713726" Alpha="1">7Networks_RH_SomMot_3</Label>
+    <Label Key="62" Red="0.290196" Green="0.509804" Blue="0.717647" Alpha="1">7Networks_RH_SomMot_4</Label>
+    <Label Key="63" Red="0.290196" Green="0.509804" Blue="0.721569" Alpha="1">7Networks_RH_SomMot_5</Label>
+    <Label Key="64" Red="0.290196" Green="0.509804" Blue="0.72549" Alpha="1">7Networks_RH_SomMot_6</Label>
+    <Label Key="65" Red="0.290196" Green="0.509804" Blue="0.729412" Alpha="1">7Networks_RH_SomMot_7</Label>
+    <Label Key="66" Red="0.290196" Green="0.509804" Blue="0.733333" Alpha="1">7Networks_RH_SomMot_8</Label>
+    <Label Key="67" Red="0.0156863" Green="0.466667" Blue="0.054902" Alpha="1">7Networks_RH_DorsAttn_Post_1</Label>
+    <Label Key="68" Red="0.0156863" Green="0.466667" Blue="0.0627451" Alpha="1">7Networks_RH_DorsAttn_Post_2</Label>
+    <Label Key="69" Red="0.0156863" Green="0.466667" Blue="0.0666667" Alpha="1">7Networks_RH_DorsAttn_Post_3</Label>
+    <Label Key="70" Red="0.0156863" Green="0.466667" Blue="0.0705882" Alpha="1">7Networks_RH_DorsAttn_Post_4</Label>
+    <Label Key="71" Red="0.0156863" Green="0.466667" Blue="0.0745098" Alpha="1">7Networks_RH_DorsAttn_Post_5</Label>
+    <Label Key="72" Red="0.0196078" Green="0.462745" Blue="0.0588235" Alpha="1">7Networks_RH_DorsAttn_PrCv_1</Label>
+    <Label Key="73" Red="0.0196078" Green="0.462745" Blue="0.0627451" Alpha="1">7Networks_RH_DorsAttn_FEF_1</Label>
+    <Label Key="74" Red="0.788235" Green="0.227451" Blue="0.988235" Alpha="1">7Networks_RH_SalVentAttn_TempOccPar_1</Label>
+    <Label Key="75" Red="0.788235" Green="0.227451" Blue="0.992157" Alpha="1">7Networks_RH_SalVentAttn_TempOccPar_2</Label>
+    <Label Key="76" Red="0.788235" Green="0.231373" Blue="0.988235" Alpha="1">7Networks_RH_SalVentAttn_FrOperIns_1</Label>
+    <Label Key="77" Red="0.784314" Green="0.223529" Blue="0.980392" Alpha="1">7Networks_RH_SalVentAttn_Med_1</Label>
+    <Label Key="78" Red="0.784314" Green="0.223529" Blue="0.984314" Alpha="1">7Networks_RH_SalVentAttn_Med_2</Label>
+    <Label Key="79" Red="0.878431" Green="0.976471" Blue="0.647059" Alpha="1">7Networks_RH_Limbic_OFC_1</Label>
+    <Label Key="80" Red="0.878431" Green="0.976471" Blue="0.65098" Alpha="1">7Networks_RH_Limbic_TempPole_1</Label>
+    <Label Key="81" Red="0.917647" Green="0.576471" Blue="0.137255" Alpha="1">7Networks_RH_Cont_Par_1</Label>
+    <Label Key="82" Red="0.917647" Green="0.576471" Blue="0.141176" Alpha="1">7Networks_RH_Cont_Par_2</Label>
+    <Label Key="83" Red="0.913725" Green="0.580392" Blue="0.133333" Alpha="1">7Networks_RH_Cont_PFCl_1</Label>
+    <Label Key="84" Red="0.913725" Green="0.580392" Blue="0.137255" Alpha="1">7Networks_RH_Cont_PFCl_2</Label>
+    <Label Key="85" Red="0.913725" Green="0.580392" Blue="0.141176" Alpha="1">7Networks_RH_Cont_PFCl_3</Label>
+    <Label Key="86" Red="0.913725" Green="0.580392" Blue="0.145098" Alpha="1">7Networks_RH_Cont_PFCl_4</Label>
+    <Label Key="87" Red="0.917647" Green="0.580392" Blue="0.145098" Alpha="1">7Networks_RH_Cont_Cing_1</Label>
+    <Label Key="88" Red="0.917647" Green="0.580392" Blue="0.14902" Alpha="1">7Networks_RH_Cont_PFCmp_1</Label>
+    <Label Key="89" Red="0.917647" Green="0.580392" Blue="0.152941" Alpha="1">7Networks_RH_Cont_pCun_1</Label>
+    <Label Key="90" Red="0.819608" Green="0.243137" Blue="0.305882" Alpha="1">7Networks_RH_Default_Par_1</Label>
+    <Label Key="91" Red="0.819608" Green="0.239216" Blue="0.309804" Alpha="1">7Networks_RH_Default_Temp_1</Label>
+    <Label Key="92" Red="0.819608" Green="0.239216" Blue="0.313726" Alpha="1">7Networks_RH_Default_Temp_2</Label>
+    <Label Key="93" Red="0.819608" Green="0.239216" Blue="0.317647" Alpha="1">7Networks_RH_Default_Temp_3</Label>
+    <Label Key="94" Red="0.819608" Green="0.239216" Blue="0.305882" Alpha="1">7Networks_RH_Default_PFCv_1</Label>
+    <Label Key="95" Red="0.819608" Green="0.239216" Blue="0.321569" Alpha="1">7Networks_RH_Default_PFCv_2</Label>
+    <Label Key="96" Red="0.815686" Green="0.243137" Blue="0.309804" Alpha="1">7Networks_RH_Default_PFCdPFCm_1</Label>
+    <Label Key="97" Red="0.815686" Green="0.243137" Blue="0.313726" Alpha="1">7Networks_RH_Default_PFCdPFCm_2</Label>
+    <Label Key="98" Red="0.815686" Green="0.243137" Blue="0.317647" Alpha="1">7Networks_RH_Default_PFCdPFCm_3</Label>
+    <Label Key="99" Red="0.815686" Green="0.243137" Blue="0.305882" Alpha="1">7Networks_RH_Default_pCunPCC_1</Label>
+    <Label Key="100" Red="0.815686" Green="0.243137" Blue="0.321569" Alpha="1">7Networks_RH_Default_pCunPCC_2</Label>
+  </LabelTable>
+  <DataArray Intent="NIFTI_INTENT_LABEL" DataType="NIFTI_TYPE_INT32" ArrayIndexingOrder="RowMajorOrder" Dimensionality="1" Dim0="10242" Encoding="GZipBase64Binary" Endian="LittleEndian" ExternalFileName="" ExternalFileOffset="0">
+    <MetaData />
+    <Data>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</Data>
+  </DataArray>
+</GIFTI>
