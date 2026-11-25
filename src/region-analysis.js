@@ -83,6 +83,7 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     if (!model.functional && ['preparing', 'queued', 'running'].includes(model.analysisStatus)) return '正在计算功能关联…';
     if (!model.functional && model.analysisStatus === 'space-required') return '声明MNI152空间后可自动分析';
     if (!model.functional && ['error', 'cancelled', 'unavailable'].includes(model.analysisStatus)) return model.analysisStatus === 'cancelled' ? '计算已停止' : model.analysisStatus === 'unavailable' ? '需本地分析版计算' : '计算未完成，可在“分析”中重试';
+    if (!model.functional && model.builtin && model.network) return '该图谱暂未附带文献功能统计（已支持 Yeo 网络覆盖）';
     if (!model.functional) return '尚未计算';
     if (model.functional.status && !['ok', 'complete', 'computed'].includes(model.functional.status)) return '证据不足，无法估计';
     return '暂无通过校正的正向关联';
@@ -184,8 +185,8 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     else evidence.append(make('p', 'analysis-empty', '这份结果未附支持文献题录。'));
   }
 
-  function renderSummary() {
-    const id = getSelected();
+  function renderSummary(overrideId) {
+    const id = overrideId !== undefined ? overrideId : getSelected();
     const evidenceOpen = summary.querySelector('.analysis-evidence')?.open;
     const previousId = summary.dataset.regionId;
     summary.replaceChildren();
@@ -248,7 +249,9 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
       }
       functions.append(full);
       renderEvidence(functions, positiveAssociations(rankings, { alpha }));
-    } else functions.append(make('p', 'control-note', model.analysisMessage || '当前数据没有匹配的预计算功能结果；不会按标签编号套用内置图谱的结果。'));
+    } else functions.append(make('p', 'control-note', model.analysisMessage || (model.builtin && model.network
+      ? '当前图谱暂未附带预计算文献功能统计（已支持 Yeo 7 / Yeo 17 网络覆盖与跨图谱同点对照）；如需查看文献功能关联热图，可切换至 Harvard–Oxford 或 Schaefer 100。'
+      : '当前数据没有匹配的预计算功能结果；不会按标签编号套用内置图谱的结果。')));
     const networks = section(detail, ref.name + ' 网络覆盖'); renderNetworks(networks, model, false);
     const distribution = model.network?.networks?.[scheme()];
     if (distribution) networks.append(make('p', 'control-note', `参照未覆盖：${formatCoverage(distribution.uncovered_fraction)}。比例以整个脑区为分母。完整数据列出全部有覆盖的网络。`));
@@ -277,8 +280,8 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     }
     filters.append(group);
   }
-  function refresh() {
-    renderSummary();
+  function refresh(overrideId) {
+    renderSummary(overrideId);
     if (byId('regionDialog').open) renderDetails();
   }
 

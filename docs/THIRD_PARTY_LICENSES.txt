@@ -758,3 +758,85 @@ source/public/surface/licenses/FREESURFER-LICENSE.txt. These notices retain thei
 original scope; this source note does not assign a new license to upstream
 FreeSurfer/Yeo data. Derived numerical coverage data were produced by this
 project, with the reference publication and specific file versions recorded.
+
+
+public/atlases/anatomical-mni152/LICENSE.txt
+3D_brain Harvard–Oxford 解剖组合图谱许可与署名
+
+This atlas adaptation is licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Source data are the Harvard–Oxford Cortical and Subcortical Structural Atlases
+and the Probabilistic Cerebellar Atlas as distributed by FSL under CC BY-SA 4.0.
+https://fsl.fmrib.ox.ac.uk/fsl/docs/license.html
+
+Harvard–Oxford attribution: Harvard Center for Morphometric Analysis and atlas
+contributors David Kennedy, Christian Haselgrove, Bruce Fischl, Janis Breeze,
+Jean Frazier, Larry Seidman and Jill Goldstein, with FSL atlas distribution.
+https://fsl.fmrib.ox.ac.uk/fsl/docs/other/datasets.html#harvard-oxford-cortical-and-subcortical-structural-atlases
+
+Cerebellar atlas attribution: Jörn Diedrichsen, Joshua H. Balsters, Jonathan
+Flavell, Emma Cussans and Narender Ramnani (2009). A probabilistic MR atlas of
+the human cerebellum. The FNIRT version is distributed by FSL.
+https://doi.org/10.1016/j.neuroimage.2009.01.045
+https://fsl.fmrib.ox.ac.uk/fsl/docs/other/datasets.html#probabilistic-cerebellar-atlas
+https://www.diedrichsenlab.org/imaging/propatlas.htm
+
+Source release: FSL data_atlases commit 0710b98b574ac89f91cfac0a47eb95cc21f034a9.
+https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/tree/0710b98b574ac89f91cfac0a47eb95cc21f034a9
+
+Modifications by 3D_brain: Split cortical labels by MNI world X coordinate
+(X=0 is assigned to the left), selected the subcortical nuclei and brainstem,
+remapped application label IDs, and added display translations and search terms.
+All three layers retain the original voxel grid. See SOURCES.md and atlas.json.
+
+
+public/atlases/aal3/LICENSE.txt
+AAL3 (Automated Anatomical Labeling Atlas 3, version 1)
+Source: https://www.oxcns.org/ (AAL3v1_for_SPM12.zip) and https://www.gin.cnrs.fr/en/tools/aal/
+Citation: Rolls, E. T., Huang, C. C., Lin, C. P., Feng, J., & Joliot, M. (2020).
+Automated anatomical labelling atlas 3. NeuroImage, 206, 116189.
+https://doi.org/10.1016/j.neuroimage.2019.116189
+
+Distributed for research and educational use with attribution to the original authors.
+
+
+public/atlases/brainnetome246/LICENSE.txt
+Human Brainnetome Atlas (246 subregions)
+Source: Brainnetome Center, Institute of Automation, Chinese Academy of Sciences
+Portal: http://atlas.brainnetome.org/
+INCF Scalable Brain Atlas mirror: https://scalablebrainatlas.incf.org/human/BNA
+Citation: Fan, L., et al. (2016). The Human Brainnetome Atlas: A New Brain Atlas Based
+on Connectional Architecture. Cerebral Cortex, 26(8), 3508-3526.
+https://doi.org/10.1093/cercor/bhw157
+
+Made freely available by the authors for academic research with proper citation.
+
+
+public/atlases/schaefer200/LICENSE.txt
+Copyright (c) 2016 Computational Brain Imaging Group (CBIG)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+public/atlases/desikan-killiany/LICENSE.txt
+Desikan-Killiany Atlas (MNI152 volumetric parcellation via abagen)
+Original atlas: Desikan et al. (2006), NeuroImage 31(3), 968-980.
+Volumetric distribution: abagen (https://github.com/rmarkello/abagen), BSD-3-Clause License.
+FreeSurfer license terms apply to upstream FreeSurfer parcellation definitions.
+
+
+public/atlases/destrieux2009/LICENSE.txt
+Destrieux 2009 Cortical Atlas (FreeSurfer aparc.a2009s, lateralized 148 regions)
+Source: NITRC / Nilearn (https://www.nitrc.org/frs/download.php/11942/destrieux2009.tgz)
+Citation: Destrieux, C., Fischl, B., Dale, A., & Halgren, E. (2010). Automatic parcellation
+of human cortical gyri and sulci using standard anatomical nomenclature. NeuroImage, 53(1), 1-15.
+https://doi.org/10.1016/j.neuroimage.2010.06.010
+
+Distributed for research and educational use under FreeSurfer / Destrieux attribution terms.

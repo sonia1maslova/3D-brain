@@ -33,6 +33,11 @@ for(const path of ['node_modules/three/LICENSE','node_modules/nifti-reader-js/LI
 for(const path of surfaceManifest.licenses||[])licenses.push('public/surface/'+path+'\n'+await readFile('public/surface/'+path,'utf8'));
 if(surfaceManifest.combinedLicense)licenses.push(await readFile('public/surface/'+surfaceManifest.combinedLicense,'utf8'));
 for(const path of ['public/analysis/YEO-CBIG-LICENSE.txt','public/analysis/YEO-SOURCES.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
+for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','schaefer200','desikan-killiany','destrieux2009']){
+  const licPath=`public/atlases/${atlasId}/LICENSE.txt`;
+  const text=await readFile(licPath,'utf8').catch(()=>null);
+  if(text)licenses.push(licPath+'\n'+text);
+}
 const licenseText=licenses.join('\n\n');
 
 async function renderPage(catalog = []) {
@@ -66,30 +71,60 @@ async function pinned(file, expected) {
   return {file,sha256};
 }
 
-async function readAtlasCatalog() {
-  const directory='atlases/anatomical-mni152/';
-  const isHash=value=>/^[0-9a-f]{64}$/.test(value||'');
-  const manifestBytes=await readPublicOrDist(directory+'atlas.json').catch(error=>{if(error.code==='ENOENT')return null;throw error;});
-  if(!manifestBytes)return [];
-  const anatomy=JSON.parse(manifestBytes);
-  if(anatomy.id!=='anatomical-mni152'||anatomy.space!=='MNI152NLin6Asym'||!anatomy.version||!Array.isArray(anatomy.layers)||!anatomy.layers.length)throw Error('Anatomical atlas manifest is invalid.');
-  for(const layer of anatomy.layers){
-    if(!/^[a-z0-9-]+\.nii\.gz$/.test(layer.file)||!isHash(layer.sha256))throw Error('Anatomical atlas layer manifest is invalid.');
-    await pinned(directory+layer.file,layer.sha256);
+async function readAtlasDirectory(id) {
+  const directory = `atlases/${id}/`;
+  const isHash = value => /^[0-9a-f]{64}$/.test(value || '');
+  const manifestBytes = await readPublicOrDist(directory + 'atlas.json').catch(error => { if (error.code === 'ENOENT') return null; throw error; });
+  if (!manifestBytes) return null;
+  const anatomy = JSON.parse(manifestBytes);
+  if (anatomy.id !== id || anatomy.space !== 'MNI152NLin6Asym' || !anatomy.version || !Array.isArray(anatomy.layers) || !anatomy.layers.length) {
+    throw Error(`Atlas manifest is invalid: ${id}`);
   }
-  const derivedBytes=await readPublicOrDist(directory+'analysis-manifest.json').catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+  for (const layer of anatomy.layers) {
+    if (!/^[a-z0-9-]+\.nii\.gz$/.test(layer.file) || !isHash(layer.sha256)) throw Error(`Atlas layer manifest is invalid: ${id}/${layer.file}`);
+    await pinned(directory + layer.file, layer.sha256);
+  }
+  const derivedBytes = await readPublicOrDist(directory + 'analysis-manifest.json').catch(error => { if (error.code === 'ENOENT') return null; throw error; });
   let results;
-  if(derivedBytes){
-    const derived=JSON.parse(derivedBytes);
-    if(derived.schema_version!==1||derived.validation_passed!==true||derived.atlas_id!==anatomy.id||derived.atlas_sha256!==hash(manifestBytes)||!isHash(derived.functional_sha256)||!isHash(derived.network_sha256))throw Error('Anatomical analysis manifest does not match the atlas.');
-    results={functional:await pinned(directory+'functional-associations.json',derived.functional_sha256),network:await pinned(directory+'network-overlap.json',derived.network_sha256)};
+  if (derivedBytes) {
+    const derived = JSON.parse(derivedBytes);
+    const hasFunctional = derived.functional_sha256 !== null && derived.functional_sha256 !== undefined;
+    if (derived.schema_version !== 1 || derived.validation_passed !== true || derived.atlas_id !== anatomy.id || derived.atlas_sha256 !== hash(manifestBytes) ||
+        (hasFunctional && !isHash(derived.functional_sha256)) || !isHash(derived.network_sha256)) {
+      throw Error(`Analysis manifest does not match the atlas: ${id}`);
+    }
+    results = {
+      functional: hasFunctional ? await pinned(directory + 'functional-associations.json', derived.functional_sha256) : null,
+      network: await pinned(directory + 'network-overlap.json', derived.network_sha256),
+    };
   }
-  const anatomyEntry={id:anatomy.id,title:anatomy.name,version:anatomy.version,space:anatomy.space,directory,results,
-    manifest:{file:directory+'atlas.json',sha256:hash(manifestBytes)},sources:await pinned(directory+'SOURCES.md'),license:await pinned(directory+'LICENSE.txt')};
-  const schaefer={id:'schaefer100',title:'Schaefer 100',version:'2018 · 7 网络 · FSL 2 mm',space:'MNI152NLin6Asym',
-    grid:await pinned('demo/Schaefer100_2mm.nii.gz',demoHash),labels:await pinned('demo/Schaefer100_labels.txt'),
-    results:{functional:await pinned('analysis/functional-associations.json',precomputeManifest.functional_sha256),network:await pinned('analysis/network-overlap.json',precomputeManifest.network_sha256)}};
-  return [anatomyEntry,schaefer];
+  return {
+    id: anatomy.id, title: anatomy.name, version: anatomy.version, space: anatomy.space, directory, results,
+    manifest: { file: directory + 'atlas.json', sha256: hash(manifestBytes) },
+    sources: await pinned(directory + 'SOURCES.md'),
+    license: await pinned(directory + 'LICENSE.txt'),
+  };
+}
+
+async function readAtlasCatalog() {
+  const orderedIds = ['anatomical-mni152', 'aal3', 'brainnetome246', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009'];
+  const entries = [];
+  for (const id of orderedIds) {
+    if (id === 'schaefer100') {
+      entries.push({
+        id: 'schaefer100', title: 'Schaefer 100', version: '2018 · 7 网络 · FSL 2 mm', space: 'MNI152NLin6Asym',
+        grid: await pinned('demo/Schaefer100_2mm.nii.gz', demoHash), labels: await pinned('demo/Schaefer100_labels.txt'),
+        results: {
+          functional: await pinned('analysis/functional-associations.json', precomputeManifest.functional_sha256),
+          network: await pinned('analysis/network-overlap.json', precomputeManifest.network_sha256),
+        },
+      });
+      continue;
+    }
+    const entry = await readAtlasDirectory(id);
+    if (entry) entries.push(entry);
+  }
+  return entries.length > 1 ? entries : [];
 }
 
 const html=await renderPage();

@@ -21,9 +21,10 @@ const PALETTE = ['#5b8def', '#e67e6e', '#4cb89c', '#9b7ee8', '#e5a84b', '#54b2d4
 
 /** A world-millimetre RAS scene. Mesh coordinates must already match the atlas. */
 export class BrainScene {
-  constructor(container, { onSelect = () => {}, onViewChange = () => {} } = {}) {
+  constructor(container, { onSelect = () => {}, onHover = () => {}, onViewChange = () => {} } = {}) {
     this.container = container;
     this.onSelect = onSelect;
+    this.onHover = onHover;
     this.onViewChange = onViewChange;
     this.regions = new Map();
     this.colors = new Map();
@@ -199,7 +200,10 @@ export class BrainScene {
     this.colors.clear();
     this.regionHemispheres?.clear();
     this.selected = null;
-    this.hovered = null;
+    if (this.hovered !== null) {
+      this.hovered = null;
+      this.onHover?.(null);
+    }
     this.networkRegions?.clear();
     this.networkColors = null;
     this.functionColors = null;
@@ -321,16 +325,18 @@ export class BrainScene {
   }
 
   setHovered(id) {
-    if (id === this.hovered) return;
+    const next = id === null || id === undefined ? null : Number(id);
+    if (next === this.hovered) return;
     const previous = this.hovered;
-    this.hovered = id;
-    if (this.nativeVisible) this.nativeLayer?.setHovered(id);
-    else if (this.surfaceVisible && this.surface) this._paintExternalColors(new Set([previous, id]));
-    else for (const regionId of [previous, id]) {
+    this.hovered = next;
+    if (this.nativeVisible) this.nativeLayer?.setHovered(next);
+    else if (this.surfaceVisible && this.surface) this._paintExternalColors(new Set([previous, next]));
+    else for (const regionId of [previous, next]) {
       const mesh = this.regions.get(regionId);
       if (mesh) this._setRegionColorStyle(mesh);
     }
     this.needsRender = true;
+    this.onHover?.(next);
   }
 
   setNativeDataset(dataset){

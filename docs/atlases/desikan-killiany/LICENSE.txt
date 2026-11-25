@@ -1,0 +1,4 @@
+Desikan-Killiany Atlas (MNI152 volumetric parcellation via abagen)
+Original atlas: Desikan et al. (2006), NeuroImage 31(3), 968-980.
+Volumetric distribution: abagen (https://github.com/rmarkello/abagen), BSD-3-Clause License.
+FreeSurfer license terms apply to upstream FreeSurfer parcellation definitions.

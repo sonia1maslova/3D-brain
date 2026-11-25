@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import { parseNifti } from '../src/volume.js';
+import { buildRegionCatalog, searchRegionCatalog } from '../src/region-catalog.js';
+import { getRegionAnalysis, coveredNetworks } from '../src/region-analysis.js';
+
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+
+const NEW_ATLASES = [
+  { id: 'aal3', expectedRegions: 166, sampleQuery: '蓝斑', expectDeep: true },
+  { id: 'brainnetome246', expectedRegions: 246, sampleQuery: '杏仁核', expectDeep: true },
+  { id: 'schaefer200', expectedRegions: 200, sampleQuery: '默认网络', expectDeep: false },
+  { id: 'desikan-killiany', expectedRegions: 83, sampleQuery: '内嗅皮层', expectDeep: true },
+  { id: 'destrieux2009', expectedRegions: 148, sampleQuery: '梭状回', expectDeep: false },
+];
+
+for (const spec of NEW_ATLASES) {
+  test(`built-in atlas ${spec.id} passes NIfTI, SHA-256, bilingual search and Yeo coverage checks`, async () => {
+    const dir = resolve('public/atlases', spec.id);
+    const manifestBytes = await readFile(resolve(dir, 'atlas.json'));
+    const manifest = JSON.parse(manifestBytes.toString('utf8'));
+    assert.equal(manifest.id, spec.id);
+    assert.equal(manifest.space, 'MNI152NLin6Asym');
+    assert.equal(manifest.labels.length, spec.expectedRegions);
+
+    const layer = manifest.layers[0];
+    const niiBytes = await readFile(resolve(dir, layer.file));
+    assert.equal(sha256(niiBytes), layer.sha256);
+
+    const volume = await parseNifti(niiBytes, layer.file);
+    assert.equal(volume.regions.length, spec.expectedRegions);
+    assert.equal(volume.hasDeclaredCoordinates, true);
+
+    const labelMap = new Map(manifest.labels.map(row => [row.id, {
+      name: row.source_name,
+      nameZh: row.name_zh,
+      nameEn: row.name_en,
+      aliases: row.aliases,
+      relatedTerms: row.related_terms,
+      hemisphere: row.hemisphere,
+      color: row.color,
+    }]));
+    const deepCount = manifest.labels.filter(row => ['subcortex', 'subcortical', 'brainstem'].includes(row.group)).length;
+    assert.equal(deepCount > 0, spec.expectDeep);
+
+    const catalog = buildRegionCatalog(volume.regions, labelMap, { atlasName: manifest.name });
+    const hits = searchRegionCatalog(catalog, spec.sampleQuery);
+    assert.ok(hits.length > 0, `Expected search hits for "${spec.sampleQuery}" in ${spec.id}`);
+
+    const analysisManifest = JSON.parse(await readFile(resolve(dir, 'analysis-manifest.json'), 'utf8'));
+    assert.equal(analysisManifest.validation_passed, true);
+    assert.equal(analysisManifest.atlas_sha256, sha256(manifestBytes));
+
+    const netBytes = await readFile(resolve(dir, 'network-overlap.json'));
+    assert.equal(sha256(netBytes), analysisManifest.network_sha256);
+    const netData = JSON.parse(netBytes.toString('utf8'));
+    assert.equal(Object.keys(netData.atlases.volume.regions).length, spec.expectedRegions);
+
+    const firstId = manifest.labels[0].id;
+    const model = getRegionAnalysis({
+      mode: 'volume',
+      source: 'atlas',
+      labelId: firstId,
+      canonicalName: manifest.labels[0].source_name,
+      atlasResults: { functional: null, network: netData },
+    }, null, null);
+    assert.equal(model.builtin, true);
+    assert.equal(model.functional, null);
+    assert.ok(model.network);
+    const yeo7 = coveredNetworks(model.network, netData.references.yeo7, 'yeo7');
+    const sum7 = yeo7.reduce((acc, r) => acc + r.fraction, model.network.networks.yeo7.uncovered_fraction);
+    assert.ok(Math.abs(sum7 - 1) < 1e-6);
+  });
+}

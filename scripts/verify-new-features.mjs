@@ -1,0 +1,164 @@
+import { chromium } from 'playwright-core';
+import { createServer } from 'node:http';
+import { createReadStream, statSync, existsSync } from 'node:fs';
+import { resolve, extname, sep } from 'node:path';
+import assert from 'node:assert/strict';
+
+const root = resolve('docs');
+const shotDir = process.argv[2] ? resolve(process.argv[2]) : null;
+const types = { '.html': 'text/html;charset=utf-8', '.json': 'application/json', '.txt': 'text/plain;charset=utf-8', '.md': 'text/plain;charset=utf-8' };
+
+const server = createServer((req, res) => {
+  try {
+    const rel = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '');
+    const path = resolve(root, rel || 'index.html');
+    if (!path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+    const st = statSync(path);
+    if (!st.isFile()) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'content-length': st.size, 'cache-control': 'no-store' });
+    createReadStream(path).pipe(res);
+  } catch { res.writeHead(404).end(); }
+});
+
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const port = server.address().port;
+const url = `http://127.0.0.1:${port}/`;
+
+const chromeCandidates = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+].filter(Boolean);
+const executablePath = chromeCandidates.find(p => existsSync(p));
+assert.ok(executablePath, 'No Chromium/Edge executable found');
+
+const browser = await chromium.launch({
+  executablePath,
+  headless: true,
+  args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
+});
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+
+  await page.goto(url);
+  await page.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
+
+  // 1. Check all 7 built-in atlases are present in #atlasChoice
+  const options = await page.locator('#atlasChoice option').evaluateAll(els => els.map(e => ({ v: e.value, t: e.textContent })).filter(o => o.v));
+  console.log('Atlases in dropdown:', options.map(o => `${o.v}(${o.t})`).join(', '));
+  assert.deepEqual(
+    options.map(o => o.v),
+    ['anatomical-mni152', 'aal3', 'brainnetome246', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009']
+  );
+
+  // 2. Test hover preview on the 3D canvas
+  const canvasBox = await page.locator('#scene canvas').boundingBox();
+  let hitPos = null;
+  for (let dx = -120; dx <= 120 && !hitPos; dx += 20) {
+    for (let dy = -80; dy <= 80 && !hitPos; dy += 20) {
+      const x = canvasBox.x + canvasBox.width / 2 + dx;
+      const y = canvasBox.y + canvasBox.height / 2 + dy;
+      await page.mouse.move(x, y);
+      await page.waitForTimeout(70);
+      const st = await page.evaluate(() => window.brainDebug.state);
+      if (st.hoveredPreviewId !== null) {
+        hitPos = { x, y, id: st.hoveredPreviewId };
+      }
+    }
+  }
+  assert.ok(hitPos, 'Should hit a brain region on hover');
+  console.log('Hover preview hit:', hitPos);
+  assert.equal(await page.locator('#floatingCard').isVisible(), true);
+  assert.equal(await page.locator('#floatingCard').getAttribute('data-preview'), 'true');
+  assert.equal(await page.locator('#floatingPreviewBadge').isVisible(), true);
+  assert.equal(await page.locator('#closeFloatingCard').isVisible(), false);
+  assert.equal(await page.evaluate(() => window.brainDebug.state.selected), null);
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '1-hover-preview.png') });
+
+  // Move mouse to empty corner -> hover preview must vanish automatically
+  await page.mouse.move(canvasBox.x + 12, canvasBox.y + canvasBox.height - 12);
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#floatingCard').isVisible(), false);
+  assert.equal(await page.evaluate(() => window.brainDebug.state.hoveredPreviewId), null);
+  console.log('Hover preview dismissed cleanly on leave.');
+
+  // 3. Click the region to pin it, verify prominent close button, click close -> deselects region
+  await page.mouse.move(hitPos.x, hitPos.y);
+  await page.waitForTimeout(70);
+  await page.mouse.click(hitPos.x, hitPos.y);
+  await page.waitForTimeout(150);
+  const pinnedState = await page.evaluate(() => window.brainDebug.state);
+  assert.equal(pinnedState.selected, hitPos.id);
+  assert.equal(await page.locator('#floatingCard').isVisible(), true);
+  assert.equal(await page.locator('#floatingCard').getAttribute('data-preview'), 'false');
+  assert.equal(await page.locator('#closeFloatingCard').isVisible(), true);
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '2-pinned-card.png') });
+
+  const closeStyle = await page.locator('#closeFloatingCard').evaluate(el => {
+    const cs = getComputedStyle(el);
+    return { bg: cs.backgroundColor, border: cs.borderTopWidth, w: cs.width, h: cs.height };
+  });
+  console.log('Close button computed style:', closeStyle);
+  assert.notEqual(closeStyle.bg, 'rgba(0, 0, 0, 0)');
+  assert.equal(closeStyle.border, '1px');
+
+  await page.locator('#closeFloatingCard').click();
+  await page.waitForTimeout(80);
+  const afterClose = await page.evaluate(() => window.brainDebug.state);
+  assert.equal(afterClose.selected, null);
+  assert.equal(await page.locator('#floatingCard').isVisible(), false);
+  assert.equal(await page.locator('#reopenCardChip').isVisible(), false);
+  console.log('Close button closed card AND deselected region.');
+
+  // 4. Switch to AAL3 atlas, verify 166 regions, Yeo network pills, and cross-atlas comparison
+  await page.locator('#atlasChoice').selectOption('aal3');
+  await page.waitForFunction(() => window.brainAtlasDebug().id === 'aal3' && document.body.dataset.ready === 'true' && !window.brainAtlasDebug().pending, {}, { timeout: 60000 });
+  const aalState = await page.evaluate(() => window.brainDebug.state);
+  assert.equal(aalState.regions, 166);
+  await page.locator('#lensNetwork').click();
+  const netPillCount = await page.locator('#networkPills .network-pill').count();
+  assert.ok(netPillCount >= 8, `Expected Yeo7 pills in AAL3, got ${netPillCount}`);
+  await page.locator('#networkPills .network-pill[data-network-id="7"]').click();
+  await page.waitForTimeout(120);
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '3-aal3-yeo.png') });
+  console.log('AAL3 loaded (166 regions) with Yeo 7 pills:', netPillCount);
+
+  for (const [aid, expectedCount] of [['brainnetome246', 246], ['schaefer200', 200], ['desikan-killiany', 83], ['destrieux2009', 148]]) {
+    await page.locator('#atlasChoice').selectOption(aid);
+    await page.waitForFunction((target) => window.brainAtlasDebug().id === target && document.body.dataset.ready === 'true' && !window.brainAtlasDebug().pending, aid, { timeout: 60000 });
+    const count = await page.evaluate(() => window.brainDebug.state.regions);
+    assert.equal(count, expectedCount, `${aid} region count`);
+    console.log(`Atlas ${aid} loaded cleanly: ${count} regions`);
+  }
+
+  // 5. Test Feedback Dialog
+  await page.locator('#feedbackButton').click();
+  assert.equal(await page.locator('#feedbackDialog').evaluate(d => d.open), true);
+  const ctxText = await page.locator('#feedbackContextPreview').textContent();
+  assert.match(ctxText, /Destrieux/);
+  await page.locator('#feedbackTitle').fill('测试反馈标题');
+  await page.locator('#feedbackDescription').fill('测试反馈描述内容');
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '4-feedback-dialog.png') });
+  const issueHref = await page.evaluate(() => {
+    let captured = null;
+    const orig = window.open;
+    window.open = (u) => { captured = u; return { close() {} }; };
+    document.querySelector('#feedbackForm button[type="submit"]').click();
+    window.open = orig;
+    return captured;
+  });
+  assert.ok(issueHref && issueHref.startsWith('https://github.com/sonia1maslova/3D-brain/issues/new'));
+  assert.equal(await page.locator('#feedbackDialog').evaluate(d => d.open), false);
+  console.log('Feedback dialog verified:', issueHref.slice(0, 90) + '...');
+
+  assert.deepEqual(errors, [], 'Page errors should be empty');
+  console.log('ALL E2E CHECKS PASSED!');
+} finally {
+  await browser.close();
+  server.close();
+}

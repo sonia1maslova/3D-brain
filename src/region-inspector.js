@@ -1,7 +1,8 @@
-export function createRegionInspector(document, { onDrawerToggle = () => {} } = {}) {
+export function createRegionInspector(document, { onDrawerToggle = () => {}, onCloseCard = null } = {}) {
   const byId = id => document.getElementById(id);
   const inspector = byId('regionInspector');
   const floatingCard = byId('floatingCard');
+  const previewBadge = byId('floatingPreviewBadge');
   const reopenChip = byId('reopenCardChip');
   const closeCard = byId('closeFloatingCard');
   const expand = byId('expandInspector');
@@ -13,13 +14,15 @@ export function createRegionInspector(document, { onDrawerToggle = () => {} } = 
   const open = byId('openInspector'), close = byId('closeInspector');
 
   // Spatial-canvas first: right slices drawer starts closed so the brain breathes full-bleed.
-  let selected = null, mode = 'volume', tab = 0, panelOpen = false, panelOpenBeforeFunction = false;
+  let selected = null, hoverPreview = null, mode = 'volume', tab = 0, panelOpen = false, panelOpenBeforeFunction = false;
   let cardOpen = false, expanded = false;
   let hasCoordinate = false, hasResults = false;
 
   const available = index => (index === 0 && mode === 'volume') || (index === 1 && hasResults);
   const hasAnyPanel = () => available(0) || available(1);
-  const hasCardContent = () => selected !== null || hasCoordinate;
+  const hasPinnedContent = () => selected !== null || hasCoordinate;
+  const isPreviewOnly = () => !hasPinnedContent() && hoverPreview !== null;
+  const hasCardContent = () => hasPinnedContent() || hoverPreview !== null;
 
   function render() {
     const canShowPanel = hasAnyPanel();
@@ -40,16 +43,21 @@ export function createRegionInspector(document, { onDrawerToggle = () => {} } = 
       panels[index].hidden = !active;
     });
 
-    const contentReady = hasCardContent();
-    const showCard = contentReady && cardOpen;
+    const previewOnly = isPreviewOnly();
+    const pinnedReady = hasPinnedContent();
+    const showCard = previewOnly || (pinnedReady && cardOpen);
+    const activeRegionId = selected !== null ? selected : hoverPreview;
     floatingCard.hidden = !showCard;
-    floatingCard.dataset.expanded = String(expanded);
-    reopenChip.hidden = !contentReady || showCard;
+    floatingCard.dataset.expanded = String(expanded && !previewOnly);
+    floatingCard.dataset.preview = String(previewOnly);
+    if (previewBadge) previewBadge.hidden = !previewOnly;
+    if (closeCard) closeCard.hidden = previewOnly;
+    reopenChip.hidden = !pinnedReady || showCard;
 
-    profile.hidden = selected === null;
-    empty.hidden = contentReady;
-    if (selected === null) delete profile.dataset.regionId;
-    else profile.dataset.regionId = String(selected);
+    profile.hidden = activeRegionId === null;
+    empty.hidden = hasCardContent();
+    if (activeRegionId === null) delete profile.dataset.regionId;
+    else profile.dataset.regionId = String(activeRegionId);
 
     expand.setAttribute('aria-expanded', String(expanded));
     expand.textContent = expanded ? '收起详情' : '展开详情';
@@ -69,6 +77,14 @@ export function createRegionInspector(document, { onDrawerToggle = () => {} } = 
   }
 
   function dismissCard(focus = false) {
+    hoverPreview = null;
+    if (onCloseCard && hasPinnedContent()) {
+      cardOpen = false;
+      expanded = false;
+      onCloseCard();
+      render();
+      return;
+    }
     cardOpen = false;
     expanded = false;
     render();
@@ -94,7 +110,7 @@ export function createRegionInspector(document, { onDrawerToggle = () => {} } = 
   }
 
   function dismiss(focus = false) {
-    if (cardOpen && hasCardContent()) dismissCard(focus);
+    if (cardOpen && hasPinnedContent()) dismissCard(focus);
     else if (panelOpen && hasAnyPanel()) setPanelOpen(false, focus, true);
   }
 
@@ -102,7 +118,7 @@ export function createRegionInspector(document, { onDrawerToggle = () => {} } = 
   close.onclick = () => setPanelOpen(false, true, true);
   closeCard.onclick = () => dismissCard(true);
   reopenChip.onclick = () => {
-    if (!hasCardContent()) return;
+    if (!hasPinnedContent()) return;
     cardOpen = true;
     render();
     profileBody.scrollTop = 0;
@@ -150,6 +166,7 @@ export function createRegionInspector(document, { onDrawerToggle = () => {} } = 
     setMode(next) {
       if (next === mode) return;
       mode = next;
+      hoverPreview = null;
       expanded = false;
       if (mode === 'volume') {
         tab = hasResults ? 1 : 0;
@@ -161,17 +178,28 @@ export function createRegionInspector(document, { onDrawerToggle = () => {} } = 
     },
     select(id, { reveal = false } = {}) {
       selected = id;
+      if (id !== null) hoverPreview = null;
       if (id === null && !hasCoordinate) {
         cardOpen = false;
         expanded = false;
-      } else if (reveal && hasCardContent()) {
+      } else if (reveal && hasPinnedContent()) {
         cardOpen = true;
+        profileBody.scrollTop = 0;
+      }
+      render();
+    },
+    setHoverPreview(id) {
+      const next = id === null || id === undefined ? null : id;
+      if (hoverPreview === next) return;
+      hoverPreview = next;
+      if (hoverPreview !== null && !hasPinnedContent()) {
         profileBody.scrollTop = 0;
       }
       render();
     },
     setCoordinate(active, { reveal = false } = {}) {
       hasCoordinate = Boolean(active);
+      if (hasCoordinate) hoverPreview = null;
       if (reveal && hasCoordinate) {
         cardOpen = true;
         profileBody.scrollTop = 0;
@@ -196,17 +224,20 @@ export function createRegionInspector(document, { onDrawerToggle = () => {} } = 
     },
     setPanelOpen,
     focusCard() {
-      if (!floatingCard.hidden) profileBody.focus();
+      if (!floatingCard.hidden && !isPreviewOnly()) profileBody.focus();
     },
     dismissCard,
     dismiss,
     get state() {
+      const preview = isPreviewOnly();
       return {
-        tab: cardOpen && hasCardContent() ? 'profile' : tab === 1 && hasResults ? 'function' : 'slices',
+        tab: (cardOpen && hasPinnedContent()) || preview ? 'profile' : tab === 1 && hasResults ? 'function' : 'slices',
         panelTab: tab === 1 && hasResults ? 'function' : 'slices',
         selected,
+        hoverPreview: preview ? hoverPreview : null,
+        previewing: preview,
         visible: panelOpen && hasAnyPanel(),
-        cardOpen: cardOpen && hasCardContent(),
+        cardOpen: cardOpen && hasPinnedContent(),
         expanded
       };
     }

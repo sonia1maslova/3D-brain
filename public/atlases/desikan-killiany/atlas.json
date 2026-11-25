@@ -1,0 +1,1905 @@
+{
+  "schema_version": 1,
+  "id": "desikan-killiany",
+  "space": "MNI152NLin6Asym",
+  "name": "Desikan–Killiany 解剖图谱",
+  "name_en": "Desikan–Killiany Atlas (83 Regions)",
+  "version": "FreeSurfer · 83 区 · 2 mm",
+  "license": "BSD-3-Clause / FreeSurfer",
+  "license_url": "https://github.com/rmarkello/abagen/blob/main/LICENSE",
+  "grid": {
+    "shape": [
+      91,
+      109,
+      91
+    ],
+    "affine": [
+      [
+        -2.0,
+        0.0,
+        0.0,
+        90.0
+      ],
+      [
+        0.0,
+        2.0,
+        0.0,
+        -126.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.0,
+        -72.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "voxel_size_mm": [
+      2.0,
+      2.0,
+      2.0
+    ]
+  },
+  "layers": [
+    {
+      "id": "atlas",
+      "file": "desikan-killiany.nii.gz",
+      "sha256": "b65be89366b80f0595839266c3021bb8581e4bff2f4c33d6324c397f78bf6853",
+      "label_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "id": 1,
+      "source_id": 1,
+      "source_name": "lh_bankssts",
+      "layer": "atlas",
+      "name_en": "Left Banks of the superior temporal sulcus",
+      "name_zh": "左侧颞上沟后壁",
+      "aliases": [
+        "lh_bankssts",
+        "bankssts",
+        "颞上沟后壁",
+        "Banks of the superior temporal sulcus"
+      ],
+      "related_terms": [
+        "STS",
+        "颞叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 2,
+      "source_id": 2,
+      "source_name": "lh_caudalanteriorcingulate",
+      "layer": "atlas",
+      "name_en": "Left Caudal anterior cingulate cortex",
+      "name_zh": "左侧尾侧前扣带皮层",
+      "aliases": [
+        "lh_caudalanteriorcingulate",
+        "caudalanteriorcingulate",
+        "尾侧前扣带皮层",
+        "Caudal anterior cingulate cortex"
+      ],
+      "related_terms": [
+        "dACC",
+        "前扣带",
+        "ACC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c97d6b"
+    },
+    {
+      "id": 3,
+      "source_id": 3,
+      "source_name": "lh_caudalmiddlefrontal",
+      "layer": "atlas",
+      "name_en": "Left Caudal middle frontal gyrus",
+      "name_zh": "左侧尾侧额中回",
+      "aliases": [
+        "lh_caudalmiddlefrontal",
+        "caudalmiddlefrontal",
+        "尾侧额中回",
+        "Caudal middle frontal gyrus"
+      ],
+      "related_terms": [
+        "MFG",
+        "背外侧前额叶",
+        "DLPFC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#5fa390"
+    },
+    {
+      "id": 4,
+      "source_id": 4,
+      "source_name": "lh_cuneus",
+      "layer": "atlas",
+      "name_en": "Left Cuneus",
+      "name_zh": "左侧楔叶",
+      "aliases": [
+        "lh_cuneus",
+        "cuneus",
+        "楔叶",
+        "Cuneus"
+      ],
+      "related_terms": [
+        "枕叶",
+        "视觉皮层"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 5,
+      "source_id": 5,
+      "source_name": "lh_entorhinal",
+      "layer": "atlas",
+      "name_en": "Left Entorhinal cortex",
+      "name_zh": "左侧内嗅皮层",
+      "aliases": [
+        "lh_entorhinal",
+        "entorhinal",
+        "内嗅皮层",
+        "Entorhinal cortex"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "记忆"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cfa054"
+    },
+    {
+      "id": 6,
+      "source_id": 6,
+      "source_name": "lh_fusiform",
+      "layer": "atlas",
+      "name_en": "Left Fusiform gyrus",
+      "name_zh": "左侧梭状回",
+      "aliases": [
+        "lh_fusiform",
+        "fusiform",
+        "梭状回",
+        "Fusiform gyrus"
+      ],
+      "related_terms": [
+        "FFA",
+        "枕颞叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 7,
+      "source_id": 7,
+      "source_name": "lh_inferiorparietal",
+      "layer": "atlas",
+      "name_en": "Left Inferior parietal cortex",
+      "name_zh": "左侧顶下皮层",
+      "aliases": [
+        "lh_inferiorparietal",
+        "inferiorparietal",
+        "顶下皮层",
+        "Inferior parietal cortex"
+      ],
+      "related_terms": [
+        "IPL",
+        "顶下小叶",
+        "角回"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#be7299"
+    },
+    {
+      "id": 8,
+      "source_id": 8,
+      "source_name": "lh_inferiortemporal",
+      "layer": "atlas",
+      "name_en": "Left Inferior temporal gyrus",
+      "name_zh": "左侧颞下回",
+      "aliases": [
+        "lh_inferiortemporal",
+        "inferiortemporal",
+        "颞下回",
+        "Inferior temporal gyrus"
+      ],
+      "related_terms": [
+        "ITG",
+        "颞叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#7ca368"
+    },
+    {
+      "id": 9,
+      "source_id": 9,
+      "source_name": "lh_isthmuscingulate",
+      "layer": "atlas",
+      "name_en": "Left Isthmus of cingulate gyrus",
+      "name_zh": "左侧扣带回峡部",
+      "aliases": [
+        "lh_isthmuscingulate",
+        "isthmuscingulate",
+        "扣带回峡部",
+        "Isthmus of cingulate gyrus"
+      ],
+      "related_terms": [
+        "后扣带",
+        "PCC",
+        "压后皮层"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#b98763"
+    },
+    {
+      "id": 10,
+      "source_id": 10,
+      "source_name": "lh_lateraloccipital",
+      "layer": "atlas",
+      "name_en": "Left Lateral occipital cortex",
+      "name_zh": "左侧外侧枕叶皮层",
+      "aliases": [
+        "lh_lateraloccipital",
+        "lateraloccipital",
+        "外侧枕叶皮层",
+        "Lateral occipital cortex"
+      ],
+      "related_terms": [
+        "LOC",
+        "枕叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#6489a3"
+    },
+    {
+      "id": 11,
+      "source_id": 11,
+      "source_name": "lh_lateralorbitofrontal",
+      "layer": "atlas",
+      "name_en": "Left Lateral orbitofrontal cortex",
+      "name_zh": "左侧外侧眶额皮层",
+      "aliases": [
+        "lh_lateralorbitofrontal",
+        "lateralorbitofrontal",
+        "外侧眶额皮层",
+        "Lateral orbitofrontal cortex"
+      ],
+      "related_terms": [
+        "lOFC",
+        "眶额",
+        "OFC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#a87687"
+    },
+    {
+      "id": 12,
+      "source_id": 12,
+      "source_name": "lh_lingual",
+      "layer": "atlas",
+      "name_en": "Left Lingual gyrus",
+      "name_zh": "左侧舌回",
+      "aliases": [
+        "lh_lingual",
+        "lingual",
+        "舌回",
+        "Lingual gyrus"
+      ],
+      "related_terms": [
+        "枕叶",
+        "视觉皮层"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#769d8a"
+    },
+    {
+      "id": 13,
+      "source_id": 13,
+      "source_name": "lh_medialorbitofrontal",
+      "layer": "atlas",
+      "name_en": "Left Medial orbitofrontal cortex",
+      "name_zh": "左侧内侧眶额皮层",
+      "aliases": [
+        "lh_medialorbitofrontal",
+        "medialorbitofrontal",
+        "内侧眶额皮层",
+        "Medial orbitofrontal cortex"
+      ],
+      "related_terms": [
+        "mOFC",
+        "vmPFC",
+        "眶额"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#9c885c"
+    },
+    {
+      "id": 14,
+      "source_id": 14,
+      "source_name": "lh_middletemporal",
+      "layer": "atlas",
+      "name_en": "Left Middle temporal gyrus",
+      "name_zh": "左侧颞中回",
+      "aliases": [
+        "lh_middletemporal",
+        "middletemporal",
+        "颞中回",
+        "Middle temporal gyrus"
+      ],
+      "related_terms": [
+        "MTG",
+        "颞叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#747fb2"
+    },
+    {
+      "id": 15,
+      "source_id": 15,
+      "source_name": "lh_parahippocampal",
+      "layer": "atlas",
+      "name_en": "Left Parahippocampal gyrus",
+      "name_zh": "左侧海马旁回",
+      "aliases": [
+        "lh_parahippocampal",
+        "parahippocampal",
+        "海马旁回",
+        "Parahippocampal gyrus"
+      ],
+      "related_terms": [
+        "PHG",
+        "内侧颞叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#bc7f74"
+    },
+    {
+      "id": 16,
+      "source_id": 16,
+      "source_name": "lh_paracentral",
+      "layer": "atlas",
+      "name_en": "Left Paracentral lobule",
+      "name_zh": "左侧中央旁小叶",
+      "aliases": [
+        "lh_paracentral",
+        "paracentral",
+        "中央旁小叶",
+        "Paracentral lobule"
+      ],
+      "related_terms": [
+        "PCL"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#5c978d"
+    },
+    {
+      "id": 17,
+      "source_id": 17,
+      "source_name": "lh_parsopercularis",
+      "layer": "atlas",
+      "name_en": "Left Pars opercularis",
+      "name_zh": "左侧额下回岛盖部",
+      "aliases": [
+        "lh_parsopercularis",
+        "parsopercularis",
+        "额下回岛盖部",
+        "Pars opercularis"
+      ],
+      "related_terms": [
+        "IFG",
+        "布洛卡区",
+        "Broca"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 18,
+      "source_id": 18,
+      "source_name": "lh_parsorbitalis",
+      "layer": "atlas",
+      "name_en": "Left Pars orbitalis",
+      "name_zh": "左侧额下回眶部",
+      "aliases": [
+        "lh_parsorbitalis",
+        "parsorbitalis",
+        "额下回眶部",
+        "Pars orbitalis"
+      ],
+      "related_terms": [
+        "IFG",
+        "眶额"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c97d6b"
+    },
+    {
+      "id": 19,
+      "source_id": 19,
+      "source_name": "lh_parstriangularis",
+      "layer": "atlas",
+      "name_en": "Left Pars triangularis",
+      "name_zh": "左侧额下回三角部",
+      "aliases": [
+        "lh_parstriangularis",
+        "parstriangularis",
+        "额下回三角部",
+        "Pars triangularis"
+      ],
+      "related_terms": [
+        "IFG",
+        "布洛卡区",
+        "Broca"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#5fa390"
+    },
+    {
+      "id": 20,
+      "source_id": 20,
+      "source_name": "lh_pericalcarine",
+      "layer": "atlas",
+      "name_en": "Left Pericalcarine cortex",
+      "name_zh": "左侧距状沟周围皮层",
+      "aliases": [
+        "lh_pericalcarine",
+        "pericalcarine",
+        "距状沟周围皮层",
+        "Pericalcarine cortex"
+      ],
+      "related_terms": [
+        "V1",
+        "初级视觉皮层"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 21,
+      "source_id": 21,
+      "source_name": "lh_postcentral",
+      "layer": "atlas",
+      "name_en": "Left Postcentral gyrus",
+      "name_zh": "左侧中央后回",
+      "aliases": [
+        "lh_postcentral",
+        "postcentral",
+        "中央后回",
+        "Postcentral gyrus"
+      ],
+      "related_terms": [
+        "S1",
+        "初级躯体感觉皮层"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cfa054"
+    },
+    {
+      "id": 22,
+      "source_id": 22,
+      "source_name": "lh_posteriorcingulate",
+      "layer": "atlas",
+      "name_en": "Left Posterior cingulate cortex",
+      "name_zh": "左侧后扣带皮层",
+      "aliases": [
+        "lh_posteriorcingulate",
+        "posteriorcingulate",
+        "后扣带皮层",
+        "Posterior cingulate cortex"
+      ],
+      "related_terms": [
+        "PCC",
+        "默认网络"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 23,
+      "source_id": 23,
+      "source_name": "lh_precentral",
+      "layer": "atlas",
+      "name_en": "Left Precentral gyrus",
+      "name_zh": "左侧中央前回",
+      "aliases": [
+        "lh_precentral",
+        "precentral",
+        "中央前回",
+        "Precentral gyrus"
+      ],
+      "related_terms": [
+        "M1",
+        "初级运动皮层"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#be7299"
+    },
+    {
+      "id": 24,
+      "source_id": 24,
+      "source_name": "lh_precuneus",
+      "layer": "atlas",
+      "name_en": "Left Precuneus",
+      "name_zh": "左侧楔前叶",
+      "aliases": [
+        "lh_precuneus",
+        "precuneus",
+        "楔前叶",
+        "Precuneus"
+      ],
+      "related_terms": [
+        "PCun",
+        "默认网络"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#7ca368"
+    },
+    {
+      "id": 25,
+      "source_id": 25,
+      "source_name": "lh_rostralanteriorcingulate",
+      "layer": "atlas",
+      "name_en": "Left Rostral anterior cingulate cortex",
+      "name_zh": "左侧吻侧前扣带皮层",
+      "aliases": [
+        "lh_rostralanteriorcingulate",
+        "rostralanteriorcingulate",
+        "吻侧前扣带皮层",
+        "Rostral anterior cingulate cortex"
+      ],
+      "related_terms": [
+        "rACC",
+        "前扣带",
+        "ACC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#b98763"
+    },
+    {
+      "id": 26,
+      "source_id": 26,
+      "source_name": "lh_rostralmiddlefrontal",
+      "layer": "atlas",
+      "name_en": "Left Rostral middle frontal gyrus",
+      "name_zh": "左侧吻侧额中回",
+      "aliases": [
+        "lh_rostralmiddlefrontal",
+        "rostralmiddlefrontal",
+        "吻侧额中回",
+        "Rostral middle frontal gyrus"
+      ],
+      "related_terms": [
+        "MFG",
+        "前额叶",
+        "DLPFC"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#6489a3"
+    },
+    {
+      "id": 27,
+      "source_id": 27,
+      "source_name": "lh_superiorfrontal",
+      "layer": "atlas",
+      "name_en": "Left Superior frontal gyrus",
+      "name_zh": "左侧额上回",
+      "aliases": [
+        "lh_superiorfrontal",
+        "superiorfrontal",
+        "额上回",
+        "Superior frontal gyrus"
+      ],
+      "related_terms": [
+        "SFG",
+        "前额叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#a87687"
+    },
+    {
+      "id": 28,
+      "source_id": 28,
+      "source_name": "lh_superiorparietal",
+      "layer": "atlas",
+      "name_en": "Left Superior parietal cortex",
+      "name_zh": "左侧顶上皮层",
+      "aliases": [
+        "lh_superiorparietal",
+        "superiorparietal",
+        "顶上皮层",
+        "Superior parietal cortex"
+      ],
+      "related_terms": [
+        "SPL",
+        "顶上小叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#769d8a"
+    },
+    {
+      "id": 29,
+      "source_id": 29,
+      "source_name": "lh_superiortemporal",
+      "layer": "atlas",
+      "name_en": "Left Superior temporal gyrus",
+      "name_zh": "左侧颞上回",
+      "aliases": [
+        "lh_superiortemporal",
+        "superiortemporal",
+        "颞上回",
+        "Superior temporal gyrus"
+      ],
+      "related_terms": [
+        "STG",
+        "听觉"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#9c885c"
+    },
+    {
+      "id": 30,
+      "source_id": 30,
+      "source_name": "lh_supramarginal",
+      "layer": "atlas",
+      "name_en": "Left Supramarginal gyrus",
+      "name_zh": "左侧缘上回",
+      "aliases": [
+        "lh_supramarginal",
+        "supramarginal",
+        "缘上回",
+        "Supramarginal gyrus"
+      ],
+      "related_terms": [
+        "SMG",
+        "顶下小叶"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#747fb2"
+    },
+    {
+      "id": 31,
+      "source_id": 31,
+      "source_name": "lh_frontalpole",
+      "layer": "atlas",
+      "name_en": "Left Frontal pole",
+      "name_zh": "左侧额极",
+      "aliases": [
+        "lh_frontalpole",
+        "frontalpole",
+        "额极",
+        "Frontal pole"
+      ],
+      "related_terms": [
+        "前额叶",
+        "BA10"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#bc7f74"
+    },
+    {
+      "id": 32,
+      "source_id": 32,
+      "source_name": "lh_temporalpole",
+      "layer": "atlas",
+      "name_en": "Left Temporal pole",
+      "name_zh": "左侧颞极",
+      "aliases": [
+        "lh_temporalpole",
+        "temporalpole",
+        "颞极",
+        "Temporal pole"
+      ],
+      "related_terms": [
+        "颞叶",
+        "TP"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#5c978d"
+    },
+    {
+      "id": 33,
+      "source_id": 33,
+      "source_name": "lh_transversetemporal",
+      "layer": "atlas",
+      "name_en": "Left Transverse temporal gyrus",
+      "name_zh": "左侧颞横回",
+      "aliases": [
+        "lh_transversetemporal",
+        "transversetemporal",
+        "颞横回",
+        "Transverse temporal gyrus"
+      ],
+      "related_terms": [
+        "Heschl",
+        "A1",
+        "初级听觉皮层"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 34,
+      "source_id": 34,
+      "source_name": "lh_insula",
+      "layer": "atlas",
+      "name_en": "Left Insula",
+      "name_zh": "左侧脑岛",
+      "aliases": [
+        "lh_insula",
+        "insula",
+        "脑岛",
+        "Insula"
+      ],
+      "related_terms": [
+        "岛叶",
+        "岛叶皮层"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c97d6b"
+    },
+    {
+      "id": 35,
+      "source_id": 35,
+      "source_name": "Left-thalamusproper",
+      "layer": "atlas",
+      "name_en": "Left Thalamus",
+      "name_zh": "左侧丘脑",
+      "aliases": [
+        "Left-thalamusproper",
+        "thalamusproper",
+        "丘脑",
+        "Thalamus"
+      ],
+      "related_terms": [
+        "皮层下",
+        "Thalamus"
+      ],
+      "hemisphere": "left",
+      "group": "subcortex",
+      "color": "#5fa390"
+    },
+    {
+      "id": 36,
+      "source_id": 36,
+      "source_name": "Left-caudate",
+      "layer": "atlas",
+      "name_en": "Left Caudate",
+      "name_zh": "左侧尾状核",
+      "aliases": [
+        "Left-caudate",
+        "caudate",
+        "尾状核",
+        "Caudate"
+      ],
+      "related_terms": [
+        "基底节",
+        "纹状体"
+      ],
+      "hemisphere": "left",
+      "group": "subcortex",
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 37,
+      "source_id": 37,
+      "source_name": "Left-putamen",
+      "layer": "atlas",
+      "name_en": "Left Putamen",
+      "name_zh": "左侧壳核",
+      "aliases": [
+        "Left-putamen",
+        "putamen",
+        "壳核",
+        "Putamen"
+      ],
+      "related_terms": [
+        "基底节",
+        "纹状体"
+      ],
+      "hemisphere": "left",
+      "group": "subcortex",
+      "color": "#cfa054"
+    },
+    {
+      "id": 38,
+      "source_id": 38,
+      "source_name": "Left-pallidum",
+      "layer": "atlas",
+      "name_en": "Left Pallidum",
+      "name_zh": "左侧苍白球",
+      "aliases": [
+        "Left-pallidum",
+        "pallidum",
+        "苍白球",
+        "Pallidum"
+      ],
+      "related_terms": [
+        "基底节",
+        "豆状核"
+      ],
+      "hemisphere": "left",
+      "group": "subcortex",
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 39,
+      "source_id": 39,
+      "source_name": "Left-accumbensarea",
+      "layer": "atlas",
+      "name_en": "Left Nucleus accumbens",
+      "name_zh": "左侧伏隔核",
+      "aliases": [
+        "Left-accumbensarea",
+        "accumbensarea",
+        "伏隔核",
+        "Nucleus accumbens"
+      ],
+      "related_terms": [
+        "NAc",
+        "腹侧纹状体"
+      ],
+      "hemisphere": "left",
+      "group": "subcortex",
+      "color": "#be7299"
+    },
+    {
+      "id": 40,
+      "source_id": 40,
+      "source_name": "Left-hippocampus",
+      "layer": "atlas",
+      "name_en": "Left Hippocampus",
+      "name_zh": "左侧海马",
+      "aliases": [
+        "Left-hippocampus",
+        "hippocampus",
+        "海马",
+        "Hippocampus"
+      ],
+      "related_terms": [
+        "海马体",
+        "内侧颞叶"
+      ],
+      "hemisphere": "left",
+      "group": "subcortex",
+      "color": "#7ca368"
+    },
+    {
+      "id": 41,
+      "source_id": 41,
+      "source_name": "Left-amygdala",
+      "layer": "atlas",
+      "name_en": "Left Amygdala",
+      "name_zh": "左侧杏仁核",
+      "aliases": [
+        "Left-amygdala",
+        "amygdala",
+        "杏仁核",
+        "Amygdala"
+      ],
+      "related_terms": [
+        "杏仁体",
+        "边缘系统"
+      ],
+      "hemisphere": "left",
+      "group": "subcortex",
+      "color": "#b98763"
+    },
+    {
+      "id": 42,
+      "source_id": 42,
+      "source_name": "rh_bankssts",
+      "layer": "atlas",
+      "name_en": "Right Banks of the superior temporal sulcus",
+      "name_zh": "右侧颞上沟后壁",
+      "aliases": [
+        "rh_bankssts",
+        "bankssts",
+        "颞上沟后壁",
+        "Banks of the superior temporal sulcus"
+      ],
+      "related_terms": [
+        "STS",
+        "颞叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#6489a3"
+    },
+    {
+      "id": 43,
+      "source_id": 43,
+      "source_name": "rh_caudalanteriorcingulate",
+      "layer": "atlas",
+      "name_en": "Right Caudal anterior cingulate cortex",
+      "name_zh": "右侧尾侧前扣带皮层",
+      "aliases": [
+        "rh_caudalanteriorcingulate",
+        "caudalanteriorcingulate",
+        "尾侧前扣带皮层",
+        "Caudal anterior cingulate cortex"
+      ],
+      "related_terms": [
+        "dACC",
+        "前扣带",
+        "ACC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#a87687"
+    },
+    {
+      "id": 44,
+      "source_id": 44,
+      "source_name": "rh_caudalmiddlefrontal",
+      "layer": "atlas",
+      "name_en": "Right Caudal middle frontal gyrus",
+      "name_zh": "右侧尾侧额中回",
+      "aliases": [
+        "rh_caudalmiddlefrontal",
+        "caudalmiddlefrontal",
+        "尾侧额中回",
+        "Caudal middle frontal gyrus"
+      ],
+      "related_terms": [
+        "MFG",
+        "背外侧前额叶",
+        "DLPFC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#769d8a"
+    },
+    {
+      "id": 45,
+      "source_id": 45,
+      "source_name": "rh_cuneus",
+      "layer": "atlas",
+      "name_en": "Right Cuneus",
+      "name_zh": "右侧楔叶",
+      "aliases": [
+        "rh_cuneus",
+        "cuneus",
+        "楔叶",
+        "Cuneus"
+      ],
+      "related_terms": [
+        "枕叶",
+        "视觉皮层"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#9c885c"
+    },
+    {
+      "id": 46,
+      "source_id": 46,
+      "source_name": "rh_entorhinal",
+      "layer": "atlas",
+      "name_en": "Right Entorhinal cortex",
+      "name_zh": "右侧内嗅皮层",
+      "aliases": [
+        "rh_entorhinal",
+        "entorhinal",
+        "内嗅皮层",
+        "Entorhinal cortex"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "记忆"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#747fb2"
+    },
+    {
+      "id": 47,
+      "source_id": 47,
+      "source_name": "rh_fusiform",
+      "layer": "atlas",
+      "name_en": "Right Fusiform gyrus",
+      "name_zh": "右侧梭状回",
+      "aliases": [
+        "rh_fusiform",
+        "fusiform",
+        "梭状回",
+        "Fusiform gyrus"
+      ],
+      "related_terms": [
+        "FFA",
+        "枕颞叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#bc7f74"
+    },
+    {
+      "id": 48,
+      "source_id": 48,
+      "source_name": "rh_inferiorparietal",
+      "layer": "atlas",
+      "name_en": "Right Inferior parietal cortex",
+      "name_zh": "右侧顶下皮层",
+      "aliases": [
+        "rh_inferiorparietal",
+        "inferiorparietal",
+        "顶下皮层",
+        "Inferior parietal cortex"
+      ],
+      "related_terms": [
+        "IPL",
+        "顶下小叶",
+        "角回"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#5c978d"
+    },
+    {
+      "id": 49,
+      "source_id": 49,
+      "source_name": "rh_inferiortemporal",
+      "layer": "atlas",
+      "name_en": "Right Inferior temporal gyrus",
+      "name_zh": "右侧颞下回",
+      "aliases": [
+        "rh_inferiortemporal",
+        "inferiortemporal",
+        "颞下回",
+        "Inferior temporal gyrus"
+      ],
+      "related_terms": [
+        "ITG",
+        "颞叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 50,
+      "source_id": 50,
+      "source_name": "rh_isthmuscingulate",
+      "layer": "atlas",
+      "name_en": "Right Isthmus of cingulate gyrus",
+      "name_zh": "右侧扣带回峡部",
+      "aliases": [
+        "rh_isthmuscingulate",
+        "isthmuscingulate",
+        "扣带回峡部",
+        "Isthmus of cingulate gyrus"
+      ],
+      "related_terms": [
+        "后扣带",
+        "PCC",
+        "压后皮层"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c97d6b"
+    },
+    {
+      "id": 51,
+      "source_id": 51,
+      "source_name": "rh_lateraloccipital",
+      "layer": "atlas",
+      "name_en": "Right Lateral occipital cortex",
+      "name_zh": "右侧外侧枕叶皮层",
+      "aliases": [
+        "rh_lateraloccipital",
+        "lateraloccipital",
+        "外侧枕叶皮层",
+        "Lateral occipital cortex"
+      ],
+      "related_terms": [
+        "LOC",
+        "枕叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#5fa390"
+    },
+    {
+      "id": 52,
+      "source_id": 52,
+      "source_name": "rh_lateralorbitofrontal",
+      "layer": "atlas",
+      "name_en": "Right Lateral orbitofrontal cortex",
+      "name_zh": "右侧外侧眶额皮层",
+      "aliases": [
+        "rh_lateralorbitofrontal",
+        "lateralorbitofrontal",
+        "外侧眶额皮层",
+        "Lateral orbitofrontal cortex"
+      ],
+      "related_terms": [
+        "lOFC",
+        "眶额",
+        "OFC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 53,
+      "source_id": 53,
+      "source_name": "rh_lingual",
+      "layer": "atlas",
+      "name_en": "Right Lingual gyrus",
+      "name_zh": "右侧舌回",
+      "aliases": [
+        "rh_lingual",
+        "lingual",
+        "舌回",
+        "Lingual gyrus"
+      ],
+      "related_terms": [
+        "枕叶",
+        "视觉皮层"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#cfa054"
+    },
+    {
+      "id": 54,
+      "source_id": 54,
+      "source_name": "rh_medialorbitofrontal",
+      "layer": "atlas",
+      "name_en": "Right Medial orbitofrontal cortex",
+      "name_zh": "右侧内侧眶额皮层",
+      "aliases": [
+        "rh_medialorbitofrontal",
+        "medialorbitofrontal",
+        "内侧眶额皮层",
+        "Medial orbitofrontal cortex"
+      ],
+      "related_terms": [
+        "mOFC",
+        "vmPFC",
+        "眶额"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 55,
+      "source_id": 55,
+      "source_name": "rh_middletemporal",
+      "layer": "atlas",
+      "name_en": "Right Middle temporal gyrus",
+      "name_zh": "右侧颞中回",
+      "aliases": [
+        "rh_middletemporal",
+        "middletemporal",
+        "颞中回",
+        "Middle temporal gyrus"
+      ],
+      "related_terms": [
+        "MTG",
+        "颞叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#be7299"
+    },
+    {
+      "id": 56,
+      "source_id": 56,
+      "source_name": "rh_parahippocampal",
+      "layer": "atlas",
+      "name_en": "Right Parahippocampal gyrus",
+      "name_zh": "右侧海马旁回",
+      "aliases": [
+        "rh_parahippocampal",
+        "parahippocampal",
+        "海马旁回",
+        "Parahippocampal gyrus"
+      ],
+      "related_terms": [
+        "PHG",
+        "内侧颞叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7ca368"
+    },
+    {
+      "id": 57,
+      "source_id": 57,
+      "source_name": "rh_paracentral",
+      "layer": "atlas",
+      "name_en": "Right Paracentral lobule",
+      "name_zh": "右侧中央旁小叶",
+      "aliases": [
+        "rh_paracentral",
+        "paracentral",
+        "中央旁小叶",
+        "Paracentral lobule"
+      ],
+      "related_terms": [
+        "PCL"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#b98763"
+    },
+    {
+      "id": 58,
+      "source_id": 58,
+      "source_name": "rh_parsopercularis",
+      "layer": "atlas",
+      "name_en": "Right Pars opercularis",
+      "name_zh": "右侧额下回岛盖部",
+      "aliases": [
+        "rh_parsopercularis",
+        "parsopercularis",
+        "额下回岛盖部",
+        "Pars opercularis"
+      ],
+      "related_terms": [
+        "IFG",
+        "布洛卡区",
+        "Broca"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#6489a3"
+    },
+    {
+      "id": 59,
+      "source_id": 59,
+      "source_name": "rh_parsorbitalis",
+      "layer": "atlas",
+      "name_en": "Right Pars orbitalis",
+      "name_zh": "右侧额下回眶部",
+      "aliases": [
+        "rh_parsorbitalis",
+        "parsorbitalis",
+        "额下回眶部",
+        "Pars orbitalis"
+      ],
+      "related_terms": [
+        "IFG",
+        "眶额"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#a87687"
+    },
+    {
+      "id": 60,
+      "source_id": 60,
+      "source_name": "rh_parstriangularis",
+      "layer": "atlas",
+      "name_en": "Right Pars triangularis",
+      "name_zh": "右侧额下回三角部",
+      "aliases": [
+        "rh_parstriangularis",
+        "parstriangularis",
+        "额下回三角部",
+        "Pars triangularis"
+      ],
+      "related_terms": [
+        "IFG",
+        "布洛卡区",
+        "Broca"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#769d8a"
+    },
+    {
+      "id": 61,
+      "source_id": 61,
+      "source_name": "rh_pericalcarine",
+      "layer": "atlas",
+      "name_en": "Right Pericalcarine cortex",
+      "name_zh": "右侧距状沟周围皮层",
+      "aliases": [
+        "rh_pericalcarine",
+        "pericalcarine",
+        "距状沟周围皮层",
+        "Pericalcarine cortex"
+      ],
+      "related_terms": [
+        "V1",
+        "初级视觉皮层"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#9c885c"
+    },
+    {
+      "id": 62,
+      "source_id": 62,
+      "source_name": "rh_postcentral",
+      "layer": "atlas",
+      "name_en": "Right Postcentral gyrus",
+      "name_zh": "右侧中央后回",
+      "aliases": [
+        "rh_postcentral",
+        "postcentral",
+        "中央后回",
+        "Postcentral gyrus"
+      ],
+      "related_terms": [
+        "S1",
+        "初级躯体感觉皮层"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#747fb2"
+    },
+    {
+      "id": 63,
+      "source_id": 63,
+      "source_name": "rh_posteriorcingulate",
+      "layer": "atlas",
+      "name_en": "Right Posterior cingulate cortex",
+      "name_zh": "右侧后扣带皮层",
+      "aliases": [
+        "rh_posteriorcingulate",
+        "posteriorcingulate",
+        "后扣带皮层",
+        "Posterior cingulate cortex"
+      ],
+      "related_terms": [
+        "PCC",
+        "默认网络"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#bc7f74"
+    },
+    {
+      "id": 64,
+      "source_id": 64,
+      "source_name": "rh_precentral",
+      "layer": "atlas",
+      "name_en": "Right Precentral gyrus",
+      "name_zh": "右侧中央前回",
+      "aliases": [
+        "rh_precentral",
+        "precentral",
+        "中央前回",
+        "Precentral gyrus"
+      ],
+      "related_terms": [
+        "M1",
+        "初级运动皮层"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#5c978d"
+    },
+    {
+      "id": 65,
+      "source_id": 65,
+      "source_name": "rh_precuneus",
+      "layer": "atlas",
+      "name_en": "Right Precuneus",
+      "name_zh": "右侧楔前叶",
+      "aliases": [
+        "rh_precuneus",
+        "precuneus",
+        "楔前叶",
+        "Precuneus"
+      ],
+      "related_terms": [
+        "PCun",
+        "默认网络"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 66,
+      "source_id": 66,
+      "source_name": "rh_rostralanteriorcingulate",
+      "layer": "atlas",
+      "name_en": "Right Rostral anterior cingulate cortex",
+      "name_zh": "右侧吻侧前扣带皮层",
+      "aliases": [
+        "rh_rostralanteriorcingulate",
+        "rostralanteriorcingulate",
+        "吻侧前扣带皮层",
+        "Rostral anterior cingulate cortex"
+      ],
+      "related_terms": [
+        "rACC",
+        "前扣带",
+        "ACC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c97d6b"
+    },
+    {
+      "id": 67,
+      "source_id": 67,
+      "source_name": "rh_rostralmiddlefrontal",
+      "layer": "atlas",
+      "name_en": "Right Rostral middle frontal gyrus",
+      "name_zh": "右侧吻侧额中回",
+      "aliases": [
+        "rh_rostralmiddlefrontal",
+        "rostralmiddlefrontal",
+        "吻侧额中回",
+        "Rostral middle frontal gyrus"
+      ],
+      "related_terms": [
+        "MFG",
+        "前额叶",
+        "DLPFC"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#5fa390"
+    },
+    {
+      "id": 68,
+      "source_id": 68,
+      "source_name": "rh_superiorfrontal",
+      "layer": "atlas",
+      "name_en": "Right Superior frontal gyrus",
+      "name_zh": "右侧额上回",
+      "aliases": [
+        "rh_superiorfrontal",
+        "superiorfrontal",
+        "额上回",
+        "Superior frontal gyrus"
+      ],
+      "related_terms": [
+        "SFG",
+        "前额叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 69,
+      "source_id": 69,
+      "source_name": "rh_superiorparietal",
+      "layer": "atlas",
+      "name_en": "Right Superior parietal cortex",
+      "name_zh": "右侧顶上皮层",
+      "aliases": [
+        "rh_superiorparietal",
+        "superiorparietal",
+        "顶上皮层",
+        "Superior parietal cortex"
+      ],
+      "related_terms": [
+        "SPL",
+        "顶上小叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#cfa054"
+    },
+    {
+      "id": 70,
+      "source_id": 70,
+      "source_name": "rh_superiortemporal",
+      "layer": "atlas",
+      "name_en": "Right Superior temporal gyrus",
+      "name_zh": "右侧颞上回",
+      "aliases": [
+        "rh_superiortemporal",
+        "superiortemporal",
+        "颞上回",
+        "Superior temporal gyrus"
+      ],
+      "related_terms": [
+        "STG",
+        "听觉"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 71,
+      "source_id": 71,
+      "source_name": "rh_supramarginal",
+      "layer": "atlas",
+      "name_en": "Right Supramarginal gyrus",
+      "name_zh": "右侧缘上回",
+      "aliases": [
+        "rh_supramarginal",
+        "supramarginal",
+        "缘上回",
+        "Supramarginal gyrus"
+      ],
+      "related_terms": [
+        "SMG",
+        "顶下小叶"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#be7299"
+    },
+    {
+      "id": 72,
+      "source_id": 72,
+      "source_name": "rh_frontalpole",
+      "layer": "atlas",
+      "name_en": "Right Frontal pole",
+      "name_zh": "右侧额极",
+      "aliases": [
+        "rh_frontalpole",
+        "frontalpole",
+        "额极",
+        "Frontal pole"
+      ],
+      "related_terms": [
+        "前额叶",
+        "BA10"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7ca368"
+    },
+    {
+      "id": 73,
+      "source_id": 73,
+      "source_name": "rh_temporalpole",
+      "layer": "atlas",
+      "name_en": "Right Temporal pole",
+      "name_zh": "右侧颞极",
+      "aliases": [
+        "rh_temporalpole",
+        "temporalpole",
+        "颞极",
+        "Temporal pole"
+      ],
+      "related_terms": [
+        "颞叶",
+        "TP"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#b98763"
+    },
+    {
+      "id": 74,
+      "source_id": 74,
+      "source_name": "rh_transversetemporal",
+      "layer": "atlas",
+      "name_en": "Right Transverse temporal gyrus",
+      "name_zh": "右侧颞横回",
+      "aliases": [
+        "rh_transversetemporal",
+        "transversetemporal",
+        "颞横回",
+        "Transverse temporal gyrus"
+      ],
+      "related_terms": [
+        "Heschl",
+        "A1",
+        "初级听觉皮层"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#6489a3"
+    },
+    {
+      "id": 75,
+      "source_id": 75,
+      "source_name": "rh_insula",
+      "layer": "atlas",
+      "name_en": "Right Insula",
+      "name_zh": "右侧脑岛",
+      "aliases": [
+        "rh_insula",
+        "insula",
+        "脑岛",
+        "Insula"
+      ],
+      "related_terms": [
+        "岛叶",
+        "岛叶皮层"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#a87687"
+    },
+    {
+      "id": 76,
+      "source_id": 76,
+      "source_name": "Right-thalamusproper",
+      "layer": "atlas",
+      "name_en": "Right Thalamus",
+      "name_zh": "右侧丘脑",
+      "aliases": [
+        "Right-thalamusproper",
+        "thalamusproper",
+        "丘脑",
+        "Thalamus"
+      ],
+      "related_terms": [
+        "皮层下",
+        "Thalamus"
+      ],
+      "hemisphere": "right",
+      "group": "subcortex",
+      "color": "#769d8a"
+    },
+    {
+      "id": 77,
+      "source_id": 77,
+      "source_name": "Right-caudate",
+      "layer": "atlas",
+      "name_en": "Right Caudate",
+      "name_zh": "右侧尾状核",
+      "aliases": [
+        "Right-caudate",
+        "caudate",
+        "尾状核",
+        "Caudate"
+      ],
+      "related_terms": [
+        "基底节",
+        "纹状体"
+      ],
+      "hemisphere": "right",
+      "group": "subcortex",
+      "color": "#9c885c"
+    },
+    {
+      "id": 78,
+      "source_id": 78,
+      "source_name": "Right-putamen",
+      "layer": "atlas",
+      "name_en": "Right Putamen",
+      "name_zh": "右侧壳核",
+      "aliases": [
+        "Right-putamen",
+        "putamen",
+        "壳核",
+        "Putamen"
+      ],
+      "related_terms": [
+        "基底节",
+        "纹状体"
+      ],
+      "hemisphere": "right",
+      "group": "subcortex",
+      "color": "#747fb2"
+    },
+    {
+      "id": 79,
+      "source_id": 79,
+      "source_name": "Right-pallidum",
+      "layer": "atlas",
+      "name_en": "Right Pallidum",
+      "name_zh": "右侧苍白球",
+      "aliases": [
+        "Right-pallidum",
+        "pallidum",
+        "苍白球",
+        "Pallidum"
+      ],
+      "related_terms": [
+        "基底节",
+        "豆状核"
+      ],
+      "hemisphere": "right",
+      "group": "subcortex",
+      "color": "#bc7f74"
+    },
+    {
+      "id": 80,
+      "source_id": 80,
+      "source_name": "Right-accumbensarea",
+      "layer": "atlas",
+      "name_en": "Right Nucleus accumbens",
+      "name_zh": "右侧伏隔核",
+      "aliases": [
+        "Right-accumbensarea",
+        "accumbensarea",
+        "伏隔核",
+        "Nucleus accumbens"
+      ],
+      "related_terms": [
+        "NAc",
+        "腹侧纹状体"
+      ],
+      "hemisphere": "right",
+      "group": "subcortex",
+      "color": "#5c978d"
+    },
+    {
+      "id": 81,
+      "source_id": 81,
+      "source_name": "Right-hippocampus",
+      "layer": "atlas",
+      "name_en": "Right Hippocampus",
+      "name_zh": "右侧海马",
+      "aliases": [
+        "Right-hippocampus",
+        "hippocampus",
+        "海马",
+        "Hippocampus"
+      ],
+      "related_terms": [
+        "海马体",
+        "内侧颞叶"
+      ],
+      "hemisphere": "right",
+      "group": "subcortex",
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 82,
+      "source_id": 82,
+      "source_name": "Right-amygdala",
+      "layer": "atlas",
+      "name_en": "Right Amygdala",
+      "name_zh": "右侧杏仁核",
+      "aliases": [
+        "Right-amygdala",
+        "amygdala",
+        "杏仁核",
+        "Amygdala"
+      ],
+      "related_terms": [
+        "杏仁体",
+        "边缘系统"
+      ],
+      "hemisphere": "right",
+      "group": "subcortex",
+      "color": "#c97d6b"
+    },
+    {
+      "id": 83,
+      "source_id": 83,
+      "source_name": "brainstem",
+      "layer": "atlas",
+      "name_en": "Brainstem",
+      "name_zh": "脑干",
+      "aliases": [
+        "brainstem",
+        "脑干",
+        "Brainstem"
+      ],
+      "related_terms": [
+        "中脑",
+        "脑桥",
+        "延髓"
+      ],
+      "hemisphere": "midline",
+      "group": "brainstem",
+      "color": "#5fa390"
+    }
+  ]
+}

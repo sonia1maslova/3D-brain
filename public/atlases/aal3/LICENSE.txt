@@ -1,0 +1,7 @@
+AAL3 (Automated Anatomical Labeling Atlas 3, version 1)
+Source: https://www.oxcns.org/ (AAL3v1_for_SPM12.zip) and https://www.gin.cnrs.fr/en/tools/aal/
+Citation: Rolls, E. T., Huang, C. C., Lin, C. P., Feng, J., & Joliot, M. (2020).
+Automated anatomical labelling atlas 3. NeuroImage, 206, 116189.
+https://doi.org/10.1016/j.neuroimage.2019.116189
+
+Distributed for research and educational use with attribution to the original authors.

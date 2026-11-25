@@ -59,7 +59,10 @@ export function createAtlasLibrary(entries) {
   const getVolume = id => fromCache(volumes, id, readVolume);
   const getResults = id => fromCache(results, id, async entry => {
     if (!entry.results) return null;
-    const [functional, network] = await Promise.all([readJSON(entry.results.functional), readJSON(entry.results.network)]);
+    const [functional, network] = await Promise.all([
+      entry.results.functional ? readJSON(entry.results.functional) : Promise.resolve(null),
+      entry.results.network ? readJSON(entry.results.network) : Promise.resolve(null),
+    ]);
     return { functional, network };
   });
 

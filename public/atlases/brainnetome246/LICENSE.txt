@@ -1,0 +1,9 @@
+Human Brainnetome Atlas (246 subregions)
+Source: Brainnetome Center, Institute of Automation, Chinese Academy of Sciences
+Portal: http://atlas.brainnetome.org/
+INCF Scalable Brain Atlas mirror: https://scalablebrainatlas.incf.org/human/BNA
+Citation: Fan, L., et al. (2016). The Human Brainnetome Atlas: A New Brain Atlas Based
+on Connectional Architecture. Cerebral Cortex, 26(8), 3508-3526.
+https://doi.org/10.1093/cercor/bhw157
+
+Made freely available by the authors for academic research with proper citation.

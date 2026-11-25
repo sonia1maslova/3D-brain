@@ -1,0 +1,3859 @@
+{
+  "schema_version": 1,
+  "id": "schaefer200",
+  "space": "MNI152NLin6Asym",
+  "name": "Schaefer 200",
+  "name_en": "Schaefer 2018 (200 Parcels · 7 Networks)",
+  "version": "2018 · 7 网络 · FSL 2 mm",
+  "license": "MIT",
+  "license_url": "https://github.com/ThomasYeoLab/CBIG/blob/master/LICENSE.md",
+  "grid": {
+    "shape": [
+      91,
+      109,
+      91
+    ],
+    "affine": [
+      [
+        -2.0,
+        0.0,
+        0.0,
+        90.0
+      ],
+      [
+        0.0,
+        2.0,
+        0.0,
+        -126.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.0,
+        -72.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "voxel_size_mm": [
+      2.0,
+      2.0,
+      2.0
+    ]
+  },
+  "layers": [
+    {
+      "id": "atlas",
+      "file": "schaefer200.nii.gz",
+      "sha256": "474accdd951ecf80624cd445a1cb07a3caf93bb581bf55588da6f6e63189f2e7",
+      "label_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189,
+        190,
+        191,
+        192,
+        193,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "id": 1,
+      "source_id": 1,
+      "source_name": "7Networks_LH_Vis_1",
+      "layer": "cortex",
+      "name_en": "Left · Visual 1",
+      "name_zh": "左 · 视觉网络 1",
+      "aliases": [
+        "7Networks_LH_Vis_1"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781281"
+    },
+    {
+      "id": 2,
+      "source_id": 2,
+      "source_name": "7Networks_LH_Vis_2",
+      "layer": "cortex",
+      "name_en": "Left · Visual 2",
+      "name_zh": "左 · 视觉网络 2",
+      "aliases": [
+        "7Networks_LH_Vis_2"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781282"
+    },
+    {
+      "id": 3,
+      "source_id": 3,
+      "source_name": "7Networks_LH_Vis_3",
+      "layer": "cortex",
+      "name_en": "Left · Visual 3",
+      "name_zh": "左 · 视觉网络 3",
+      "aliases": [
+        "7Networks_LH_Vis_3"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781283"
+    },
+    {
+      "id": 4,
+      "source_id": 4,
+      "source_name": "7Networks_LH_Vis_4",
+      "layer": "cortex",
+      "name_en": "Left · Visual 4",
+      "name_zh": "左 · 视觉网络 4",
+      "aliases": [
+        "7Networks_LH_Vis_4"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781284"
+    },
+    {
+      "id": 5,
+      "source_id": 5,
+      "source_name": "7Networks_LH_Vis_5",
+      "layer": "cortex",
+      "name_en": "Left · Visual 5",
+      "name_zh": "左 · 视觉网络 5",
+      "aliases": [
+        "7Networks_LH_Vis_5"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781285"
+    },
+    {
+      "id": 6,
+      "source_id": 6,
+      "source_name": "7Networks_LH_Vis_6",
+      "layer": "cortex",
+      "name_en": "Left · Visual 6",
+      "name_zh": "左 · 视觉网络 6",
+      "aliases": [
+        "7Networks_LH_Vis_6"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781287"
+    },
+    {
+      "id": 7,
+      "source_id": 7,
+      "source_name": "7Networks_LH_Vis_7",
+      "layer": "cortex",
+      "name_en": "Left · Visual 7",
+      "name_zh": "左 · 视觉网络 7",
+      "aliases": [
+        "7Networks_LH_Vis_7"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781288"
+    },
+    {
+      "id": 8,
+      "source_id": 8,
+      "source_name": "7Networks_LH_Vis_8",
+      "layer": "cortex",
+      "name_en": "Left · Visual 8",
+      "name_zh": "左 · 视觉网络 8",
+      "aliases": [
+        "7Networks_LH_Vis_8"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781289"
+    },
+    {
+      "id": 9,
+      "source_id": 9,
+      "source_name": "7Networks_LH_Vis_9",
+      "layer": "cortex",
+      "name_en": "Left · Visual 9",
+      "name_zh": "左 · 视觉网络 9",
+      "aliases": [
+        "7Networks_LH_Vis_9"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#78128a"
+    },
+    {
+      "id": 10,
+      "source_id": 10,
+      "source_name": "7Networks_LH_Vis_10",
+      "layer": "cortex",
+      "name_en": "Left · Visual 10",
+      "name_zh": "左 · 视觉网络 10",
+      "aliases": [
+        "7Networks_LH_Vis_10"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#78128b"
+    },
+    {
+      "id": 11,
+      "source_id": 11,
+      "source_name": "7Networks_LH_Vis_11",
+      "layer": "cortex",
+      "name_en": "Left · Visual 11",
+      "name_zh": "左 · 视觉网络 11",
+      "aliases": [
+        "7Networks_LH_Vis_11"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#78128c"
+    },
+    {
+      "id": 12,
+      "source_id": 12,
+      "source_name": "7Networks_LH_Vis_12",
+      "layer": "cortex",
+      "name_en": "Left · Visual 12",
+      "name_zh": "左 · 视觉网络 12",
+      "aliases": [
+        "7Networks_LH_Vis_12"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#78128d"
+    },
+    {
+      "id": 13,
+      "source_id": 13,
+      "source_name": "7Networks_LH_Vis_13",
+      "layer": "cortex",
+      "name_en": "Left · Visual 13",
+      "name_zh": "左 · 视觉网络 13",
+      "aliases": [
+        "7Networks_LH_Vis_13"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781386"
+    },
+    {
+      "id": 14,
+      "source_id": 14,
+      "source_name": "7Networks_LH_Vis_14",
+      "layer": "cortex",
+      "name_en": "Left · Visual 14",
+      "name_zh": "左 · 视觉网络 14",
+      "aliases": [
+        "7Networks_LH_Vis_14"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#781387"
+    },
+    {
+      "id": 15,
+      "source_id": 15,
+      "source_name": "7Networks_LH_SomMot_1",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 1",
+      "name_zh": "左 · 躯体运动网络 1",
+      "aliases": [
+        "7Networks_LH_SomMot_1"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682ae"
+    },
+    {
+      "id": 16,
+      "source_id": 16,
+      "source_name": "7Networks_LH_SomMot_2",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 2",
+      "name_zh": "左 · 躯体运动网络 2",
+      "aliases": [
+        "7Networks_LH_SomMot_2"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682af"
+    },
+    {
+      "id": 17,
+      "source_id": 17,
+      "source_name": "7Networks_LH_SomMot_3",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 3",
+      "name_zh": "左 · 躯体运动网络 3",
+      "aliases": [
+        "7Networks_LH_SomMot_3"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b0"
+    },
+    {
+      "id": 18,
+      "source_id": 18,
+      "source_name": "7Networks_LH_SomMot_4",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 4",
+      "name_zh": "左 · 躯体运动网络 4",
+      "aliases": [
+        "7Networks_LH_SomMot_4"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b1"
+    },
+    {
+      "id": 19,
+      "source_id": 19,
+      "source_name": "7Networks_LH_SomMot_5",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 5",
+      "name_zh": "左 · 躯体运动网络 5",
+      "aliases": [
+        "7Networks_LH_SomMot_5"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b2"
+    },
+    {
+      "id": 20,
+      "source_id": 20,
+      "source_name": "7Networks_LH_SomMot_6",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 6",
+      "name_zh": "左 · 躯体运动网络 6",
+      "aliases": [
+        "7Networks_LH_SomMot_6"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b3"
+    },
+    {
+      "id": 21,
+      "source_id": 21,
+      "source_name": "7Networks_LH_SomMot_7",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 7",
+      "name_zh": "左 · 躯体运动网络 7",
+      "aliases": [
+        "7Networks_LH_SomMot_7"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b5"
+    },
+    {
+      "id": 22,
+      "source_id": 22,
+      "source_name": "7Networks_LH_SomMot_8",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 8",
+      "name_zh": "左 · 躯体运动网络 8",
+      "aliases": [
+        "7Networks_LH_SomMot_8"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b6"
+    },
+    {
+      "id": 23,
+      "source_id": 23,
+      "source_name": "7Networks_LH_SomMot_9",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 9",
+      "name_zh": "左 · 躯体运动网络 9",
+      "aliases": [
+        "7Networks_LH_SomMot_9"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b7"
+    },
+    {
+      "id": 24,
+      "source_id": 24,
+      "source_name": "7Networks_LH_SomMot_10",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 10",
+      "name_zh": "左 · 躯体运动网络 10",
+      "aliases": [
+        "7Networks_LH_SomMot_10"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b8"
+    },
+    {
+      "id": 25,
+      "source_id": 25,
+      "source_name": "7Networks_LH_SomMot_11",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 11",
+      "name_zh": "左 · 躯体运动网络 11",
+      "aliases": [
+        "7Networks_LH_SomMot_11"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682b9"
+    },
+    {
+      "id": 26,
+      "source_id": 26,
+      "source_name": "7Networks_LH_SomMot_12",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 12",
+      "name_zh": "左 · 躯体运动网络 12",
+      "aliases": [
+        "7Networks_LH_SomMot_12"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682ba"
+    },
+    {
+      "id": 27,
+      "source_id": 27,
+      "source_name": "7Networks_LH_SomMot_13",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 13",
+      "name_zh": "左 · 躯体运动网络 13",
+      "aliases": [
+        "7Networks_LH_SomMot_13"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4682bb"
+    },
+    {
+      "id": 28,
+      "source_id": 28,
+      "source_name": "7Networks_LH_SomMot_14",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 14",
+      "name_zh": "左 · 躯体运动网络 14",
+      "aliases": [
+        "7Networks_LH_SomMot_14"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4683b4"
+    },
+    {
+      "id": 29,
+      "source_id": 29,
+      "source_name": "7Networks_LH_SomMot_15",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 15",
+      "name_zh": "左 · 躯体运动网络 15",
+      "aliases": [
+        "7Networks_LH_SomMot_15"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4683b5"
+    },
+    {
+      "id": 30,
+      "source_id": 30,
+      "source_name": "7Networks_LH_SomMot_16",
+      "layer": "cortex",
+      "name_en": "Left · Somatomotor 16",
+      "name_zh": "左 · 躯体运动网络 16",
+      "aliases": [
+        "7Networks_LH_SomMot_16"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#4683b6"
+    },
+    {
+      "id": 31,
+      "source_id": 31,
+      "source_name": "7Networks_LH_DorsAttn_Post_1",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_1",
+      "name_zh": "左 · 背侧注意网络 Post_1",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_1"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#00760b"
+    },
+    {
+      "id": 32,
+      "source_id": 32,
+      "source_name": "7Networks_LH_DorsAttn_Post_2",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_2",
+      "name_zh": "左 · 背侧注意网络 Post_2",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_2"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#00760c"
+    },
+    {
+      "id": 33,
+      "source_id": 33,
+      "source_name": "7Networks_LH_DorsAttn_Post_3",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_3",
+      "name_zh": "左 · 背侧注意网络 Post_3",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_3"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#00760d"
+    },
+    {
+      "id": 34,
+      "source_id": 34,
+      "source_name": "7Networks_LH_DorsAttn_Post_4",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_4",
+      "name_zh": "左 · 背侧注意网络 Post_4",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_4"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#00760f"
+    },
+    {
+      "id": 35,
+      "source_id": 35,
+      "source_name": "7Networks_LH_DorsAttn_Post_5",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_5",
+      "name_zh": "左 · 背侧注意网络 Post_5",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_5"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#007610"
+    },
+    {
+      "id": 36,
+      "source_id": 36,
+      "source_name": "7Networks_LH_DorsAttn_Post_6",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_6",
+      "name_zh": "左 · 背侧注意网络 Post_6",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_6"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#007611"
+    },
+    {
+      "id": 37,
+      "source_id": 37,
+      "source_name": "7Networks_LH_DorsAttn_Post_7",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_7",
+      "name_zh": "左 · 背侧注意网络 Post_7",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_7"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#007612"
+    },
+    {
+      "id": 38,
+      "source_id": 38,
+      "source_name": "7Networks_LH_DorsAttn_Post_8",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_8",
+      "name_zh": "左 · 背侧注意网络 Post_8",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_8"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#007613"
+    },
+    {
+      "id": 39,
+      "source_id": 39,
+      "source_name": "7Networks_LH_DorsAttn_Post_9",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_9",
+      "name_zh": "左 · 背侧注意网络 Post_9",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_9"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#007614"
+    },
+    {
+      "id": 40,
+      "source_id": 40,
+      "source_name": "7Networks_LH_DorsAttn_Post_10",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention Post_10",
+      "name_zh": "左 · 背侧注意网络 Post_10",
+      "aliases": [
+        "7Networks_LH_DorsAttn_Post_10"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#007615"
+    },
+    {
+      "id": 41,
+      "source_id": 41,
+      "source_name": "7Networks_LH_DorsAttn_FEF_1",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention FEF_1",
+      "name_zh": "左 · 背侧注意网络 FEF_1",
+      "aliases": [
+        "7Networks_LH_DorsAttn_FEF_1"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#007616"
+    },
+    {
+      "id": 42,
+      "source_id": 42,
+      "source_name": "7Networks_LH_DorsAttn_FEF_2",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention FEF_2",
+      "name_zh": "左 · 背侧注意网络 FEF_2",
+      "aliases": [
+        "7Networks_LH_DorsAttn_FEF_2"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#00770f"
+    },
+    {
+      "id": 43,
+      "source_id": 43,
+      "source_name": "7Networks_LH_DorsAttn_PrCv_1",
+      "layer": "cortex",
+      "name_en": "Left · Dorsal attention PrCv_1",
+      "name_zh": "左 · 背侧注意网络 PrCv_1",
+      "aliases": [
+        "7Networks_LH_DorsAttn_PrCv_1"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#007710"
+    },
+    {
+      "id": 44,
+      "source_id": 44,
+      "source_name": "7Networks_LH_SalVentAttn_ParOper_1",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention ParOper_1",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 ParOper_1",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_ParOper_1"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c43afb"
+    },
+    {
+      "id": 45,
+      "source_id": 45,
+      "source_name": "7Networks_LH_SalVentAttn_ParOper_2",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention ParOper_2",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 ParOper_2",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_ParOper_2"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c43afc"
+    },
+    {
+      "id": 46,
+      "source_id": 46,
+      "source_name": "7Networks_LH_SalVentAttn_ParOper_3",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention ParOper_3",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 ParOper_3",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_ParOper_3"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c43afd"
+    },
+    {
+      "id": 47,
+      "source_id": 47,
+      "source_name": "7Networks_LH_SalVentAttn_FrOperIns_1",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention FrOperIns_1",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 FrOperIns_1",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_FrOperIns_1"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c43bfb"
+    },
+    {
+      "id": 48,
+      "source_id": 48,
+      "source_name": "7Networks_LH_SalVentAttn_FrOperIns_2",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention FrOperIns_2",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 FrOperIns_2",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_FrOperIns_2"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c43bfc"
+    },
+    {
+      "id": 49,
+      "source_id": 49,
+      "source_name": "7Networks_LH_SalVentAttn_FrOperIns_3",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention FrOperIns_3",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 FrOperIns_3",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_FrOperIns_3"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c43bfd"
+    },
+    {
+      "id": 50,
+      "source_id": 50,
+      "source_name": "7Networks_LH_SalVentAttn_FrOperIns_4",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention FrOperIns_4",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 FrOperIns_4",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_FrOperIns_4"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c43bfe"
+    },
+    {
+      "id": 51,
+      "source_id": 51,
+      "source_name": "7Networks_LH_SalVentAttn_PFCl_1",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention PFCl_1",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 PFCl_1",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_PFCl_1"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c43bff"
+    },
+    {
+      "id": 52,
+      "source_id": 52,
+      "source_name": "7Networks_LH_SalVentAttn_Med_1",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention Med_1",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 Med_1",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_Med_1"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c53afb"
+    },
+    {
+      "id": 53,
+      "source_id": 53,
+      "source_name": "7Networks_LH_SalVentAttn_Med_2",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention Med_2",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 Med_2",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_Med_2"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c53afc"
+    },
+    {
+      "id": 54,
+      "source_id": 54,
+      "source_name": "7Networks_LH_SalVentAttn_Med_3",
+      "layer": "cortex",
+      "name_en": "Left · Salience / ventral attention Med_3",
+      "name_zh": "左 · 显著性 / 腹侧注意网络 Med_3",
+      "aliases": [
+        "7Networks_LH_SalVentAttn_Med_3"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#c53afd"
+    },
+    {
+      "id": 55,
+      "source_id": 55,
+      "source_name": "7Networks_LH_Limbic_OFC_1",
+      "layer": "cortex",
+      "name_en": "Left · Limbic OFC_1",
+      "name_zh": "左 · 边缘网络 OFC_1",
+      "aliases": [
+        "7Networks_LH_Limbic_OFC_1"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#dcf8a5"
+    },
+    {
+      "id": 56,
+      "source_id": 56,
+      "source_name": "7Networks_LH_Limbic_OFC_2",
+      "layer": "cortex",
+      "name_en": "Left · Limbic OFC_2",
+      "name_zh": "左 · 边缘网络 OFC_2",
+      "aliases": [
+        "7Networks_LH_Limbic_OFC_2"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#dcf8a6"
+    },
+    {
+      "id": 57,
+      "source_id": 57,
+      "source_name": "7Networks_LH_Limbic_TempPole_1",
+      "layer": "cortex",
+      "name_en": "Left · Limbic TempPole_1",
+      "name_zh": "左 · 边缘网络 TempPole_1",
+      "aliases": [
+        "7Networks_LH_Limbic_TempPole_1"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#dcf8a7"
+    },
+    {
+      "id": 58,
+      "source_id": 58,
+      "source_name": "7Networks_LH_Limbic_TempPole_2",
+      "layer": "cortex",
+      "name_en": "Left · Limbic TempPole_2",
+      "name_zh": "左 · 边缘网络 TempPole_2",
+      "aliases": [
+        "7Networks_LH_Limbic_TempPole_2"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#dcf8a8"
+    },
+    {
+      "id": 59,
+      "source_id": 59,
+      "source_name": "7Networks_LH_Limbic_TempPole_3",
+      "layer": "cortex",
+      "name_en": "Left · Limbic TempPole_3",
+      "name_zh": "左 · 边缘网络 TempPole_3",
+      "aliases": [
+        "7Networks_LH_Limbic_TempPole_3"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#dcf8a9"
+    },
+    {
+      "id": 60,
+      "source_id": 60,
+      "source_name": "7Networks_LH_Limbic_TempPole_4",
+      "layer": "cortex",
+      "name_en": "Left · Limbic TempPole_4",
+      "name_zh": "左 · 边缘网络 TempPole_4",
+      "aliases": [
+        "7Networks_LH_Limbic_TempPole_4"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#dcf8aa"
+    },
+    {
+      "id": 61,
+      "source_id": 61,
+      "source_name": "7Networks_LH_Cont_Par_1",
+      "layer": "cortex",
+      "name_en": "Left · Control Par_1",
+      "name_zh": "左 · 控制网络 Par_1",
+      "aliases": [
+        "7Networks_LH_Cont_Par_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69423"
+    },
+    {
+      "id": 62,
+      "source_id": 62,
+      "source_name": "7Networks_LH_Cont_Par_2",
+      "layer": "cortex",
+      "name_en": "Left · Control Par_2",
+      "name_zh": "左 · 控制网络 Par_2",
+      "aliases": [
+        "7Networks_LH_Cont_Par_2"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69424"
+    },
+    {
+      "id": 63,
+      "source_id": 63,
+      "source_name": "7Networks_LH_Cont_Par_3",
+      "layer": "cortex",
+      "name_en": "Left · Control Par_3",
+      "name_zh": "左 · 控制网络 Par_3",
+      "aliases": [
+        "7Networks_LH_Cont_Par_3"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69425"
+    },
+    {
+      "id": 64,
+      "source_id": 64,
+      "source_name": "7Networks_LH_Cont_Temp_1",
+      "layer": "cortex",
+      "name_en": "Left · Control Temp_1",
+      "name_zh": "左 · 控制网络 Temp_1",
+      "aliases": [
+        "7Networks_LH_Cont_Temp_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69426"
+    },
+    {
+      "id": 65,
+      "source_id": 65,
+      "source_name": "7Networks_LH_Cont_OFC_1",
+      "layer": "cortex",
+      "name_en": "Left · Control OFC_1",
+      "name_zh": "左 · 控制网络 OFC_1",
+      "aliases": [
+        "7Networks_LH_Cont_OFC_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69522"
+    },
+    {
+      "id": 66,
+      "source_id": 66,
+      "source_name": "7Networks_LH_Cont_PFCl_1",
+      "layer": "cortex",
+      "name_en": "Left · Control PFCl_1",
+      "name_zh": "左 · 控制网络 PFCl_1",
+      "aliases": [
+        "7Networks_LH_Cont_PFCl_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69524"
+    },
+    {
+      "id": 67,
+      "source_id": 67,
+      "source_name": "7Networks_LH_Cont_PFCl_2",
+      "layer": "cortex",
+      "name_en": "Left · Control PFCl_2",
+      "name_zh": "左 · 控制网络 PFCl_2",
+      "aliases": [
+        "7Networks_LH_Cont_PFCl_2"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69525"
+    },
+    {
+      "id": 68,
+      "source_id": 68,
+      "source_name": "7Networks_LH_Cont_PFCl_3",
+      "layer": "cortex",
+      "name_en": "Left · Control PFCl_3",
+      "name_zh": "左 · 控制网络 PFCl_3",
+      "aliases": [
+        "7Networks_LH_Cont_PFCl_3"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69526"
+    },
+    {
+      "id": 69,
+      "source_id": 69,
+      "source_name": "7Networks_LH_Cont_PFCl_4",
+      "layer": "cortex",
+      "name_en": "Left · Control PFCl_4",
+      "name_zh": "左 · 控制网络 PFCl_4",
+      "aliases": [
+        "7Networks_LH_Cont_PFCl_4"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69527"
+    },
+    {
+      "id": 70,
+      "source_id": 70,
+      "source_name": "7Networks_LH_Cont_PFCl_5",
+      "layer": "cortex",
+      "name_en": "Left · Control PFCl_5",
+      "name_zh": "左 · 控制网络 PFCl_5",
+      "aliases": [
+        "7Networks_LH_Cont_PFCl_5"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e69528"
+    },
+    {
+      "id": 71,
+      "source_id": 71,
+      "source_name": "7Networks_LH_Cont_pCun_1",
+      "layer": "cortex",
+      "name_en": "Left · Control pCun_1",
+      "name_zh": "左 · 控制网络 pCun_1",
+      "aliases": [
+        "7Networks_LH_Cont_pCun_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e79523"
+    },
+    {
+      "id": 72,
+      "source_id": 72,
+      "source_name": "7Networks_LH_Cont_Cing_1",
+      "layer": "cortex",
+      "name_en": "Left · Control Cing_1",
+      "name_zh": "左 · 控制网络 Cing_1",
+      "aliases": [
+        "7Networks_LH_Cont_Cing_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e79524"
+    },
+    {
+      "id": 73,
+      "source_id": 73,
+      "source_name": "7Networks_LH_Cont_Cing_2",
+      "layer": "cortex",
+      "name_en": "Left · Control Cing_2",
+      "name_zh": "左 · 控制网络 Cing_2",
+      "aliases": [
+        "7Networks_LH_Cont_Cing_2"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#e79525"
+    },
+    {
+      "id": 74,
+      "source_id": 74,
+      "source_name": "7Networks_LH_Default_Temp_1",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Temp_1",
+      "name_zh": "左 · 默认网络 Temp_1",
+      "aliases": [
+        "7Networks_LH_Default_Temp_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e4c"
+    },
+    {
+      "id": 75,
+      "source_id": 75,
+      "source_name": "7Networks_LH_Default_Temp_2",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Temp_2",
+      "name_zh": "左 · 默认网络 Temp_2",
+      "aliases": [
+        "7Networks_LH_Default_Temp_2"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e4d"
+    },
+    {
+      "id": 76,
+      "source_id": 76,
+      "source_name": "7Networks_LH_Default_Temp_3",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Temp_3",
+      "name_zh": "左 · 默认网络 Temp_3",
+      "aliases": [
+        "7Networks_LH_Default_Temp_3"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e4e"
+    },
+    {
+      "id": 77,
+      "source_id": 77,
+      "source_name": "7Networks_LH_Default_Temp_4",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Temp_4",
+      "name_zh": "左 · 默认网络 Temp_4",
+      "aliases": [
+        "7Networks_LH_Default_Temp_4"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e50"
+    },
+    {
+      "id": 78,
+      "source_id": 78,
+      "source_name": "7Networks_LH_Default_Temp_5",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Temp_5",
+      "name_zh": "左 · 默认网络 Temp_5",
+      "aliases": [
+        "7Networks_LH_Default_Temp_5"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e51"
+    },
+    {
+      "id": 79,
+      "source_id": 79,
+      "source_name": "7Networks_LH_Default_Par_1",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Par_1",
+      "name_zh": "左 · 默认网络 Par_1",
+      "aliases": [
+        "7Networks_LH_Default_Par_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e52"
+    },
+    {
+      "id": 80,
+      "source_id": 80,
+      "source_name": "7Networks_LH_Default_Par_2",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Par_2",
+      "name_zh": "左 · 默认网络 Par_2",
+      "aliases": [
+        "7Networks_LH_Default_Par_2"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e53"
+    },
+    {
+      "id": 81,
+      "source_id": 81,
+      "source_name": "7Networks_LH_Default_Par_3",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Par_3",
+      "name_zh": "左 · 默认网络 Par_3",
+      "aliases": [
+        "7Networks_LH_Default_Par_3"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e54"
+    },
+    {
+      "id": 82,
+      "source_id": 82,
+      "source_name": "7Networks_LH_Default_Par_4",
+      "layer": "cortex",
+      "name_en": "Left · Default mode Par_4",
+      "name_zh": "左 · 默认网络 Par_4",
+      "aliases": [
+        "7Networks_LH_Default_Par_4"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3e55"
+    },
+    {
+      "id": 83,
+      "source_id": 83,
+      "source_name": "7Networks_LH_Default_PFC_1",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_1",
+      "name_zh": "左 · 默认网络 PFC_1",
+      "aliases": [
+        "7Networks_LH_Default_PFC_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f49"
+    },
+    {
+      "id": 84,
+      "source_id": 84,
+      "source_name": "7Networks_LH_Default_PFC_2",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_2",
+      "name_zh": "左 · 默认网络 PFC_2",
+      "aliases": [
+        "7Networks_LH_Default_PFC_2"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f4a"
+    },
+    {
+      "id": 85,
+      "source_id": 85,
+      "source_name": "7Networks_LH_Default_PFC_3",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_3",
+      "name_zh": "左 · 默认网络 PFC_3",
+      "aliases": [
+        "7Networks_LH_Default_PFC_3"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f4b"
+    },
+    {
+      "id": 86,
+      "source_id": 86,
+      "source_name": "7Networks_LH_Default_PFC_4",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_4",
+      "name_zh": "左 · 默认网络 PFC_4",
+      "aliases": [
+        "7Networks_LH_Default_PFC_4"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f4c"
+    },
+    {
+      "id": 87,
+      "source_id": 87,
+      "source_name": "7Networks_LH_Default_PFC_5",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_5",
+      "name_zh": "左 · 默认网络 PFC_5",
+      "aliases": [
+        "7Networks_LH_Default_PFC_5"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f4d"
+    },
+    {
+      "id": 88,
+      "source_id": 88,
+      "source_name": "7Networks_LH_Default_PFC_6",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_6",
+      "name_zh": "左 · 默认网络 PFC_6",
+      "aliases": [
+        "7Networks_LH_Default_PFC_6"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f4f"
+    },
+    {
+      "id": 89,
+      "source_id": 89,
+      "source_name": "7Networks_LH_Default_PFC_7",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_7",
+      "name_zh": "左 · 默认网络 PFC_7",
+      "aliases": [
+        "7Networks_LH_Default_PFC_7"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f50"
+    },
+    {
+      "id": 90,
+      "source_id": 90,
+      "source_name": "7Networks_LH_Default_PFC_8",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_8",
+      "name_zh": "左 · 默认网络 PFC_8",
+      "aliases": [
+        "7Networks_LH_Default_PFC_8"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f51"
+    },
+    {
+      "id": 91,
+      "source_id": 91,
+      "source_name": "7Networks_LH_Default_PFC_9",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_9",
+      "name_zh": "左 · 默认网络 PFC_9",
+      "aliases": [
+        "7Networks_LH_Default_PFC_9"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f52"
+    },
+    {
+      "id": 92,
+      "source_id": 92,
+      "source_name": "7Networks_LH_Default_PFC_10",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_10",
+      "name_zh": "左 · 默认网络 PFC_10",
+      "aliases": [
+        "7Networks_LH_Default_PFC_10"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f53"
+    },
+    {
+      "id": 93,
+      "source_id": 93,
+      "source_name": "7Networks_LH_Default_PFC_11",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_11",
+      "name_zh": "左 · 默认网络 PFC_11",
+      "aliases": [
+        "7Networks_LH_Default_PFC_11"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f54"
+    },
+    {
+      "id": 94,
+      "source_id": 94,
+      "source_name": "7Networks_LH_Default_PFC_12",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_12",
+      "name_zh": "左 · 默认网络 PFC_12",
+      "aliases": [
+        "7Networks_LH_Default_PFC_12"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f55"
+    },
+    {
+      "id": 95,
+      "source_id": 95,
+      "source_name": "7Networks_LH_Default_PFC_13",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PFC_13",
+      "name_zh": "左 · 默认网络 PFC_13",
+      "aliases": [
+        "7Networks_LH_Default_PFC_13"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd404e"
+    },
+    {
+      "id": 96,
+      "source_id": 96,
+      "source_name": "7Networks_LH_Default_pCunPCC_1",
+      "layer": "cortex",
+      "name_en": "Left · Default mode pCunPCC_1",
+      "name_zh": "左 · 默认网络 pCunPCC_1",
+      "aliases": [
+        "7Networks_LH_Default_pCunPCC_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd3f56"
+    },
+    {
+      "id": 97,
+      "source_id": 97,
+      "source_name": "7Networks_LH_Default_pCunPCC_2",
+      "layer": "cortex",
+      "name_en": "Left · Default mode pCunPCC_2",
+      "name_zh": "左 · 默认网络 pCunPCC_2",
+      "aliases": [
+        "7Networks_LH_Default_pCunPCC_2"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd404f"
+    },
+    {
+      "id": 98,
+      "source_id": 98,
+      "source_name": "7Networks_LH_Default_pCunPCC_3",
+      "layer": "cortex",
+      "name_en": "Left · Default mode pCunPCC_3",
+      "name_zh": "左 · 默认网络 pCunPCC_3",
+      "aliases": [
+        "7Networks_LH_Default_pCunPCC_3"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd4050"
+    },
+    {
+      "id": 99,
+      "source_id": 99,
+      "source_name": "7Networks_LH_Default_pCunPCC_4",
+      "layer": "cortex",
+      "name_en": "Left · Default mode pCunPCC_4",
+      "name_zh": "左 · 默认网络 pCunPCC_4",
+      "aliases": [
+        "7Networks_LH_Default_pCunPCC_4"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#cd4051"
+    },
+    {
+      "id": 100,
+      "source_id": 100,
+      "source_name": "7Networks_LH_Default_PHC_1",
+      "layer": "cortex",
+      "name_en": "Left · Default mode PHC_1",
+      "name_zh": "左 · 默认网络 PHC_1",
+      "aliases": [
+        "7Networks_LH_Default_PHC_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "left",
+      "group": "cortex",
+      "color": "#ce3e4f"
+    },
+    {
+      "id": 101,
+      "source_id": 101,
+      "source_name": "7Networks_RH_Vis_1",
+      "layer": "cortex",
+      "name_en": "Right · Visual 1",
+      "name_zh": "右 · 视觉网络 1",
+      "aliases": [
+        "7Networks_RH_Vis_1"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1281"
+    },
+    {
+      "id": 102,
+      "source_id": 102,
+      "source_name": "7Networks_RH_Vis_2",
+      "layer": "cortex",
+      "name_en": "Right · Visual 2",
+      "name_zh": "右 · 视觉网络 2",
+      "aliases": [
+        "7Networks_RH_Vis_2"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1282"
+    },
+    {
+      "id": 103,
+      "source_id": 103,
+      "source_name": "7Networks_RH_Vis_3",
+      "layer": "cortex",
+      "name_en": "Right · Visual 3",
+      "name_zh": "右 · 视觉网络 3",
+      "aliases": [
+        "7Networks_RH_Vis_3"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1283"
+    },
+    {
+      "id": 104,
+      "source_id": 104,
+      "source_name": "7Networks_RH_Vis_4",
+      "layer": "cortex",
+      "name_en": "Right · Visual 4",
+      "name_zh": "右 · 视觉网络 4",
+      "aliases": [
+        "7Networks_RH_Vis_4"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1284"
+    },
+    {
+      "id": 105,
+      "source_id": 105,
+      "source_name": "7Networks_RH_Vis_5",
+      "layer": "cortex",
+      "name_en": "Right · Visual 5",
+      "name_zh": "右 · 视觉网络 5",
+      "aliases": [
+        "7Networks_RH_Vis_5"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1285"
+    },
+    {
+      "id": 106,
+      "source_id": 106,
+      "source_name": "7Networks_RH_Vis_6",
+      "layer": "cortex",
+      "name_en": "Right · Visual 6",
+      "name_zh": "右 · 视觉网络 6",
+      "aliases": [
+        "7Networks_RH_Vis_6"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1286"
+    },
+    {
+      "id": 107,
+      "source_id": 107,
+      "source_name": "7Networks_RH_Vis_7",
+      "layer": "cortex",
+      "name_en": "Right · Visual 7",
+      "name_zh": "右 · 视觉网络 7",
+      "aliases": [
+        "7Networks_RH_Vis_7"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1288"
+    },
+    {
+      "id": 108,
+      "source_id": 108,
+      "source_name": "7Networks_RH_Vis_8",
+      "layer": "cortex",
+      "name_en": "Right · Visual 8",
+      "name_zh": "右 · 视觉网络 8",
+      "aliases": [
+        "7Networks_RH_Vis_8"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1289"
+    },
+    {
+      "id": 109,
+      "source_id": 109,
+      "source_name": "7Networks_RH_Vis_9",
+      "layer": "cortex",
+      "name_en": "Right · Visual 9",
+      "name_zh": "右 · 视觉网络 9",
+      "aliases": [
+        "7Networks_RH_Vis_9"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c128a"
+    },
+    {
+      "id": 110,
+      "source_id": 110,
+      "source_name": "7Networks_RH_Vis_10",
+      "layer": "cortex",
+      "name_en": "Right · Visual 10",
+      "name_zh": "右 · 视觉网络 10",
+      "aliases": [
+        "7Networks_RH_Vis_10"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c128b"
+    },
+    {
+      "id": 111,
+      "source_id": 111,
+      "source_name": "7Networks_RH_Vis_11",
+      "layer": "cortex",
+      "name_en": "Right · Visual 11",
+      "name_zh": "右 · 视觉网络 11",
+      "aliases": [
+        "7Networks_RH_Vis_11"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c128c"
+    },
+    {
+      "id": 112,
+      "source_id": 112,
+      "source_name": "7Networks_RH_Vis_12",
+      "layer": "cortex",
+      "name_en": "Right · Visual 12",
+      "name_zh": "右 · 视觉网络 12",
+      "aliases": [
+        "7Networks_RH_Vis_12"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c128d"
+    },
+    {
+      "id": 113,
+      "source_id": 113,
+      "source_name": "7Networks_RH_Vis_13",
+      "layer": "cortex",
+      "name_en": "Right · Visual 13",
+      "name_zh": "右 · 视觉网络 13",
+      "aliases": [
+        "7Networks_RH_Vis_13"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c128e"
+    },
+    {
+      "id": 114,
+      "source_id": 114,
+      "source_name": "7Networks_RH_Vis_14",
+      "layer": "cortex",
+      "name_en": "Right · Visual 14",
+      "name_zh": "右 · 视觉网络 14",
+      "aliases": [
+        "7Networks_RH_Vis_14"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1387"
+    },
+    {
+      "id": 115,
+      "source_id": 115,
+      "source_name": "7Networks_RH_Vis_15",
+      "layer": "cortex",
+      "name_en": "Right · Visual 15",
+      "name_zh": "右 · 视觉网络 15",
+      "aliases": [
+        "7Networks_RH_Vis_15"
+      ],
+      "related_terms": [
+        "视觉网络",
+        "Visual"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#7c1388"
+    },
+    {
+      "id": 116,
+      "source_id": 116,
+      "source_name": "7Networks_RH_SomMot_1",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 1",
+      "name_zh": "右 · 躯体运动网络 1",
+      "aliases": [
+        "7Networks_RH_SomMot_1"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a81b5"
+    },
+    {
+      "id": 117,
+      "source_id": 117,
+      "source_name": "7Networks_RH_SomMot_2",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 2",
+      "name_zh": "右 · 躯体运动网络 2",
+      "aliases": [
+        "7Networks_RH_SomMot_2"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82ae"
+    },
+    {
+      "id": 118,
+      "source_id": 118,
+      "source_name": "7Networks_RH_SomMot_3",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 3",
+      "name_zh": "右 · 躯体运动网络 3",
+      "aliases": [
+        "7Networks_RH_SomMot_3"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82af"
+    },
+    {
+      "id": 119,
+      "source_id": 119,
+      "source_name": "7Networks_RH_SomMot_4",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 4",
+      "name_zh": "右 · 躯体运动网络 4",
+      "aliases": [
+        "7Networks_RH_SomMot_4"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b0"
+    },
+    {
+      "id": 120,
+      "source_id": 120,
+      "source_name": "7Networks_RH_SomMot_5",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 5",
+      "name_zh": "右 · 躯体运动网络 5",
+      "aliases": [
+        "7Networks_RH_SomMot_5"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b1"
+    },
+    {
+      "id": 121,
+      "source_id": 121,
+      "source_name": "7Networks_RH_SomMot_6",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 6",
+      "name_zh": "右 · 躯体运动网络 6",
+      "aliases": [
+        "7Networks_RH_SomMot_6"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b2"
+    },
+    {
+      "id": 122,
+      "source_id": 122,
+      "source_name": "7Networks_RH_SomMot_7",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 7",
+      "name_zh": "右 · 躯体运动网络 7",
+      "aliases": [
+        "7Networks_RH_SomMot_7"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b3"
+    },
+    {
+      "id": 123,
+      "source_id": 123,
+      "source_name": "7Networks_RH_SomMot_8",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 8",
+      "name_zh": "右 · 躯体运动网络 8",
+      "aliases": [
+        "7Networks_RH_SomMot_8"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b4"
+    },
+    {
+      "id": 124,
+      "source_id": 124,
+      "source_name": "7Networks_RH_SomMot_9",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 9",
+      "name_zh": "右 · 躯体运动网络 9",
+      "aliases": [
+        "7Networks_RH_SomMot_9"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b6"
+    },
+    {
+      "id": 125,
+      "source_id": 125,
+      "source_name": "7Networks_RH_SomMot_10",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 10",
+      "name_zh": "右 · 躯体运动网络 10",
+      "aliases": [
+        "7Networks_RH_SomMot_10"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b7"
+    },
+    {
+      "id": 126,
+      "source_id": 126,
+      "source_name": "7Networks_RH_SomMot_11",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 11",
+      "name_zh": "右 · 躯体运动网络 11",
+      "aliases": [
+        "7Networks_RH_SomMot_11"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b8"
+    },
+    {
+      "id": 127,
+      "source_id": 127,
+      "source_name": "7Networks_RH_SomMot_12",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 12",
+      "name_zh": "右 · 躯体运动网络 12",
+      "aliases": [
+        "7Networks_RH_SomMot_12"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82b9"
+    },
+    {
+      "id": 128,
+      "source_id": 128,
+      "source_name": "7Networks_RH_SomMot_13",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 13",
+      "name_zh": "右 · 躯体运动网络 13",
+      "aliases": [
+        "7Networks_RH_SomMot_13"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82ba"
+    },
+    {
+      "id": 129,
+      "source_id": 129,
+      "source_name": "7Networks_RH_SomMot_14",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 14",
+      "name_zh": "右 · 躯体运动网络 14",
+      "aliases": [
+        "7Networks_RH_SomMot_14"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82bb"
+    },
+    {
+      "id": 130,
+      "source_id": 130,
+      "source_name": "7Networks_RH_SomMot_15",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 15",
+      "name_zh": "右 · 躯体运动网络 15",
+      "aliases": [
+        "7Networks_RH_SomMot_15"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a82bc"
+    },
+    {
+      "id": 131,
+      "source_id": 131,
+      "source_name": "7Networks_RH_SomMot_16",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 16",
+      "name_zh": "右 · 躯体运动网络 16",
+      "aliases": [
+        "7Networks_RH_SomMot_16"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a83b5"
+    },
+    {
+      "id": 132,
+      "source_id": 132,
+      "source_name": "7Networks_RH_SomMot_17",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 17",
+      "name_zh": "右 · 躯体运动网络 17",
+      "aliases": [
+        "7Networks_RH_SomMot_17"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a83b6"
+    },
+    {
+      "id": 133,
+      "source_id": 133,
+      "source_name": "7Networks_RH_SomMot_18",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 18",
+      "name_zh": "右 · 躯体运动网络 18",
+      "aliases": [
+        "7Networks_RH_SomMot_18"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a83b7"
+    },
+    {
+      "id": 134,
+      "source_id": 134,
+      "source_name": "7Networks_RH_SomMot_19",
+      "layer": "cortex",
+      "name_en": "Right · Somatomotor 19",
+      "name_zh": "右 · 躯体运动网络 19",
+      "aliases": [
+        "7Networks_RH_SomMot_19"
+      ],
+      "related_terms": [
+        "躯体运动网络",
+        "Somatomotor"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#4a83b8"
+    },
+    {
+      "id": 135,
+      "source_id": 135,
+      "source_name": "7Networks_RH_DorsAttn_Post_1",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_1",
+      "name_zh": "右 · 背侧注意网络 Post_1",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_1"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#04770c"
+    },
+    {
+      "id": 136,
+      "source_id": 136,
+      "source_name": "7Networks_RH_DorsAttn_Post_2",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_2",
+      "name_zh": "右 · 背侧注意网络 Post_2",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_2"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#04770d"
+    },
+    {
+      "id": 137,
+      "source_id": 137,
+      "source_name": "7Networks_RH_DorsAttn_Post_3",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_3",
+      "name_zh": "右 · 背侧注意网络 Post_3",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_3"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#04770e"
+    },
+    {
+      "id": 138,
+      "source_id": 138,
+      "source_name": "7Networks_RH_DorsAttn_Post_4",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_4",
+      "name_zh": "右 · 背侧注意网络 Post_4",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_4"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#047710"
+    },
+    {
+      "id": 139,
+      "source_id": 139,
+      "source_name": "7Networks_RH_DorsAttn_Post_5",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_5",
+      "name_zh": "右 · 背侧注意网络 Post_5",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_5"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#047711"
+    },
+    {
+      "id": 140,
+      "source_id": 140,
+      "source_name": "7Networks_RH_DorsAttn_Post_6",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_6",
+      "name_zh": "右 · 背侧注意网络 Post_6",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_6"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#047712"
+    },
+    {
+      "id": 141,
+      "source_id": 141,
+      "source_name": "7Networks_RH_DorsAttn_Post_7",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_7",
+      "name_zh": "右 · 背侧注意网络 Post_7",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_7"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#047713"
+    },
+    {
+      "id": 142,
+      "source_id": 142,
+      "source_name": "7Networks_RH_DorsAttn_Post_8",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_8",
+      "name_zh": "右 · 背侧注意网络 Post_8",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_8"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#047714"
+    },
+    {
+      "id": 143,
+      "source_id": 143,
+      "source_name": "7Networks_RH_DorsAttn_Post_9",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_9",
+      "name_zh": "右 · 背侧注意网络 Post_9",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_9"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#047715"
+    },
+    {
+      "id": 144,
+      "source_id": 144,
+      "source_name": "7Networks_RH_DorsAttn_Post_10",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention Post_10",
+      "name_zh": "右 · 背侧注意网络 Post_10",
+      "aliases": [
+        "7Networks_RH_DorsAttn_Post_10"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#047716"
+    },
+    {
+      "id": 145,
+      "source_id": 145,
+      "source_name": "7Networks_RH_DorsAttn_FEF_1",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention FEF_1",
+      "name_zh": "右 · 背侧注意网络 FEF_1",
+      "aliases": [
+        "7Networks_RH_DorsAttn_FEF_1"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#05760f"
+    },
+    {
+      "id": 146,
+      "source_id": 146,
+      "source_name": "7Networks_RH_DorsAttn_FEF_2",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention FEF_2",
+      "name_zh": "右 · 背侧注意网络 FEF_2",
+      "aliases": [
+        "7Networks_RH_DorsAttn_FEF_2"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#057610"
+    },
+    {
+      "id": 147,
+      "source_id": 147,
+      "source_name": "7Networks_RH_DorsAttn_PrCv_1",
+      "layer": "cortex",
+      "name_en": "Right · Dorsal attention PrCv_1",
+      "name_zh": "右 · 背侧注意网络 PrCv_1",
+      "aliases": [
+        "7Networks_RH_DorsAttn_PrCv_1"
+      ],
+      "related_terms": [
+        "背侧注意网络",
+        "Dorsal attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#057611"
+    },
+    {
+      "id": 148,
+      "source_id": 148,
+      "source_name": "7Networks_RH_SalVentAttn_TempOccPar_1",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention TempOccPar_1",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 TempOccPar_1",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_TempOccPar_1"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c93afc"
+    },
+    {
+      "id": 149,
+      "source_id": 149,
+      "source_name": "7Networks_RH_SalVentAttn_TempOccPar_2",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention TempOccPar_2",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 TempOccPar_2",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_TempOccPar_2"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c93afd"
+    },
+    {
+      "id": 150,
+      "source_id": 150,
+      "source_name": "7Networks_RH_SalVentAttn_TempOccPar_3",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention TempOccPar_3",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 TempOccPar_3",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_TempOccPar_3"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c93afe"
+    },
+    {
+      "id": 151,
+      "source_id": 151,
+      "source_name": "7Networks_RH_SalVentAttn_PrC_1",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention PrC_1",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 PrC_1",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_PrC_1"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c93bfb"
+    },
+    {
+      "id": 152,
+      "source_id": 152,
+      "source_name": "7Networks_RH_SalVentAttn_FrOperIns_1",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention FrOperIns_1",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 FrOperIns_1",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_FrOperIns_1"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c93bfc"
+    },
+    {
+      "id": 153,
+      "source_id": 153,
+      "source_name": "7Networks_RH_SalVentAttn_FrOperIns_2",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention FrOperIns_2",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 FrOperIns_2",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_FrOperIns_2"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c93bfd"
+    },
+    {
+      "id": 154,
+      "source_id": 154,
+      "source_name": "7Networks_RH_SalVentAttn_FrOperIns_3",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention FrOperIns_3",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 FrOperIns_3",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_FrOperIns_3"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c93bfe"
+    },
+    {
+      "id": 155,
+      "source_id": 155,
+      "source_name": "7Networks_RH_SalVentAttn_FrOperIns_4",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention FrOperIns_4",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 FrOperIns_4",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_FrOperIns_4"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c93bff"
+    },
+    {
+      "id": 156,
+      "source_id": 156,
+      "source_name": "7Networks_RH_SalVentAttn_Med_1",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention Med_1",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 Med_1",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_Med_1"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c839fa"
+    },
+    {
+      "id": 157,
+      "source_id": 157,
+      "source_name": "7Networks_RH_SalVentAttn_Med_2",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention Med_2",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 Med_2",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_Med_2"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c839fb"
+    },
+    {
+      "id": 158,
+      "source_id": 158,
+      "source_name": "7Networks_RH_SalVentAttn_Med_3",
+      "layer": "cortex",
+      "name_en": "Right · Salience / ventral attention Med_3",
+      "name_zh": "右 · 显著性 / 腹侧注意网络 Med_3",
+      "aliases": [
+        "7Networks_RH_SalVentAttn_Med_3"
+      ],
+      "related_terms": [
+        "显著性 / 腹侧注意网络",
+        "Salience / ventral attention"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#c839fc"
+    },
+    {
+      "id": 159,
+      "source_id": 159,
+      "source_name": "7Networks_RH_Limbic_OFC_1",
+      "layer": "cortex",
+      "name_en": "Right · Limbic OFC_1",
+      "name_zh": "右 · 边缘网络 OFC_1",
+      "aliases": [
+        "7Networks_RH_Limbic_OFC_1"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e0f9a5"
+    },
+    {
+      "id": 160,
+      "source_id": 160,
+      "source_name": "7Networks_RH_Limbic_OFC_2",
+      "layer": "cortex",
+      "name_en": "Right · Limbic OFC_2",
+      "name_zh": "右 · 边缘网络 OFC_2",
+      "aliases": [
+        "7Networks_RH_Limbic_OFC_2"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e0f9a6"
+    },
+    {
+      "id": 161,
+      "source_id": 161,
+      "source_name": "7Networks_RH_Limbic_OFC_3",
+      "layer": "cortex",
+      "name_en": "Right · Limbic OFC_3",
+      "name_zh": "右 · 边缘网络 OFC_3",
+      "aliases": [
+        "7Networks_RH_Limbic_OFC_3"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e0f9a7"
+    },
+    {
+      "id": 162,
+      "source_id": 162,
+      "source_name": "7Networks_RH_Limbic_TempPole_1",
+      "layer": "cortex",
+      "name_en": "Right · Limbic TempPole_1",
+      "name_zh": "右 · 边缘网络 TempPole_1",
+      "aliases": [
+        "7Networks_RH_Limbic_TempPole_1"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e0f9a8"
+    },
+    {
+      "id": 163,
+      "source_id": 163,
+      "source_name": "7Networks_RH_Limbic_TempPole_2",
+      "layer": "cortex",
+      "name_en": "Right · Limbic TempPole_2",
+      "name_zh": "右 · 边缘网络 TempPole_2",
+      "aliases": [
+        "7Networks_RH_Limbic_TempPole_2"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e0f9a9"
+    },
+    {
+      "id": 164,
+      "source_id": 164,
+      "source_name": "7Networks_RH_Limbic_TempPole_3",
+      "layer": "cortex",
+      "name_en": "Right · Limbic TempPole_3",
+      "name_zh": "右 · 边缘网络 TempPole_3",
+      "aliases": [
+        "7Networks_RH_Limbic_TempPole_3"
+      ],
+      "related_terms": [
+        "边缘网络",
+        "Limbic"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e0f9aa"
+    },
+    {
+      "id": 165,
+      "source_id": 165,
+      "source_name": "7Networks_RH_Cont_Par_1",
+      "layer": "cortex",
+      "name_en": "Right · Control Par_1",
+      "name_zh": "右 · 控制网络 Par_1",
+      "aliases": [
+        "7Networks_RH_Cont_Par_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#ea9323"
+    },
+    {
+      "id": 166,
+      "source_id": 166,
+      "source_name": "7Networks_RH_Cont_Par_2",
+      "layer": "cortex",
+      "name_en": "Right · Control Par_2",
+      "name_zh": "右 · 控制网络 Par_2",
+      "aliases": [
+        "7Networks_RH_Cont_Par_2"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#ea9324"
+    },
+    {
+      "id": 167,
+      "source_id": 167,
+      "source_name": "7Networks_RH_Cont_Par_3",
+      "layer": "cortex",
+      "name_en": "Right · Control Par_3",
+      "name_zh": "右 · 控制网络 Par_3",
+      "aliases": [
+        "7Networks_RH_Cont_Par_3"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#ea9325"
+    },
+    {
+      "id": 168,
+      "source_id": 168,
+      "source_name": "7Networks_RH_Cont_Temp_1",
+      "layer": "cortex",
+      "name_en": "Right · Control Temp_1",
+      "name_zh": "右 · 控制网络 Temp_1",
+      "aliases": [
+        "7Networks_RH_Cont_Temp_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#ea9322"
+    },
+    {
+      "id": 169,
+      "source_id": 169,
+      "source_name": "7Networks_RH_Cont_PFCv_1",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCv_1",
+      "name_zh": "右 · 控制网络 PFCv_1",
+      "aliases": [
+        "7Networks_RH_Cont_PFCv_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e99423"
+    },
+    {
+      "id": 170,
+      "source_id": 170,
+      "source_name": "7Networks_RH_Cont_PFCl_1",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCl_1",
+      "name_zh": "右 · 控制网络 PFCl_1",
+      "aliases": [
+        "7Networks_RH_Cont_PFCl_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e9941f"
+    },
+    {
+      "id": 171,
+      "source_id": 171,
+      "source_name": "7Networks_RH_Cont_PFCl_2",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCl_2",
+      "name_zh": "右 · 控制网络 PFCl_2",
+      "aliases": [
+        "7Networks_RH_Cont_PFCl_2"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e99420"
+    },
+    {
+      "id": 172,
+      "source_id": 172,
+      "source_name": "7Networks_RH_Cont_PFCl_3",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCl_3",
+      "name_zh": "右 · 控制网络 PFCl_3",
+      "aliases": [
+        "7Networks_RH_Cont_PFCl_3"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e99422"
+    },
+    {
+      "id": 173,
+      "source_id": 173,
+      "source_name": "7Networks_RH_Cont_PFCl_4",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCl_4",
+      "name_zh": "右 · 控制网络 PFCl_4",
+      "aliases": [
+        "7Networks_RH_Cont_PFCl_4"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e99424"
+    },
+    {
+      "id": 174,
+      "source_id": 174,
+      "source_name": "7Networks_RH_Cont_PFCl_5",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCl_5",
+      "name_zh": "右 · 控制网络 PFCl_5",
+      "aliases": [
+        "7Networks_RH_Cont_PFCl_5"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e99425"
+    },
+    {
+      "id": 175,
+      "source_id": 175,
+      "source_name": "7Networks_RH_Cont_PFCl_6",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCl_6",
+      "name_zh": "右 · 控制网络 PFCl_6",
+      "aliases": [
+        "7Networks_RH_Cont_PFCl_6"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e99426"
+    },
+    {
+      "id": 176,
+      "source_id": 176,
+      "source_name": "7Networks_RH_Cont_PFCl_7",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCl_7",
+      "name_zh": "右 · 控制网络 PFCl_7",
+      "aliases": [
+        "7Networks_RH_Cont_PFCl_7"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e99427"
+    },
+    {
+      "id": 177,
+      "source_id": 177,
+      "source_name": "7Networks_RH_Cont_pCun_1",
+      "layer": "cortex",
+      "name_en": "Right · Control pCun_1",
+      "name_zh": "右 · 控制网络 pCun_1",
+      "aliases": [
+        "7Networks_RH_Cont_pCun_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#e99323"
+    },
+    {
+      "id": 178,
+      "source_id": 178,
+      "source_name": "7Networks_RH_Cont_Cing_1",
+      "layer": "cortex",
+      "name_en": "Right · Control Cing_1",
+      "name_zh": "右 · 控制网络 Cing_1",
+      "aliases": [
+        "7Networks_RH_Cont_Cing_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#ea9425"
+    },
+    {
+      "id": 179,
+      "source_id": 179,
+      "source_name": "7Networks_RH_Cont_Cing_2",
+      "layer": "cortex",
+      "name_en": "Right · Control Cing_2",
+      "name_zh": "右 · 控制网络 Cing_2",
+      "aliases": [
+        "7Networks_RH_Cont_Cing_2"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#ea9426"
+    },
+    {
+      "id": 180,
+      "source_id": 180,
+      "source_name": "7Networks_RH_Cont_PFCmp_1",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCmp_1",
+      "name_zh": "右 · 控制网络 PFCmp_1",
+      "aliases": [
+        "7Networks_RH_Cont_PFCmp_1"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#ea9427"
+    },
+    {
+      "id": 181,
+      "source_id": 181,
+      "source_name": "7Networks_RH_Cont_PFCmp_2",
+      "layer": "cortex",
+      "name_en": "Right · Control PFCmp_2",
+      "name_zh": "右 · 控制网络 PFCmp_2",
+      "aliases": [
+        "7Networks_RH_Cont_PFCmp_2"
+      ],
+      "related_terms": [
+        "控制网络",
+        "Control"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#ea9428"
+    },
+    {
+      "id": 182,
+      "source_id": 182,
+      "source_name": "7Networks_RH_Default_Par_1",
+      "layer": "cortex",
+      "name_en": "Right · Default mode Par_1",
+      "name_zh": "右 · 默认网络 Par_1",
+      "aliases": [
+        "7Networks_RH_Default_Par_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13e4e"
+    },
+    {
+      "id": 183,
+      "source_id": 183,
+      "source_name": "7Networks_RH_Default_Par_2",
+      "layer": "cortex",
+      "name_en": "Right · Default mode Par_2",
+      "name_zh": "右 · 默认网络 Par_2",
+      "aliases": [
+        "7Networks_RH_Default_Par_2"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13e4f"
+    },
+    {
+      "id": 184,
+      "source_id": 184,
+      "source_name": "7Networks_RH_Default_Par_3",
+      "layer": "cortex",
+      "name_en": "Right · Default mode Par_3",
+      "name_zh": "右 · 默认网络 Par_3",
+      "aliases": [
+        "7Networks_RH_Default_Par_3"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13e50"
+    },
+    {
+      "id": 185,
+      "source_id": 185,
+      "source_name": "7Networks_RH_Default_Temp_1",
+      "layer": "cortex",
+      "name_en": "Right · Default mode Temp_1",
+      "name_zh": "右 · 默认网络 Temp_1",
+      "aliases": [
+        "7Networks_RH_Default_Temp_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13d4d"
+    },
+    {
+      "id": 186,
+      "source_id": 186,
+      "source_name": "7Networks_RH_Default_Temp_2",
+      "layer": "cortex",
+      "name_en": "Right · Default mode Temp_2",
+      "name_zh": "右 · 默认网络 Temp_2",
+      "aliases": [
+        "7Networks_RH_Default_Temp_2"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13d4f"
+    },
+    {
+      "id": 187,
+      "source_id": 187,
+      "source_name": "7Networks_RH_Default_Temp_3",
+      "layer": "cortex",
+      "name_en": "Right · Default mode Temp_3",
+      "name_zh": "右 · 默认网络 Temp_3",
+      "aliases": [
+        "7Networks_RH_Default_Temp_3"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13d50"
+    },
+    {
+      "id": 188,
+      "source_id": 188,
+      "source_name": "7Networks_RH_Default_Temp_4",
+      "layer": "cortex",
+      "name_en": "Right · Default mode Temp_4",
+      "name_zh": "右 · 默认网络 Temp_4",
+      "aliases": [
+        "7Networks_RH_Default_Temp_4"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13d51"
+    },
+    {
+      "id": 189,
+      "source_id": 189,
+      "source_name": "7Networks_RH_Default_Temp_5",
+      "layer": "cortex",
+      "name_en": "Right · Default mode Temp_5",
+      "name_zh": "右 · 默认网络 Temp_5",
+      "aliases": [
+        "7Networks_RH_Default_Temp_5"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13d52"
+    },
+    {
+      "id": 190,
+      "source_id": 190,
+      "source_name": "7Networks_RH_Default_PFCv_1",
+      "layer": "cortex",
+      "name_en": "Right · Default mode PFCv_1",
+      "name_zh": "右 · 默认网络 PFCv_1",
+      "aliases": [
+        "7Networks_RH_Default_PFCv_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d13d4e"
+    },
+    {
+      "id": 191,
+      "source_id": 191,
+      "source_name": "7Networks_RH_Default_PFCdPFCm_1",
+      "layer": "cortex",
+      "name_en": "Right · Default mode PFCdPFCm_1",
+      "name_zh": "右 · 默认网络 PFCdPFCm_1",
+      "aliases": [
+        "7Networks_RH_Default_PFCdPFCm_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e4c"
+    },
+    {
+      "id": 192,
+      "source_id": 192,
+      "source_name": "7Networks_RH_Default_PFCdPFCm_2",
+      "layer": "cortex",
+      "name_en": "Right · Default mode PFCdPFCm_2",
+      "name_zh": "右 · 默认网络 PFCdPFCm_2",
+      "aliases": [
+        "7Networks_RH_Default_PFCdPFCm_2"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e4d"
+    },
+    {
+      "id": 193,
+      "source_id": 193,
+      "source_name": "7Networks_RH_Default_PFCdPFCm_3",
+      "layer": "cortex",
+      "name_en": "Right · Default mode PFCdPFCm_3",
+      "name_zh": "右 · 默认网络 PFCdPFCm_3",
+      "aliases": [
+        "7Networks_RH_Default_PFCdPFCm_3"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e4f"
+    },
+    {
+      "id": 194,
+      "source_id": 194,
+      "source_name": "7Networks_RH_Default_PFCdPFCm_4",
+      "layer": "cortex",
+      "name_en": "Right · Default mode PFCdPFCm_4",
+      "name_zh": "右 · 默认网络 PFCdPFCm_4",
+      "aliases": [
+        "7Networks_RH_Default_PFCdPFCm_4"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e50"
+    },
+    {
+      "id": 195,
+      "source_id": 195,
+      "source_name": "7Networks_RH_Default_PFCdPFCm_5",
+      "layer": "cortex",
+      "name_en": "Right · Default mode PFCdPFCm_5",
+      "name_zh": "右 · 默认网络 PFCdPFCm_5",
+      "aliases": [
+        "7Networks_RH_Default_PFCdPFCm_5"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e51"
+    },
+    {
+      "id": 196,
+      "source_id": 196,
+      "source_name": "7Networks_RH_Default_PFCdPFCm_6",
+      "layer": "cortex",
+      "name_en": "Right · Default mode PFCdPFCm_6",
+      "name_zh": "右 · 默认网络 PFCdPFCm_6",
+      "aliases": [
+        "7Networks_RH_Default_PFCdPFCm_6"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e52"
+    },
+    {
+      "id": 197,
+      "source_id": 197,
+      "source_name": "7Networks_RH_Default_PFCdPFCm_7",
+      "layer": "cortex",
+      "name_en": "Right · Default mode PFCdPFCm_7",
+      "name_zh": "右 · 默认网络 PFCdPFCm_7",
+      "aliases": [
+        "7Networks_RH_Default_PFCdPFCm_7"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e53"
+    },
+    {
+      "id": 198,
+      "source_id": 198,
+      "source_name": "7Networks_RH_Default_pCunPCC_1",
+      "layer": "cortex",
+      "name_en": "Right · Default mode pCunPCC_1",
+      "name_zh": "右 · 默认网络 pCunPCC_1",
+      "aliases": [
+        "7Networks_RH_Default_pCunPCC_1"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e4e"
+    },
+    {
+      "id": 199,
+      "source_id": 199,
+      "source_name": "7Networks_RH_Default_pCunPCC_2",
+      "layer": "cortex",
+      "name_en": "Right · Default mode pCunPCC_2",
+      "name_zh": "右 · 默认网络 pCunPCC_2",
+      "aliases": [
+        "7Networks_RH_Default_pCunPCC_2"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03e54"
+    },
+    {
+      "id": 200,
+      "source_id": 200,
+      "source_name": "7Networks_RH_Default_pCunPCC_3",
+      "layer": "cortex",
+      "name_en": "Right · Default mode pCunPCC_3",
+      "name_zh": "右 · 默认网络 pCunPCC_3",
+      "aliases": [
+        "7Networks_RH_Default_pCunPCC_3"
+      ],
+      "related_terms": [
+        "默认网络",
+        "Default mode"
+      ],
+      "hemisphere": "right",
+      "group": "cortex",
+      "color": "#d03f4d"
+    }
+  ]
+}
