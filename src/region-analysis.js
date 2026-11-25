@@ -1,3 +1,6 @@
+import { Color } from 'three';
+import { networkCoverageColor } from './mesh-style.js';
+
 /** Present frozen atlas results without treating names or application IDs as data identity. */
 export function getRegionAnalysis(context, functionalData, networkData) {
   const supported = context?.mode === 'volume' || (context?.mode === 'surface' && ['fsLR32k', 'fsaverage5'].includes(context.templateId));
@@ -279,13 +282,45 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     if (byId('regionDialog').open) renderDetails();
   }
 
+  function renderNetworkLegend(meta) {
+    const legend = byId('networkLegend');
+    if (!legend) return;
+    legend.hidden = !meta;
+    if (!meta) return;
+    const nameEl = byId('networkLegendName'), schemeEl = byId('networkLegendScheme'), canvas = byId('networkLegendScale');
+    if (nameEl) nameEl.textContent = meta.name;
+    if (schemeEl) schemeEl.textContent = `${meta.schemeName} 空间重叠覆盖比例`;
+    const context = canvas?.getContext?.('2d');
+    if (context) {
+      const tmp = new Color();
+      for (let x = 0; x < canvas.width; x++) {
+        networkCoverageColor(tmp, meta.color, x / Math.max(1, canvas.width - 1));
+        context.fillStyle = '#' + tmp.getHexString();
+        context.fillRect(x, 0, 1, canvas.height);
+      }
+    }
+  }
+
   function applyHighlight() {
     const id = highlight.value, ref = reference();
-    const matches = id ? getRegions().filter(region => {
-      const model = getRegionAnalysis(getContext(region.id, region), functionalData, networkData);
-      return coveredNetworks(model.network, ref, scheme()).some(row => String(row.id) === id);
-    }).map(region => region.id) : [];
-    onHighlight(matches);
+    const weights = new Map();
+    if (id) {
+      for (const region of getRegions()) {
+        const model = getRegionAnalysis(getContext(region.id, region), functionalData, networkData);
+        const match = coveredNetworks(model.network, ref, scheme()).find(row => String(row.id) === id);
+        if (match && match.fraction > 0) weights.set(region.id, match.fraction);
+      }
+    }
+    const activeRow = id ? (ref.networks || []).find(row => String(row.id) === id) : null;
+    const meta = activeRow ? {
+      id,
+      name: networkName(activeRow, getLanguage()),
+      schemeName: ref.name,
+      color: color(activeRow.color),
+      weights
+    } : null;
+    renderNetworkLegend(meta);
+    onHighlight([...weights.keys()], meta);
   }
 
   function renderNetworkPills(available) {

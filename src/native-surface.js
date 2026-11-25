@@ -204,7 +204,8 @@ export class NativeSurfaceLayer {
   _paintColors(changedIds) {
     paintFaceColors(this.mesh.geometry.getAttribute('color'), this.data.faceLabels, this.colors, {
       style: normalizeColorStyle(this.options.colorStyle), selected: this.selected,
-      network: this.options.networkRegions, hovered: this.hovered, background: this.background,
+      network: this.options.networkRegions, networkColors: this.options.networkColors,
+      hovered: this.hovered, background: this.background,
       functionColors: this.options.functionColors
     }, changedIds);
   }
@@ -336,11 +337,12 @@ export class NativeSurfaceLayer {
     const {faceLabels,boundaryLabels,boundaryPositions,boundaryNormals}=this.data;
     const style=normalizeColorStyle(options.colorStyle);
     if(this._lastColorSelected!==selected||this._lastColorRevision!==this._colorRevision||
-        this._lastColorStyle!==style||this._lastNetworkRegions!==options.networkRegions||this._lastFunctionColors!==options.functionColors){
+        this._lastColorStyle!==style||this._lastNetworkRegions!==options.networkRegions||
+        this._lastNetworkColors!==options.networkColors||this._lastFunctionColors!==options.functionColors){
       this._paintColors();
       this._lastColorSelected=selected;this._lastColorRevision=this._colorRevision;
       this._lastColorStyle=style;this._lastNetworkRegions=options.networkRegions;
-      this._lastFunctionColors=options.functionColors;
+      this._lastNetworkColors=options.networkColors;this._lastFunctionColors=options.functionColors;
     }
     setConcavityStyle(material,style,true);
     const isolate=options.isolate&&selected!==null&&style!=='function',indexState=`${isolate?selected:'all'}|${Boolean(options.flipFaces)}`;

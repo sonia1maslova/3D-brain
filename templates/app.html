@@ -98,6 +98,15 @@ body>:not(#templateNotice){display:none!important}
     <p>正向显著，非功能概率</p>
   </section>
 
+  <!-- Bottom-Left Frosted Network Coverage Legend -->
+  <section id="networkLegend" class="heat-legend network-legend" aria-label="脑网络空间覆盖色标" hidden>
+    <strong id="networkLegendName"></strong>
+    <span id="networkLegendScheme">Yeo 7 空间重叠覆盖比例</span>
+    <canvas id="networkLegendScale" width="220" height="8" aria-hidden="true"></canvas>
+    <div class="legend-ticks"><span>0%</span><span>50%</span><span>100%</span></div>
+    <p>颜色越深代表重叠占比越高</p>
+  </section>
+
   <!-- Bottom-Center Floating 4-Lens Spatial Dock -->
   <div class="spatial-dock-stack">
     <!-- Contextual Strip for Network Lens -->

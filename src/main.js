@@ -116,7 +116,7 @@ function regionContext(id,region=id===null?null:activeRegions().find(row=>row.id
     ...(mode==='volume'?customAnalysis?.context(volume):{})};
 }
 analysisUI=createRegionAnalysisUI({document,functionalData:functionalAssociations,networkData:networkOverlap,
-  getLanguage:()=>language,getSelected:()=>selected,getRegions:activeRegions,onHighlight:ids=>scene?.setNetworkRegions(ids),
+  getLanguage:()=>language,getSelected:()=>selected,getRegions:activeRegions,onHighlight:(ids,meta)=>scene?.setNetworkRegions(ids,meta),
   getContext:regionContext,getActiveConcept:()=>functionExplorer?.active,
   isProbeMode:()=>activeLens==='probe'||Boolean(coordinateFocus),
   onNetworkSelect:(netId,idx)=>{if(netId)sound.playNetworkGlow(idx);else sound.playLensSwitch();}});

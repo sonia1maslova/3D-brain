@@ -25,9 +25,43 @@ export function normalizeColorStyle(value) {
   return value === 'soft' || value === 'atlas' || value === 'function' ? value : DEFAULT_COLOR_STYLE;
 }
 
-export function regionDisplayColor(target, base, style, { selected, hovered, unassigned, heat } = {}) {
+/** Preserve Yeo network hue while ensuring very pale colors (e.g. Limbic #dcf8a4) stay legible on ivory. */
+export function networkBaseColor(hex, target = new Color()) {
+  target.set(/^#[0-9a-f]{6}$/i.test(hex || '') ? hex : getSelectionColor());
+  const hsl = {};
+  target.getHSL(hsl);
+  if (hsl.l > 0.64) {
+    target.setHSL(hsl.h, Math.min(1, Math.max(hsl.s, 0.58)), 0.52);
+  }
+  return target;
+}
+
+/** Map [0, 1] spatial network coverage to a continuous sRGB gradient from ivory to the network's hue. */
+export function networkCoverageColor(target, networkHex, fraction) {
+  const clamped = Number.isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
+  target.copy(IVORY);
+  if (clamped <= 0) return target;
+  const peak = networkBaseColor(networkHex, new Color());
+  const weight = Math.pow(clamped, 0.65);
+  const start = {}, end = {};
+  IVORY.getRGB(start, 'srgb');
+  peak.getRGB(end, 'srgb');
+  return target.setRGB(
+    start.r + (end.r - start.r) * weight,
+    start.g + (end.g - start.g) * weight,
+    start.b + (end.b - start.b) * weight,
+    'srgb'
+  );
+}
+
+export function regionDisplayColor(target, base, style, { selected, hovered, unassigned, heat, networkColor } = {}) {
   if (style === 'function') return target.copy(heat || IVORY);
   if (selected) return target.copy(ACCENT);
+  if (networkColor) {
+    target.copy(networkColor);
+    if (hovered) target.lerp(ACCENT, 0.14);
+    return target;
+  }
   if (style === 'ivory') target.copy(unassigned ? IVORY_UNASSIGNED : IVORY);
   else {
     target.copy(base || UNASSIGNED);
@@ -58,16 +92,20 @@ export function setConcavityStyle(material, style, surface = false) {
 }
 
 /** For non-indexed faces whose source label never changes when recolored. */
-export function paintFaceColors(attribute, faceLabels, baseColors, { style, selected, network, hovered, background, functionColors }, changedIds = null) {
+export function paintFaceColors(attribute, faceLabels, baseColors, { style, selected, network, networkColors, hovered, background, functionColors }, changedIds = null) {
   const cache = new Map();
   let first = faceLabels.length, end = 0;
   for (let face = 0; face < faceLabels.length; face++) {
     const id = faceLabels[face];
     if (changedIds && !changedIds.has(id)) continue;
     if (!cache.has(id)) {
-      const lit = id !== 0 && (selected === id || network?.has(id));
+      const isSelected = id !== 0 && selected === id;
+      const flatNetwork = id !== 0 && !networkColors && network?.has(id);
+      const netColor = id !== 0 && !isSelected ? networkColors?.get(id) || null : null;
+      const lit = isSelected || flatNetwork || Boolean(netColor);
       const display = regionDisplayColor(new Color(), baseColors.get(id), style, {
-        selected: lit,
+        selected: isSelected || flatNetwork,
+        networkColor: netColor,
         hovered: id !== 0 && hovered === id,
         unassigned: id === 0,
         heat: functionColors?.get(id)

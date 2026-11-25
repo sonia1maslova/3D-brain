@@ -129,15 +129,16 @@ try {
   await page.keyboard.press('Escape');
   pass(`显示设置重构通过：着色风格移除热图、单侧隐藏双侧子组、透视周围不透明度实时可调、QEM 网格简化 ${fullTriangles} → ${halfTriangles} → ${fullTriangles}`);
 
-  // 6. Network Lens: 从网络开始
+  // 6. Network Lens: 从网络开始 (Yeo 17 躯体运动网络 A — coverage gradient in Yeo network color + legend)
   await at('lensNetwork').click();
   assert.equal((await state()).lens, 'network');
   assert.equal(await at('networkDockStrip').isVisible(), true);
-  const netPill = page.locator('#networkPills .network-pill[data-network-id]').first();
-  await netPill.click();
-  assert.ok((await state()).analysis.highlight !== '');
+  await at('networkScheme').selectOption('yeo17');
+  await page.locator('#networkPills .network-pill[data-network-id="3"]').click();
+  assert.equal((await state()).analysis.highlight, '3');
+  assert.equal(await at('networkLegend').isVisible(), true);
   await shot('05-desktop-network-lens');
-  pass('「从网络开始」一级模式：Dock 上方展开 Yeo 彩色网络胶囊栏并直接点亮三维大脑网络');
+  pass('「从网络开始」一级模式：Yeo 17 躯体运动网络 A 按空间覆盖比例以网络原色深浅渐变着色并展示左下角覆盖色标');
 
   // 7. Point Probe Lens: 从坐标点开始
   await at('lensProbe').click();

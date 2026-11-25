@@ -11,8 +11,8 @@ import { NativeSurfaceLayer } from './native-surface.js';
 import { normalizeHemisphereDisplay, hemisphereOffset, hemisphereVisible } from './hemisphere-layout.js';
 import { meshConcavity } from './mesh-concavity.js';
 import {
-  DEFAULT_COLOR_STYLE, DEPTH_OPACITY, attachConcavityShading, getSelectionColor, normalizeColorStyle,
-  paintFaceColors, regionDisplayColor, setConcavityStyle, setSelectionColor
+  DEFAULT_COLOR_STYLE, DEPTH_OPACITY, attachConcavityShading, getSelectionColor, networkCoverageColor,
+  normalizeColorStyle, paintFaceColors, regionDisplayColor, setConcavityStyle, setSelectionColor
 } from './mesh-style.js';
 import { VIEW_AXES } from './orientation-gizmo.js';
 
@@ -30,6 +30,7 @@ export class BrainScene {
     this.selected = null;
     this.hovered = null;
     this.networkRegions = new Set();
+    this.networkColors = null;
     this.functionColors = null;
     this.coordinate = null;
     this.coordinateMarker = null;
@@ -200,6 +201,7 @@ export class BrainScene {
     this.selected = null;
     this.hovered = null;
     this.networkRegions?.clear();
+    this.networkColors = null;
     this.functionColors = null;
     this.setCoordinateMarker(null);
     this._removeSurface();
@@ -231,10 +233,22 @@ export class BrainScene {
     this._updateAppearance();
   }
 
-  setNetworkRegions(ids) {
+  setNetworkRegions(ids, meta = null) {
     const next = new Set(ids);
-    if (next.size === this.networkRegions?.size && [...next].every(id => this.networkRegions.has(id))) return;
+    if (meta?.weights && meta?.color && next.size) {
+      const map = new Map();
+      for (const id of next) {
+        const fraction = meta.weights.get(id) ?? 1;
+        map.set(id, networkCoverageColor(new THREE.Color(), meta.color, fraction));
+      }
+      this.networkRegions = next;
+      this.networkColors = map;
+      this._updateAppearance();
+      return;
+    }
+    if (!this.networkColors && next.size === this.networkRegions?.size && [...next].every(id => this.networkRegions.has(id))) return;
     this.networkRegions = next;
+    this.networkColors = null;
     this._updateAppearance();
   }
 
@@ -584,7 +598,7 @@ export class BrainScene {
   _updateAppearance() {
     for (const mesh of this.regions.values()) this._updateRegionAppearance(mesh);
     this._updateSurfaceAppearance();
-    if (this.nativeVisible) this.nativeLayer?.setOptions({...this.options,networkRegions:this.networkRegions,functionColors:this.functionColors,
+    if (this.nativeVisible) this.nativeLayer?.setOptions({...this.options,networkRegions:this.networkRegions,networkColors:this.networkColors,functionColors:this.functionColors,
       clipPlane:this.clipPlane,clippingEnabled:this.options.clip<1,boundaries:this.options.boundaries!==false});
     this.needsRender=true;
   }
@@ -605,10 +619,10 @@ export class BrainScene {
     material.opacity = faded ? Math.min(this.options.opacity, depthTarget) : this.options.opacity;
     material.roughness = faded ? 0.46 : 0.74;
     const style = normalizeColorStyle(this.options.colorStyle);
-    const lit = !heatmap && (selected || this.networkRegions?.has(id)) && (style === 'ivory' || style === 'soft');
+    const flatLit = !heatmap && (selected || (!this.networkColors && this.networkRegions?.has(id))) && (style === 'ivory' || style === 'soft');
     if (material.emissive) {
-      material.emissive.set(lit ? getSelectionColor() : 0x000000);
-      material.emissiveIntensity = lit ? (revealDepth && selected ? 0.16 : 0.07) : 0;
+      material.emissive.set(flatLit ? getSelectionColor() : 0x000000);
+      material.emissiveIntensity = flatLit ? (revealDepth && selected ? 0.16 : 0.07) : 0;
     }
     material.transparent = material.opacity < 1;
     material.depthWrite = !material.transparent;
@@ -625,8 +639,10 @@ export class BrainScene {
   _setRegionColorStyle(mesh) {
     const id = mesh.userData.regionId, { material } = mesh;
     const style = normalizeColorStyle(this.options.colorStyle);
+    const isSelected = this.selected === id;
     regionDisplayColor(material.color, this.colors.get(id), style, {
-      selected: this.selected === id || this.networkRegions?.has(id),
+      selected: isSelected || (!this.networkColors && this.networkRegions?.has(id)),
+      networkColor: isSelected ? null : this.networkColors?.get(id) || null,
       hovered: this.hovered === id,
       heat: this.functionColors?.get(id)
     });
@@ -898,8 +914,8 @@ export class BrainScene {
   _paintExternalColors(changedIds) {
     const style = normalizeColorStyle(this.options.colorStyle);
     paintFaceColors(this.surface.geometry.getAttribute('color'), this.surface.userData.faceLabels, this.colors, {
-      style, selected: this.selected, network: this.networkRegions, hovered: this.hovered, background: this.background,
-      functionColors: this.functionColors
+      style, selected: this.selected, network: this.networkRegions, networkColors: this.networkColors,
+      hovered: this.hovered, background: this.background, functionColors: this.functionColors
     }, changedIds);
     setConcavityStyle(this.surface.material, style);
   }
