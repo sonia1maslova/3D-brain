@@ -87,7 +87,7 @@ try {
   assert.equal(await page.evaluate(() => window.brainDebug.state.hoveredPreviewId), null);
   console.log('Hover preview dismissed cleanly on leave.');
 
-  // 3. Click the region to pin it, verify prominent close button, click close -> deselects region
+  // 3. Click the region to pin it, click the SAME region again to toggle-deselect, then re-pin and test close button
   await page.mouse.move(hitPos.x, hitPos.y);
   await page.waitForTimeout(70);
   await page.mouse.click(hitPos.x, hitPos.y);
@@ -98,6 +98,19 @@ try {
   assert.equal(await page.locator('#floatingCard').getAttribute('data-preview'), 'false');
   assert.equal(await page.locator('#closeFloatingCard').isVisible(), true);
   if (shotDir) await page.screenshot({ path: resolve(shotDir, '2-pinned-card.png') });
+
+  // Clicking the SAME selected region again deselects it and hides the card cleanly
+  await page.mouse.click(hitPos.x, hitPos.y);
+  await page.waitForTimeout(120);
+  const afterSecondClick = await page.evaluate(() => window.brainDebug.state);
+  assert.equal(afterSecondClick.selected, null);
+  assert.equal(await page.locator('#floatingCard').isVisible(), false);
+  console.log('Second click on selected region cleanly deselected it.');
+
+  // Click again to re-select, then test prominent close button
+  await page.mouse.click(hitPos.x, hitPos.y);
+  await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(() => window.brainDebug.state.selected), hitPos.id);
 
   const closeStyle = await page.locator('#closeFloatingCard').evaluate(el => {
     const cs = getComputedStyle(el);
@@ -115,7 +128,7 @@ try {
   assert.equal(await page.locator('#reopenCardChip').isVisible(), false);
   console.log('Close button closed card AND deselected region.');
 
-  // 4. Switch to AAL3 atlas, verify 166 regions, Yeo network pills, and cross-atlas comparison
+  // 4. Switch to AAL3 atlas, verify 166 regions, Yeo network pills, and NeuroStore functional associations
   await page.locator('#atlasChoice').selectOption('aal3');
   await page.waitForFunction(() => window.brainAtlasDebug().id === 'aal3' && document.body.dataset.ready === 'true' && !window.brainAtlasDebug().pending, {}, { timeout: 60000 });
   const aalState = await page.evaluate(() => window.brainDebug.state);
@@ -128,33 +141,56 @@ try {
   if (shotDir) await page.screenshot({ path: resolve(shotDir, '3-aal3-yeo.png') });
   console.log('AAL3 loaded (166 regions) with Yeo 7 pills:', netPillCount);
 
+  // Verify AAL3 Function Explorer loads all 41 NeuroStore concepts with real positive hits
+  await page.locator('#lensFunction').click();
+  await page.waitForSelector('#regionList .function-option', { timeout: 15000 });
+  const aalConceptCount = await page.locator('#regionList .function-option').count();
+  assert.equal(aalConceptCount, 41, `Expected 41 cognitive concepts in AAL3, got ${aalConceptCount}`);
+  await page.locator('#regionList .function-option[data-concept-id="trm_4aae62e4ad209"]').click();
+  await page.waitForSelector('#functionResults .function-result-row', { timeout: 10000 });
+  const aalCogHits = await page.locator('#functionResults .function-result-row').count();
+  assert.ok(aalCogHits > 0, `Expected positive cognitive control hits in AAL3, got ${aalCogHits}`);
+  console.log(`AAL3 functional associations verified: 41 concepts, cognitive control hits=${aalCogHits}`);
+  await page.locator('#lensRegion').click();
+
   for (const [aid, expectedCount] of [['brainnetome246', 246], ['schaefer200', 200], ['desikan-killiany', 83], ['destrieux2009', 148]]) {
     await page.locator('#atlasChoice').selectOption(aid);
     await page.waitForFunction((target) => window.brainAtlasDebug().id === target && document.body.dataset.ready === 'true' && !window.brainAtlasDebug().pending, aid, { timeout: 60000 });
     const count = await page.evaluate(() => window.brainDebug.state.regions);
     assert.equal(count, expectedCount, `${aid} region count`);
-    console.log(`Atlas ${aid} loaded cleanly: ${count} regions`);
+    await page.locator('#lensFunction').click();
+    await page.waitForSelector('#regionList .function-option', { timeout: 15000 });
+    const cCount = await page.locator('#regionList .function-option').count();
+    assert.equal(cCount, 41, `${aid} concept count`);
+    await page.locator('#regionList .function-option[data-concept-id="trm_4aae62e4ad209"]').click();
+    await page.waitForSelector('#functionResults .function-result-row', { timeout: 10000 });
+    const cogHits = await page.locator('#functionResults .function-result-row').count();
+    assert.ok(cogHits > 0, `Expected positive cognitive control hits in ${aid}`);
+    await page.locator('#lensRegion').click();
+    console.log(`Atlas ${aid} loaded cleanly: ${count} regions, ${cCount} concepts, cognitive control hits=${cogHits}`);
   }
 
-  // 5. Test Feedback Dialog
+  // 5. Test Feedback Dialog (in-page POST /api/feedback, zero GitHub exposure)
+  let capturedFeedbackBody = null;
+  await page.route('**/api/feedback', async route => {
+    capturedFeedbackBody = JSON.parse(route.request().postData() || '{}');
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 'FB-TEST' }) });
+  });
   await page.locator('#feedbackButton').click();
   assert.equal(await page.locator('#feedbackDialog').evaluate(d => d.open), true);
+  const dialogText = await page.locator('#feedbackDialog').textContent();
+  assert.doesNotMatch(dialogText, /github|issue|sonia1maslova/i);
   const ctxText = await page.locator('#feedbackContextPreview').textContent();
   assert.match(ctxText, /Destrieux/);
   await page.locator('#feedbackTitle').fill('测试反馈标题');
   await page.locator('#feedbackDescription').fill('测试反馈描述内容');
   if (shotDir) await page.screenshot({ path: resolve(shotDir, '4-feedback-dialog.png') });
-  const issueHref = await page.evaluate(() => {
-    let captured = null;
-    const orig = window.open;
-    window.open = (u) => { captured = u; return { close() {} }; };
-    document.querySelector('#feedbackForm button[type="submit"]').click();
-    window.open = orig;
-    return captured;
-  });
-  assert.ok(issueHref && issueHref.startsWith('https://github.com/sonia1maslova/3D-brain/issues/new'));
+  await page.locator('#submitFeedbackButton').click();
+  await page.waitForTimeout(150);
+  assert.ok(capturedFeedbackBody && capturedFeedbackBody.title === '测试反馈标题');
   assert.equal(await page.locator('#feedbackDialog').evaluate(d => d.open), false);
-  console.log('Feedback dialog verified:', issueHref.slice(0, 90) + '...');
+  assert.doesNotMatch(await page.content(), /sonia1maslova/i);
+  console.log('In-page feedback submission verified with zero GitHub exposure.');
 
   assert.deepEqual(errors, [], 'Page errors should be empty');
   console.log('ALL E2E CHECKS PASSED!');

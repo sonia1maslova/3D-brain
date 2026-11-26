@@ -26,7 +26,7 @@ import { zipSync } from 'fflate';
 const $=id=>document.getElementById(id);
 const demoCredit=$('credit').getAttribute('href');
 const palette=['#5b8def','#e67e6e','#4cb89c','#9b7ee8','#e5a84b','#54b2d4','#d977a8','#7fb36e'];
-let volume,labels=new Map(),selected=null,hoveredPreviewId=null,worker,ready=false,hasSurface=false,toastTimer,loadToken=0,language='zh',smoothingBusy=false,smoothingRequest=0;
+let volume,labels=new Map(),selected=null,hoveredPreviewId=null,suppressedHoverId=null,worker,ready=false,hasSurface=false,toastTimer,loadToken=0,language='zh',smoothingBusy=false,smoothingRequest=0;
 let catalog=[],pickerMode='search',nearbyCandidates=[],rawPickWorld=null,candidateIds=[];
 let coordinateFocus=null, baseColorStyle='ivory', activeLens='region';
 let crossAtlas=null;
@@ -188,6 +188,8 @@ function clearHoverPreview(){
   updateSelectedSwatch();
 }
 function handleHoverPreview(id){
+  if(id!==suppressedHoverId)suppressedHoverId=null;
+  if(id!==null&&id!==undefined&&id===suppressedHoverId){clearHoverPreview();return;}
   if(selected!==null||coordinateFocus||crossAtlas){clearHoverPreview();return;}
   if($('sidebar').classList.contains('open')||document.querySelector('dialog[open],:popover-open')){clearHoverPreview();return;}
   if(id===null||id===undefined){clearHoverPreview();return;}
@@ -399,6 +401,13 @@ async function importNativeFiles(){
   }catch(e){errorAt('nativeImportError',e);}finally{button.disabled=false;button.textContent='载入表面标签';}
 }
 function pickLocation(id,point,reveal=false){
+  if(activeLens!=='probe'&&id!==null&&id!==undefined&&selected===id){
+    suppressedHoverId=id;
+    sound.playLensSwitch();
+    clearSelectionAndFocus();
+    return;
+  }
+  suppressedHoverId=null;
   if(activeLens==='probe'&&Array.isArray(point)){
     const side=mode==='surface'
       ?nativeSession?.dataset.regions.find(r=>r.id===id)?.hemisphere

@@ -1,32 +1,30 @@
-export const FEEDBACK_REPO_ISSUES_URL = 'https://github.com/sonia1maslova/3D-brain/issues/new';
+export const FEEDBACK_API_ENDPOINT = '/api/feedback';
 
 export const FEEDBACK_CATEGORIES = Object.freeze([
-  { id: 'feature', label: '功能建议', ghLabel: 'enhancement', prefix: '功能建议' },
-  { id: 'bug', label: '问题反馈', ghLabel: 'bug', prefix: '问题反馈' },
-  { id: 'atlas', label: '图谱与译名', ghLabel: 'atlas', prefix: '图谱与译名' },
-  { id: 'other', label: '其他意见', ghLabel: 'feedback', prefix: '反馈' },
+  { id: 'feature', label: '功能建议', prefix: '功能建议' },
+  { id: 'bug', label: '问题反馈', prefix: '问题反馈' },
+  { id: 'atlas', label: '图谱与译名', prefix: '图谱与译名' },
+  { id: 'other', label: '其他意见', prefix: '反馈' },
 ]);
-
-const MAX_URL_LENGTH = 7200;
 
 export function getFeedbackCategory(id) {
   return FEEDBACK_CATEGORIES.find(item => item.id === id) || FEEDBACK_CATEGORIES[0];
 }
 
-export function formatFeedbackMarkdown({ category = 'feature', title = '', description = '', contact = '', includeContext = true, context = {} } = {}) {
+export function formatFeedbackText({ category = 'feature', title = '', description = '', contact = '', includeContext = true, context = {} } = {}) {
   const cat = getFeedbackCategory(category);
   const cleanTitle = String(title || '').trim();
   const cleanDesc = String(description || '').trim();
   const cleanContact = String(contact || '').trim();
   const lines = [
-    `## 反馈类型`,
-    cat.label,
+    `反馈类型：${cat.label}`,
+    cleanTitle ? `标题：${cleanTitle}` : null,
     '',
-    `## 详细描述`,
+    '详细描述：',
     cleanDesc || '（未填写）',
-  ];
+  ].filter(line => line !== null);
   if (cleanContact) {
-    lines.push('', '## 联系方式（可选）', cleanContact);
+    lines.push('', `联系方式：${cleanContact}`);
   }
   if (includeContext && context && typeof context === 'object') {
     const ctxRows = [
@@ -37,36 +35,22 @@ export function formatFeedbackMarkdown({ category = 'feature', title = '', descr
       ['坐标落点', context.coordinate || '无'],
       ['显示语言', context.language === 'en' ? 'English' : '中文'],
       ['视口尺寸', context.viewport || '—'],
-      ['页面地址', context.pageUrl || '—'],
     ];
-    lines.push('', '## 页面上下文（自动附带，不含本地数据）');
-    for (const [k, v] of ctxRows) lines.push(`- **${k}**：${v}`);
+    lines.push('', '页面环境信息（不含本地上传文件）：');
+    for (const [k, v] of ctxRows) lines.push(`- ${k}：${v}`);
   }
-  const issueTitle = `[${cat.prefix}] ${cleanTitle || cleanDesc.slice(0, 42) || '3D_brain 使用反馈'}`;
-  return { issueTitle, body: lines.join('\n'), ghLabel: cat.ghLabel };
+  const heading = `[${cat.prefix}] ${cleanTitle || cleanDesc.slice(0, 42) || '3D_brain 使用反馈'}`;
+  return { heading, body: lines.join('\n') };
 }
 
-export function buildGitHubIssueUrl(payload, baseUrl = FEEDBACK_REPO_ISSUES_URL) {
-  const { issueTitle, body, ghLabel } = formatFeedbackMarkdown(payload);
-  const url = new URL(baseUrl);
-  url.searchParams.set('title', issueTitle);
-  url.searchParams.set('labels', ghLabel);
-  url.searchParams.set('body', body);
-  if (url.toString().length > MAX_URL_LENGTH) {
-    const suffix = '\n\n…（内容过长已截断，完整内容可使用“复制反馈内容”粘贴）';
-    let lo = 0, hi = body.length;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      url.searchParams.set('body', body.slice(0, mid) + suffix);
-      if (url.toString().length <= MAX_URL_LENGTH) lo = mid;
-      else hi = mid - 1;
-    }
-    url.searchParams.set('body', body.slice(0, lo) + suffix);
-  }
-  return url.toString();
-}
-
-export function initFeedbackDialog({ document, window: win = globalThis.window, getContext = () => ({}), onToast = () => {} }) {
+export function initFeedbackDialog({
+  document,
+  window: win = globalThis.window,
+  fetchImpl = globalThis.fetch,
+  endpoint = FEEDBACK_API_ENDPOINT,
+  getContext = () => ({}),
+  onToast = () => {},
+}) {
   const byId = id => document.getElementById(id);
   const dialog = byId('feedbackDialog');
   const form = byId('feedbackForm');
@@ -74,13 +58,16 @@ export function initFeedbackDialog({ document, window: win = globalThis.window, 
   const titleInput = byId('feedbackTitle');
   const descInput = byId('feedbackDescription');
   const contactInput = byId('feedbackContact');
+  const websiteInput = byId('feedbackWebsite');
   const includeCtx = byId('feedbackIncludeContext');
   const ctxPreview = byId('feedbackContextPreview');
   const errorEl = byId('feedbackError');
+  const submitBtn = byId('submitFeedbackButton');
   const copyBtn = byId('copyFeedbackButton');
   if (!dialog || !form || !categoryHost) return null;
 
   let activeCategory = FEEDBACK_CATEGORIES[0].id;
+  let submitting = false;
 
   function renderCategories() {
     const frag = document.createDocumentFragment();
@@ -106,6 +93,7 @@ export function initFeedbackDialog({ document, window: win = globalThis.window, 
       title: titleInput?.value || '',
       description: descInput?.value || '',
       contact: contactInput?.value || '',
+      website: websiteInput?.value || '',
       includeContext: Boolean(includeCtx?.checked),
       context: getContext(),
     };
@@ -124,19 +112,30 @@ export function initFeedbackDialog({ document, window: win = globalThis.window, 
     ctxPreview.textContent = parts.join(' · ');
   }
 
+  function showError(message) {
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    errorEl.hidden = !message;
+  }
+
   function validate() {
     const desc = (descInput?.value || '').trim();
     const title = (titleInput?.value || '').trim();
     if (!desc && !title) {
-      if (errorEl) {
-        errorEl.textContent = '请至少填写反馈标题或详细说明。';
-        errorEl.hidden = false;
-      }
+      showError('请至少填写反馈标题或详细说明。');
       descInput?.focus();
       return false;
     }
-    if (errorEl) errorEl.hidden = true;
+    showError('');
     return true;
+  }
+
+  function setBusy(next) {
+    submitting = Boolean(next);
+    if (submitBtn) {
+      submitBtn.disabled = submitting;
+      submitBtn.textContent = submitting ? '正在提交…' : '提交反馈';
+    }
   }
 
   async function copyText(text) {
@@ -154,26 +153,49 @@ export function initFeedbackDialog({ document, window: win = globalThis.window, 
     return Boolean(ok);
   }
 
-  form.onsubmit = event => {
+  form.onsubmit = async event => {
     event.preventDefault();
-    if (!validate()) return;
-    const url = buildGitHubIssueUrl(currentPayload());
-    const opened = win?.open?.(url, '_blank', 'noopener,noreferrer');
-    if (opened) {
+    if (submitting || !validate()) return;
+    if (win?.location?.protocol === 'file:') {
+      showError('离线本地文件模式无法直接提交，请在线访问后提交，或点击“复制反馈内容”。');
+      return;
+    }
+    if (typeof fetchImpl !== 'function') {
+      showError('当前环境不支持在线提交，请点击“复制反馈内容”。');
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(currentPayload()),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        showError(data?.error || '提交失败，请稍后重试或点击“复制反馈内容”。');
+        return;
+      }
+      if (titleInput) titleInput.value = '';
+      if (descInput) descInput.value = '';
+      if (websiteInput) websiteInput.value = '';
+      showError('');
       dialog.close();
-      onToast('已打开 GitHub 反馈页面并自动填好内容。');
-    } else {
-      onToast('浏览器拦截了新标签页，可点击“复制反馈内容”手动发送。');
+      onToast('提交成功，感谢你的反馈！');
+    } catch {
+      showError('网络异常，未能发送反馈，请稍后重试或点击“复制反馈内容”。');
+    } finally {
+      setBusy(false);
     }
   };
 
   if (copyBtn) {
     copyBtn.onclick = async () => {
       if (!validate()) return;
-      const { issueTitle, body } = formatFeedbackMarkdown(currentPayload());
+      const { heading, body } = formatFeedbackText(currentPayload());
       try {
-        const ok = await copyText(`# ${issueTitle}\n\n${body}`);
-        onToast(ok ? '已复制完整反馈内容到剪贴板，可直接粘贴发送。' : '无法写入剪贴板，请手动复制。');
+        const ok = await copyText(`${heading}\n\n${body}`);
+        onToast(ok ? '已复制反馈内容到剪贴板。' : '无法写入剪贴板，请手动复制。');
       } catch {
         onToast('无法写入剪贴板，请手动复制。');
       }
@@ -184,12 +206,13 @@ export function initFeedbackDialog({ document, window: win = globalThis.window, 
 
   return {
     open() {
-      if (errorEl) errorEl.hidden = true;
+      showError('');
+      setBusy(false);
       updateContextPreview();
       renderCategories();
       dialog.showModal();
       titleInput?.focus();
     },
-    get state() { return { category: activeCategory }; },
+    get state() { return { category: activeCategory, submitting }; },
   };
 }
