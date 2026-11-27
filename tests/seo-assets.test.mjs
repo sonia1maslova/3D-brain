@@ -10,7 +10,7 @@ test('SEO assets (robots.txt, sitemap.xml, og-preview.png, and index.html metada
 
   const sitemap = await readFile(resolve('docs/sitemap.xml'), 'utf8');
   assert.match(sitemap, /<loc>https:\/\/3d-brain\.pages\.dev\/<\/loc>/);
-  assert.match(sitemap, /<loc>https:\/\/3d-brain\.pages\.dev\/pipeline\.html<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/3d-brain\.pages\.dev\/pipeline<\/loc>/);
 
   const ogPng = await readFile(resolve('docs/og-preview.png'));
   // Valid PNG signature: 89 50 4E 47 0D 0A 1A 0A
