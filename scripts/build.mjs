@@ -1,5 +1,5 @@
-import { build } from 'esbuild';
-import { readFile,writeFile,mkdir,cp,readdir } from 'node:fs/promises';
+import { build, transform } from 'esbuild';
+import { readFile,writeFile,mkdir,cp,readdir,rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 const root=resolve(import.meta.dirname,'..');process.chdir(root);await mkdir('dist',{recursive:true});
@@ -21,7 +21,10 @@ const surfaceManifest=JSON.parse(await readFile('public/surface/manifest.json','
 for(const template of surfaceManifest.templates){for(const item of Object.values(template.hemispheres))surfaceFiles.add(item.file);for(const item of Object.values(template.demoLabels||{}))surfaceFiles.add(item.file);}
 for(const item of Object.values(surfaceManifest.demo.giftiLabels||{}))surfaceFiles.add(item.file);
 const surfaceAssets={manifest:surfaceManifest,files:Object.fromEntries(await Promise.all([...surfaceFiles].map(async name=>[name,(await readFile('public/surface/'+name)).toString('base64')])))};
-let css=await readFile('src/styles.css','utf8');css+='\n'+await readFile('src/taste-workbench.css','utf8');const font=await readFile('public/fonts/plex-sans.ttf');css=css.replace("url('./fonts/plex-sans.woff2') format('woff2')",`url('data:font/ttf;base64,${font.toString('base64')}') format('truetype')`);
+const rawCss=(await readFile('src/styles.css','utf8'))+'\n'+(await readFile('src/taste-workbench.css','utf8'));
+const font=await readFile('public/fonts/plex-sans.ttf');
+const css=rawCss.replace("url('./fonts/plex-sans.woff2') format('woff2')",`url('data:font/ttf;base64,${font.toString('base64')}') format('truetype')`);
+const webCss=(await transform(rawCss.replace("url('./fonts/plex-sans.woff2') format('woff2')","url('../fonts/plex-sans.ttf') format('truetype')"),{loader:'css',minify:true})).code;
 let template=await readFile('templates/app.html','utf8');
 // The source template redirects accidental browser opens to the built entry.
 // Remove its fallback UI and navigation before embedding the real application.
@@ -40,7 +43,7 @@ for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','schaefer200',
 }
 const licenseText=licenses.join('\n\n');
 
-async function renderPage(catalog = []) {
+async function bundleApp(catalog = []) {
   const offline=catalog.length===0;
   const define=Object.fromEntries(Object.entries({
     __WORKER_SOURCE__:worker.outputFiles[0].text,
@@ -52,9 +55,48 @@ async function renderPage(catalog = []) {
     __ATLAS_CATALOG__:catalog,
   }).map(([name,value])=>[name,JSON.stringify(value)]));
   const app=await build({absWorkingDir:root,entryPoints:[resolve(root,'src/main.js')],tsconfigRaw:{},bundle:true,write:false,format:'iife',target:'es2020',minify:true,legalComments:'eof',define});
-  const html=template.replace('/*__STYLE__*/',()=>css).replace('/*__APP__*/',()=>app.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+  return app.outputFiles[0].text;
+}
+
+async function renderPage(catalog = [], prebuiltAppJs = null) {
+  const appJs=prebuiltAppJs ?? await bundleApp(catalog);
+  const html=template.replace('/*__STYLE__*/',()=>css).replace('/*__APP__*/',()=>appJs.replace(/<\/script/gi,'<\\/script'));
   if(html.includes('/*__STYLE__*/')||html.includes('/*__APP__*/'))throw Error('Unresolved template markers remain in the runnable page.');
   return html+'\n<!-- Third-party licenses\n'+licenseText.replaceAll('--','—')+'\n-->';
+}
+
+async function writeDocsWebBundle(appJs) {
+  const cssHash=hash(webCss).slice(0,8);
+  const jsHash=hash(appJs).slice(0,8);
+  const cssFile=`app.${cssHash}.css`;
+  const jsFile=`app.${jsHash}.js`;
+  await mkdir('docs/assets',{recursive:true});
+  await mkdir('docs/fonts',{recursive:true});
+  for(const entry of await readdir('docs/assets')) {
+    if(/^app\.[0-9a-f]{8}\.(css|js)$/.test(entry) && entry!==cssFile && entry!==jsFile) {
+      await rm(resolve('docs/assets',entry),{force:true});
+    }
+  }
+  await writeFile(resolve('docs/assets',cssFile),webCss);
+  await writeFile(resolve('docs/assets',jsFile),appJs);
+  await cp('public/fonts/plex-sans.ttf','docs/fonts/plex-sans.ttf');
+  await writeFile('docs/THIRD_PARTY_LICENSES.txt',licenseText);
+  await writeFile('docs/_headers',[
+    '/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/fonts/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+  ].join('\n'));
+  const docsHtml=template
+    .replace('<style>/*__STYLE__*/</style>',()=>`<link rel="stylesheet" href="./assets/${cssFile}">`)
+    .replace('<script>/*__APP__*/</script>',()=>`<script src="./assets/${jsFile}"></script>`)
+    +'\n<!-- Third-party licenses: ./THIRD_PARTY_LICENSES.txt -->\n';
+  if(docsHtml.includes('/*__STYLE__*/')||docsHtml.includes('/*__APP__*/'))throw Error('Unresolved template markers remain in docs/index.html.');
+  if(Buffer.byteLength(docsHtml)>=100*1024)throw Error(`docs/index.html unexpectedly large: ${Buffer.byteLength(docsHtml)} bytes.`);
+  await writeFile('docs/index.html',docsHtml);
+  console.log(`Built docs/index.html (${(Buffer.byteLength(docsHtml)/1024).toFixed(1)} KiB) + assets/${cssFile} (${(Buffer.byteLength(webCss)/1024).toFixed(1)} KiB) + assets/${jsFile} (${(Buffer.byteLength(appJs)/1024/1024).toFixed(2)} MiB).`);
 }
 
 async function readPublicOrDist(file) {
@@ -146,8 +188,10 @@ async function copyReadableTree(src, dst) {
 
 const catalog=await readAtlasCatalog();
 if(catalog.length){
-  const multi=await renderPage(catalog);
+  const multiAppJs=await bundleApp(catalog);
+  const multi=await renderPage(catalog,multiAppJs);
   await copyReadableTree('public/atlases','dist/atlases');
   await writeFile('dist/multi-atlas.html',multi);
   console.log(`Built dist/multi-atlas.html (${(Buffer.byteLength(multi)/1024/1024).toFixed(2)} MiB), with volume atlases loaded on demand.`);
+  await writeDocsWebBundle(multiAppJs);
 }

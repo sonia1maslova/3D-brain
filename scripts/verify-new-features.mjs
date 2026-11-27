@@ -6,7 +6,19 @@ import assert from 'node:assert/strict';
 
 const root = resolve('docs');
 const shotDir = process.argv[2] ? resolve(process.argv[2]) : null;
-const types = { '.html': 'text/html;charset=utf-8', '.json': 'application/json', '.txt': 'text/plain;charset=utf-8', '.md': 'text/plain;charset=utf-8' };
+const types = {
+  '.html': 'text/html;charset=utf-8',
+  '.css': 'text/css;charset=utf-8',
+  '.js': 'text/javascript;charset=utf-8',
+  '.json': 'application/json;charset=utf-8',
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.xml': 'application/xml;charset=utf-8',
+  '.txt': 'text/plain;charset=utf-8',
+  '.md': 'text/plain;charset=utf-8',
+};
 
 const server = createServer((req, res) => {
   try {
