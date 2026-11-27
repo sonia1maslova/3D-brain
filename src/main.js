@@ -19,6 +19,7 @@ import { initAccentTheme } from './accent-theme.js';
 import { initHemisphereControls } from './hemisphere-controls.js';
 import { inferHemisphere } from './hemisphere-layout.js';
 import { EXPLODE_PRESET } from './explode-layout.js';
+import { normalizeSmoothVox } from './geometry.js';
 import { ANATOMICAL_ATLAS, SCHAEFER_ATLAS, createAtlasLibrary } from './atlas-library.js';
 import { createSoundEngine } from './sound-engine.js';
 import { initFeedbackDialog } from './feedback.js';
@@ -28,7 +29,7 @@ import { zipSync } from 'fflate';
 const $=id=>document.getElementById(id);
 const demoCredit=$('credit').getAttribute('href');
 const palette=['#5b8def','#e67e6e','#4cb89c','#9b7ee8','#e5a84b','#54b2d4','#d977a8','#7fb36e'];
-let volume,labels=new Map(),selected=null,hoveredPreviewId=null,suppressedHoverId=null,worker,ready=false,hasSurface=false,toastTimer,loadToken=0,language='zh',smoothingBusy=false,smoothingRequest=0;
+let volume,labels=new Map(),selected=null,hoveredPreviewId=null,suppressedHoverId=null,worker,ready=false,hasSurface=false,toastTimer,loadToken=0,language='zh',smoothingBusy=false,smoothingRequest=0,smoothVox=0;
 let catalog=[],pickerMode='search',nearbyCandidates=[],rawPickWorld=null,candidateIds=[];
 let coordinateFocus=null, baseColorStyle='ivory', activeLens='region';
 let crossAtlas=null;
@@ -283,6 +284,7 @@ function updateModeUI(){
   hemisphereControls.refresh();
   syncExplodeUI();
   updateSmoothingStatus();
+  updateSmoothVoxUI();
   updateMeshRetentionUI();
 }
 function refreshDatasetInfo(){
@@ -302,7 +304,7 @@ function refreshDatasetInfo(){
   credit.textContent=atlasSource?'解剖图谱来源与许可':'Schaefer 2018 · 演示数据来源';
   if(atlasSource)credit.hidden=false;
 }
-function viewSnapshot(){const {smoothing,meshRetention,colorStyle,depthReveal,depthOpacity,...view}=scene.options;return view;}
+function viewSnapshot(){const {smoothing,smoothVox: _sv,meshRetention,colorStyle,depthReveal,depthOpacity,...view}=scene.options;return view;}
 function restoreView(view){
   scene.setOptions(view);scene.setFaceOrientation(Boolean(view.flipFaces));
   $('opacity').value=Math.round(view.opacity*100);$('opacityValue').textContent=$('opacity').value+'%';$('clip').value=Math.round(view.clip*100);
@@ -679,8 +681,37 @@ function applyExplode(factor,{animate=false,playSound=false}={}){
   syncExplodeUI();
   if(playSound&&prev!==next)sound.playDrawerToggle(next);
 }
-function surfaceMode(enabled){if(mode!=='volume')return;hasSurface=hasSurface||Boolean(scene?.surface);scene?.setSurfaceVisible(enabled);$('roiTab').classList.toggle('active',!enabled);$('surfaceTab').classList.toggle('active',enabled);$('roiTab').setAttribute('aria-pressed',String(!enabled));$('surfaceTab').setAttribute('aria-pressed',String(enabled));$('smoothing').disabled=enabled;$('smoothingHint').textContent=enabled?'当前显示已载入的皮层表面，平滑设置仅用于脑区外壳。':'调整三维外观，体素与体积统计保持原始值。';updateDepthReveal();updateSmoothingStatus();updateMeshRetentionUI();hemisphereControls.refresh();syncExplodeUI();}
-function stopWorker(){if(worker){worker.terminate();worker=null;}ready=false;smoothingRequest++;smoothingBusy=false;$('loading').hidden=true;$('smoothing').disabled=Boolean(scene?.surfaceVisible);updateMeshRetentionUI();$('cancelBuild').disabled=false;}
+function surfaceMode(enabled){if(mode!=='volume')return;hasSurface=hasSurface||Boolean(scene?.surface);scene?.setSurfaceVisible(enabled);$('roiTab').classList.toggle('active',!enabled);$('surfaceTab').classList.toggle('active',enabled);$('roiTab').setAttribute('aria-pressed',String(!enabled));$('surfaceTab').setAttribute('aria-pressed',String(enabled));$('smoothing').disabled=enabled;$('smoothingHint').textContent=enabled?'当前显示已载入的皮层表面，平滑设置仅用于脑区外壳。':'调整三维外观，体素与体积统计保持原始值。';updateDepthReveal();updateSmoothingStatus();updateSmoothVoxUI();updateMeshRetentionUI();hemisphereControls.refresh();syncExplodeUI();}
+function stopWorker(){if(worker){worker.terminate();worker=null;}ready=false;smoothingRequest++;smoothingBusy=false;$('loading').hidden=true;$('smoothing').disabled=Boolean(scene?.surfaceVisible);updateSmoothVoxUI();updateMeshRetentionUI();$('cancelBuild').disabled=false;}
+function buildVolumeMeshes(v,{preserveState=false}={}){
+  if(!scene||!v)return;
+  stopWorker();
+  if(preserveState)scene.resetRegionMeshes();
+  state.generated=0;state.total=v.regions.length;
+  scene.options.smoothVox=smoothVox;
+  const prefix=smoothVox>0?`体素平滑 ${smoothVox} vox · 生成脑区网格`:'生成脑区网格';
+  $('loading').hidden=false;$('smoothing').disabled=true;$('meshRetention').disabled=true;if($('smoothVox'))$('smoothVox').disabled=true;$('exportMesh').disabled=true;
+  $('progress').value=0;$('loadingText').textContent=`${prefix} 0 / ${v.regions.length}`;
+  const blob=new Blob([__WORKER_SOURCE__],{type:'text/javascript'}),url=URL.createObjectURL(blob);worker=new Worker(url);URL.revokeObjectURL(url);
+  const currentWorker=worker,buildSmoothVox=smoothVox;
+  worker.onmessage=async({data:m})=>{
+    if(worker!==currentWorker)return;
+    if(m.type==='mesh'){scene.addRegion(m,colorFor(m.id));if(selected===m.id)$('exportMesh').disabled=false;}
+    if(m.type==='progress'){state.generated=m.done;$('loadingText').textContent=`${prefix} ${m.done} / ${m.total}`;$('meshStatus').textContent=`${m.done} / ${m.total} 个脑区`;$('progress').value=m.done/m.total*100;}
+    if(m.type==='done'){
+      worker.terminate();worker=null;$('cancelBuild').disabled=true;$('loadingText').textContent='正在平滑脑区';
+      const smoothed=await applySmoothingLevel();
+      if(volume!==v||smoothVox!==buildSmoothVox)return;
+      ready=Boolean(smoothed);$('loading').hidden=true;$('cancelBuild').disabled=false;$('smoothing').disabled=Boolean(scene?.surfaceVisible);updateSmoothVoxUI();updateMeshRetentionUI();
+      $('exportMesh').disabled=selected===null||!canExport(selected);
+      $('meshStatus').textContent=`${v.regions.length} 个脑区${ready?'':' · 平滑未完成'}`;document.body.dataset.ready=ready?'true':'partial';
+    }
+    if(m.type==='error'){stopWorker();$('meshStatus').textContent=`生成中断 · ${state.generated}/${state.total}`;toast(m.message);$('notice').textContent=m.message+' 已完成的脑区网格仍可查看，切片保留完整图谱。';document.body.dataset.ready='partial';}
+  };
+  worker.onerror=e=>{stopWorker();toast(`网格生成失败：${e.message}`);};document.body.dataset.ready='building';
+  const {dims,data,dataByRegion,affine,regions}=v;
+  worker.postMessage({type:'build',volume:{dims,data,dataByRegion,affine,regions},smoothVox:buildSmoothVox});
+}
 async function loadVolume(v,newLabels,source='user'){
   clearHoverPreview();
   clearCoordinate();
@@ -695,25 +726,7 @@ async function loadVolume(v,newLabels,source='user'){
   updateLabels();selectRegion(null);setPickerMode('search');
   refreshDatasetInfo();
   if(!scene){toast('三维视图无法启动，体素切片仍可使用。');return;}
-  $('loading').hidden=false;$('smoothing').disabled=true;$('meshRetention').disabled=true;$('progress').value=0;$('loadingText').textContent=`生成脑区网格 0 / ${v.regions.length}`;
-  const blob=new Blob([__WORKER_SOURCE__],{type:'text/javascript'}),url=URL.createObjectURL(blob);worker=new Worker(url);URL.revokeObjectURL(url);
-  const currentWorker=worker;
-  worker.onmessage=async({data:m})=>{
-    if(worker!==currentWorker)return;
-    if(m.type==='mesh'){scene.addRegion(m,colorFor(m.id));if(selected===m.id)$('exportMesh').disabled=false;}
-    if(m.type==='progress'){state.generated=m.done;$('loadingText').textContent=`生成脑区网格 ${m.done} / ${m.total}`;$('meshStatus').textContent=`${m.done} / ${m.total} 个脑区`;$('progress').value=m.done/m.total*100;}
-    if(m.type==='done'){
-      worker.terminate();worker=null;$('cancelBuild').disabled=true;$('loadingText').textContent='正在平滑脑区';
-      const smoothed=await applySmoothingLevel();
-      if(volume!==v)return;
-      ready=Boolean(smoothed);$('loading').hidden=true;$('cancelBuild').disabled=false;$('smoothing').disabled=Boolean(scene?.surfaceVisible);updateMeshRetentionUI();
-      $('meshStatus').textContent=`${v.regions.length} 个脑区${ready?'':' · 平滑未完成'}`;document.body.dataset.ready=ready?'true':'partial';
-    }
-    if(m.type==='error'){stopWorker();$('meshStatus').textContent=`生成中断 · ${state.generated}/${state.total}`;toast(m.message);$('notice').textContent=m.message+' 已完成的脑区网格仍可查看，切片保留完整图谱。';document.body.dataset.ready='partial';}
-  };
-  worker.onerror=e=>{stopWorker();toast(`网格生成失败：${e.message}`);};document.body.dataset.ready='building';
-  const {dims,data,dataByRegion,affine,regions}=v;
-  worker.postMessage({type:'build',volume:{dims,data,dataByRegion,affine,regions}});
+  buildVolumeMeshes(v,{preserveState:false});
 }
 
 async function loadCatalogAtlas(id){
@@ -768,6 +781,16 @@ for(const [id,anchorId,preferAbove] of [['displaySettings','settingsButton',fals
   new ResizeObserver(()=>{if(popover.matches(':popover-open'))position();}).observe(popover);
 }
 function updateSmoothingStatus(){const levels=['原始外壳','轻度平滑','中等平滑','较强平滑'];$('smoothingStatus').textContent=mode==='surface'?'标准表面':scene?.surfaceVisible?'皮层表面':smoothingBusy?'正在处理几何…':levels[Number($('smoothing').value)];}
+function updateSmoothVoxUI(){
+  const input=$('smoothVox'),val=$('smoothVoxValue'),setting=$('smoothVoxSetting'),hint=$('smoothVoxHint');
+  if(!input)return;
+  const hidden=mode!=='volume'||Boolean(scene?.surfaceVisible);
+  if(setting)setting.hidden=hidden;
+  if(hint)hint.hidden=hidden;
+  input.disabled=hidden||smoothingBusy||Boolean(worker);
+  input.value=String(smoothVox);
+  if(val)val.textContent=smoothVox>0?`${smoothVox} vox`:'关闭';
+}
 function updateMeshRetentionUI(){
   const hidden=mode!=='volume'||Boolean(scene?.surfaceVisible);
   $('meshRetentionSetting').hidden=hidden;$('meshRetentionStats').hidden=hidden;
@@ -788,20 +811,34 @@ function updateMeshRetentionUI(){
 async function applySmoothingLevel(){
   if(mode!=='volume')return false;
   const request=++smoothingRequest,level=Number($('smoothing').value),retention=Number($('meshRetention').value);
-  smoothingBusy=true;updateSmoothingStatus();updateMeshRetentionUI();$('exportMesh').disabled=true;
+  smoothingBusy=true;updateSmoothingStatus();updateSmoothVoxUI();updateMeshRetentionUI();$('exportMesh').disabled=true;
   try{
     if(scene)scene.options.meshRetention=retention;
     return await scene?.setSmoothing(level);
   }catch(e){toast(`网格处理失败：${e.message}`);return false;}
   finally{
     if(request===smoothingRequest){
-      smoothingBusy=false;updateSmoothingStatus();updateMeshRetentionUI();
+      smoothingBusy=false;updateSmoothingStatus();updateSmoothVoxUI();updateMeshRetentionUI();
       $('exportMesh').disabled=selected===null||!canExport(selected);
     }
   }
 }
 $('smoothing').onchange=applySmoothingLevel;
 $('meshRetention').onchange=applySmoothingLevel;
+if($('smoothVox')){
+  $('smoothVox').oninput=()=>{
+    const preview=normalizeSmoothVox($('smoothVox').value);
+    if($('smoothVoxValue'))$('smoothVoxValue').textContent=preview>0?`${preview} vox`:'关闭';
+  };
+  $('smoothVox').onchange=()=>{
+    const next=normalizeSmoothVox($('smoothVox').value);
+    if(next===smoothVox){updateSmoothVoxUI();return;}
+    smoothVox=next;
+    updateSmoothVoxUI();
+    if(mode==='volume'&&volume&&scene&&!scene.surfaceVisible)buildVolumeMeshes(volume,{preserveState:true});
+  };
+}
+updateSmoothVoxUI();
 syncSoundToggle();
 $('soundToggle').onclick=()=>{sound.toggle();syncSoundToggle();};
 for(const [lens,btnId] of Object.entries(LENS_BUTTONS)){
@@ -918,7 +955,7 @@ window.brainAtlasDebug=()=>({
   pending:Boolean(volume?.atlasPending),
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
-window.brainDebug={get scene(){return scene;},get state(){return {...state,mode,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
+window.brainDebug={get scene(){return scene;},get state(){return {...state,mode,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
 if(atlasLibrary){
   for(const entry of atlasLibrary.entries)$('atlasChoice').append(new Option(entry.title,entry.id));
   $('atlasChoice').onchange=()=>{const id=$('atlasChoice').value;if(id)loadCatalogAtlas(id);else $('atlasChoice').value=volume?.atlasEntry?.id||'';};

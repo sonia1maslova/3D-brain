@@ -42,7 +42,7 @@ export class BrainScene {
     this._explodeTarget = 0;
     this._explodeMotion = null;
     this._explodeAnchors = null;
-    this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, isolate: false, wireframe: false, clip: 1, smoothing: 2, meshRetention: 1, flipFaces:false,
+    this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, isolate: false, wireframe: false, clip: 1, smoothing: 2, smoothVox: 0, meshRetention: 1, flipFaces:false,
       colorStyle: DEFAULT_COLOR_STYLE, depthReveal: false };
     this._meshStats = { originalTriangles: 0, simplifiedTriangles: 0 };
     this._smoothingRequest = 0;
@@ -158,7 +158,7 @@ export class BrainScene {
     this.resetView();
   }
 
-  addRegion({ id, positions, indices }, color) {
+  addRegion({ id, positions, indices, smoothVox = 0 }, color) {
     if (!positions?.length) return;
     id = Number(id);
     if (this.regions.has(id)) this._removeRegion(id);
@@ -194,12 +194,22 @@ export class BrainScene {
     mesh.userData.originalPositions = originalPositions;
     mesh.userData.originalIndices = originalIndices;
     mesh.userData.smoothingLevel = 0;
+    mesh.userData.voxelSmoothed = smoothVox > 0;
     mesh.userData.flippedFaces=false;
     this._setRegionFaceOrientation(mesh,this.options.flipFaces);
     this.regions.set(id, mesh);
     this.roiGroup.add(mesh);
     this._updateRegionAppearance(mesh);
     this.needsRender=true;
+  }
+
+  resetRegionMeshes() {
+    this._smoothingRequest++;
+    this._smoothingInProgress = false;
+    this._atlasSmoothing = null;
+    for (const id of [...this.regions.keys()]) this._removeRegion(id);
+    this._meshStats = { originalTriangles: 0, simplifiedTriangles: 0 };
+    this.needsRender = true;
   }
 
   clearRegions() {
@@ -636,7 +646,7 @@ export class BrainScene {
     if (!this.inverseAffine || !this.volume?.data) return;
     const geometry = mesh.geometry, concavity = geometry.getAttribute('concavity');
     const posArr = geometry.getAttribute('position').array;
-    if (mesh.userData.simplified) {
+    if (mesh.userData.simplified || mesh.userData.voxelSmoothed) {
       const idxArr = geometry.index.array;
       concavity.array.set(meshConcavity(posArr, idxArr));
       concavity.needsUpdate = true;
