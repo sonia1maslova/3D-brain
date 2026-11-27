@@ -18,9 +18,11 @@ import { initViewerBackground } from './viewer-background.js';
 import { initAccentTheme } from './accent-theme.js';
 import { initHemisphereControls } from './hemisphere-controls.js';
 import { inferHemisphere } from './hemisphere-layout.js';
+import { EXPLODE_PRESET } from './explode-layout.js';
 import { ANATOMICAL_ATLAS, SCHAEFER_ATLAS, createAtlasLibrary } from './atlas-library.js';
 import { createSoundEngine } from './sound-engine.js';
 import { initFeedbackDialog } from './feedback.js';
+import { initVisitCounter } from './visit-counter.js';
 import { zipSync } from 'fflate';
 
 const $=id=>document.getElementById(id);
@@ -279,6 +281,7 @@ function updateModeUI(){
   $('volumeSmoothingNote').hidden=native;
   renderCustomAnalysis();
   hemisphereControls.refresh();
+  syncExplodeUI();
   updateSmoothingStatus();
   updateMeshRetentionUI();
 }
@@ -646,7 +649,37 @@ function updateDepthReveal(){
   const hidden=mode!=='volume'||Boolean(scene?.surfaceVisible);
   $('depthRevealSetting').hidden=hidden;
 }
-function surfaceMode(enabled){if(mode!=='volume')return;hasSurface=hasSurface||Boolean(scene?.surface);scene?.setSurfaceVisible(enabled);$('roiTab').classList.toggle('active',!enabled);$('surfaceTab').classList.toggle('active',enabled);$('roiTab').setAttribute('aria-pressed',String(!enabled));$('surfaceTab').setAttribute('aria-pressed',String(enabled));$('smoothing').disabled=enabled;$('smoothingHint').textContent=enabled?'当前显示已载入的皮层表面，平滑设置仅用于脑区外壳。':'调整三维外观，体素与体积统计保持原始值。';updateDepthReveal();updateSmoothingStatus();updateMeshRetentionUI();hemisphereControls.refresh();}
+function syncExplodeUI(){
+  const st=scene?.explodeState||{factor:0,supported:false,reason:'no-regions'};
+  const pct=Math.round((st.factor||0)*100);
+  const active=st.supported&&pct>0;
+  const toggle=$('explodeToggle');
+  if(toggle){
+    toggle.hidden=!st.supported;
+    toggle.classList.toggle('active',active);
+    toggle.setAttribute('aria-pressed',String(active));
+    toggle.title=active?`已拆解 ${pct}%（点击合拢恢复）`:'将脑区按原形态向四周拆开或合拢';
+  }
+  const slider=$('explodeFactor'),val=$('explodeFactorValue'),openBtn=$('explodeOpenBtn'),closeBtn=$('explodeCloseBtn'),note=$('explodeNote');
+  if(slider){slider.value=String(pct);slider.disabled=!st.supported;}
+  if(val)val.textContent=`${pct}%`;
+  if(openBtn)openBtn.disabled=!st.supported;
+  if(closeBtn)closeBtn.disabled=!st.supported||pct===0;
+  if(note){
+    note.textContent=st.supported
+      ?'按全脑原形态均匀拉开各脑区间距，便于看清深部结构与相邻边界；原始坐标与统计不变。'
+      :st.reason==='native-surface'?'表面模式为连续皮层网格，暂不支持按脑区拆解；请切回体素模式。':'外部曲面为整体网格，请切回脑区外壳以使用拆解视图。';
+  }
+}
+function applyExplode(factor,{animate=false,playSound=false}={}){
+  if(!scene)return;
+  const prev=scene.explodeState.factor>0;
+  scene.setExplode(factor,{animate});
+  const next=scene.explodeState.factor>0;
+  syncExplodeUI();
+  if(playSound&&prev!==next)sound.playDrawerToggle(next);
+}
+function surfaceMode(enabled){if(mode!=='volume')return;hasSurface=hasSurface||Boolean(scene?.surface);scene?.setSurfaceVisible(enabled);$('roiTab').classList.toggle('active',!enabled);$('surfaceTab').classList.toggle('active',enabled);$('roiTab').setAttribute('aria-pressed',String(!enabled));$('surfaceTab').setAttribute('aria-pressed',String(enabled));$('smoothing').disabled=enabled;$('smoothingHint').textContent=enabled?'当前显示已载入的皮层表面，平滑设置仅用于脑区外壳。':'调整三维外观，体素与体积统计保持原始值。';updateDepthReveal();updateSmoothingStatus();updateMeshRetentionUI();hemisphereControls.refresh();syncExplodeUI();}
 function stopWorker(){if(worker){worker.terminate();worker=null;}ready=false;smoothingRequest++;smoothingBusy=false;$('loading').hidden=true;$('smoothing').disabled=Boolean(scene?.surfaceVisible);updateMeshRetentionUI();$('cancelBuild').disabled=false;}
 async function loadVolume(v,newLabels,source='user'){
   clearHoverPreview();
@@ -797,6 +830,7 @@ feedbackDialog=initFeedbackDialog({document,window,onToast:toast,getContext:()=>
 const openFeedback=()=>{clearHoverPreview();hidePopovers();setSidebar(false);for(const dialog of document.querySelectorAll('dialog[open]'))if(dialog.id!=='feedbackDialog')dialog.close();feedbackDialog?.open();};
 if($('feedbackButton'))$('feedbackButton').onclick=openFeedback;
 if($('helpFeedbackButton'))$('helpFeedbackButton').onclick=openFeedback;
+const visitCounter=initVisitCounter({document,window});
 $('importButton').onclick=()=>openDialog(mode==='surface'?'nativeImportDialog':'importDialog');$('helpButton').onclick=()=>openDialog('helpDialog');$('infoButton').onclick=$('moreInfo').onclick=()=>openDialog('infoDialog');$('regionDetails').onclick=()=>openDialog('regionDialog');$('labelsButton').onclick=()=>{setSidebar(false);$('labelOnlyFile').click();};$('mobileList').onclick=()=>{if($('sidebar').classList.contains('open'))setSidebar(false);else{setPickerMode('search');setSidebar(true);}};$('closeList').onclick=$('sidebarBackdrop').onclick=()=>setSidebar(false);
 $('searchMode').onclick=()=>{setPickerMode('search');$('search').focus();};$('positionMode').onclick=openPositionCandidates;$('relatedRegions').onclick=openPositionCandidates;$('matchingInfo').onclick=()=>openDialog('matchingDialog');
 $('functionMode').onclick=$('changeFunction').onclick=openFunctionPicker;
@@ -836,6 +870,11 @@ $('loadSurface').onclick=async()=>{
 };
 ['opacity','isolate','wireframe','clip'].forEach(id=>$(id).oninput=()=>{$('opacityValue').textContent=$('opacity').value+'%';scene?.setOptions({opacity:$('opacity').value/100,isolate:$('isolate').checked,wireframe:$('wireframe').checked,clip:$('clip').value/100});});
 $('depthOpacity').oninput=()=>{const pct=Number($('depthOpacity').value);$('depthOpacityValue').textContent=`${pct}%`;scene?.setOptions({depthOpacity:pct/100});};
+if($('explodeFactor'))$('explodeFactor').oninput=()=>applyExplode(Number($('explodeFactor').value)/100,{animate:false});
+if($('explodeOpenBtn'))$('explodeOpenBtn').onclick=()=>applyExplode(EXPLODE_PRESET,{animate:true,playSound:true});
+if($('explodeCloseBtn'))$('explodeCloseBtn').onclick=()=>applyExplode(0,{animate:true,playSound:true});
+if($('explodeToggle'))$('explodeToggle').onclick=()=>applyExplode((scene?.explodeState.factor||0)>0?0:EXPLODE_PRESET,{animate:true,playSound:true});
+syncExplodeUI();
 $('flipFaces').onchange=()=>scene?.setFaceOrientation($('flipFaces').checked);
 $('colorStyle').onchange=()=>{
   baseColorStyle=normalizeColorStyle($('colorStyle').value);
@@ -879,7 +918,7 @@ window.brainAtlasDebug=()=>({
   pending:Boolean(volume?.atlasPending),
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
-window.brainDebug={get scene(){return scene;},get state(){return {...state,mode,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
+window.brainDebug={get scene(){return scene;},get state(){return {...state,mode,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
 if(atlasLibrary){
   for(const entry of atlasLibrary.entries)$('atlasChoice').append(new Option(entry.title,entry.id));
   $('atlasChoice').onchange=()=>{const id=$('atlasChoice').value;if(id)loadCatalogAtlas(id);else $('atlasChoice').value=volume?.atlasEntry?.id||'';};

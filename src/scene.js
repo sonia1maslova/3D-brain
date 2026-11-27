@@ -9,6 +9,7 @@ import { createAtlasSmoothingData } from './atlas-smoothing.js';
 import { normalizeMeshRetention, simplifyAtlasMeshes } from './mesh-simplify.js';
 import { NativeSurfaceLayer } from './native-surface.js';
 import { normalizeHemisphereDisplay, hemisphereOffset, hemisphereVisible } from './hemisphere-layout.js';
+import { normalizeExplodeFactor, computeExplodeAnchors, explodeOffset } from './explode-layout.js';
 import { meshConcavity } from './mesh-concavity.js';
 import {
   DEFAULT_COLOR_STYLE, DEPTH_OPACITY, attachConcavityShading, getSelectionColor, networkCoverageColor,
@@ -37,6 +38,10 @@ export class BrainScene {
     this.coordinateMarker = null;
     this.hemisphereDisplay = normalizeHemisphereDisplay();
     this.regionHemispheres = new Map();
+    this.explode = 0;
+    this._explodeTarget = 0;
+    this._explodeMotion = null;
+    this._explodeAnchors = null;
     this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, isolate: false, wireframe: false, clip: 1, smoothing: 2, meshRetention: 1, flipFaces:false,
       colorStyle: DEFAULT_COLOR_STYLE, depthReveal: false };
     this._meshStats = { originalTriangles: 0, simplifiedTriangles: 0 };
@@ -121,6 +126,7 @@ export class BrainScene {
     this._animate = (time = performance.now()) => {
       if (this.disposed) return;
       this.animationFrame = requestAnimationFrame(this._animate);
+      this._advanceExplode(time);
       this._advanceView(time);
       const changed=this.controls.update();
       if(!this._smoothingInProgress&&(changed||this.needsRender)){
@@ -143,6 +149,10 @@ export class BrainScene {
       this.bounds.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(this.affine));
     }
     this.volumeBounds=this.bounds.clone();
+    const tmpVec = new THREE.Vector3();
+    this._explodeAnchors = computeExplodeAnchors(volume.regions, ijk => tmpVec.set(ijk[0], ijk[1], ijk[2]).applyMatrix4(this.affine).toArray());
+    this._explodeMotion = null;
+    this.explode = this._explodeTarget;
     this._removeSurface();
     this._updateClipping();
     this.resetView();
@@ -199,6 +209,8 @@ export class BrainScene {
     for (const id of [...this.regions.keys()]) this._removeRegion(id);
     this.colors.clear();
     this.regionHemispheres?.clear();
+    this._explodeMotion = null;
+    this._explodeAnchors = null;
     this.selected = null;
     if (this.hovered !== null) {
       this.hovered = null;
@@ -395,11 +407,91 @@ export class BrainScene {
     return known?this.hemisphereDisplay||normalizeHemisphereDisplay():normalizeHemisphereDisplay();
   }
 
+  _effectiveExplode() {
+    if (this.nativeVisible || this.surfaceVisible || !this._explodeAnchors) return 0;
+    return this.explode;
+  }
+
+  _regionDisplayOffset(id) {
+    const hemispheres = this._effectiveHemisphereDisplay();
+    const side = this.regionHemispheres?.get(Number(id));
+    const hx = hemisphereOffset(side, hemispheres);
+    const factor = this._effectiveExplode();
+    if (!factor) return [hx, 0, 0];
+    const [ex, ey, ez] = explodeOffset(id, factor, this._explodeAnchors);
+    return [hx + ex, ey, ez];
+  }
+
+  setExplode(factor, { animate = false } = {}) {
+    const target = normalizeExplodeFactor(factor);
+    this._explodeTarget = target;
+    const supported = !this.nativeVisible && !this.surfaceVisible && Boolean(this._explodeAnchors);
+    const reduced = Boolean(this.container?.ownerDocument?.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    if (animate && supported && !reduced && Math.abs(target - this.explode) > 1e-4) {
+      const from = this.explode;
+      this.explode = target;
+      this._updateRegionPositions();
+      const targetFrame = this._viewFrame(undefined, true);
+      this.explode = from;
+      this._updateRegionPositions();
+      this._flyTo(targetFrame);
+      this._explodeMotion = { start: performance.now(), from, to: target, duration: 340 };
+      this.needsRender = true;
+      return this.explodeState;
+    }
+    this._explodeMotion = null;
+    this.explode = target;
+    this._updateRegionPositions();
+    if (supported) this._refitHemisphereView();
+    return this.explodeState;
+  }
+
+  get explodeState() {
+    const supported = !this.nativeVisible && !this.surfaceVisible && Boolean(this._explodeAnchors?.centers?.size > 1);
+    return {
+      factor: this._explodeTarget,
+      current: this.explode,
+      supported,
+      reason: this.nativeVisible ? 'native-surface' : this.surfaceVisible ? 'external-surface' : supported ? null : 'no-regions',
+    };
+  }
+
+  _advanceExplode(time) {
+    const motion = this._explodeMotion;
+    if (!motion) return;
+    const t = THREE.MathUtils.clamp((time - motion.start) / motion.duration, 0, 1);
+    const eased = t * t * (3 - 2 * t);
+    this.explode = THREE.MathUtils.lerp(motion.from, motion.to, eased);
+    this._updateRegionPositions();
+    if (t === 1) {
+      this.explode = motion.to;
+      this._explodeMotion = null;
+    }
+    this.needsRender = true;
+  }
+
+  _updateRegionPositions() {
+    for (const mesh of this.regions.values()) {
+      const id = mesh.userData.regionId;
+      const [ox, oy, oz] = this._regionDisplayOffset(id);
+      mesh.position.set(ox, oy, oz);
+      if (this.options.clip < 1 && (ox || oy || oz)) {
+        const plane = mesh.userData.hemisphereClipPlane || (mesh.userData.hemisphereClipPlane = this.clipPlane.clone());
+        plane.copy(this.clipPlane);
+        plane.constant -= plane.normal.x * ox + plane.normal.y * oy + plane.normal.z * oz;
+        mesh.material.clippingPlanes = [plane];
+      } else {
+        mesh.material.clippingPlanes = this.options.clip < 1 ? [this.clipPlane] : [];
+      }
+    }
+    this._updateCoordinateMarker();
+    this.needsRender = true;
+  }
+
   getDisplayPoint(id, worldPoint) {
     if (this.nativeVisible && this.nativeLayer?.getDisplayPoint) return this.nativeLayer.getDisplayPoint(id, worldPoint);
-    const point = [...worldPoint], side = this.regionHemispheres?.get(Number(id));
-    point[0] += hemisphereOffset(side, this._effectiveHemisphereDisplay());
-    return point;
+    const [ox, oy, oz] = this._regionDisplayOffset(id);
+    return [worldPoint[0] + ox, worldPoint[1] + oy, worldPoint[2] + oz];
   }
 
   get displayBounds() {
@@ -420,9 +512,9 @@ export class BrainScene {
         if(this.regions?.has(region.id)||region.bounds?.length!==6)continue;
         const side=this.regionHemispheres?.get(region.id);
         if(!hemisphereVisible(side,settings)||this.options.isolate&&this.options.colorStyle!=='function'&&this.selected!==null&&region.id!==this.selected)continue;
-        const offset=hemisphereOffset(side,settings),b=region.bounds;
+        const [ox, oy, oz] = this._regionDisplayOffset(region.id), b = region.bounds;
         for(const x of [b[0]-.5,b[3]+.5])for(const y of [b[1]-.5,b[4]+.5])for(const z of [b[2]-.5,b[5]+.5]){
-          point.set(x,y,z).applyMatrix4(this.affine);point.x+=offset;bounds.expandByPoint(point);
+          point.set(x,y,z).applyMatrix4(this.affine);point.x+=ox;point.y+=oy;point.z+=oz;bounds.expandByPoint(point);
         }
       }
     }
@@ -614,8 +706,9 @@ export class BrainScene {
     const selected = this.selected === id;
     const hasSelection = this.selected !== null;
     const heatmap = this.options.colorStyle === 'function';
-    const hemispheres=this._effectiveHemisphereDisplay(),side=this.regionHemispheres?.get(id),offset=hemisphereOffset(side,hemispheres);
-    mesh.position.x=offset;
+    const hemispheres=this._effectiveHemisphereDisplay(),side=this.regionHemispheres?.get(id);
+    const [ox, oy, oz] = this._regionDisplayOffset(id);
+    mesh.position.set(ox, oy, oz);
     mesh.visible = !this.nativeVisible && !this.surfaceVisible && hemisphereVisible(side,hemispheres) && (heatmap || !this.options.isolate || !hasSelection || selected);
     const material = mesh.material;
     this._setRegionColorStyle(mesh);
@@ -633,9 +726,9 @@ export class BrainScene {
     material.transparent = material.opacity < 1;
     material.depthWrite = !material.transparent;
     material.wireframe = Boolean(this.options.wireframe);
-    if(this.options.clip<1&&offset){
+    if(this.options.clip<1&&(ox||oy||oz)){
       const plane=mesh.userData.hemisphereClipPlane||(mesh.userData.hemisphereClipPlane=this.clipPlane.clone());
-      plane.copy(this.clipPlane);plane.constant-=plane.normal.x*offset;
+      plane.copy(this.clipPlane);plane.constant-=plane.normal.x*ox+plane.normal.y*oy+plane.normal.z*oz;
       material.clippingPlanes=[plane];
     }else material.clippingPlanes = this.options.clip < 1 ? [this.clipPlane] : [];
     mesh.renderOrder = selected ? 2 : 0;
@@ -675,7 +768,7 @@ export class BrainScene {
       distance=Math.max(distance,depth+Math.abs(corner.dot(up))/Math.tan(verticalFov/2),depth+Math.abs(corner.dot(right))/(Math.tan(verticalFov/2)*aspect));
     }
     const hemisphereSettings=this._effectiveHemisphereDisplay();
-    distance *= this.nativeVisible || hemisphereSettings.mode!=='both' || hemisphereSettings.gap>0 ? 1.045 : 1.025;
+    distance *= this.nativeVisible || hemisphereSettings.mode!=='both' || hemisphereSettings.gap>0 || this._effectiveExplode()>0 ? 1.045 : 1.025;
     return { center, direction: dir, distance, radius };
   }
 

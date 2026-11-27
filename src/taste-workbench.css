@@ -60,7 +60,7 @@ html[data-canvas-tone=dark] .model-stage::after {background:radial-gradient(elli
 body[data-lens=probe] #scene canvas,body[data-lens=probe] .slice canvas {cursor:crosshair!important}
 
 /* Floating Spatial Top HUD */
-.topbar.spatial-hud-top {position:fixed;top:14px;left:16px;right:16px;z-index:12;display:grid;grid-template-columns:1fr minmax(200px,360px) 1fr;align-items:center;height:auto;padding:0;gap:12px;background:transparent;border:0;pointer-events:none}
+.topbar.spatial-hud-top {position:fixed;top:14px;left:16px;right:16px;z-index:12;display:grid;grid-template-columns:minmax(0,auto) minmax(160px,1fr) minmax(0,auto);align-items:center;height:auto;padding:0;gap:12px;background:transparent;border:0;pointer-events:none}
 .hud-cluster {display:inline-flex;align-items:center;gap:6px;padding:4px 6px;border-radius:999px;background:var(--hud-glass);backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke);pointer-events:auto;min-width:0;max-width:100%}
 .hud-left {justify-self:start;padding-left:12px;padding-right:6px;gap:8px}
 .hud-right {justify-self:end;padding:4px 6px;gap:3px}
@@ -84,7 +84,7 @@ html[data-canvas-tone=dark] .data-mode-switch button[aria-pressed=true] {backgro
 .atlas-control select option {color:#151a1d;background:#fff}
 .native-template-title {flex:0 1 auto;font-size:12.5px;font-weight:500;padding:4px 10px;border-radius:999px;background:rgba(20,26,29,.055);color:inherit;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.region-picker-button {pointer-events:auto;display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:40px;height:40px;padding:0 16px;border-radius:999px;background:var(--hud-glass);backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);color:var(--muted);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke);font-size:13px;font-weight:450}
+.region-picker-button {pointer-events:auto;justify-self:center;display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;max-width:320px;min-height:40px;height:40px;padding:0 16px;border-radius:999px;background:var(--hud-glass);backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);color:var(--muted);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke);font-size:13px;font-weight:450}
 .region-picker-button:hover {background:var(--hud-glass-strong);border-color:var(--accent-ring);color:var(--text);transform:translateY(-.5px)}
 html[data-canvas-tone=dark] .region-picker-button {color:#a9b4bc}
 html[data-canvas-tone=dark] .region-picker-button:hover {color:#fff}
@@ -310,6 +310,13 @@ html[data-canvas-tone=dark] .heat-legend strong {color:#eef2f4}
 .heat-legend p {margin:0}
 .legend-ticks {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;color:var(--text);font-weight:500}
 html[data-canvas-tone=dark] .legend-ticks {color:#eef2f4}
+
+/* Subtle Bottom-Left Visit Counter Pill */
+.visit-badge {position:fixed;left:18px;bottom:18px;z-index:10;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--hud-glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke);color:var(--muted);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:none;transition:bottom 180ms ease}
+html[data-canvas-tone=dark] .visit-badge {color:#a9b4bc}
+.visit-badge svg {flex-shrink:0;opacity:.75}
+.spatial-app:has(.heat-legend:not([hidden])) .visit-badge {bottom:138px}
+@media (max-width:720px) {.visit-badge {display:none}}
 
 /* Precision Frosted Medallion 3D Orientation Gizmo (Bottom-Right) */
 .orientation-gizmo {position:fixed;right:18px;bottom:18px;width:88px;height:88px;z-index:11;pointer-events:none;border-radius:50%;background:var(--hud-glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke)}

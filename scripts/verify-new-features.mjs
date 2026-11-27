@@ -45,8 +45,15 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
+  await page.route('**/api/visits', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
+  });
   await page.goto(url);
   await page.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
+  await page.waitForSelector('#visitBadge:not([hidden])', { timeout: 10000 });
+  const visitText = await page.locator('#visitCountText').textContent();
+  assert.equal(visitText, '访问 256 · 今日 18');
+  console.log('Visit counter badge verified:', visitText);
 
   // 1. Check all 7 built-in atlases are present in #atlasChoice
   const options = await page.locator('#atlasChoice option').evaluateAll(els => els.map(e => ({ v: e.value, t: e.textContent })).filter(o => o.v));
@@ -127,6 +134,45 @@ try {
   assert.equal(await page.locator('#floatingCard').isVisible(), false);
   assert.equal(await page.locator('#reopenCardChip').isVisible(), false);
   console.log('Close button closed card AND deselected region.');
+
+  // 3b. Test Exploded Brain View toggle (#explodeToggle) and verify outward radial separation + clean restore
+  assert.equal(await page.locator('#explodeToggle').isVisible(), true);
+  assert.equal(await page.locator('#explodeToggle').getAttribute('aria-pressed'), 'false');
+  await page.locator('#explodeToggle').click();
+  await page.waitForFunction(() => {
+    const e = window.brainDebug.state.explode;
+    return e && e.factor > 0.4 && Math.abs(e.current - e.factor) < 1e-3;
+  }, {}, { timeout: 15000 });
+  await page.waitForTimeout(100);
+  const explodedInfo = await page.evaluate(() => {
+    const sc = window.brainDebug.scene;
+    const offsets = [...sc.regions.values()].map(m => Math.hypot(m.position.x, m.position.y, m.position.z));
+    return {
+      state: window.brainDebug.state.explode,
+      maxOffset: Math.max(...offsets),
+      nonZero: offsets.filter(d => d > 1).length,
+    };
+  });
+  assert.ok(explodedInfo.state.factor > 0.4, `Expected explode factor ~0.45, got ${explodedInfo.state.factor}`);
+  assert.ok(explodedInfo.maxOffset > 15, `Expected meshes to separate >15mm, got ${explodedInfo.maxOffset}`);
+  assert.ok(explodedInfo.nonZero > 100, `Expected >100 displaced regions, got ${explodedInfo.nonZero}`);
+  assert.equal(await page.locator('#explodeToggle').getAttribute('aria-pressed'), 'true');
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '2b-exploded-brain.png') });
+  console.log(`Exploded view verified: factor=${explodedInfo.state.factor}, maxOffset=${explodedInfo.maxOffset.toFixed(1)}mm, displaced=${explodedInfo.nonZero} regions`);
+
+  await page.locator('#explodeToggle').click();
+  await page.waitForFunction(() => {
+    const e = window.brainDebug.state.explode;
+    return e && e.factor === 0 && e.current < 1e-4;
+  }, {}, { timeout: 15000 });
+  await page.waitForTimeout(100);
+  const restoredMaxOffset = await page.evaluate(() => {
+    const sc = window.brainDebug.scene;
+    return Math.max(...[...sc.regions.values()].map(m => Math.hypot(m.position.x, m.position.y, m.position.z)));
+  });
+  assert.ok(restoredMaxOffset < 1e-4, `Expected meshes restored to 0 offset, got ${restoredMaxOffset}`);
+  assert.equal(await page.locator('#explodeToggle').getAttribute('aria-pressed'), 'false');
+  console.log('Exploded view collapsed cleanly back to 0 offset.');
 
   // 4. Switch to AAL3 atlas, verify 166 regions, Yeo network pills, and NeuroStore functional associations
   await page.locator('#atlasChoice').selectOption('aal3');
