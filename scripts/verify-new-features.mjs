@@ -186,33 +186,39 @@ try {
   assert.equal(await page.locator('#explodeToggle').getAttribute('aria-pressed'), 'false');
   console.log('Exploded view collapsed cleanly back to 0 offset.');
 
-  // 3b. Verify smoothVox (0-4, step 1) voxel Gaussian smoothing rebuild & restoration
+  // 3b. Verify smoothVox defaults to 3 vox (0-4, step 1) and switches cleanly (3 -> 0 -> 3)
   await page.locator('#settingsButton').click();
   await page.locator('#geometrySettings summary').click();
   assert.equal(await page.locator('#smoothVox').getAttribute('min'), '0');
   assert.equal(await page.locator('#smoothVox').getAttribute('max'), '4');
   assert.equal(await page.locator('#smoothVox').getAttribute('step'), '1');
-  assert.equal(await page.locator('#smoothVoxValue').textContent(), '关闭');
-  const baseTris = await page.evaluate(() => window.brainDebug.state.meshStats.originalTriangles);
-  await page.locator('#smoothVox').evaluate(el => { el.value = '3'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
-  await page.waitForFunction(() => document.body.dataset.ready === 'true' && window.brainDebug.state.smoothVox === 3 && !window.brainDebug.state.smoothingBusy, {}, { timeout: 60000 });
-  const sv3State = await page.evaluate(() => ({
+  assert.equal(await page.locator('#smoothVoxValue').textContent(), '3 vox');
+  const defaultState = await page.evaluate(() => ({
+    smoothVox: window.brainDebug.state.smoothVox,
+    meshes: window.brainDebug.state.meshes,
+    tris: window.brainDebug.state.meshStats.originalTriangles,
+  }));
+  assert.equal(defaultState.smoothVox, 3);
+  assert.equal(defaultState.meshes, 139);
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '2b-smoothvox3-default.png') });
+  await page.locator('#smoothVox').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitForFunction(() => document.body.dataset.ready === 'true' && window.brainDebug.state.smoothVox === 0 && !window.brainDebug.state.smoothingBusy, {}, { timeout: 60000 });
+  const sv0State = await page.evaluate(() => ({
     smoothVox: window.brainDebug.state.smoothVox,
     meshes: window.brainDebug.state.meshes,
     tris: window.brainDebug.state.meshStats.originalTriangles,
     label: document.getElementById('smoothVoxValue').textContent,
   }));
-  assert.equal(sv3State.smoothVox, 3);
-  assert.equal(sv3State.meshes, 139);
-  assert.equal(sv3State.label, '3 vox');
-  assert.ok(sv3State.tris > 0 && sv3State.tris !== baseTris, `Expected smoothed geometry triangle count (${sv3State.tris}) to differ from binary (${baseTris})`);
-  if (shotDir) await page.screenshot({ path: resolve(shotDir, '2b-smoothvox3.png') });
-  await page.locator('#smoothVox').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
-  await page.waitForFunction(() => document.body.dataset.ready === 'true' && window.brainDebug.state.smoothVox === 0 && !window.brainDebug.state.smoothingBusy, {}, { timeout: 60000 });
-  const sv0Tris = await page.evaluate(() => window.brainDebug.state.meshStats.originalTriangles);
-  assert.equal(sv0Tris, baseTris, 'Restoring smoothVox=0 must restore exact binary triangle count');
+  assert.equal(sv0State.smoothVox, 0);
+  assert.equal(sv0State.meshes, 139);
+  assert.equal(sv0State.label, '关闭');
+  assert.ok(sv0State.tris > 0 && sv0State.tris !== defaultState.tris, `Expected binary triangle count (${sv0State.tris}) to differ from default smoothVox=3 (${defaultState.tris})`);
+  await page.locator('#smoothVox').evaluate(el => { el.value = '3'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitForFunction(() => document.body.dataset.ready === 'true' && window.brainDebug.state.smoothVox === 3 && !window.brainDebug.state.smoothingBusy, {}, { timeout: 60000 });
+  const restoredTris = await page.evaluate(() => window.brainDebug.state.meshStats.originalTriangles);
+  assert.equal(restoredTris, defaultState.tris, 'Restoring smoothVox=3 must restore exact default triangle count');
   await page.locator('#displaySettings button[popovertargetaction="hide"]').click();
-  console.log(`smoothVox verified (0 -> 3 -> 0): binaryTris=${baseTris}, smoothVox3Tris=${sv3State.tris}, regions=${sv3State.meshes}`);
+  console.log(`smoothVox verified (default 3 -> 0 -> 3): smoothVox3Tris=${defaultState.tris}, binaryTris=${sv0State.tris}, regions=${defaultState.meshes}`);
 
   // 4. Switch to AAL3 atlas, verify 166 regions, Yeo network pills, and NeuroStore functional associations
   await page.locator('#atlasChoice').selectOption('aal3');

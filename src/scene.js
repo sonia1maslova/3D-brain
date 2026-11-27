@@ -42,7 +42,7 @@ export class BrainScene {
     this._explodeTarget = 0;
     this._explodeMotion = null;
     this._explodeAnchors = null;
-    this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, isolate: false, wireframe: false, clip: 1, smoothing: 2, smoothVox: 0, meshRetention: 1, flipFaces:false,
+    this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, isolate: false, wireframe: false, clip: 1, smoothing: 2, smoothVox: 3, meshRetention: 1, flipFaces:false,
       colorStyle: DEFAULT_COLOR_STYLE, depthReveal: false };
     this._meshStats = { originalTriangles: 0, simplifiedTriangles: 0 };
     this._smoothingRequest = 0;

@@ -218,8 +218,8 @@ body>:not(#templateNotice){display:none!important}
 
   <details class="settings-group" id="geometrySettings"><summary>网格与几何细节</summary>
     <label class="setting-row" for="smoothing"><span>外壳平滑</span><select id="smoothing"><option value="0">原始</option><option value="1">轻度</option><option value="2" selected>中等</option><option value="3">较强</option></select></label>
-    <label id="smoothVoxSetting" class="setting-row" for="smoothVox"><span>体素平滑</span><span class="range-value"><input id="smoothVox" type="range" min="0" max="4" step="1" value="0" aria-label="体素平滑 smoothVox"><output id="smoothVoxValue" for="smoothVox">关闭</output></span></label>
-    <p id="smoothVoxHint" class="control-note">smoothVox（0–4 步长 1）：0 保持无缝原体素边界；1–4 按 nii_nii2atlas / SPM 三维高斯核平滑体素后重抽网格，不改变切片与统计。</p>
+    <label id="smoothVoxSetting" class="setting-row" for="smoothVox"><span>体素平滑</span><span class="range-value"><input id="smoothVox" type="range" min="0" max="4" step="1" value="3" aria-label="体素平滑 smoothVox"><output id="smoothVoxValue" for="smoothVox">3 vox</output></span></label>
+    <p id="smoothVoxHint" class="control-note">smoothVox（默认 3 vox，0–4 步长 1）：1–4 按 nii_nii2atlas / SPM 三维高斯核平滑体素后重抽网格；设为 0 可切回无缝原体素边界，不改变切片与统计。</p>
     <label id="meshRetentionSetting" class="setting-row" for="meshRetention"><span>网格简化保留</span><select id="meshRetention"><option value="1" selected>100% 完整</option><option value="0.75">75%</option><option value="0.5">50%</option><option value="0.25">25% · 轻量</option></select></label>
     <p id="meshRetentionStats" class="control-note">参考 nii2mesh 边折叠简化（QEM），跨脑区共同边界保持无缝；不改变体素与统计。</p>
     <p id="smoothingHint" class="control-note">调整三维外观，体素与体积统计保持原始值。</p>
