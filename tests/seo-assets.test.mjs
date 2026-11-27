@@ -18,8 +18,13 @@ test('SEO assets (robots.txt, sitemap.xml, og-preview.png, and index.html metada
   assert.ok(ogPng.byteLength > 20 * 1024 && ogPng.byteLength < 1024 * 1024, `Unexpected OG image size: ${ogPng.byteLength}`);
 
   const html = await readFile(resolve('templates/app.html'), 'utf8');
-  assert.match(html, /<link rel="canonical" href="https:\/\/3d-brain\.pages\.dev\/">/);
-  assert.match(html, /property="og:image" content="https:\/\/3d-brain\.pages\.dev\/og-preview\.png"/);
+  const docsHtml = await readFile(resolve('docs/index.html'), 'utf8');
+  for (const doc of [html, docsHtml]) {
+    assert.match(doc, /<link rel="canonical" href="https:\/\/3d-brain\.pages\.dev\/">/);
+    assert.match(doc, /<meta name="google-site-verification" content="1YjjieTt8eOph8xiUC7KrpNqJJqn6VFtnHO7tO_uuPU">/);
+    assert.match(doc, /<meta name="msvalidate\.01" content="A5D58734EB758AD2E6EB680F2F91F51D">/);
+    assert.match(doc, /property="og:image" content="https:\/\/3d-brain\.pages\.dev\/og-preview\.png"/);
+  }
   assert.match(html, /name="twitter:card" content="summary_large_image"/);
 
   const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
