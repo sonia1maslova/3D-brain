@@ -24,12 +24,18 @@ import { ANATOMICAL_ATLAS, SCHAEFER_ATLAS, createAtlasLibrary } from './atlas-li
 import { createSoundEngine } from './sound-engine.js';
 import { initFeedbackDialog } from './feedback.js';
 import { initVisitCounter } from './visit-counter.js';
+import { initStarBadge } from './star-badge.js';
+import { UI_STRINGS, UI_LANG_STORAGE_KEY, detectInitialUiLanguage, atlasTitleForLanguage, applyStaticI18n } from './i18n.js';
 import { zipSync } from 'fflate';
 
 const $=id=>document.getElementById(id);
 const demoCredit=$('credit').getAttribute('href');
 const palette=['#5b8def','#e67e6e','#4cb89c','#9b7ee8','#e5a84b','#54b2d4','#d977a8','#7fb36e'];
-let volume,labels=new Map(),selected=null,hoveredPreviewId=null,suppressedHoverId=null,worker,ready=false,hasSurface=false,toastTimer,loadToken=0,language='zh',smoothingBusy=false,smoothingRequest=0,smoothVox=3;
+const safeLocalStorage=(()=>{try{return window.localStorage;}catch{return null;}})();
+let uiLanguage=detectInitialUiLanguage({search:location.search,storage:safeLocalStorage,navigatorLanguage:navigator.language});
+const t=()=>UI_STRINGS[uiLanguage==='en'?'en':'zh'];
+const localeCode=()=>uiLanguage==='en'?'en-US':'zh-CN';
+let volume,labels=new Map(),selected=null,hoveredPreviewId=null,suppressedHoverId=null,worker,ready=false,hasSurface=false,toastTimer,loadToken=0,language=uiLanguage,smoothingBusy=false,smoothingRequest=0,smoothVox=3;
 let catalog=[],pickerMode='search',nearbyCandidates=[],rawPickWorld=null,candidateIds=[];
 let coordinateFocus=null, baseColorStyle='ivory', activeLens='region';
 let crossAtlas=null;
@@ -42,14 +48,14 @@ const state={generated:0,total:0,source:'demo'};
 const activeRegions=()=>mode==='surface'?(nativeSession?.dataset.regions||[]):(volume?.regions||[]);
 const activeName=()=>mode==='surface'?nativeSession?.dataset.name:volume?.name;
 const canExport=id=>mode==='surface'?Boolean(scene?.nativeLayer?.regionMap.has(id)):Boolean(scene?.regions.has(id));
-const nameFor=id=>labels.get(id)?.name||`脑区 ${id}`;
+const nameFor=id=>labels.get(id)?.name||(uiLanguage==='en'?`Region ${id}`:`脑区 ${id}`);
 const colorFor=id=>labels.get(id)?.color||palette[Math.abs(id)%palette.length];
 const displayName=id=>regionName(labels.get(id),id,language);
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,6000);}
 function errorAt(id,error){$(id).hidden=false;$(id).textContent=error.message||String(error);}
 function download(data,name,type='text/plain'){const url=typeof data==='string'&&data.startsWith('data:')?data:URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();if(url.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function labelsCSV(){const quote=s=>'"'+String(s).replaceAll('"','""')+'"';return '\uFEFFid,name,color,name_zh,name_en,aliases'+(mode==='surface'?',source_label_id,hemisphere':'')+'\n'+activeRegions().map(r=>[r.id,quote(nameFor(r.id)),colorFor(r.id),quote(regionName(labels.get(r.id),r.id,'zh')),quote(regionName(labels.get(r.id),r.id,'en')),quote((labels.get(r.id)?.aliases||[]).join('|')),...(mode==='surface'?[r.sourceLabelId,r.hemisphere]:[])].join(',')).join('\n');}
-let scene,analysisUI,customAnalysis,functionExplorer,feedbackDialog;
+let scene,analysisUI,customAnalysis,functionExplorer,feedbackDialog,visitCounter,starBadge;
 function clearSelectionAndFocus(){
   hoveredPreviewId=null;
   clearCoordinate();
@@ -58,11 +64,11 @@ function clearSelectionAndFocus(){
   nearbyCandidates=[];
   if(pickerMode==='position')setPickerMode('position');
 }
-const inspector=createRegionInspector(document,{onDrawerToggle:opening=>sound.playDrawerToggle(opening),onCloseCard:clearSelectionAndFocus});
+const inspector=createRegionInspector(document,{onDrawerToggle:opening=>sound.playDrawerToggle(opening),onCloseCard:clearSelectionAndFocus,getLanguage:()=>uiLanguage});
 function syncSoundToggle(){
   const btn=$('soundToggle');if(!btn)return;
   btn.setAttribute('aria-pressed',String(sound.enabled));
-  btn.title=sound.enabled?'交互音效已开启（点击静音）':'交互音效已静音（点击开启）';
+  btn.title=sound.enabled?t().soundOnTitle:t().soundOffTitle;
 }
 function playRegionSound(id){
   if(id===null||id===undefined)return;
@@ -110,7 +116,7 @@ try{
 catch(e){$('loading').hidden=true;errorAt('meshStatus',e);$('scene').textContent=e.message;}
 let slices,accentTheme;
 const viewerBackground=initViewerBackground({document,scene,onChange:()=>slices?.render()});
-const hemisphereControls=initHemisphereControls({document,scene,onChange:()=>{
+const hemisphereControls=initHemisphereControls({document,scene,getLanguage:()=>uiLanguage,onChange:()=>{
   const view=hemisphereControls.state.effectiveMode;
   if(selected!==null&&view!=='both'){
     const side=mode==='surface'?nativeSession?.dataset.regions.find(r=>r.id===selected)?.hemisphere:inferHemisphere(labels.get(selected));
@@ -165,6 +171,7 @@ customAnalysis=createCustomAnalysisController({client:createAnalysisClient(windo
     if($('sidebar').classList.contains('open'))renderList();
   }});
 function updateSelectedSwatch(){
+  const en=uiLanguage==='en',s=t();
   const activeId=selected!==null?selected:hoveredPreviewId;
   const previewOnly=selected===null&&!coordinateFocus&&!crossAtlas&&hoveredPreviewId!==null;
   const color=scene?.functionColors?.get(activeId);
@@ -172,20 +179,20 @@ function updateSelectedSwatch(){
     ?(color?'#'+color.getHexString():'#eceee9'):previewOnly?colorFor(activeId):getSelectionColor();
   $('selectedColor').style.background=bg;
   $('reopenCardColor').style.background=bg;
-  $('reopenCardName').textContent=selected!==null?displayName(selected):coordinateFocus?`${mode==='surface'?'表面':'MNI'} ${formatPoint(coordinateFocus.point)}`:'查看选区卡片';
+  $('reopenCardName').textContent=selected!==null?displayName(selected):coordinateFocus?`${mode==='surface'?(en?'Surface':'表面'):'MNI'} ${formatPoint(coordinateFocus.point)}`:s.reopenCard;
   $('floatingCardKicker').textContent=previewOnly
-    ?(activeLens==='probe'?'悬停预览 · 坐标探针':mode==='surface'?'悬停预览 · 表面分区':'悬停预览')
-    :coordinateFocus?'坐标探针 · 精确定位':mode==='surface'?'表面分区':'脑区档案';
+    ?(activeLens==='probe'?(en?'Preview · Coordinate Probe':'悬停预览 · 坐标探针'):mode==='surface'?(en?'Preview · Surface Parcel':'悬停预览 · 表面分区'):(en?'Hover Preview':'悬停预览'))
+    :coordinateFocus?s.kickerProbe:mode==='surface'?(en?'Surface Parcel':'表面分区'):activeLens==='network'?s.kickerNetwork:activeLens==='function'?s.kickerFunction:s.kickerRegion;
   const badge=$('floatingPreviewBadge');
-  if(badge)badge.textContent=activeLens==='probe'?'点击落点':'点击固定';
+  if(badge)badge.textContent=activeLens==='probe'?(en?'Click to drop pin':'点击落点'):s.clickToPin;
 }
 function clearHoverPreview(){
   if(hoveredPreviewId===null)return;
   hoveredPreviewId=null;
   inspector.setHoverPreview(null);
   if(selected===null&&!coordinateFocus&&!crossAtlas){
-    $('selectedId').textContent='未选择';
-    $('selectedName').textContent=language==='zh'?'选择一个脑区':'Select a region';
+    $('selectedId').textContent=t().unselected;
+    $('selectedName').textContent=t().selectARegion;
     analysisUI?.refresh();
   }
   updateSelectedSwatch();
@@ -227,14 +234,15 @@ async function saveCustomAnalysis(){
 }
 
 function setPickerMode(value){
+  const en=uiLanguage==='en',s=t();
   pickerMode=value==='position'||value==='function'?value:'search';
   $('searchMode').setAttribute('aria-pressed',String(pickerMode==='search'));
   $('functionMode').setAttribute('aria-pressed',String(pickerMode==='function'));
   $('positionMode').setAttribute('aria-pressed',String(pickerMode==='position'));
   $('nameSearchControls').hidden=pickerMode!=='search';$('positionContext').hidden=pickerMode!=='position';
   $('functionSearchControls').hidden=pickerMode!=='function';
-  $('positionContext').querySelector('span').textContent=coordinateFocus?'MNI152 坐标':mode==='surface'?'模板表面坐标':'点击位置';
-  $('pickCoordinates').textContent=rawPickWorld?(coordinateFocus?formatPoint(rawPickWorld):rawPickWorld.map(value=>value.toFixed(1)).join(', '))+' mm':'尚未点击位置';
+  $('positionContext').querySelector('span').textContent=coordinateFocus?(en?'MNI152 Coordinate':'MNI152 坐标'):mode==='surface'?(en?'Surface Coordinate':'模板表面坐标'):s.pickedPosition;
+  $('pickCoordinates').textContent=rawPickWorld?(coordinateFocus?formatPoint(rawPickWorld):rawPickWorld.map(value=>value.toFixed(1)).join(', '))+' mm':s.notPickedYet;
   renderList();
 }
 function nativePositionCandidates(id){
@@ -245,17 +253,20 @@ function nativePositionCandidates(id){
 }
 function selectNativeRegion(id,point,reveal=false){
   if(!nativeSession)return;
+  const en=uiLanguage==='en',s=t(),loc=localeCode();
   if(id!==null&&id!==undefined)hoveredPreviewId=null;
   const r=nativeSession.dataset.regions.find(r=>r.id===id);if(r)hemisphereControls.ensureVisible(r.hemisphere);selected=r?id:null;
   nativeSession.selected=selected;nativeSession.point=r?[...(point||r.anchor)]:null;scene?.select(selected);
   if(r){
     $('selectedId').textContent=`ID ${id}`;$('selectedName').textContent=displayName(id);$('detailName').textContent=displayName(id);$('detailId').textContent=id;
-    $('selectionHint').textContent=`原始名称：${r.sourceName}；源标签 ${r.sourceLabelId}；${r.hemisphere==='left'?'左':'右'}半球。`;
-    $('detailAliases').textContent=[...new Set([labels.get(id)?.nameZh,labels.get(id)?.nameEn,...(labels.get(id)?.aliases||[])].filter(Boolean))].join(' · ')||'未提供其他名称';
-    $('voxelCount').textContent=r.vertexCount.toLocaleString('zh-CN');
-    $('regionVolume').textContent=r.areaMM2.toLocaleString('zh-CN',{maximumFractionDigits:1});$('worldCoord').textContent=nativeSession.point.map(n=>n.toFixed(1)).join(', ');
+    $('selectionHint').textContent=en
+      ?`Canonical name: ${r.sourceName}; source ID ${r.sourceLabelId}; ${r.hemisphere==='left'?'Left':'Right'} hemisphere.`
+      :`原始名称：${r.sourceName}；源标签 ${r.sourceLabelId}；${r.hemisphere==='left'?'左':'右'}半球。`;
+    $('detailAliases').textContent=[...new Set([labels.get(id)?.nameZh,labels.get(id)?.nameEn,...(labels.get(id)?.aliases||[])].filter(Boolean))].join(' · ')||s.noAliases;
+    $('voxelCount').textContent=r.vertexCount.toLocaleString(loc);
+    $('regionVolume').textContent=r.areaMM2.toLocaleString(loc,{maximumFractionDigits:1});$('worldCoord').textContent=nativeSession.point.map(n=>n.toFixed(1)).join(', ');
   }else{
-    $('selectedId').textContent='未选择';$('selectedName').textContent=language==='zh'?'选择一个脑区':'Select a region';$('detailName').textContent='—';$('detailId').textContent='—';$('selectionHint').textContent='—';$('detailAliases').textContent='—';
+    $('selectedId').textContent=s.unselected;$('selectedName').textContent=s.selectARegion;$('detailName').textContent='—';$('detailId').textContent='—';$('selectionHint').textContent='—';$('detailAliases').textContent='—';
     for(const key of ['voxelCount','regionVolume','worldCoord'])$(key).textContent='—';$('selectedColor').style.background='var(--control)';
   }
   for(const key of ['clearSelection','regionDetails','relatedRegions'])$(key).disabled=!r;
@@ -265,20 +276,24 @@ function selectNativeRegion(id,point,reveal=false){
   return nativeSession.point;
 }
 function updateModeUI(){
-  const native=mode==='surface';document.body.dataset.mode=mode;
+  const native=mode==='surface',en=uiLanguage==='en',s=t();document.body.dataset.mode=mode;
   $('volumeMode').setAttribute('aria-pressed',String(!native));$('nativeMode').setAttribute('aria-pressed',String(native));
   inspector.setMode(mode);
   $('atlasControl').hidden=native||!atlasLibrary;
   $('atlasChoice').value=volume?.atlasEntry?.id||'';
   $('volumeViews').hidden=native;$('nativeTemplateTitle').hidden=!native;$('nativeBoundarySetting').hidden=!native;
   updateDepthReveal();
-  $('importButton').textContent=native?'导入表面标签':'导入图谱';$('smoothing').disabled=native||Boolean(scene?.surfaceVisible)||smoothingBusy||Boolean(worker);
-  $('smoothingHint').textContent=native?'使用模板原有形状，保持顶点与标签对应。':'调整三维外观，体素与体积统计保持原始值。';
-  $('idCaption').textContent=native?'应用编号':'标签 ID';$('countCaption').textContent=native?'顶点数':'体素数';$('sizeCaption').textContent=native?'表面积 mm²':'体积 mm³';$('coordinateCaption').textContent=native?'模板坐标 mm':'定位坐标 mm';
-  $('statsFootnote').textContent=native?'表面积按当前模板上的标签分区计算。坐标是模板表面坐标，不声明为MNI152坐标；纯表面标签不计算mm³体积。':'体积根据原始标签体素计算，平滑与简化只影响三维模型的外观。';
-  $('dimensionsCaption').textContent=native?'左右顶点数':'图谱尺寸';$('spacingCaption').textContent=native?'配套模板':'体素间距 mm';
-  $('exportNote').textContent=native?'导出选中分区的表面片；保留模板坐标。':'模型保留当前平滑与简化效果。';
-  $('downloadAtlas').replaceChildren(document.createTextNode(native?'原始表面标签 ':'原始标签图谱 '));const suffix=document.createElement('span');suffix.textContent=native?'.gii / .nii / .zip':volume?.originalFiles?'.zip':'.nii';$('downloadAtlas').append(suffix);
+  $('importButton').textContent=native?s.importSurface:s.importVolume;$('smoothing').disabled=native||Boolean(scene?.surfaceVisible)||smoothingBusy||Boolean(worker);
+  $('smoothingHint').textContent=native?s.smoothingHintNative:scene?.surfaceVisible?s.smoothingHintSurface:s.smoothingHintVolume;
+  $('idCaption').textContent=native?s.idSurface:s.idVolume;$('countCaption').textContent=native?s.countSurface:s.countVolume;$('sizeCaption').textContent=native?s.sizeSurface:s.sizeVolume;$('coordinateCaption').textContent=native?s.coordSurface:s.coordVolume;
+  $('statsFootnote').textContent=native
+    ?(en?'Surface area is computed on the template parcel. Coordinates are template surface coordinates, not MNI152 mm; pure surface labels have no voxel volume.':'表面积按当前模板上的标签分区计算。坐标是模板表面坐标，不声明为MNI152坐标；纯表面标签不计算mm³体积。')
+    :(en?'Volume is computed from raw label voxels; smoothing and decimation affect 3D display appearance only.':'体积根据原始标签体素计算，平滑与简化只影响三维模型的外观。');
+  $('dimensionsCaption').textContent=native?s.dimensionsSurface:s.dimensionsVolume;$('spacingCaption').textContent=native?s.spacingSurface:s.spacingVolume;
+  $('exportNote').textContent=native?s.exportNoteSurface:s.exportNoteVolume;
+  const labelSpan=document.createElement('span');labelSpan.textContent=native?s.exportAtlasSurface:s.exportAtlasVolume;
+  const suffix=document.createElement('span');suffix.textContent=native?'.gii / .nii / .zip':volume?.originalFiles?'.zip':'.nii';
+  $('downloadAtlas').replaceChildren(labelSpan,document.createTextNode(' '),suffix);
   $('volumeSmoothingNote').hidden=native;
   renderCustomAnalysis();
   hemisphereControls.refresh();
@@ -288,20 +303,22 @@ function updateModeUI(){
   updateMeshRetentionUI();
 }
 function refreshDatasetInfo(){
-  if(mode==='surface'){
+  const en=uiLanguage==='en',s=t(),loc=localeCode();
+  if(mode==='surface'&&nativeSession){
     const d=nativeSession.dataset;$('datasetName').textContent=d.name;$('regionCount').textContent=d.regions.length;
-    $('nativeTemplateTitle').textContent=d.template.name;$('meshStatus').textContent=`${d.regions.length} 个表面分区`;
-    $('dimensions').textContent=['left','right'].map(side=>d.parts.find(p=>p.hemisphere===side)?.vertexLabels.length.toLocaleString('zh-CN')||'—').join(' / ');
-    $('spacing').textContent=d.template.name;$('notice').textContent=d.warnings.join(' ')||'标签与模板在本机浏览器中处理。';
-    $('surfaceNote').textContent='标签按顶点编号贴到配套模板上；暗线表示脑区边界，灰色表示未分配区域。纯表面数据不生成体素切片。';$('credit').hidden=nativeSession.source!=='demo';
+    $('nativeTemplateTitle').textContent=d.template.name;$('meshStatus').textContent=s.surfaceRegionsUnit(d.regions.length);
+    $('dimensions').textContent=['left','right'].map(side=>d.parts.find(p=>p.hemisphere===side)?.vertexLabels.length.toLocaleString(loc)||'—').join(' / ');
+    $('spacing').textContent=d.template.name;$('notice').textContent=d.warnings.join(' ')||(en?'Labels and surface templates are processed locally in your browser.':'标签与模板在本机浏览器中处理。');
+    $('surfaceNote').textContent=en?'Labels are mapped onto the matching template vertices; dark borders mark parcels and gray indicates unlabelled cortex.':'标签按顶点编号贴到配套模板上；暗线表示脑区边界，灰色表示未分配区域。纯表面数据不生成体素切片。';$('credit').hidden=nativeSession.source!=='demo';
   }else if(volume){
-    $('datasetName').textContent=volume.name;$('regionCount').textContent=volume.regions.length;$('dimensions').textContent=volume.dims.join(' × ');$('spacing').textContent=volume.spacing.map(n=>n.toFixed(2)).join(' × ');
-    $('meshStatus').textContent=`${scene?.regions.size||0} / ${volume.regions.length} 个脑区`;$('notice').textContent=volume.warnings.join(' ')||'图谱在本机显示；分析结果可缓存并导出保存。';
-    $('surfaceNote').textContent=scene?.surface?'可切换到已载入的皮层表面；标签使用最近邻体素采样。':'脑区外壳来自图谱体素边界，包含薄层及图谱空缺。完整皮层表面需要另行载入已对齐模型。';$('credit').hidden=state.source!=='demo';
+    $('datasetName').textContent=volume.atlasEntry?atlasTitleForLanguage(volume.atlasEntry,uiLanguage):volume.name;
+    $('regionCount').textContent=volume.regions.length;$('dimensions').textContent=volume.dims.join(' × ');$('spacing').textContent=volume.spacing.map(n=>n.toFixed(2)).join(' × ');
+    $('meshStatus').textContent=`${scene?.regions.size||0} / ${s.regionsUnit(volume.regions.length)}`;$('notice').textContent=volume.warnings.join(' ')||(en?'Atlas is rendered locally in your browser; no files are uploaded.':'图谱在本机显示；分析结果可缓存并导出保存。');
+    $('surfaceNote').textContent=scene?.surface?(en?'Switchable to imported cortical surface via nearest-neighbor label sampling.':'可切换到已载入的皮层表面；标签使用最近邻体素采样。'):(en?'Region shells are extracted from voxel label boundaries. Load an aligned cortical mesh if needed.':'脑区外壳来自图谱体素边界，包含薄层及图谱空缺。完整皮层表面需要另行载入已对齐模型。');$('credit').hidden=state.source!=='demo';
   }
   const credit=$('credit'),atlasSource=mode==='volume'?volume?.atlasEntry?.sources:null;
   credit.href=atlasSource?.file||demoCredit;
-  credit.textContent=atlasSource?'解剖图谱来源与许可':'Schaefer 2018 · 演示数据来源';
+  credit.textContent=atlasSource?(en?'Atlas Sources & Licenses':'解剖图谱来源与许可'):(en?'Schaefer 2018 · Demo Source':'Schaefer 2018 · 演示数据来源');
   if(atlasSource)credit.hidden=false;
 }
 function viewSnapshot(){const {smoothing,smoothVox: _sv,meshRetention,colorStyle,depthReveal,depthOpacity,...view}=scene.options;return view;}
@@ -481,16 +498,16 @@ function coordinateVolume(){
 }
 
 function updateCoordinateInput(parsed){
-  const query=parsed.kind!=='name', allowed=query&&Boolean(coordinateVolume());
+  const s=t(),query=parsed.kind!=='name', allowed=query&&Boolean(coordinateVolume());
   $('hemisphere').hidden=query;
   $('locateCoordinate').hidden=!query;
   $('locateCoordinate').disabled=!allowed||parsed.kind!=='coordinate';
-  $('locateCoordinate').textContent=mode==='surface'?'切到体素并定位':'定位';
+  $('locateCoordinate').textContent=mode==='surface'?s.locateSwitchVolume:s.locate;
   $('search').setAttribute('aria-invalid',String(parsed.kind==='invalid'));
-  $('coordinateHint').textContent=parsed.kind==='invalid'?'请用逗号或空格分隔三个数值，单位为 MNI152 mm。'
-    :!query?'坐标采用 MNI152 mm，例如 −42, 18, 24。'
+  $('coordinateHint').textContent=parsed.kind==='invalid'?s.coordHintInvalid
+    :!query?s.coordHintDefault
     :allowed?`${formatPoint(parsed.point)} mm · MNI152`
-    :'请先打开带空间坐标的 MNI152 体素图谱。导入时可声明已配准的空间。';
+    :s.coordHintNeedMni;
 }
 
 function locateFromSearch(){
@@ -498,7 +515,7 @@ function locateFromSearch(){
   if(parsed.kind!=='coordinate'||!target)return;
   const located=lookupCoordinate(target,parsed.point);
   if(!located){
-    $('coordinateHint').textContent='该坐标超出当前图谱范围。请核对 MNI152 mm 数值。';
+    $('coordinateHint').textContent=t().coordOutOfBounds;
     $('search').setAttribute('aria-invalid','true');
     return;
   }
@@ -514,21 +531,22 @@ function locateFromSearch(){
 }
 
 function renderCoordinateProfile(open=false){
+  const s=t(),sep=uiLanguage==='en'?', ':'、';
   $('coordinateProfile').hidden=!coordinateFocus;
   inspector.setCoordinate(Boolean(coordinateFocus||crossAtlas),{reveal:open});
   updateSelectedSwatch();syncLensUI();
   if(!coordinateFocus)return;
   const focus=coordinateFocus, nearby=focus.candidates.filter(candidate=>candidate.relation==='nearby'||candidate.relation==='surface-neighbor');
-  $('coordinateHeadingTitle').textContent=focus.surface||mode==='surface'?'模板表面坐标落点':'MNI152 坐标落点';
+  $('coordinateHeadingTitle').textContent=focus.surface||mode==='surface'?s.coordTitleSurface:s.coordTitle;
   $('coordinatePoint').textContent=formatPoint(focus.point)+' mm';
-  $('coordinateHit').textContent=focus.id===null?'该点未命中图谱标签。':`命中 ${focus.ids.map(displayName).join('、')}`;
-  $('coordinateNearbyLabel').textContent=nearby.length?`局部邻近候选（${nearby.length}）`:'局部没有其他候选';
+  $('coordinateHit').textContent=focus.id===null?s.noHitLabel:s.hitLabel(focus.ids.map(displayName).join(sep));
+  $('coordinateNearbyLabel').textContent=s.nearbyCount(nearby.length);
   if(open)$('coordinateNearby').open=nearby.length>0&&!crossAtlas;
   const fragment=document.createDocumentFragment();
   for(const candidate of nearby){
     const button=document.createElement('button');button.type='button';button.className='coordinate-candidate';
     const name=document.createElement('span'),distance=document.createElement('span');
-    name.textContent=displayName(candidate.id);distance.textContent=Number.isFinite(candidate.distanceMM)?candidate.distanceMM.toFixed(1)+' mm':'相邻';
+    name.textContent=displayName(candidate.id);distance.textContent=Number.isFinite(candidate.distanceMM)?candidate.distanceMM.toFixed(1)+' mm':s.neighborTag;
     button.append(name,distance);
     button.onclick=()=>{
       clearCoordinate();
@@ -549,18 +567,19 @@ function clearCoordinate(){
 }
 
 function renderCrossAtlas(){
+  const s=t(),sep=uiLanguage==='en'?', ':'、';
   const section=$('crossAtlasProfile'),list=$('crossAtlasRows');
   section.hidden=!crossAtlas;
   list.replaceChildren();
   if(!crossAtlas)return;
   const coordinate=crossAtlas.point.map(n=>Number(n.toFixed(2))).join(', ');
   $('crossAtlasPoint').textContent=coordinateFocus?crossAtlas.space:`${coordinate} mm · ${crossAtlas.space}`;
-  if(!crossAtlas.rows){list.textContent='正在查找该点…';return;}
+  if(!crossAtlas.rows){list.textContent=s.searchingPoint;return;}
   for(const row of crossAtlas.rows){
     const item=document.createElement('div'),name=document.createElement('dt'),hit=document.createElement('dd');
-    name.textContent=`${row.entry.title} · ${row.entry.version}`;
-    hit.textContent=row.unavailable?'图谱暂时无法读取':!row.inside?'该点超出图谱范围':row.ids.length
-      ?row.ids.map(id=>regionName(row.labels.get(id),id,language)).join('、'):'该点无标签';
+    name.textContent=`${atlasTitleForLanguage(row.entry,uiLanguage)} · ${row.entry.version}`;
+    hit.textContent=row.unavailable?s.atlasUnavailable:!row.inside?s.outOfAtlas:row.ids.length
+      ?row.ids.map(id=>regionName(row.labels.get(id),id,language)).join(sep):s.unlabelledPoint;
     item.append(name,hit);list.append(item);
   }
 }
@@ -574,6 +593,7 @@ function compareAtPoint(point,open=false){
 }
 
 function renderList(){
+  const en=uiLanguage==='en',s=t();
   if(pickerMode==='function'){candidateIds=[];functionExplorer.renderPicker();return;}
   const query=$('search').value.trim(), parsed=parseCoordinateQuery(query);
   if(pickerMode==='search'){
@@ -589,10 +609,11 @@ function renderList(){
   const fragment=document.createDocumentFragment();
   rows.forEach(row=>{const r=row.entry,b=document.createElement('button');b.className='region-row'+(selected===r.id?' selected':'');b.dataset.id=r.id;b.setAttribute('aria-pressed',String(selected===r.id));b.style.setProperty('--region-color',colorFor(r.id));
     const dot=document.createElement('span');dot.className='swatch';const label=document.createElement('span'),name=document.createElement('span');name.className='name';name.textContent=displayName(r.id);label.append(name);
-    const explanation=row.location?(row.location.relation==='hit'?'点击区域':row.location.relation==='contains'?'所在体素':row.location.relation==='surface-neighbor'?'相邻分区':'附近脑区'):
-      !query?'':row.kind==='alias'?`别名：${row.matchedText}`:row.matchScope==='network'?'网络相关分区':row.matchScope==='component'?'名称片段相关':row.matchScope==='anatomical-related'?'相关解剖分区':row.kind==='fuzzy'?'近似名称':row.kind==='partial'?'名称相关':'名称匹配';
+    const explanation=row.location
+      ?(row.location.relation==='hit'?(en?'Clicked parcel':'点击区域'):row.location.relation==='contains'?(en?'Containing voxel':'所在体素'):row.location.relation==='surface-neighbor'?(en?'Adjacent parcel':'相邻分区'):(en?'Nearby region':'附近脑区'))
+      :!query?'':row.kind==='alias'?(en?`Alias: ${row.matchedText}`:`别名：${row.matchedText}`):row.matchScope==='network'?(en?'Network parcel':'网络相关分区'):row.matchScope==='component'?(en?'Component match':'名称片段相关'):row.matchScope==='anatomical-related'?(en?'Related anatomy':'相关解剖分区'):row.kind==='fuzzy'?(en?'Approximate match':'近似名称'):row.kind==='partial'?(en?'Partial match':'名称相关'):(en?'Name match':'名称匹配');
     if(explanation){const reason=document.createElement('span');reason.className='match-reason';reason.textContent=explanation;label.append(reason);}
-    b.title=`${r.canonicalName} · ID ${r.id}${row.matchedText?'\n匹配词：'+row.matchedText:''}`;
+    b.title=`${r.canonicalName} · ID ${r.id}${row.matchedText?(en?'\nMatched: ':'\n匹配词：')+row.matchedText:''}`;
     const id=document.createElement('span');id.className='id';id.textContent=r.id;b.append(dot,label,id);b.onclick=()=>{
       const point=coordinateFocus&&row.location?.relation==='contains'?coordinateFocus.point:row.location?.point;
       if(!row.location||row.location.relation!=='contains')clearCoordinate();
@@ -603,8 +624,8 @@ function renderList(){
       setSidebar(false);
     };fragment.append(b);
   });
-  $('regionList').replaceChildren(fragment);if(!rows.length){const p=document.createElement('p');p.className='candidate-empty';p.textContent=pickerMode==='position'?'点击模型或切片，查看位置候选。':'当前图谱没有匹配项。可更换名称，或导入相应图谱和名称表。';$('regionList').append(p);}
-  $('listCount').textContent=pickerMode==='position'?`${rows.length} 个位置候选`:`${rows.length} 个${query?'匹配候选':'可选脑区'}`;
+  $('regionList').replaceChildren(fragment);if(!rows.length){const p=document.createElement('p');p.className='candidate-empty';p.textContent=pickerMode==='position'?s.emptyPosition:s.emptySearch;$('regionList').append(p);}
+  $('listCount').textContent=pickerMode==='position'?s.listCountPosition(rows.length):s.listCountMatch(rows.length,Boolean(query));
 }
 function closestVoxel(region){
   if(region.anchor)return region.anchor;
@@ -626,8 +647,8 @@ function selectRegion(id,point,reveal=false){
       }
       point=inside||voxelToWorld(volume,closestVoxel(r));
     }
-    point=point||voxelToWorld(volume,closestVoxel(r));$('selectedId').textContent=`ID ${id}`;$('selectedName').textContent=displayName(id);$('detailName').textContent=displayName(id);$('detailId').textContent=id;$('selectionHint').textContent=labels.has(id)?`图谱原始名称：${nameFor(id)}`:'此标签没有匹配名称，可导入名称表。';$('detailAliases').textContent=[...new Set([labels.get(id)?.nameZh,labels.get(id)?.nameEn,...(labels.get(id)?.aliases||[])].filter(Boolean))].join(' · ')||'未提供其他名称';$('voxelCount').textContent=r.count.toLocaleString('zh-CN');$('regionVolume').textContent=(r.count*volume.voxelVolume).toLocaleString('zh-CN',{maximumFractionDigits:1});$('worldCoord').textContent=point.map(n=>n.toFixed(1)).join(', ');
-  }else{$('selectedId').textContent='未选择';$('selectedName').textContent=language==='zh'?'选择一个脑区':'Select a region';$('detailName').textContent='—';$('detailId').textContent='—';$('selectionHint').textContent='—';for(const key of ['voxelCount','regionVolume','worldCoord'])$(key).textContent='—';$('selectedColor').style.background='var(--control)';}
+    point=point||voxelToWorld(volume,closestVoxel(r));const s=t(),loc=localeCode();$('selectedId').textContent=`ID ${id}`;$('selectedName').textContent=displayName(id);$('detailName').textContent=displayName(id);$('detailId').textContent=id;$('selectionHint').textContent=labels.has(id)?s.originalNamePrefix(nameFor(id)):s.noLabelHint;$('detailAliases').textContent=[...new Set([labels.get(id)?.nameZh,labels.get(id)?.nameEn,...(labels.get(id)?.aliases||[])].filter(Boolean))].join(' · ')||s.noAliases;$('voxelCount').textContent=r.count.toLocaleString(loc);$('regionVolume').textContent=(r.count*volume.voxelVolume).toLocaleString(loc,{maximumFractionDigits:1});$('worldCoord').textContent=point.map(n=>n.toFixed(1)).join(', ');
+  }else{const s=t();$('selectedId').textContent=s.unselected;$('selectedName').textContent=s.selectARegion;$('detailName').textContent='—';$('detailId').textContent='—';$('selectionHint').textContent='—';for(const key of ['voxelCount','regionVolume','worldCoord'])$(key).textContent='—';$('selectedColor').style.background='var(--control)';}
   $('clearSelection').disabled=!r;$('regionDetails').disabled=!r;$('relatedRegions').disabled=!r;
   slices.select(selected,point);$('exportMesh').disabled=!r||!canExport(id)||smoothingBusy;
   document.querySelectorAll('.region-row').forEach(b=>{const active=Number(b.dataset.id)===selected;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
@@ -652,6 +673,7 @@ function updateDepthReveal(){
   $('depthRevealSetting').hidden=hidden;
 }
 function syncExplodeUI(){
+  const s=t();
   const st=scene?.explodeState||{factor:0,supported:false,reason:'no-regions'};
   const pct=Math.round((st.factor||0)*100);
   const active=st.supported&&pct>0;
@@ -660,7 +682,7 @@ function syncExplodeUI(){
     toggle.hidden=!st.supported;
     toggle.classList.toggle('active',active);
     toggle.setAttribute('aria-pressed',String(active));
-    toggle.title=active?`已拆解 ${pct}%（点击合拢恢复）`:'将脑区按原形态向四周拆开或合拢';
+    toggle.title=active?(uiLanguage==='en'?`Exploded ${pct}% (click to collapse)`:`已拆解 ${pct}%（点击合拢恢复）`):(uiLanguage==='en'?'Explode or collapse parcels':'将脑区按原形态向四周拆开或合拢');
   }
   const slider=$('explodeFactor'),val=$('explodeFactorValue'),openBtn=$('explodeOpenBtn'),closeBtn=$('explodeCloseBtn'),note=$('explodeNote');
   if(slider){slider.value=String(pct);slider.disabled=!st.supported;}
@@ -669,8 +691,8 @@ function syncExplodeUI(){
   if(closeBtn)closeBtn.disabled=!st.supported||pct===0;
   if(note){
     note.textContent=st.supported
-      ?'按全脑原形态均匀拉开各脑区间距，便于看清深部结构与相邻边界；原始坐标与统计不变。'
-      :st.reason==='native-surface'?'表面模式为连续皮层网格，暂不支持按脑区拆解；请切回体素模式。':'外部曲面为整体网格，请切回脑区外壳以使用拆解视图。';
+      ?s.explodeNote
+      :st.reason==='native-surface'?s.explodeNoteSurface:s.explodeNoteExternal;
   }
 }
 function applyExplode(factor,{animate=false,playSound=false}={}){
@@ -681,7 +703,7 @@ function applyExplode(factor,{animate=false,playSound=false}={}){
   syncExplodeUI();
   if(playSound&&prev!==next)sound.playDrawerToggle(next);
 }
-function surfaceMode(enabled){if(mode!=='volume')return;hasSurface=hasSurface||Boolean(scene?.surface);scene?.setSurfaceVisible(enabled);$('roiTab').classList.toggle('active',!enabled);$('surfaceTab').classList.toggle('active',enabled);$('roiTab').setAttribute('aria-pressed',String(!enabled));$('surfaceTab').setAttribute('aria-pressed',String(enabled));$('smoothing').disabled=enabled;$('smoothingHint').textContent=enabled?'当前显示已载入的皮层表面，平滑设置仅用于脑区外壳。':'调整三维外观，体素与体积统计保持原始值。';updateDepthReveal();updateSmoothingStatus();updateSmoothVoxUI();updateMeshRetentionUI();hemisphereControls.refresh();syncExplodeUI();}
+function surfaceMode(enabled){if(mode!=='volume')return;hasSurface=hasSurface||Boolean(scene?.surface);scene?.setSurfaceVisible(enabled);$('roiTab').classList.toggle('active',!enabled);$('surfaceTab').classList.toggle('active',enabled);$('roiTab').setAttribute('aria-pressed',String(!enabled));$('surfaceTab').setAttribute('aria-pressed',String(enabled));$('smoothing').disabled=enabled;$('smoothingHint').textContent=enabled?t().smoothingHintSurface:t().smoothingHintVolume;updateDepthReveal();updateSmoothingStatus();updateSmoothVoxUI();updateMeshRetentionUI();hemisphereControls.refresh();syncExplodeUI();}
 function stopWorker(){if(worker){worker.terminate();worker=null;}ready=false;smoothingRequest++;smoothingBusy=false;$('loading').hidden=true;$('smoothing').disabled=Boolean(scene?.surfaceVisible);updateSmoothVoxUI();updateMeshRetentionUI();$('cancelBuild').disabled=false;}
 function buildVolumeMeshes(v,{preserveState=false}={}){
   if(!scene||!v)return;
@@ -689,7 +711,8 @@ function buildVolumeMeshes(v,{preserveState=false}={}){
   if(preserveState)scene.resetRegionMeshes();
   state.generated=0;state.total=v.regions.length;
   scene.options.smoothVox=smoothVox;
-  const prefix=smoothVox>0?`体素平滑 ${smoothVox} vox · 生成脑区网格`:'生成脑区网格';
+  const s=t();
+  const prefix=smoothVox>0?s.buildingSmoothPrefix(smoothVox):s.buildingMeshes;
   $('loading').hidden=false;$('smoothing').disabled=true;$('meshRetention').disabled=true;if($('smoothVox'))$('smoothVox').disabled=true;$('exportMesh').disabled=true;
   $('progress').value=0;$('loadingText').textContent=`${prefix} 0 / ${v.regions.length}`;
   const blob=new Blob([__WORKER_SOURCE__],{type:'text/javascript'}),url=URL.createObjectURL(blob);worker=new Worker(url);URL.revokeObjectURL(url);
@@ -697,18 +720,18 @@ function buildVolumeMeshes(v,{preserveState=false}={}){
   worker.onmessage=async({data:m})=>{
     if(worker!==currentWorker)return;
     if(m.type==='mesh'){scene.addRegion(m,colorFor(m.id));if(selected===m.id)$('exportMesh').disabled=false;}
-    if(m.type==='progress'){state.generated=m.done;$('loadingText').textContent=`${prefix} ${m.done} / ${m.total}`;$('meshStatus').textContent=`${m.done} / ${m.total} 个脑区`;$('progress').value=m.done/m.total*100;}
+    if(m.type==='progress'){const cur=t(),curPrefix=buildSmoothVox>0?cur.buildingSmoothPrefix(buildSmoothVox):cur.buildingMeshes;state.generated=m.done;$('loadingText').textContent=`${curPrefix} ${m.done} / ${m.total}`;$('meshStatus').textContent=`${m.done} / ${cur.regionsUnit(m.total)}`;$('progress').value=m.done/m.total*100;}
     if(m.type==='done'){
-      worker.terminate();worker=null;$('cancelBuild').disabled=true;$('loadingText').textContent='正在平滑脑区';
+      worker.terminate();worker=null;$('cancelBuild').disabled=true;$('loadingText').textContent=t().smoothingRegions;
       const smoothed=await applySmoothingLevel();
       if(volume!==v||smoothVox!==buildSmoothVox)return;
       ready=Boolean(smoothed);$('loading').hidden=true;$('cancelBuild').disabled=false;$('smoothing').disabled=Boolean(scene?.surfaceVisible);updateSmoothVoxUI();updateMeshRetentionUI();
       $('exportMesh').disabled=selected===null||!canExport(selected);
-      $('meshStatus').textContent=`${v.regions.length} 个脑区${ready?'':' · 平滑未完成'}`;document.body.dataset.ready=ready?'true':'partial';
+      $('meshStatus').textContent=`${t().regionsUnit(v.regions.length)}${ready?'':(uiLanguage==='en'?' · Smoothing incomplete':' · 平滑未完成')}`;document.body.dataset.ready=ready?'true':'partial';
     }
-    if(m.type==='error'){stopWorker();$('meshStatus').textContent=`生成中断 · ${state.generated}/${state.total}`;toast(m.message);$('notice').textContent=m.message+' 已完成的脑区网格仍可查看，切片保留完整图谱。';document.body.dataset.ready='partial';}
+    if(m.type==='error'){stopWorker();$('meshStatus').textContent=`${uiLanguage==='en'?'Interrupted':'生成中断'} · ${state.generated}/${state.total}`;toast(m.message);$('notice').textContent=m.message+(uiLanguage==='en'?' Completed meshes remain viewable; slices keep the full atlas.':' 已完成的脑区网格仍可查看，切片保留完整图谱。');document.body.dataset.ready='partial';}
   };
-  worker.onerror=e=>{stopWorker();toast(`网格生成失败：${e.message}`);};document.body.dataset.ready='building';
+  worker.onerror=e=>{stopWorker();toast(`${uiLanguage==='en'?'Mesh build failed: ':'网格生成失败：'}${e.message}`);};document.body.dataset.ready='building';
   const {dims,data,dataByRegion,affine,regions}=v;
   worker.postMessage({type:'build',volume:{dims,data,dataByRegion,affine,regions},smoothVox:buildSmoothVox});
 }
@@ -780,7 +803,11 @@ for(const [id,anchorId,preferAbove] of [['displaySettings','settingsButton',fals
   // Expanding settings must keep the whole panel inside a short viewport.
   new ResizeObserver(()=>{if(popover.matches(':popover-open'))position();}).observe(popover);
 }
-function updateSmoothingStatus(){const levels=['原始外壳','轻度平滑','中等平滑','较强平滑'];$('smoothingStatus').textContent=mode==='surface'?'标准表面':scene?.surfaceVisible?'皮层表面':smoothingBusy?'正在处理几何…':levels[Number($('smoothing').value)];}
+function updateSmoothingStatus(){
+  const en=uiLanguage==='en';
+  const levels=en?['Raw shells','Light smoothing','Medium smoothing','Strong smoothing']:['原始外壳','轻度平滑','中等平滑','较强平滑'];
+  $('smoothingStatus').textContent=mode==='surface'?(en?'Standard surface':'标准表面'):scene?.surfaceVisible?(en?'Cortical surface':'皮层表面'):smoothingBusy?(en?'Processing geometry…':'正在处理几何…'):levels[Number($('smoothing').value)];
+}
 function updateSmoothVoxUI(){
   const input=$('smoothVox'),val=$('smoothVoxValue'),setting=$('smoothVoxSetting'),hint=$('smoothVoxHint');
   if(!input)return;
@@ -789,23 +816,24 @@ function updateSmoothVoxUI(){
   if(hint)hint.hidden=hidden;
   input.disabled=hidden||smoothingBusy||Boolean(worker);
   input.value=String(smoothVox);
-  if(val)val.textContent=smoothVox>0?`${smoothVox} vox`:'关闭';
+  if(val)val.textContent=smoothVox>0?`${smoothVox} vox`:t().smoothVoxOff;
 }
 function updateMeshRetentionUI(){
+  const en=uiLanguage==='en',s=t(),loc=localeCode();
   const hidden=mode!=='volume'||Boolean(scene?.surfaceVisible);
   $('meshRetentionSetting').hidden=hidden;$('meshRetentionStats').hidden=hidden;
   $('meshRetention').disabled=hidden||smoothingBusy||Boolean(worker);
   if(hidden)return;
   const stats=scene?.meshStats;
   if(smoothingBusy){
-    $('meshRetentionStats').textContent='正在重算网格几何（保持跨脑区边界无缝）…';
+    $('meshRetentionStats').textContent=s.meshRetentionBusy;
   }else if(stats&&stats.originalTriangles>0){
     const pct=Math.round(stats.simplifiedTriangles/stats.originalTriangles*100);
     $('meshRetentionStats').textContent=stats.simplifiedTriangles<stats.originalTriangles
-      ?`当前 ${stats.simplifiedTriangles.toLocaleString('zh-CN')} / ${stats.originalTriangles.toLocaleString('zh-CN')} 个三角面（保留 ${pct}% · 共同边界无缝；体素与统计不变）。`
-      :`完整网格 ${stats.originalTriangles.toLocaleString('zh-CN')} 个三角面（参考 nii2mesh QEM 简化，不改变体素与统计）。`;
+      ?(en?`${stats.simplifiedTriangles.toLocaleString(loc)} / ${stats.originalTriangles.toLocaleString(loc)} triangles (${pct}% kept · seamless boundaries; stats exact).`:`当前 ${stats.simplifiedTriangles.toLocaleString(loc)} / ${stats.originalTriangles.toLocaleString(loc)} 个三角面（保留 ${pct}% · 共同边界无缝；体素与统计不变）。`)
+      :(en?`Full mesh: ${stats.originalTriangles.toLocaleString(loc)} triangles (seamless QEM simplification; stats exact).`:`完整网格 ${stats.originalTriangles.toLocaleString(loc)} 个三角面（参考 nii2mesh QEM 简化，不改变体素与统计）。`);
   }else{
-    $('meshRetentionStats').textContent='参考 nii2mesh 边折叠简化（QEM），跨脑区共同边界保持无缝；不改变体素与统计。';
+    $('meshRetentionStats').textContent=s.meshRetentionDefault;
   }
 }
 async function applySmoothingLevel(){
@@ -828,7 +856,7 @@ $('meshRetention').onchange=applySmoothingLevel;
 if($('smoothVox')){
   $('smoothVox').oninput=()=>{
     const preview=normalizeSmoothVox($('smoothVox').value);
-    if($('smoothVoxValue'))$('smoothVoxValue').textContent=preview>0?`${preview} vox`:'关闭';
+    if($('smoothVoxValue'))$('smoothVoxValue').textContent=preview>0?`${preview} vox`:t().smoothVoxOff;
   };
   $('smoothVox').onchange=()=>{
     const next=normalizeSmoothVox($('smoothVox').value);
@@ -853,22 +881,62 @@ $('probeSwitchToRegion').onclick=()=>{
   if(keepId!==null){playRegionSound(keepId);selectRegion(keepId,undefined,true);}
 };
 syncLensUI();
-document.querySelectorAll('[data-language]').forEach(button=>button.onclick=()=>{language=button.dataset.language;document.querySelectorAll('[data-language]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});renderList();selectRegion(selected,mode==='surface'?nativeSession.point:slices.volume?slices.world:undefined);analysisUI.languageChanged();renderCoordinateProfile();renderCrossAtlas();if(hoveredPreviewId!==null)handleHoverPreview(hoveredPreviewId);});
-feedbackDialog=initFeedbackDialog({document,window,onToast:toast,getContext:()=>({
+function syncRegionLanguageButtons(){
+  document.querySelectorAll('[data-language]').forEach(b=>{
+    const on=b.dataset.language===language;
+    b.classList.toggle('active',on);
+    b.setAttribute('aria-pressed',String(on));
+  });
+}
+function applyUiLanguage(next,{persist=true}={}){
+  uiLanguage=next==='en'?'en':'zh';
+  language=uiLanguage;
+  if(persist){try{safeLocalStorage?.setItem(UI_LANG_STORAGE_KEY,uiLanguage);}catch{/* ignore */}}
+  applyStaticI18n(document,uiLanguage);
+  syncRegionLanguageButtons();
+  if(atlasLibrary){
+    for(const option of $('atlasChoice').options){
+      if(!option.value)continue;
+      const entry=atlasLibrary.entries.find(e=>e.id===option.value);
+      if(entry)option.textContent=atlasTitleForLanguage(entry,uiLanguage);
+    }
+  }
+  syncSoundToggle();
+  updateModeUI();
+  refreshDatasetInfo();
+  slices?.setLanguage(uiLanguage);
+  inspector.setLanguage();
+  hemisphereControls.refresh();
+  analysisUI?.languageChanged();
+  functionExplorer?.refresh();
+  feedbackDialog?.setLanguage();
+  visitCounter?.setLanguage();
+  starBadge?.setLanguage();
+  renderList();
+  renderCoordinateProfile();
+  renderCrossAtlas();
+  updateSelectedSwatch();
+  if(selected!==null)selectRegion(selected,mode==='surface'?nativeSession?.point:slices.volume?slices.world:undefined);
+  if(hoveredPreviewId!==null)handleHoverPreview(hoveredPreviewId);
+}
+if($('uiLangToggle'))$('uiLangToggle').onclick=()=>applyUiLanguage(uiLanguage==='en'?'zh':'en',{persist:true});
+document.querySelectorAll('[data-language]').forEach(button=>button.onclick=()=>{language=button.dataset.language;syncRegionLanguageButtons();renderList();selectRegion(selected,mode==='surface'?nativeSession.point:slices.volume?slices.world:undefined);analysisUI.languageChanged();renderCoordinateProfile();renderCrossAtlas();if(hoveredPreviewId!==null)handleHoverPreview(hoveredPreviewId);});
+feedbackDialog=initFeedbackDialog({document,window,onToast:toast,getLanguage:()=>uiLanguage,getContext:()=>({
   mode,
-  atlasName:activeName()||(mode==='volume'?volume?.atlasEntry?.title:'—'),
+  atlasName:activeName()||(mode==='volume'?atlasTitleForLanguage(volume?.atlasEntry,uiLanguage):'—'),
   lens:activeLens,
-  selectedRegion:selected!==null?`${displayName(selected)} (ID ${selected})`:'未选择',
-  coordinate:coordinateFocus?`${formatPoint(coordinateFocus.point)} mm`:'无',
+  selectedRegion:selected!==null?`${displayName(selected)} (ID ${selected})`:t().unselected,
+  coordinate:coordinateFocus?`${formatPoint(coordinateFocus.point)} mm`:(uiLanguage==='en'?'None':'无'),
   language,
   viewport:`${window.innerWidth} × ${window.innerHeight}`,
-  pageUrl:location.protocol==='file:'?'离线本地文件':location.href,
+  pageUrl:location.protocol==='file:'?(uiLanguage==='en'?'Offline local file':'离线本地文件'):location.href,
 })});
 const openFeedback=()=>{clearHoverPreview();hidePopovers();setSidebar(false);for(const dialog of document.querySelectorAll('dialog[open]'))if(dialog.id!=='feedbackDialog')dialog.close();feedbackDialog?.open();};
 if($('feedbackButton'))$('feedbackButton').onclick=openFeedback;
 if($('helpFeedbackButton'))$('helpFeedbackButton').onclick=openFeedback;
-const visitCounter=initVisitCounter({document,window});
-$('importButton').onclick=()=>openDialog(mode==='surface'?'nativeImportDialog':'importDialog');$('helpButton').onclick=()=>openDialog('helpDialog');$('infoButton').onclick=$('moreInfo').onclick=()=>openDialog('infoDialog');$('regionDetails').onclick=()=>openDialog('regionDialog');$('labelsButton').onclick=()=>{setSidebar(false);$('labelOnlyFile').click();};$('mobileList').onclick=()=>{if($('sidebar').classList.contains('open'))setSidebar(false);else{setPickerMode('search');setSidebar(true);}};$('closeList').onclick=$('sidebarBackdrop').onclick=()=>setSidebar(false);
+visitCounter=initVisitCounter({document,window,getLanguage:()=>uiLanguage});
+starBadge=initStarBadge({document,window,getLanguage:()=>uiLanguage,onChime:()=>sound.playStarChime()});
+$('importButton').onclick=()=>openDialog(mode==='surface'?'nativeImportDialog':'importDialog');$('helpButton').onclick=()=>openDialog('helpDialog');$('infoButton').onclick=()=>openDialog('infoDialog');if($('moreInfo'))$('moreInfo').onclick=()=>openDialog('infoDialog');$('regionDetails').onclick=()=>openDialog('regionDialog');$('labelsButton').onclick=()=>{setSidebar(false);$('labelOnlyFile').click();};$('mobileList').onclick=()=>{if($('sidebar').classList.contains('open'))setSidebar(false);else{setPickerMode('search');setSidebar(true);}};$('closeList').onclick=$('sidebarBackdrop').onclick=()=>setSidebar(false);
 $('searchMode').onclick=()=>{setPickerMode('search');$('search').focus();};$('positionMode').onclick=openPositionCandidates;$('relatedRegions').onclick=openPositionCandidates;$('matchingInfo').onclick=()=>openDialog('matchingDialog');
 $('functionMode').onclick=$('changeFunction').onclick=openFunctionPicker;
 $('functionSearch').oninput=renderList;
@@ -955,15 +1023,17 @@ window.brainAtlasDebug=()=>({
   pending:Boolean(volume?.atlasPending),
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
-window.brainDebug={get scene(){return scene;},get state(){return {...state,mode,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
+window.brainDebug={get scene(){return scene;},get state(){return {...state,mode,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
 if(atlasLibrary){
-  for(const entry of atlasLibrary.entries)$('atlasChoice').append(new Option(entry.title,entry.id));
+  for(const entry of atlasLibrary.entries)$('atlasChoice').append(new Option(atlasTitleForLanguage(entry,uiLanguage),entry.id));
   $('atlasChoice').onchange=()=>{const id=$('atlasChoice').value;if(id)loadCatalogAtlas(id);else $('atlasChoice').value=volume?.atlasEntry?.id||'';};
   $('atlasControl').hidden=false;
   $('atlasChoice').value=ANATOMICAL_ATLAS;
+  applyUiLanguage(uiLanguage,{persist:false});
   loadCatalogAtlas(ANATOMICAL_ATLAS);
 }else if(__ATLAS_CATALOG__.length){
+  applyUiLanguage(uiLanguage,{persist:false});
   $('loading').hidden=true;
-  const link=document.createElement('a');link.href='index.html';link.textContent='打开单文件离线演示';
-  $('scene').replaceChildren('多图谱版请通过本地服务器打开。',link);
-}else loadDemo();
+  const link=document.createElement('a');link.href='index.html';link.textContent=uiLanguage==='en'?'Open offline single-file demo':'打开单文件离线演示';
+  $('scene').replaceChildren(uiLanguage==='en'?'Open the multi-atlas version via a local HTTP server. ':'多图谱版请通过本地服务器打开。',link);
+}else{applyUiLanguage(uiLanguage,{persist:false});loadDemo();}

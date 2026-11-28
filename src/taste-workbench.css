@@ -92,10 +92,13 @@ html[data-canvas-tone=dark] .region-picker-button:hover {color:#fff}
 .region-picker-button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .top-actions button {height:30px;padding:0 10px;font-size:12.5px;border-radius:999px;border:1px solid transparent;background:transparent;color:inherit;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.top-actions button span {margin-left:0}
 .top-actions button:hover {background:rgba(20,26,29,.065);border-color:transparent}
 html[data-canvas-tone=dark] .top-actions button:hover {background:rgba(255,255,255,.10)}
 .top-actions .hud-pill.active {background:var(--accent);color:#fff;border-color:var(--accent)}
 .top-actions .hud-pill.active:hover {background:var(--accent-hover);color:#fff}
+.top-actions .hud-lang {min-width:36px;padding:0 9px;font-size:12px;font-weight:600;letter-spacing:.01em;border-color:var(--hud-stroke);background:rgba(20,26,29,.045)}
+html[data-canvas-tone=dark] .top-actions .hud-lang {background:rgba(255,255,255,.08)}
 .top-actions .hud-icon-btn {width:30px;padding:0}
 .top-actions #soundToggle .icon-sound-off {display:none}
 .top-actions #soundToggle[aria-pressed=false] .icon-sound-on {display:none}
@@ -311,12 +314,80 @@ html[data-canvas-tone=dark] .heat-legend strong {color:#eef2f4}
 .legend-ticks {display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;color:var(--text);font-weight:500}
 html[data-canvas-tone=dark] .legend-ticks {color:#eef2f4}
 
-/* Subtle Bottom-Left Visit Counter Pill */
-.visit-badge {position:fixed;left:18px;bottom:18px;z-index:10;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--hud-glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke);color:var(--muted);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:none;transition:bottom 180ms ease}
+/* Bottom-Left Visit Counter & Cute Smiling Jelly Star Badges */
+.bottom-left-badges {position:fixed;left:18px;bottom:18px;z-index:11;display:inline-flex;align-items:center;gap:8px;transition:bottom 180ms ease}
+.spatial-app:has(.heat-legend:not([hidden])) .bottom-left-badges {bottom:138px}
+.visit-badge {display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--hud-glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke);color:var(--muted);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:none}
 html[data-canvas-tone=dark] .visit-badge {color:#a9b4bc}
 .visit-badge svg {flex-shrink:0;opacity:.75}
-.spatial-app:has(.heat-legend:not([hidden])) .visit-badge {bottom:138px}
-@media (max-width:720px) {.visit-badge {display:none}}
+
+.star-badge-wrap {position:relative;display:inline-flex;align-items:center}
+.star-badge {position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:999px;background:var(--hud-glass);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap;user-select:none;cursor:pointer;overflow:visible}
+.star-badge:hover {background:var(--hud-glass-strong);border-color:rgba(245,158,11,.44);transform:translateY(-1px);box-shadow:0 4px 14px rgba(245,158,11,.18),var(--hud-shadow-sm)}
+.star-badge:active {transform:scale(.95)}
+html[data-canvas-tone=dark] .star-badge {color:#eef2f4}
+.star-badge.starred {background:linear-gradient(180deg,rgba(255,251,235,.95),rgba(255,243,205,.92));border-color:rgba(245,158,11,.48);color:#8a4f00;box-shadow:0 3px 14px rgba(245,158,11,.24),inset 0 1px 0 rgba(255,255,255,.85)}
+html[data-canvas-tone=dark] .star-badge.starred {background:linear-gradient(180deg,rgba(82,56,18,.9),rgba(58,38,12,.9));border-color:rgba(255,204,77,.48);color:#ffe28a;box-shadow:0 4px 16px rgba(255,180,30,.26)}
+.star-badge-icon {position:relative;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex-shrink:0}
+.jelly-star-svg {width:22px;height:22px;overflow:visible;filter:drop-shadow(0 1.5px 2.5px rgba(15,23,42,.12))}
+.star-badge.starred .jelly-star-svg {filter:drop-shadow(0 2px 5px rgba(245,158,11,.44))}
+.jelly-star-body {fill:#edf1f5;stroke:#c4cdd6;stroke-width:2.4;stroke-linejoin:round;transition:fill 260ms ease,stroke 260ms ease}
+html[data-canvas-tone=dark] .jelly-star-body {fill:#37424d;stroke:#5d6c7a}
+.jelly-star-gloss {opacity:0;transition:opacity 240ms ease}
+.jelly-face-idle {opacity:1;transition:opacity 180ms ease}
+html[data-canvas-tone=dark] .jelly-face-idle circle {fill:#b8c4ce}
+html[data-canvas-tone=dark] .jelly-face-idle path {stroke:#b8c4ce}
+.jelly-face-happy {opacity:0;transform:scale(.7);transform-origin:32px 34px;transition:opacity 220ms ease,transform 320ms cubic-bezier(.34,1.56,.64,1)}
+.star-badge.starred .jelly-star-body {fill:url(#brainJellyGold);stroke:#e68a00}
+.star-badge.starred .jelly-star-gloss {opacity:.58}
+.star-badge.starred .jelly-face-idle {opacity:0}
+.star-badge.starred .jelly-face-happy {opacity:1;transform:scale(1)}
+.star-badge-label {font-weight:600;letter-spacing:-.01em}
+.star-count-text {padding-left:6px;border-left:1px solid var(--hud-stroke);font-variant-numeric:tabular-nums;font-weight:650;color:var(--muted)}
+.star-badge.starred .star-count-text {border-left-color:rgba(180,104,0,.24);color:#9a5400}
+html[data-canvas-tone=dark] .star-count-text {color:#a9b4bc}
+html[data-canvas-tone=dark] .star-badge.starred .star-count-text {border-left-color:rgba(255,212,92,.28);color:#ffd666}
+
+.star-blessing-bubble {position:absolute;left:0;bottom:calc(100% + 10px);width:max-content;max-width:min(336px,calc(100vw - 36px));padding:9px 14px;border-radius:14px;background:rgba(255,253,246,.97);backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);border:1px solid rgba(245,158,11,.34);box-shadow:0 8px 26px rgba(16,24,28,.14),0 2px 6px rgba(245,158,11,.12);color:#3a280a;font-size:12.5px;font-weight:550;line-height:1.5;pointer-events:none;opacity:0;transform:translateY(6px) scale(.97);transition:opacity 220ms ease,transform 260ms cubic-bezier(.22,1,.36,1);z-index:20}
+.star-blessing-bubble::after {content:"";position:absolute;left:22px;top:100%;width:10px;height:10px;background:inherit;border-right:1px solid rgba(245,158,11,.34);border-bottom:1px solid rgba(245,158,11,.34);transform:translateY(-5px) rotate(45deg)}
+.star-blessing-bubble.show {opacity:1;transform:translateY(0) scale(1)}
+html[data-canvas-tone=dark] .star-blessing-bubble {background:rgba(36,30,20,.96);border-color:rgba(255,204,77,.42);color:#ffefc2;box-shadow:0 10px 28px rgba(0,0,0,.48)}
+
+.star-spark {position:absolute;left:19px;top:50%;pointer-events:none;z-index:15;animation:starSparkFly 720ms cubic-bezier(.16,1,.3,1) forwards}
+@keyframes starSparkFly {
+  0% {opacity:1;transform:translate(-50%,-50%) scale(.4) rotate(0deg)}
+  65% {opacity:1}
+  100% {opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1) rotate(var(--rot))}
+}
+@keyframes jellyStarWiggle {
+  0%,100% {transform:rotate(0deg)}
+  25% {transform:rotate(-11deg) scale(1.06)}
+  60% {transform:rotate(9deg) scale(1.06)}
+  85% {transform:rotate(-4deg)}
+}
+@keyframes jellyStarPop {
+  0% {transform:scale(1) rotate(0deg)}
+  22% {transform:scale(1.24,.80) rotate(-8deg)}
+  48% {transform:scale(.88,1.18) rotate(8deg)}
+  72% {transform:scale(1.08,.94) rotate(-3deg)}
+  100% {transform:scale(1) rotate(0deg)}
+}
+@keyframes starCountRoll {
+  0% {transform:translateY(7px);opacity:0}
+  100% {transform:translateY(0);opacity:1}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .star-badge:hover .jelly-star-svg {animation:jellyStarWiggle 520ms ease}
+  .star-badge.star-pop .jelly-star-svg {animation:jellyStarPop 620ms cubic-bezier(.34,1.56,.64,1)}
+  .star-count-text.star-count-bump {animation:starCountRoll 340ms cubic-bezier(.22,1,.36,1)}
+}
+@media (max-width:760px) {
+  .bottom-left-badges {left:10px;bottom:62px}
+  .visit-badge {display:none}
+  .star-badge {height:30px;padding:0 10px 0 7px;font-size:11.5px}
+  .spatial-app:has(.floating-card:not([hidden])) .bottom-left-badges,
+  .spatial-app:has(.inspector.floating-drawer:not([hidden])) .bottom-left-badges {display:none}
+}
 
 /* Precision Frosted Medallion 3D Orientation Gizmo (Bottom-Right) */
 .orientation-gizmo {position:fixed;right:18px;bottom:18px;width:88px;height:88px;z-index:11;pointer-events:none;border-radius:50%;background:var(--hud-glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke)}
@@ -425,6 +496,8 @@ input[type=range]::-moz-range-thumb {width:13px;height:13px;border-radius:50%;ba
 .analysis-network-filters label {gap:8px}
 .export-popover {width:264px;padding:12px}
 .export-popover>button {border-radius:10px}
+.export-popover>button span:first-child {font-size:inherit;color:inherit}
+.help-list {padding-left:20px;margin:0 0 16px;display:grid;gap:10px;font-size:13.5px;line-height:1.65}
 dialog {padding:26px;border:1px solid var(--border);border-radius:20px;background:#fff;color:var(--text);box-shadow:0 24px 64px rgba(18,26,29,.22)}
 dialog::backdrop {background:rgba(18,24,27,.36);backdrop-filter:blur(4px)}
 .dialog-head h2 {font-size:20px;font-weight:650}
@@ -484,6 +557,7 @@ input[type=file]::file-selector-button {padding:7px 12px;margin-right:12px;font:
   .top-actions .hud-icon-btn {width:26px}
   .top-actions #helpButton,.top-actions #exportButton {display:none}
   .top-actions #feedbackButton {width:26px;padding:0;font-size:0}
+  .top-actions #feedbackButton span {display:none}
   .top-actions #feedbackButton svg {width:14px;height:14px}
 
   .spatial-dock-stack {bottom:10px;max-width:calc(100vw - 16px);width:calc(100vw - 16px)}

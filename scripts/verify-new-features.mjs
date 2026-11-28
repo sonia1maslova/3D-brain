@@ -57,15 +57,88 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
+  let starCount = 12;
+  let starPostCount = 0;
+  let lastStarClientId = '';
   await page.route('**/api/visits', async route => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
   });
-  await page.goto(url);
+  await page.route('**/api/stars', async route => {
+    if (route.request().method() === 'POST') {
+      starPostCount++;
+      const payload = JSON.parse(route.request().postData() || '{}');
+      lastStarClientId = payload.clientId || '';
+      starCount += 1;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: starCount, incremented: true, alreadyStarred: false }) });
+    } else {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: starCount, incremented: false, alreadyStarred: false }) });
+    }
+  });
+  await page.goto(`${url}?lang=zh`);
   await page.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
   await page.waitForSelector('#visitBadge:not([hidden])', { timeout: 10000 });
+  await page.waitForSelector('#starBadge:not([hidden])', { timeout: 10000 });
   const visitText = await page.locator('#visitCountText').textContent();
   assert.equal(visitText, '访问 256 · 今日 18');
   console.log('Visit counter badge verified:', visitText);
+
+  // 0. Verify decluttered topbar (切片 & 拆解 moved to Display Settings, 说明 merged into Help, EN switch added)
+  assert.equal(await page.locator('#moreInfo').count(), 0, '#moreInfo should be removed from topbar');
+  assert.equal(await page.locator('#explodeToggle').count(), 0, '#explodeToggle should be removed from topbar');
+  assert.equal(await page.locator('#uiLangToggle').isVisible(), true);
+  assert.equal(await page.locator('#uiLangToggle').textContent(), 'EN');
+  assert.equal(await page.locator('#displaySettings #openInspector[type="checkbox"]').count(), 1, '#openInspector should live inside #displaySettings');
+
+  // Verify Help dialog is concise (4 items) and links cleanly to Atlas Info
+  await page.locator('#helpButton').click();
+  assert.equal(await page.locator('#helpDialog').evaluate(d => d.open), true);
+  assert.equal(await page.locator('#helpDialog .help-list li').count(), 4);
+  await page.locator('#infoButton').click();
+  assert.equal(await page.locator('#infoDialog').evaluate(d => d.open), true);
+  await page.locator('#infoDialog button[class="quiet"]').click();
+  console.log('Decluttered topbar and merged Help dialog verified.');
+
+  // 0b. Verify Cute Smiling Jelly Star widget + blessing + client dedupe
+  assert.equal(await page.locator('#starCountText').textContent(), '12');
+  assert.equal(await page.locator('#starBadge').getAttribute('aria-pressed'), 'false');
+  await page.locator('#starBadge').click();
+  await page.waitForTimeout(160);
+  assert.equal(await page.locator('#starBadge').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#starCountText').textContent(), '13');
+  assert.equal(starPostCount, 1);
+  assert.ok(lastStarClientId.length >= 8);
+  assert.equal(await page.locator('#starBlessingBubble').isVisible(), true);
+  assert.equal(
+    await page.locator('#starBlessingBubble').textContent(),
+    '收到你的小星星 ✨ 愿你读懂每一处脑区，也和自己的大脑成为一辈子的好朋友！'
+  );
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '0-star-blessing-zh.png') });
+  // Second click replays animation/echo without incrementing
+  await page.locator('#starBadge').click();
+  await page.waitForTimeout(120);
+  assert.equal(starPostCount, 1);
+  assert.equal(await page.locator('#starCountText').textContent(), '13');
+  assert.equal(await page.locator('#starBlessingBubble').textContent(), '小星星已经收好啦，大脑也在向你挥手 ✨');
+  console.log('Cute star badge, blessing bubble, and client dedupe verified.');
+
+  // 0c. Verify Bilingual UI switch (ZH -> EN -> ZH)
+  await page.locator('#uiLangToggle').click();
+  await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+  assert.equal(await page.locator('#uiLangToggle').textContent(), '中文');
+  assert.equal(await page.locator('#settingsButton span').textContent(), 'Display');
+  assert.equal(await page.locator('#helpButton').textContent(), 'Help');
+  assert.equal(await page.locator('#lensRegion span').textContent(), 'Regions');
+  assert.equal(await page.locator('#visitCountText').textContent(), 'Visits 256 · Today 18');
+  await page.locator('#starBadge').click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#starBlessingBubble').textContent(), 'Star saved — your brain is waving back at you ✨');
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '0b-bilingual-en.png') });
+  await page.locator('#uiLangToggle').click();
+  await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-CN');
+  assert.equal(await page.locator('#visitCountText').textContent(), '访问 256 · 今日 18');
+  console.log('Full bilingual UI switch (ZH <-> EN) verified.');
 
   // 1. Check all 7 built-in atlases are present in #atlasChoice
   const options = await page.locator('#atlasChoice option').evaluateAll(els => els.map(e => ({ v: e.value, t: e.textContent })).filter(o => o.v));
@@ -147,10 +220,18 @@ try {
   assert.equal(await page.locator('#reopenCardChip').isVisible(), false);
   console.log('Close button closed card AND deselected region.');
 
-  // 3b. Test Exploded Brain View toggle (#explodeToggle) and verify outward radial separation + clean restore
-  assert.equal(await page.locator('#explodeToggle').isVisible(), true);
-  assert.equal(await page.locator('#explodeToggle').getAttribute('aria-pressed'), 'false');
-  await page.locator('#explodeToggle').click();
+  // 3b. Test Voxel Slices checkbox & Exploded Brain View inside Display Settings
+  await page.locator('#settingsButton').click();
+  assert.equal(await page.locator('#openInspector').isChecked(), false);
+  await page.locator('#openInspector').click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#regionInspector').isVisible(), true);
+  await page.locator('#openInspector').click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#regionInspector').isVisible(), false);
+  console.log('Slices panel toggle inside Display Settings verified.');
+
+  await page.locator('#explodeOpenBtn').click();
   await page.waitForFunction(() => {
     const e = window.brainDebug.state.explode;
     return e && e.factor > 0.4 && Math.abs(e.current - e.factor) < 1e-3;
@@ -168,11 +249,10 @@ try {
   assert.ok(explodedInfo.state.factor > 0.4, `Expected explode factor ~0.45, got ${explodedInfo.state.factor}`);
   assert.ok(explodedInfo.maxOffset > 15, `Expected meshes to separate >15mm, got ${explodedInfo.maxOffset}`);
   assert.ok(explodedInfo.nonZero > 100, `Expected >100 displaced regions, got ${explodedInfo.nonZero}`);
-  assert.equal(await page.locator('#explodeToggle').getAttribute('aria-pressed'), 'true');
   if (shotDir) await page.screenshot({ path: resolve(shotDir, '2b-exploded-brain.png') });
   console.log(`Exploded view verified: factor=${explodedInfo.state.factor}, maxOffset=${explodedInfo.maxOffset.toFixed(1)}mm, displaced=${explodedInfo.nonZero} regions`);
 
-  await page.locator('#explodeToggle').click();
+  await page.locator('#explodeCloseBtn').click();
   await page.waitForFunction(() => {
     const e = window.brainDebug.state.explode;
     return e && e.factor === 0 && e.current < 1e-4;
@@ -183,11 +263,9 @@ try {
     return Math.max(...[...sc.regions.values()].map(m => Math.hypot(m.position.x, m.position.y, m.position.z)));
   });
   assert.ok(restoredMaxOffset < 1e-4, `Expected meshes restored to 0 offset, got ${restoredMaxOffset}`);
-  assert.equal(await page.locator('#explodeToggle').getAttribute('aria-pressed'), 'false');
   console.log('Exploded view collapsed cleanly back to 0 offset.');
 
-  // 3b. Verify smoothVox defaults to 3 vox (0-4, step 1) and switches cleanly (3 -> 0 -> 3)
-  await page.locator('#settingsButton').click();
+  // 3c. Verify smoothVox defaults to 3 vox (0-4, step 1) and switches cleanly (3 -> 0 -> 3)
   await page.locator('#geometrySettings summary').click();
   assert.equal(await page.locator('#smoothVox').getAttribute('min'), '0');
   assert.equal(await page.locator('#smoothVox').getAttribute('max'), '4');
@@ -283,6 +361,29 @@ try {
   assert.equal(await page.locator('#feedbackDialog').evaluate(d => d.open), false);
   assert.doesNotMatch(await page.content(), /sonia1maslova/i);
   console.log('In-page feedback submission verified with zero GitHub exposure.');
+
+  // 6. Verify ?lang=en opens directly in English UI with English first-star blessing
+  const enPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  enPage.on('pageerror', e => errors.push(e.message));
+  await enPage.route('**/api/visits', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
+  });
+  await enPage.route('**/api/stars', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: route.request().method() === 'POST' ? 14 : 13, incremented: route.request().method() === 'POST' }) });
+  });
+  await enPage.goto(`${url}?lang=en`);
+  await enPage.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
+  assert.equal(await enPage.evaluate(() => document.documentElement.lang), 'en');
+  assert.equal(await enPage.locator('#settingsButton span').textContent(), 'Display');
+  assert.equal(await enPage.locator('#visitCountText').textContent(), 'Visits 256 · Today 18');
+  await enPage.locator('#starBadge').click();
+  await enPage.waitForTimeout(120);
+  assert.equal(
+    await enPage.locator('#starBlessingBubble').textContent(),
+    'Got your star ✨ May you understand every brain region and be lifelong friends with your brain!'
+  );
+  await enPage.close();
+  console.log('?lang=en startup and English first-star blessing verified.');
 
   assert.deepEqual(errors, [], 'Page errors should be empty');
   console.log('ALL E2E CHECKS PASSED!');

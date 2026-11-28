@@ -1,0 +1,233 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handleStarsRequest } from '../functions/api/stars.js';
+import { initStarBadge, STARRED_STORAGE_KEY, STAR_CLIENT_KEY } from '../src/star-badge.js';
+
+function createMemoryKV(initial = null) {
+  let value = initial;
+  return {
+    async get() { return value ? JSON.parse(value) : null; },
+    async put(_k, v) { value = v; },
+    raw() { return value ? JSON.parse(value) : null; },
+  };
+}
+
+function createFakeStorage() {
+  const map = new Map();
+  return {
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    setItem(k, v) { map.set(k, String(v)); },
+    dump() { return Object.fromEntries(map); },
+  };
+}
+
+function createFakeElement(tag = 'div') {
+  const attrs = new Map();
+  const classes = new Set();
+  const children = [];
+  const el = {
+    tagName: tag.toUpperCase(),
+    hidden: true,
+    textContent: '',
+    innerHTML: '',
+    title: '',
+    style: { setProperty() {} },
+    classList: {
+      add(...names) { names.forEach(n => classes.add(n)); },
+      remove(...names) { names.forEach(n => classes.delete(n)); },
+      toggle(name, force) {
+        const on = force === undefined ? !classes.has(name) : Boolean(force);
+        if (on) classes.add(name); else classes.delete(name);
+        return on;
+      },
+      contains(name) { return classes.has(name); },
+    },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.get(k) ?? null; },
+    append(child) { children.push(child); },
+    remove() {},
+    get offsetWidth() { return 0; },
+    _children: children,
+  };
+  return el;
+}
+
+function createStarDom() {
+  const elements = {
+    starBadge: createFakeElement('button'),
+    starBadgeIcon: createFakeElement('span'),
+    starCountText: createFakeElement('span'),
+    starBlessingBubble: createFakeElement('div'),
+  };
+  return {
+    elements,
+    document: {
+      getElementById(id) { return elements[id] || null; },
+      createElement(tag) { return createFakeElement(tag); },
+    },
+  };
+}
+
+test('handleStarsRequest supports KV GET, POST increment, same-client dedupe, and multi-device same-IP', async () => {
+  const kv = createMemoryKV();
+  const now = new Date('2026-11-28T04:00:00Z');
+  const env = { VISITS_KV: kv, STAR_SALT: 'test-salt' };
+
+  const res0 = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars'), env, fetch, now);
+  assert.equal(res0.status, 200);
+  assert.deepEqual(await res0.json(), { ok: true, count: 0, incremented: false, alreadyStarred: false });
+
+  // Device A stars from office Wi-Fi IP
+  const reqA = new Request('https://3d-brain.pages.dev/api/stars', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10', 'user-agent': 'Mozilla/5.0' },
+    body: JSON.stringify({ clientId: 'device_alpha_0001' }),
+  });
+  const resA = await handleStarsRequest(reqA, env, fetch, now);
+  assert.deepEqual(await resA.json(), { ok: true, count: 1, incremented: true, alreadyStarred: false });
+
+  // Device A retries -> deduplicated, count stays 1
+  const reqA2 = new Request('https://3d-brain.pages.dev/api/stars', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10', 'user-agent': 'Mozilla/5.0' },
+    body: JSON.stringify({ clientId: 'device_alpha_0001' }),
+  });
+  const resA2 = await handleStarsRequest(reqA2, env, fetch, now);
+  assert.deepEqual(await resA2.json(), { ok: true, count: 1, incremented: false, alreadyStarred: true });
+
+  // Device B on the SAME Wi-Fi IP can also star!
+  const reqB = new Request('https://3d-brain.pages.dev/api/stars', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10', 'user-agent': 'Mozilla/5.0' },
+    body: JSON.stringify({ clientId: 'device_bravo_0002' }),
+  });
+  const resB = await handleStarsRequest(reqB, env, fetch, now);
+  assert.deepEqual(await resB.json(), { ok: true, count: 2, incremented: true, alreadyStarred: false });
+
+  // Verify raw IP and raw clientId are NEVER persisted in KV
+  const persisted = JSON.stringify(kv.raw());
+  assert.doesNotMatch(persisted, /203\.0\.113\.10|device_alpha_0001|device_bravo_0002/);
+});
+
+test('handleStarsRequest enforces per-IP hourly burst cap (12) and ignores crawlers', async () => {
+  const kv = createMemoryKV();
+  const now = new Date('2026-11-28T05:00:00Z');
+  const env = { VISITS_KV: kv, STAR_SALT: 'test-salt' };
+
+  // Crawler POST does not increment
+  const botRes = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'user-agent': 'Googlebot/2.1' },
+    body: JSON.stringify({ clientId: 'bot_client_123456' }),
+  }), env, fetch, now);
+  assert.deepEqual(await botRes.json(), { ok: true, count: 0, incremented: false, alreadyStarred: false });
+
+  for (let i = 1; i <= 13; i++) {
+    const res = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.7', 'user-agent': 'Mozilla/5.0' },
+      body: JSON.stringify({ clientId: `lab_pc_client_${String(i).padStart(4, '0')}` }),
+    }), env, fetch, now);
+    const data = await res.json();
+    if (i <= 12) {
+      assert.equal(data.incremented, true);
+      assert.equal(data.count, i);
+    } else {
+      assert.equal(data.incremented, false);
+      assert.equal(data.count, 12);
+    }
+  }
+});
+
+test('handleStarsRequest falls back to private closed GitHub stats issue without leaking repo details', async () => {
+  let issueBody = null;
+  let issueNumber = null;
+  const fakeFetch = async (url, init = {}) => {
+    const method = init.method || 'GET';
+    if (method === 'GET' && url.includes('/issues?')) {
+      return new Response(JSON.stringify(issueNumber ? [{ number: issueNumber, title: '[系统] 网站星标统计（请勿删除）', body: issueBody }] : []), { status: 200 });
+    }
+    if (method === 'POST' && url.endsWith('/issues')) {
+      const payload = JSON.parse(init.body);
+      issueNumber = 99;
+      issueBody = payload.body;
+      return new Response(JSON.stringify({ number: 99 }), { status: 201 });
+    }
+    if (method === 'PATCH' && url.endsWith('/issues/99')) {
+      const payload = JSON.parse(init.body);
+      if (payload.body) issueBody = payload.body;
+      return new Response(JSON.stringify({ number: 99, state: 'closed' }), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  };
+
+  const env = { FEEDBACK_GITHUB_TOKEN: 'ghp_fake', FEEDBACK_GITHUB_REPO: 'owner/private-repo' };
+  const postRes = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0' },
+    body: JSON.stringify({ clientId: 'gh_fallback_client_1' }),
+  }), env, fakeFetch, new Date('2026-11-28T06:00:00Z'));
+
+  const text = await postRes.text();
+  assert.doesNotMatch(text, /github|owner|private-repo|ghp_fake/i);
+  assert.deepEqual(JSON.parse(text), { ok: true, count: 1, incremented: true, alreadyStarred: false });
+
+  const getRes = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars'), env, fakeFetch);
+  assert.deepEqual(await getRes.json(), { ok: true, count: 1, incremented: false, alreadyStarred: false });
+});
+
+test('initStarBadge shows cute jelly star, exact bilingual blessings, and client-side dedupe', async () => {
+  const { document, elements } = createStarDom();
+  const storage = createFakeStorage();
+  let lang = 'zh';
+  let postCount = 0;
+  let chimes = 0;
+
+  const fakeFetch = async (_url, init) => {
+    if (init.method === 'GET') {
+      return new Response(JSON.stringify({ ok: true, count: 7 }), { status: 200 });
+    }
+    postCount++;
+    return new Response(JSON.stringify({ ok: true, count: 8, incremented: true }), { status: 200 });
+  };
+
+  const badge = initStarBadge({
+    document,
+    window: { location: { protocol: 'https:' } },
+    fetchImpl: fakeFetch,
+    storage,
+    getLanguage: () => lang,
+    onChime: () => { chimes++; },
+  });
+  await badge.ready;
+
+  assert.equal(elements.starBadge.hidden, false);
+  assert.equal(elements.starCountText.textContent, '7');
+  assert.match(elements.starBadgeIcon.innerHTML, /brainJellyGold/);
+  assert.ok(storage.getItem(STAR_CLIENT_KEY));
+
+  // First click: increments, lights up, shows exact ZH blessing
+  await elements.starBadge.onclick();
+  assert.equal(postCount, 1);
+  assert.equal(chimes, 1);
+  assert.equal(elements.starBadge.classList.contains('starred'), true);
+  assert.equal(elements.starCountText.textContent, '8');
+  assert.equal(storage.getItem(STARRED_STORAGE_KEY), '1');
+  assert.equal(
+    elements.starBlessingBubble.textContent,
+    '收到你的小星星 ✨ 愿你读懂每一处脑区，也和自己的大脑成为一辈子的好朋友！'
+  );
+
+  // Second click: does NOT POST again, shows echo
+  await elements.starBadge.onclick();
+  assert.equal(postCount, 1);
+  assert.equal(chimes, 2);
+  assert.equal(elements.starCountText.textContent, '8');
+  assert.equal(elements.starBlessingBubble.textContent, '小星星已经收好啦，大脑也在向你挥手 ✨');
+
+  // Switch language to English and click again
+  lang = 'en';
+  badge.setLanguage();
+  await elements.starBadge.onclick();
+  assert.equal(elements.starBlessingBubble.textContent, 'Star saved — your brain is waving back at you ✨');
+});

@@ -14,9 +14,9 @@ export class SliceViews {
   constructor(root, { onSelect, colorFor, getTone = () => 'light', getAccent = () => '#3b6cf6' }) {
     this.onSelect=onSelect; this.colorFor=colorFor; this.getTone=getTone; this.getAccent=getAccent; this.world=[0,0,0]; this.selected=null;
     this.planes=[
-      {name:'轴向',axis:2,u:0,v:1,h:['L','R'],vLabel:['A','P']},
-      {name:'冠状',axis:1,u:0,v:2,h:['L','R'],vLabel:['S','I']},
-      {name:'矢状',axis:0,u:1,v:2,h:['P','A'],vLabel:['S','I']}
+      {name:'轴向',nameEn:'Axial',axis:2,u:0,v:1,h:['L','R'],vLabel:['A','P']},
+      {name:'冠状',axis:1,nameEn:'Coronal',u:0,v:2,h:['L','R'],vLabel:['S','I']},
+      {name:'矢状',axis:0,nameEn:'Sagittal',u:1,v:2,h:['P','A'],vLabel:['S','I']}
     ];
     this.planes.forEach(p=>{
       const el=document.createElement('section');el.className='slice';
@@ -30,6 +30,16 @@ export class SliceViews {
         this.world=point;this.onSelect(this.sample(point)||null,point);this.render();
       });
       p.canvas.addEventListener('wheel',e=>{if(!this.volume)return;e.preventDefault();this.world[p.axis]=Math.max(this.min[p.axis],Math.min(this.max[p.axis],this.world[p.axis]+Math.sign(e.deltaY)*Math.min(...this.volume.spacing)));this.render();},{passive:false});
+    });
+  }
+  setLanguage(lang = 'zh'){
+    const en = lang === 'en';
+    this.planes.forEach(p=>{
+      const label = en ? p.nameEn : p.name;
+      const h3 = p.el?.querySelector('h3');
+      if (h3) h3.textContent = label;
+      if (p.canvas) p.canvas.setAttribute('aria-label', en ? `${label} slice, click to select region` : `${label}切片，单击选中脑区`);
+      if (p.slider) p.slider.setAttribute('aria-label', en ? `${label} slice position` : `${label}切片位置`);
     });
   }
   setVolume(volume){

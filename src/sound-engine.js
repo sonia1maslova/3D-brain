@@ -187,6 +187,18 @@ export function createSoundEngine({ window: win = globalThis.window, storage } =
         gain: 0.055
       });
       return true;
+    },
+
+    /** Bright cheerful ascending double-chime for lighting up the cute jelly star. */
+    playStarChime() {
+      if (!throttle(40)) return false;
+      const audio = ensureContext();
+      if (!audio) return false;
+      const out = makeOutput(audio, 0);
+      tone(audio, out, { type: 'sine', freq: 880, attack: 0.006, decay: 0.16, gain: 0.085 });
+      tone(audio, out, { type: 'sine', freq: 1318.5, delay: 0.065, attack: 0.006, decay: 0.24, gain: 0.09 });
+      tone(audio, out, { type: 'triangle', freq: 1760, delay: 0.11, attack: 0.008, decay: 0.18, gain: 0.032, filterHz: 3200 });
+      return true;
     }
   };
 }

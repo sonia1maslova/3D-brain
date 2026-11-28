@@ -1,4 +1,4 @@
-export function createRegionInspector(document, { onDrawerToggle = () => {}, onCloseCard = null } = {}) {
+export function createRegionInspector(document, { onDrawerToggle = () => {}, onCloseCard = null, getLanguage = () => 'zh' } = {}) {
   const byId = id => document.getElementById(id);
   const inspector = byId('regionInspector');
   const floatingCard = byId('floatingCard');
@@ -12,6 +12,8 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
   const tabs = [byId('slicesTab'), byId('functionResultsTab')];
   const panels = [byId('slicesPanel'), byId('functionResultsPanel')];
   const open = byId('openInspector'), close = byId('closeInspector');
+  const openSetting = byId('slicesPanelSetting');
+  const isCheckbox = open?.tagName === 'INPUT' && open?.type === 'checkbox';
 
   // Spatial-canvas first: right slices drawer starts closed so the brain breathes full-bleed.
   let selected = null, hoverPreview = null, mode = 'volume', tab = 0, panelOpen = false, panelOpenBeforeFunction = false;
@@ -25,14 +27,26 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
   const hasCardContent = () => hasPinnedContent() || hoverPreview !== null;
 
   function render() {
+    const en = getLanguage() === 'en';
     const canShowPanel = hasAnyPanel();
     const showPanel = canShowPanel && panelOpen;
     inspector.hidden = !showPanel;
-    open.hidden = !canShowPanel;
-    open.setAttribute('aria-expanded', String(showPanel));
-    open.setAttribute('aria-pressed', String(showPanel));
-    open.classList.toggle('active', showPanel);
-    open.textContent = hasResults && mode === 'surface' ? '结果' : hasResults ? '切片 · 结果' : '切片';
+    if (openSetting) openSetting.hidden = !canShowPanel;
+    if (open) {
+      if (isCheckbox) {
+        open.disabled = !canShowPanel;
+        open.checked = showPanel;
+        open.setAttribute('aria-expanded', String(showPanel));
+      } else {
+        open.hidden = !canShowPanel;
+        open.setAttribute('aria-expanded', String(showPanel));
+        open.setAttribute('aria-pressed', String(showPanel));
+        open.classList.toggle('active', showPanel);
+        open.textContent = en
+          ? (hasResults && mode === 'surface' ? 'Results' : hasResults ? 'Slices · Results' : 'Slices')
+          : (hasResults && mode === 'surface' ? '结果' : hasResults ? '切片 · 结果' : '切片');
+      }
+    }
 
     if (!available(tab)) tab = available(1) ? 1 : 0;
     tabs.forEach((button, index) => {
@@ -60,7 +74,7 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
     else profile.dataset.regionId = String(activeRegionId);
 
     expand.setAttribute('aria-expanded', String(expanded));
-    expand.textContent = expanded ? '收起详情' : '展开详情';
+    expand.textContent = en ? (expanded ? 'Collapse' : 'Expand') : (expanded ? '收起详情' : '展开详情');
   }
 
   function setTab(index, focus = false) {
@@ -114,7 +128,10 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
     else if (panelOpen && hasAnyPanel()) setPanelOpen(false, focus, true);
   }
 
-  open.onclick = () => setPanelOpen(!panelOpen, false, true);
+  if (open) {
+    if (isCheckbox) open.onchange = () => setPanelOpen(open.checked, false, true);
+    else open.onclick = () => setPanelOpen(!panelOpen, false, true);
+  }
   close.onclick = () => setPanelOpen(false, true, true);
   closeCard.onclick = () => dismissCard(true);
   reopenChip.onclick = () => {
@@ -223,6 +240,7 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
       render();
     },
     setPanelOpen,
+    setLanguage() { render(); },
     focusCard() {
       if (!floatingCard.hidden && !isPreviewOnly()) profileBody.focus();
     },

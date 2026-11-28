@@ -9,8 +9,9 @@ export function createFunctionExplorer({ document, getRegions, modelFor, getLang
     if (text !== undefined) node.textContent = text;
     return node;
   }
-  const title = concept => getLanguage() === 'en' ? concept.name : concept.nameZh || concept.name;
-  const counter = (count, unit) => `${count.toLocaleString('zh-CN')} ${unit}`;
+  const en = () => getLanguage() === 'en';
+  const title = concept => en() ? concept.name : concept.nameZh || concept.name;
+  const counter = (count, zhUnit, enUnit) => `${count.toLocaleString(en() ? 'en-US' : 'zh-CN')} ${en() ? enUnit : zhUnit}`;
 
   function renderResults() {
     if (!active) return;
@@ -19,8 +20,8 @@ export function createFunctionExplorer({ document, getRegions, modelFor, getLang
     byId('functionTitle').textContent = title(active);
     byId('legendConcept').textContent = title(active);
     byId('functionResultStatus').textContent = matches.length
-      ? `${counter(matches.length, '个脑区')} · 按 signed z 排序`
-      : '没有脑区达到正向双校正条件。';
+      ? (en() ? `${counter(matches.length, '个脑区', 'regions')} · sorted by signed z` : `${counter(matches.length, '个脑区', 'regions')} · 按 signed z 排序`)
+      : (en() ? 'No regions passed positive FDR-corrected thresholds.' : '没有脑区达到正向双校正条件。');
     if (matches.length) {
       for (const { id, stats } of matches) {
         const row = make('button', 'function-result-row');
@@ -80,14 +81,16 @@ export function createFunctionExplorer({ document, getRegions, modelFor, getLang
       button.type = 'button';
       button.dataset.conceptId = concept.id;
       button.setAttribute('aria-pressed', String(active?.id === concept.id));
-      button.append(make('span', 'function-row-name', title(concept)), make('span', 'function-count', counter(concept.hits, '区')));
+      button.append(make('span', 'function-row-name', title(concept)), make('span', 'function-count', counter(concept.hits, '区', 'ROIs')));
       button.onclick = () => choose(concept);
       fragment.append(button);
     }
     if (!rows.length) fragment.append(make('p', 'candidate-empty',
-      index.concepts.length ? '没有找到匹配的认知概念。' : '当前图谱暂无可用的功能统计。'));
+      index.concepts.length
+        ? (en() ? 'No matching cognitive concepts found.' : '没有找到匹配的认知概念。')
+        : (en() ? 'No precomputed functional associations for this atlas.' : '当前图谱暂无可用的功能统计。')));
     byId('regionList').replaceChildren(fragment);
-    byId('listCount').textContent = counter(rows.length, '个概念');
+    byId('listCount').textContent = counter(rows.length, '个概念', 'concepts');
   }
 
   return {

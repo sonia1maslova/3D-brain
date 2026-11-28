@@ -1,10 +1,10 @@
 export const FEEDBACK_API_ENDPOINT = '/api/feedback';
 
 export const FEEDBACK_CATEGORIES = Object.freeze([
-  { id: 'feature', label: '功能建议', prefix: '功能建议' },
-  { id: 'bug', label: '问题反馈', prefix: '问题反馈' },
-  { id: 'atlas', label: '图谱与译名', prefix: '图谱与译名' },
-  { id: 'other', label: '其他意见', prefix: '反馈' },
+  { id: 'feature', label: '功能建议', labelEn: 'Feature Idea', prefix: '功能建议' },
+  { id: 'bug', label: '问题反馈', labelEn: 'Bug Report', prefix: '问题反馈' },
+  { id: 'atlas', label: '图谱与译名', labelEn: 'Atlas & Labels', prefix: '图谱与译名' },
+  { id: 'other', label: '其他意见', labelEn: 'Other', prefix: '反馈' },
 ]);
 
 export function getFeedbackCategory(id) {
@@ -49,6 +49,7 @@ export function initFeedbackDialog({
   fetchImpl = globalThis.fetch,
   endpoint = FEEDBACK_API_ENDPOINT,
   getContext = () => ({}),
+  getLanguage = () => 'zh',
   onToast = () => {},
 }) {
   const byId = id => document.getElementById(id);
@@ -68,6 +69,7 @@ export function initFeedbackDialog({
 
   let activeCategory = FEEDBACK_CATEGORIES[0].id;
   let submitting = false;
+  const en = () => getLanguage() === 'en';
 
   function renderCategories() {
     const frag = document.createDocumentFragment();
@@ -77,7 +79,7 @@ export function initFeedbackDialog({
       btn.className = 'feedback-cat-btn' + (activeCategory === item.id ? ' active' : '');
       btn.dataset.category = item.id;
       btn.setAttribute('aria-pressed', String(activeCategory === item.id));
-      btn.textContent = item.label;
+      btn.textContent = en() ? item.labelEn : item.label;
       btn.onclick = () => {
         activeCategory = item.id;
         renderCategories();
@@ -102,13 +104,21 @@ export function initFeedbackDialog({
   function updateContextPreview() {
     if (!ctxPreview) return;
     const ctx = getContext();
-    const parts = [
-      `模式：${ctx.mode === 'surface' ? '表面' : '体素'}`,
-      `图谱：${ctx.atlasName || '—'}`,
-      ctx.selectedRegion ? `脑区：${ctx.selectedRegion}` : null,
-      ctx.coordinate ? `坐标：${ctx.coordinate}` : null,
-      ctx.viewport ? `视口：${ctx.viewport}` : null,
-    ].filter(Boolean);
+    const parts = en()
+      ? [
+          `Mode: ${ctx.mode === 'surface' ? 'Surface' : 'Volume'}`,
+          `Atlas: ${ctx.atlasName || '—'}`,
+          ctx.selectedRegion ? `Region: ${ctx.selectedRegion}` : null,
+          ctx.coordinate ? `Coord: ${ctx.coordinate}` : null,
+          ctx.viewport ? `Viewport: ${ctx.viewport}` : null,
+        ].filter(Boolean)
+      : [
+          `模式：${ctx.mode === 'surface' ? '表面' : '体素'}`,
+          `图谱：${ctx.atlasName || '—'}`,
+          ctx.selectedRegion ? `脑区：${ctx.selectedRegion}` : null,
+          ctx.coordinate ? `坐标：${ctx.coordinate}` : null,
+          ctx.viewport ? `视口：${ctx.viewport}` : null,
+        ].filter(Boolean);
     ctxPreview.textContent = parts.join(' · ');
   }
 
@@ -122,7 +132,7 @@ export function initFeedbackDialog({
     const desc = (descInput?.value || '').trim();
     const title = (titleInput?.value || '').trim();
     if (!desc && !title) {
-      showError('请至少填写反馈标题或详细说明。');
+      showError(en() ? 'Please enter a title or details.' : '请至少填写反馈标题或详细说明。');
       descInput?.focus();
       return false;
     }
@@ -134,7 +144,9 @@ export function initFeedbackDialog({
     submitting = Boolean(next);
     if (submitBtn) {
       submitBtn.disabled = submitting;
-      submitBtn.textContent = submitting ? '正在提交…' : '提交反馈';
+      submitBtn.textContent = submitting
+        ? (en() ? 'Submitting…' : '正在提交…')
+        : (en() ? 'Submit Feedback' : '提交反馈');
     }
   }
 
@@ -212,6 +224,11 @@ export function initFeedbackDialog({
       renderCategories();
       dialog.showModal();
       titleInput?.focus();
+    },
+    setLanguage() {
+      renderCategories();
+      updateContextPreview();
+      if (!submitting && submitBtn) submitBtn.textContent = en() ? 'Submit Feedback' : '提交反馈';
     },
     get state() { return { category: activeCategory, submitting }; },
   };
