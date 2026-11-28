@@ -54,6 +54,7 @@ export function createFunctionExplorer({ document, getRegions, modelFor, getLang
 
   function apply(reveal) {
     byId('functionLegend').hidden = !active;
+    document.querySelector?.('.spatial-app')?.classList?.toggle('has-legend', Boolean(active) || Boolean(byId('networkLegend') && !byId('networkLegend').hidden));
     if (!active) {
       byId('functionResults').replaceChildren();
       onHeatmap(null, { reveal: false });

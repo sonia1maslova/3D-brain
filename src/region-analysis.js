@@ -316,6 +316,7 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     const legend = byId('networkLegend');
     if (!legend) return;
     legend.hidden = !meta;
+    document.querySelector?.('.spatial-app')?.classList?.toggle('has-legend', Boolean(meta) || Boolean(byId('functionLegend') && !byId('functionLegend').hidden));
     if (!meta) return;
     const nameEl = byId('networkLegendName'), schemeEl = byId('networkLegendScheme'), canvas = byId('networkLegendScale');
     if (nameEl) nameEl.textContent = meta.name;
