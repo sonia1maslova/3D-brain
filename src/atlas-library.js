@@ -37,15 +37,18 @@ export function createAtlasLibrary(entries) {
     const [manifestBytes, sources, license] = await Promise.all([readBytes(entry.manifest), readBytes(entry.sources), readBytes(entry.license)]);
     const manifest = JSON.parse(decodeText(manifestBytes));
     if (manifest.id !== entry.id || manifest.space !== entry.space || manifest.version !== entry.version) throw Error('图谱版本与目录不一致。');
-    const layers = [], originalFiles = { 'atlas.json': manifestBytes, 'SOURCES.md': sources, 'LICENSE.txt': license };
-    for (const layer of manifest.layers) {
+    const originalFiles = { 'atlas.json': manifestBytes, 'SOURCES.md': sources, 'LICENSE.txt': license };
+    const loadedLayers = await Promise.all(manifest.layers.map(async layer => {
       const bytes = await readBytes({ ...layer, file: entry.directory + layer.file });
       const parsed = await parseNifti(bytes, layer.file);
       const readIds = new Set(parsed.regions.map(region => region.id));
       if (readIds.size !== layer.label_ids.length || !layer.label_ids.every(id => readIds.has(id))) throw Error(`标签层编号与清单不一致：${layer.file}`);
-      layers.push(parsed);
-      originalFiles[layer.file] = bytes;
-    }
+      return { file: layer.file, bytes, parsed };
+    }));
+    const layers = loadedLayers.map(item => {
+      originalFiles[item.file] = item.bytes;
+      return item.parsed;
+    });
     const volume = composeLayeredVolume(entry.title, layers);
     const labels = new Map(manifest.labels.map(row => [row.id, {
       name: row.source_name, nameZh: row.name_zh, nameEn: row.name_en, aliases: row.aliases,

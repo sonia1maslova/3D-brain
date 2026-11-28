@@ -21,7 +21,8 @@ for(const [key,count] of [['yeo7',7],['yeo17',17]])if(networkData.references?.[k
 const surfaceManifest=JSON.parse(await readFile('public/surface/manifest.json','utf8')),surfaceFiles=new Set([surfaceManifest.demo.file]);
 for(const template of surfaceManifest.templates){for(const item of Object.values(template.hemispheres))surfaceFiles.add(item.file);for(const item of Object.values(template.demoLabels||{}))surfaceFiles.add(item.file);}
 for(const item of Object.values(surfaceManifest.demo.giftiLabels||{}))surfaceFiles.add(item.file);
-const surfaceAssets={manifest:surfaceManifest,files:Object.fromEntries(await Promise.all([...surfaceFiles].map(async name=>[name,(await readFile('public/surface/'+name)).toString('base64')])))};
+const surfaceAssetsOffline={manifest:surfaceManifest,files:Object.fromEntries(await Promise.all([...surfaceFiles].map(async name=>[name,(await readFile('public/surface/'+name)).toString('base64')])))};
+const surfaceAssetsLazy={manifest:surfaceManifest,baseUrl:'./surface/',files:null};
 const rawCss=(await readFile('src/styles.css','utf8'))+'\n'+(await readFile('src/taste-workbench.css','utf8'));
 const font=await readFile('public/fonts/plex-sans.ttf');
 const css=rawCss.replace("url('./fonts/plex-sans.woff2') format('woff2')",`url('data:font/ttf;base64,${font.toString('base64')}') format('truetype')`);
@@ -51,7 +52,7 @@ async function bundleApp(catalog = []) {
     __ANALYSIS_WORKER_SOURCE__:analysisWorker.outputFiles[0].text,
     __DEMO_NIFTI__:offline?demo.toString('base64'):'',
     __DEMO_LABELS__:offline?labels:'',
-    __SURFACE_ASSETS__:surfaceAssets,
+    __SURFACE_ASSETS__:offline?surfaceAssetsOffline:surfaceAssetsLazy,
     __BUILTIN_FUNCTIONAL__:offline?functionalData:null,
     __BUILTIN_NETWORKS__:offline?networkData:null,
     __ATLAS_CATALOG__:catalog,
@@ -82,6 +83,8 @@ async function writeDocsWebBundle(appJs) {
   await writeFile(resolve('docs/assets',cssFile),webCss);
   await writeFile(resolve('docs/assets',jsFile),appJs);
   await cp('public/fonts/plex-sans.ttf','docs/fonts/plex-sans.ttf');
+  await mkdir('docs/surface',{recursive:true});
+  for(const name of surfaceFiles) await cp('public/surface/'+name,'docs/surface/'+name);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
   await writeFile('docs/THIRD_PARTY_LICENSES.txt',licenseText);
   await writeFile('docs/_headers',[
@@ -89,6 +92,18 @@ async function writeDocsWebBundle(appJs) {
     '  Cache-Control: public, max-age=31536000, immutable',
     '',
     '/fonts/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/surface/*.bin.gz',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/surface/*.nii',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/surface/*.gii',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/atlases/*/*.nii.gz',
     '  Cache-Control: public, max-age=31536000, immutable',
     '',
     '/analysis/decoder/*.gz',

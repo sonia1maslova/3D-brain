@@ -98,12 +98,31 @@ try {
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.brainDebug?.state?.ready === true, null, { timeout: 30000 });
 
-  // 1. Assert ZERO decoder assets are fetched on initial homepage load
+  // 1. Assert ZERO decoder AND ZERO surface assets are fetched on initial homepage load
   const initialDecoderHits = requestedUrls.filter(u => u.includes('/analysis/decoder/'));
+  const initialSurfaceHits = requestedUrls.filter(u => u.includes('/surface/'));
   if (initialDecoderHits.length !== 0) {
     throw new Error(`Decoder assets were eagerly loaded on homepage: ${initialDecoderHits.join(', ')}`);
   }
-  console.log('[E2E] Homepage loaded with 0 decoder requests (100% lazy).');
+  if (initialSurfaceHits.length !== 0) {
+    throw new Error(`Surface assets were eagerly loaded on homepage: ${initialSurfaceHits.join(', ')}`);
+  }
+  console.log('[E2E] Homepage loaded with 0 decoder requests and 0 surface requests (100% lazy).');
+
+  // 1b. Switch to Surface mode and confirm lazy fetch of fsLR32k templates + demo labels
+  await page.click('#nativeMode');
+  await page.waitForFunction(() => window.brainDebug?.state?.mode === 'surface' && window.brainDebug?.state?.ready === true, null, { timeout: 30000 });
+  const surfaceHits = requestedUrls.filter(u => u.includes('/surface/'));
+  for (const needed of ['fsLR32k-left.bin.gz', 'fsLR32k-right.bin.gz', 'Schaefer100_fsLR32k.dlabel.nii']) {
+    if (!surfaceHits.some(u => u.endsWith(needed))) {
+      throw new Error(`Expected lazy surface fetch of ${needed}, got: ${surfaceHits.join(', ')}`);
+    }
+  }
+  const surfRegions = await page.evaluate(() => window.brainDebug?.state?.regions);
+  if (surfRegions !== 100) throw new Error(`Expected 100 surface parcels, got ${surfRegions}`);
+  console.log(`[E2E] Lazy surface mode loaded cleanly (${surfRegions} parcels, ${surfaceHits.length} requests).`);
+  await page.click('#volumeMode');
+  await page.waitForFunction(() => window.brainDebug?.state?.mode === 'volume', null, { timeout: 10000 });
 
   // 2. Upload custom MNI152 atlas (AAL3, 166 regions) with NO local Python server
   await page.click('#importButton');

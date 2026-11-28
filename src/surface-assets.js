@@ -1,20 +1,98 @@
 import { decodeSurfaceTemplate } from './surface-data.js';
+import { sha256Bytes } from './custom-analysis.js';
 
-/** All defaults are embedded by esbuild, so file:// needs no network fetch. */
-export function createSurfaceAssetStore(bundle){
-  const cache=new Map();
-  const bytes=name=>{
-    if(!bundle.files[name])throw Error('未找到内置表面资源：'+name);
-    return Uint8Array.from(atob(bundle.files[name]),value=>value.charCodeAt(0));
-  };
-  return {manifest:bundle.manifest,bytes,
-    file(name){return new File([bytes(name)],name,{type:'application/octet-stream'});},
-    template(id){
-      if(cache.has(id))return cache.get(id);
-      const metadata=bundle.manifest.templates.find(item=>item.id===id);
-      if(!metadata)throw Error('请选择有效的标准表面模板。');
-      const hemispheres=Object.fromEntries(Object.entries(metadata.hemispheres).map(([side,item])=>[side,decodeSurfaceTemplate(bytes(item.file))]));
-      const template={...metadata,hemispheres};cache.set(id,template);return template;
+function collectDeclaredHashes(manifest) {
+  const hashes = new Map();
+  const record = item => {
+    if (item && typeof item.file === 'string' && typeof item.sha256 === 'string') {
+      hashes.set(item.file, item.sha256);
     }
+  };
+  record(manifest?.demo);
+  for (const item of Object.values(manifest?.demo?.giftiLabels || {})) record(item);
+  for (const template of manifest?.templates || []) {
+    for (const item of Object.values(template.hemispheres || {})) record(item);
+    for (const item of Object.values(template.demoLabels || {})) record(item);
+    for (const shape of Object.values(template.optionalShapes || {})) {
+      for (const item of Object.values(shape || {})) record(item);
+    }
+  }
+  return hashes;
+}
+
+/**
+ * Supports both embedded Base64 assets (single-file offline builds) and
+ * lazy SHA-256-verified HTTP fetching (online web builds, keeping initial JS lean).
+ */
+export function createSurfaceAssetStore(
+  bundle,
+  { fetcher = globalThis.fetch, location = globalThis.location } = {}
+) {
+  const templateCache = new Map();
+  const bytesCache = new Map();
+  const declaredHashes = collectDeclaredHashes(bundle?.manifest);
+  const embedded = bundle?.files || null;
+  const basePath = bundle?.baseUrl || './surface/';
+
+  async function loadBytes(name) {
+    if (embedded && embedded[name]) {
+      return Uint8Array.from(atob(embedded[name]), value => value.charCodeAt(0));
+    }
+    if (typeof fetcher !== 'function') {
+      throw Error('未找到内置表面资源：' + name);
+    }
+    const base = location?.href ? new URL(basePath, location.href) : new URL(basePath);
+    const url = new URL(name, base);
+    const response = await fetcher(url.href);
+    if (!response.ok) {
+      throw Error(`无法读取表面资源 ${name}（HTTP ${response.status}）`);
+    }
+    const raw = new Uint8Array(await response.arrayBuffer());
+    const expected = declaredHashes.get(name);
+    if (expected && globalThis.crypto?.subtle) {
+      const actual = await sha256Bytes(raw);
+      if (actual !== expected) {
+        throw Error(`表面资源校验失败：${name}`);
+      }
+    }
+    return raw;
+  }
+
+  function bytes(name) {
+    if (!bytesCache.has(name)) {
+      const promise = loadBytes(name).catch(error => {
+        bytesCache.delete(name);
+        throw error;
+      });
+      bytesCache.set(name, promise);
+    }
+    return bytesCache.get(name);
+  }
+
+  return {
+    manifest: bundle.manifest,
+    bytes,
+    async file(name) {
+      const raw = await bytes(name);
+      return new File([raw], name, { type: 'application/octet-stream' });
+    },
+    template(id) {
+      if (templateCache.has(id)) return templateCache.get(id);
+      const metadata = bundle.manifest.templates.find(item => item.id === id);
+      if (!metadata) return Promise.reject(Error('请选择有效的标准表面模板。'));
+      const promise = Promise.all(
+        Object.entries(metadata.hemispheres).map(async ([side, item]) => [
+          side,
+          decodeSurfaceTemplate(await bytes(item.file)),
+        ])
+      )
+        .then(entries => ({ ...metadata, hemispheres: Object.fromEntries(entries) }))
+        .catch(error => {
+          templateCache.delete(id);
+          throw error;
+        });
+      templateCache.set(id, promise);
+      return promise;
+    },
   };
 }

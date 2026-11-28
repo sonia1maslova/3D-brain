@@ -370,26 +370,40 @@ async function commitNative(dataset,source,token){
 }
 async function loadNativeDemo(){
   const token=++loadToken;$('nativeMode').disabled=true;$('nativeDemo').disabled=true;
+  const hadLoading=!$('loading').hidden;
+  if(!hadLoading){$('loadingText').textContent=uiLanguage==='en'?'Loading surface template…':'正在载入表面模板…';$('progress').removeAttribute('value');$('cancelBuild').disabled=true;$('loading').hidden=false;}
   try{
     const definition=surfaceAssets.manifest.demo,templateId=$('nativeTemplate').value||definition.templateId;
     const templateDefinition=surfaceAssets.manifest.templates.find(item=>item.id===templateId);
     if(!templateDefinition)throw Error('请先选择一个内置标准模板，再载入配套演示。');
-    const template=surfaceAssets.template(templateId);let inputs;
-    if(templateId===definition.templateId){
-      const file=surfaceAssets.file(definition.file),parsed=await parseSurfaceLabelFile(file);
-      inputs=[{parsed,sourceFile:{name:file.name,bytes:surfaceAssets.bytes(definition.file)}}];
-    }else{
-      const files=Object.entries(templateDefinition.demoLabels||{});
-      if(!files.length)throw Error('所选模板没有配套的内置演示标签。');
-      inputs=await Promise.all(files.map(async([hemisphere,item])=>{
-        const file=surfaceAssets.file(item.file),parsed=await parseSurfaceLabelFile(file);
-        return {parsed,hemisphere,sourceFile:{name:file.name,bytes:surfaceAssets.bytes(item.file)}};
-      }));
-    }
+    const templatePromise=surfaceAssets.template(templateId);
+    const inputsPromise=templateId===definition.templateId
+      ? (async()=>{
+          const raw=await surfaceAssets.bytes(definition.file);
+          const file=new File([raw],definition.file,{type:'application/octet-stream'});
+          const parsed=await parseSurfaceLabelFile(file);
+          return [{parsed,sourceFile:{name:file.name,bytes:raw}}];
+        })()
+      : (async()=>{
+          const files=Object.entries(templateDefinition.demoLabels||{});
+          if(!files.length)throw Error('所选模板没有配套的内置演示标签。');
+          return Promise.all(files.map(async([hemisphere,item])=>{
+            const raw=await surfaceAssets.bytes(item.file);
+            const file=new File([raw],item.file,{type:'application/octet-stream'});
+            const parsed=await parseSurfaceLabelFile(file);
+            return {parsed,hemisphere,sourceFile:{name:file.name,bytes:raw}};
+          }));
+        })();
+    const resultsPromise=atlasLibrary
+      ? atlasLibrary.getResults(SCHAEFER_ATLAS).catch(()=>{if(token===loadToken)toast('表面标签已读取，文献和网络结果暂时无法载入。');return null;})
+      : Promise.resolve(null);
+    const [template,inputs,atlasResults]=await Promise.all([templatePromise,inputsPromise,resultsPromise]);
+    if(token!==loadToken)return;
     const dataset=createSurfaceDataset(inputs,template,{name:templateId===definition.templateId?definition.name:`Schaefer 2018 · 100 分区 · ${template.name}`});
-    if(atlasLibrary)dataset.atlasResults=await atlasLibrary.getResults(SCHAEFER_ATLAS).catch(()=>{if(token===loadToken)toast('表面标签已读取，文献和网络结果暂时无法载入。');return null;});
+    if(atlasResults)dataset.atlasResults=atlasResults;
     if(await commitNative(dataset,'demo',token))$('nativeImportDialog').close();
-  }catch(e){toast(`表面演示读取失败：${e.message}`);}finally{$('nativeMode').disabled=false;$('nativeDemo').disabled=false;}
+  }catch(e){if(token===loadToken&&!hadLoading)$('loading').hidden=true;toast(`表面演示读取失败：${e.message}`);}
+  finally{$('nativeMode').disabled=false;$('nativeDemo').disabled=false;$('cancelBuild').disabled=false;}
 }
 async function previewNativeFiles(){
   const token=++nativeParseToken,files=[...$('nativeLabels').files];nativePending=[];$('nativeImportError').hidden=true;$('nativeMap').disabled=true;$('loadNativeFiles').disabled=true;$('nativeFileAssignments').replaceChildren();
@@ -420,7 +434,7 @@ async function importNativeFiles(){
       const hemispheres={};for(const [side,id] of [['left','nativeLeftMesh'],['right','nativeRightMesh']]){const file=$(id).files[0];if(file){if(file.size>256*1024*1024)throw Error('表面文件超过256 MiB。');const mesh=await parseGiftiSurface(file);if(mesh.hemisphere&&mesh.hemisphere!==side)throw Error(file.name+' 声明的半球与所选文件槽不一致。');hemispheres[side]=mesh;}}
       if(!Object.keys(hemispheres).length)throw Error('请提供标签对应的左半球或右半球.surf.gii表面。');
       template={id:'custom',name:'自带表面',family:'custom',hemispheres};
-    }else template=surfaceAssets.template($('nativeTemplate').value);
+    }else template=await surfaceAssets.template($('nativeTemplate').value);
     const inputs=nativePending.map((input,index)=>({...input,hemisphere:$('nativeFileAssignments').querySelector(`select[data-file-index="${index}"]`)?.value}));
     const dataset=createSurfaceDataset(inputs,template,{mapIndex:Number($('nativeMap').value),name:inputs.map(input=>input.sourceFile.name).join(' + ')});
     if(await commitNative(dataset,'user',token))$('nativeImportDialog').close();
@@ -1005,10 +1019,13 @@ $('nativeTemplate').onchange=()=>{$('nativeCustomGeometry').hidden=$('nativeTemp
 $('nativeLabels').onchange=previewNativeFiles;$('loadNativeFiles').onclick=importNativeFiles;$('nativeDemo').onclick=loadNativeDemo;
 $('volumeMode').onclick=showVolume;$('nativeMode').onclick=showNative;
 $('nativeBoundaries').onchange=()=>scene?.setOptions({boundaries:$('nativeBoundaries').checked});
-$('nativeSamples').onclick=()=>{
-  const id=$('nativeTemplate').value,template=surfaceAssets.manifest.templates.find(item=>item.id===id)||surfaceAssets.manifest.templates[0],names=Object.values(template.demoLabels||{}).map(item=>item.file);
-  if(template.id===surfaceAssets.manifest.demo.templateId)names.push(surfaceAssets.manifest.demo.file);
-  download(zipSync(Object.fromEntries(names.map(name=>[name,surfaceAssets.bytes(name)]))),template.id+'_surface_label_examples.zip','application/zip');
+$('nativeSamples').onclick=async()=>{
+  try{
+    const id=$('nativeTemplate').value,template=surfaceAssets.manifest.templates.find(item=>item.id===id)||surfaceAssets.manifest.templates[0],names=Object.values(template.demoLabels||{}).map(item=>item.file);
+    if(template.id===surfaceAssets.manifest.demo.templateId)names.push(surfaceAssets.manifest.demo.file);
+    const entries=await Promise.all(names.map(async name=>[name,await surfaceAssets.bytes(name)]));
+    download(zipSync(Object.fromEntries(entries)),template.id+'_surface_label_examples.zip','application/zip');
+  }catch(e){toast(`表面示例下载失败：${e.message}`);}
 };
 document.addEventListener('keydown',e=>{
   const sidebarOpen=$('sidebar').classList.contains('open');
