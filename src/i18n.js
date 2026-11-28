@@ -505,6 +505,15 @@ export function atlasTitleForLanguage(entry, lang = 'zh') {
   return lang === 'en' ? (ATLAS_TITLES_EN[entry.id] || entry.title) : entry.title;
 }
 
+export function atlasVersionForLanguage(entry, lang = 'zh') {
+  const version = String(entry?.version || '');
+  if (lang !== 'en' || !version) return version;
+  return version
+    .replaceAll('应用侧化', 'lateralized')
+    .replace(/(\d+)\s*区/g, '$1 regions')
+    .replace(/(\d+)\s*网络/g, '$1 networks');
+}
+
 export function applyStaticI18n(document, lang = 'zh') {
   const dict = UI_STRINGS[lang === 'en' ? 'en' : 'zh'];
   if (!document) return dict;

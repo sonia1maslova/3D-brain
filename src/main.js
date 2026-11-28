@@ -25,7 +25,7 @@ import { createSoundEngine } from './sound-engine.js';
 import { initFeedbackDialog } from './feedback.js';
 import { initVisitCounter } from './visit-counter.js';
 import { initStarBadge } from './star-badge.js';
-import { UI_STRINGS, UI_LANG_STORAGE_KEY, detectInitialUiLanguage, atlasTitleForLanguage, applyStaticI18n } from './i18n.js';
+import { UI_STRINGS, UI_LANG_STORAGE_KEY, detectInitialUiLanguage, atlasTitleForLanguage, atlasVersionForLanguage, applyStaticI18n } from './i18n.js';
 import { zipSync } from 'fflate';
 
 const $=id=>document.getElementById(id);
@@ -577,7 +577,7 @@ function renderCrossAtlas(){
   if(!crossAtlas.rows){list.textContent=s.searchingPoint;return;}
   for(const row of crossAtlas.rows){
     const item=document.createElement('div'),name=document.createElement('dt'),hit=document.createElement('dd');
-    name.textContent=`${atlasTitleForLanguage(row.entry,uiLanguage)} · ${row.entry.version}`;
+    name.textContent=`${atlasTitleForLanguage(row.entry,uiLanguage)} · ${atlasVersionForLanguage(row.entry,uiLanguage)}`;
     hit.textContent=row.unavailable?s.atlasUnavailable:!row.inside?s.outOfAtlas:row.ids.length
       ?row.ids.map(id=>regionName(row.labels.get(id),id,language)).join(sep):s.unlabelledPoint;
     item.append(name,hit);list.append(item);

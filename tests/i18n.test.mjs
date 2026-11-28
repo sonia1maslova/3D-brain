@@ -6,6 +6,7 @@ import {
   ATLAS_TITLES_EN,
   detectInitialUiLanguage,
   atlasTitleForLanguage,
+  atlasVersionForLanguage,
 } from '../src/i18n.js';
 
 function storageWith(value) {
@@ -48,4 +49,7 @@ test('atlasTitleForLanguage translates all 7 built-in atlases cleanly', () => {
     assert.equal(atlasTitleForLanguage({ id, title: '中文名' }, 'en'), ATLAS_TITLES_EN[id]);
     assert.equal(atlasTitleForLanguage({ id, title: '中文名' }, 'zh'), '中文名');
   }
+  assert.equal(atlasVersionForLanguage({ version: 'v1 · 166 区 · 2 mm' }, 'en'), 'v1 · 166 regions · 2 mm');
+  assert.equal(atlasVersionForLanguage({ version: '2018 · 7 网络 · FSL 2 mm' }, 'en'), '2018 · 7 networks · FSL 2 mm');
+  assert.equal(atlasVersionForLanguage({ version: 'FSL 0710b98b · 2 mm · 应用侧化' }, 'en'), 'FSL 0710b98b · 2 mm · lateralized');
 });

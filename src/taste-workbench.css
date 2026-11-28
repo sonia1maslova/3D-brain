@@ -271,13 +271,13 @@ html[data-canvas-tone=dark] .inspector-tabs button[aria-selected=true] {color:#f
 .function-result-heading h2 {flex:1;min-width:0;margin-top:2px;font-size:16px;line-height:1.35;font-weight:650;overflow-wrap:anywhere}
 .function-result-status {margin:6px 0 10px;color:var(--muted);font-size:12.5px}
 .function-results {display:grid;gap:2px}
-.function-result-row,.function-option {display:grid;align-items:center;gap:9px;width:100%;min-width:0;height:auto;min-height:38px;padding:7px 10px;border:1px solid transparent;border-radius:10px;background:transparent;text-align:left}
+.function-result-row,.function-option {display:grid;align-items:center;gap:9px;width:100%;min-width:0;height:auto;min-height:38px;padding:7px 10px;border:1px solid transparent;border-radius:10px;background:transparent;text-align:left;white-space:normal;line-height:1.35}
 .function-result-row {grid-template-columns:10px minmax(0,1fr) 46px}
 .function-option {grid-template-columns:minmax(0,1fr) auto}
 .function-result-row:hover,.function-option:hover {background:rgba(20,26,29,.055)}
 html[data-canvas-tone=dark] .function-result-row:hover {background:rgba(255,255,255,.08)}
 .function-result-row[aria-pressed=true],.function-option[aria-pressed=true] {background:var(--accent-soft);border-color:var(--accent-ring)}
-.function-row-name {min-width:0;font-size:13px;overflow-wrap:anywhere}
+.function-row-name {min-width:0;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}
 .function-count,.function-z {color:var(--muted);font-size:12px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
 .heat-swatch {height:10px;width:10px;border-radius:3px}
 
@@ -316,7 +316,7 @@ html[data-canvas-tone=dark] .legend-ticks {color:#eef2f4}
 
 /* Bottom-Left Visit Counter & Cute Smiling Jelly Star Badges */
 .bottom-left-badges {position:fixed;left:18px;bottom:18px;z-index:11;display:inline-flex;align-items:center;gap:8px;transition:bottom 180ms ease}
-.spatial-app:has(.heat-legend:not([hidden])) .bottom-left-badges {bottom:138px}
+.spatial-app:has(.heat-legend:not([hidden])) .bottom-left-badges {bottom:172px}
 .visit-badge {display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--hud-glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke);color:var(--muted);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:none}
 html[data-canvas-tone=dark] .visit-badge {color:#a9b4bc}
 .visit-badge svg {flex-shrink:0;opacity:.75}
