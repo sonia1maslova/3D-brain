@@ -261,8 +261,11 @@ export function createCustomAnalysisController({ client, cache = browserAnalysis
         r.identity={...r.identity,space:'MNI152'};r.space='MNI152';
       }
       let profile = null, serviceError = null;
+      const isBrowserWorker = client?.mode === 'browser-worker';
       if (client) {
-        r.status = 'preparing'; r.message = '正在准备本机分析服务并核对缓存…'; changed(r);
+        r.status = 'preparing';
+        r.message = isBrowserWorker ? '正在核对云端分析索引与本机缓存…' : '正在准备本机分析服务并核对缓存…';
+        changed(r);
         try { profile = await client.profile(abort.signal); }
         catch (error) { if (error.name === 'AbortError') throw error; serviceError = error; }
       }
@@ -277,7 +280,24 @@ export function createCustomAnalysisController({ client, cache = browserAnalysis
         if (saved) { r.identity = candidateIdentity; r.space = 'MNI152'; await complete(r, saved, profile?'cache':'snapshot', version); return; }
       }
       if (r.identity.space !== 'MNI152') { r.status = 'space-required'; r.message = '请选择MNI152空间后自动分析；其他空间可继续查看模型。'; changed(r); return; }
-      if (!client || serviceError) { r.status = 'unavailable'; r.message = serviceError?.message || '自动计算需打开本地分析版；已保存的分析包仍可直接载入。'; changed(r); return; }
+      if (!client || serviceError) { r.status = 'unavailable'; r.message = serviceError?.message || '自动计算需联网访问在线版或启动本地分析服务；已保存的分析包仍可直接载入。'; changed(r); return; }
+      if (typeof client.analyze === 'function') {
+        r.status = 'running'; r.message = '正在按需准备云端分析索引…'; r.progress = null; changed(r);
+        const result = await client.analyze(r, {
+          signal: abort.signal,
+          onProgress: progress => {
+            if (!current(r, version)) return;
+            r.status = 'running';
+            r.progress = progress || null;
+            r.message = progress?.message || '正在浏览器本地分析图谱…';
+            changed(r);
+          },
+        });
+        if (!current(r, version)) return;
+        validateAnalysisResult(result, r.identity, profile.signature);
+        await complete(r, result, 'computed', version);
+        return;
+      }
       r.status = 'queued'; r.message = '正在提交本机分析任务…'; changed(r);
       // Keep the submission response alive after a UI cancellation: it contains
       // the server job ID needed to cancel work accepted just before that click.

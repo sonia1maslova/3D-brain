@@ -14,6 +14,7 @@ import { parseCoordinateQuery, lookupCoordinate } from './coordinate-search.js';
 import { mountOrientationGizmo } from './orientation-gizmo.js';
 import { getSelectionColor, normalizeColorStyle } from './mesh-style.js';
 import { createAnalysisClient, createCustomAnalysisController, readAnalysisBundle } from './custom-analysis.js';
+import { createBrowserAnalysisClient } from './browser-analysis-client.js';
 import { initViewerBackground } from './viewer-background.js';
 import { initAccentTheme } from './accent-theme.js';
 import { initHemisphereControls } from './hemisphere-controls.js';
@@ -164,7 +165,9 @@ functionExplorer=createFunctionExplorer({document,getRegions:activeRegions,getLa
     if(point)scene?.focusRegion(id,point);
     inspector.focusCard();
   }});
-customAnalysis=createCustomAnalysisController({client:createAnalysisClient(window.__BRAIN_SERVICE__),getActiveVolume:()=>volume,
+const analysisClient=createAnalysisClient(window.__BRAIN_SERVICE__)
+  ||createBrowserAnalysisClient({workerSource:typeof __ANALYSIS_WORKER_SOURCE__==='string'?__ANALYSIS_WORKER_SOURCE__:''});
+customAnalysis=createCustomAnalysisController({client:analysisClient,getActiveVolume:()=>volume,
   onChange:()=>{
     if(coordinateFocus&&!coordinateVolume())clearCoordinate();
     analysisUI.updateHighlightOptions();functionExplorer.refresh();analysisUI.refresh();renderCustomAnalysis();
@@ -214,18 +217,19 @@ function handleHoverPreview(id){
 }
 accentTheme=initAccentTheme({document,scene,onChange:()=>{updateSelectedSwatch();slices?.render();}});
 function renderCustomAnalysis(){
+  const en=uiLanguage==='en';
   const current=customAnalysis?.state||{status:'none',hasResult:false},active=mode==='volume'&&state.source==='user'&&current.status!=='none';
   $('analysisButton').hidden=!active;$('exportAnalysisBundle').disabled=!active||!current.hasResult;
-  $('customAnalysisStatus').textContent=current.message||'导入MNI152标签图谱后自动分析。';
+  $('customAnalysisStatus').textContent=current.message||(en?'Automatically runs functional & network decoding for MNI152 atlases.':'导入MNI152标签图谱后自动分析。');
   $('customAnalysisSpace').value=current.space==='MNI152'?'MNI152':'unknown';
   const busy=['preparing','queued','running'].includes(current.status);
-  $('analysisButton').textContent=busy?'分析中':'分析';$('cancelCustomAnalysis').hidden=!busy;
+  $('analysisButton').textContent=busy?(en?'Analyzing…':'分析中'):(en?'Analysis':'分析');$('cancelCustomAnalysis').hidden=!busy;
   $('retryCustomAnalysis').disabled=!active||busy;$('saveAnalysisBundle').disabled=!active||!current.hasResult;
   $('customAnalysisSpace').disabled=!active||busy;
   const progress=$('customAnalysisProgress'),total=current.progress?.total,completed=current.progress?.completed;
   progress.hidden=!busy;
   if(Number.isFinite(total)&&total>0&&Number.isFinite(completed)){progress.max=total;progress.value=Math.max(0,Math.min(total,completed));}else progress.removeAttribute('value');
-  $('customAnalysisIdentity').textContent=current.sha256?`文件指纹：${current.sha256.slice(0,16)}…${current.hasResult?' · 结果按原图谱保存':''}`:'';
+  $('customAnalysisIdentity').textContent=current.sha256?(en?`SHA-256: ${current.sha256.slice(0,16)}…${current.hasResult?' · Saved per atlas bytes':''}`:`文件指纹：${current.sha256.slice(0,16)}…${current.hasResult?' · 结果按原图谱保存':''}`):'';
 }
 function cancelActiveCustomAnalysis(){if(['preparing','queued','running'].includes(customAnalysis?.state.status))customAnalysis.cancel();}
 async function saveCustomAnalysis(){

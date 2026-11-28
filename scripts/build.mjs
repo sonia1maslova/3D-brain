@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 const root=resolve(import.meta.dirname,'..');process.chdir(root);await mkdir('dist',{recursive:true});
 const worker=await build({absWorkingDir:root,entryPoints:[resolve(root,'src/mesh-worker.js')],tsconfigRaw:{},bundle:true,write:false,format:'iife',target:'es2020',minify:true});
+const analysisWorker=await build({absWorkingDir:root,entryPoints:[resolve(root,'src/analysis-worker.js')],tsconfigRaw:{},bundle:true,write:false,format:'iife',target:'es2020',minify:true});
 const demo=await readFile('public/demo/Schaefer100_2mm.nii.gz'),labels=await readFile('public/demo/Schaefer100_labels.txt','utf8');
 // Results can only be embedded with the exact atlas they were computed from.
 const functionalData=JSON.parse(await readFile('public/analysis/functional-associations.json','utf8'));
@@ -47,6 +48,7 @@ async function bundleApp(catalog = []) {
   const offline=catalog.length===0;
   const define=Object.fromEntries(Object.entries({
     __WORKER_SOURCE__:worker.outputFiles[0].text,
+    __ANALYSIS_WORKER_SOURCE__:analysisWorker.outputFiles[0].text,
     __DEMO_NIFTI__:offline?demo.toString('base64'):'',
     __DEMO_LABELS__:offline?labels:'',
     __SURFACE_ASSETS__:surfaceAssets,
@@ -80,6 +82,7 @@ async function writeDocsWebBundle(appJs) {
   await writeFile(resolve('docs/assets',cssFile),webCss);
   await writeFile(resolve('docs/assets',jsFile),appJs);
   await cp('public/fonts/plex-sans.ttf','docs/fonts/plex-sans.ttf');
+  await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
   await writeFile('docs/THIRD_PARTY_LICENSES.txt',licenseText);
   await writeFile('docs/_headers',[
     '/assets/*',
@@ -87,6 +90,12 @@ async function writeDocsWebBundle(appJs) {
     '',
     '/fonts/*',
     '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/analysis/decoder/*.gz',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/analysis/decoder/manifest.json',
+    '  Cache-Control: public, max-age=300',
     '',
   ].join('\n'));
   const docsHtml=template

@@ -205,7 +205,8 @@ export async function parseNifti(arrayBuffer, name = 'atlas.nii') {
   }
   if (slope !== 1 || intercept !== 0) warnings.push(`已应用标签缩放：原值 × ${slope} + ${intercept}。名称表应使用缩放后的 ID。`);
   const volume = createVolume(name, dims, data, affine, warnings);
-  volume.hasDeclaredCoordinates = Boolean((header.sform_code > 0 || header.qform_code > 0) && (header.xyzt_units & 7));
+  volume.hasSpatialTransform = Boolean(header.sform_code > 0 || header.qform_code > 0);
+  volume.hasDeclaredCoordinates = Boolean(volume.hasSpatialTransform && (header.xyzt_units & 7));
   return volume;
 }
 

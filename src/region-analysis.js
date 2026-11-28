@@ -88,8 +88,8 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     if (!model.functional && ['preparing', 'queued', 'running'].includes(model.analysisStatus)) return en() ? 'Computing functional associations…' : '正在计算功能关联…';
     if (!model.functional && model.analysisStatus === 'space-required') return en() ? 'Declare MNI152 space to run analysis' : '声明MNI152空间后可自动分析';
     if (!model.functional && ['error', 'cancelled', 'unavailable'].includes(model.analysisStatus)) {
-      if (en()) return model.analysisStatus === 'cancelled' ? 'Computation stopped' : model.analysisStatus === 'unavailable' ? 'Requires local analysis server' : 'Incomplete; retry in Analysis';
-      return model.analysisStatus === 'cancelled' ? '计算已停止' : model.analysisStatus === 'unavailable' ? '需本地分析版计算' : '计算未完成，可在“分析”中重试';
+      if (en()) return model.analysisStatus === 'cancelled' ? 'Computation stopped' : model.analysisStatus === 'unavailable' ? 'Decoder assets unavailable; retry in Analysis' : 'Incomplete; retry in Analysis';
+      return model.analysisStatus === 'cancelled' ? '计算已停止' : model.analysisStatus === 'unavailable' ? '分析索引暂不可用，可在“分析”中重试' : '计算未完成，可在“分析”中重试';
     }
     if (!model.functional && model.builtin && model.network) return en() ? 'No precomputed functional stats for this atlas (Yeo networks supported)' : '该图谱暂未附带文献功能统计（已支持 Yeo 网络覆盖）';
     if (!model.functional) return en() ? 'Not computed yet' : '尚未计算';
