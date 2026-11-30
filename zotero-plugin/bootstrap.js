@@ -273,7 +273,7 @@ var ThreeDBrainPlugin = {
           l10nID: 'three-d-brain-section-sidenav',
           icon: this.rootURI + 'icons/icon.svg',
         },
-        onItemChange: ({ item }) => Boolean(item),
+        onItemChange: ({ item, setEnabled }) => setEnabled(Boolean(item)),
         onRender: ({ body, item }) => {
           try {
             const doc = body.ownerDocument;

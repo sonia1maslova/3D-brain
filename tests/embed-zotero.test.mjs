@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -136,9 +137,8 @@ test('brain-query.js binds onto mutable scope even when globalThis is frozen (Zo
 });
 
 test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm imports, and required assets', async () => {
-  const xpiPath = resolve('dist/3d-brain-zotero.xpi');
-  if (!existsSync(xpiPath)) return; // Skipped only before build:zotero runs
-  const entries = unzipSync(new Uint8Array(await readFile(xpiPath)));
+  const publishedXpi = await readFile(resolve('docs/downloads/3d-brain-zotero.xpi'));
+  const entries = unzipSync(publishedXpi);
   const names = Object.keys(entries);
   for (const required of [
     'manifest.json',
@@ -155,9 +155,25 @@ test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm impor
     assert.ok(names.includes(required), `Missing ${required} in XPI`);
   }
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
-  assert.equal(manifest.version, '1.0.1');
+  assert.equal(manifest.version, '1.0.2');
+  assert.equal(manifest.applications.zotero.id, '3d-brain@3d-brain.pages.dev');
+  assert.equal(manifest.applications.zotero.update_url, 'https://3d-brain.pages.dev/downloads/zotero-updates.json');
   assert.equal(manifest.applications.zotero.strict_min_version, '7.0');
   assert.equal(manifest.applications.zotero.strict_max_version, '11.*');
+  const feed = JSON.parse(await readFile(resolve('docs/downloads/zotero-updates.json'), 'utf8'));
+  const [update] = feed.addons[manifest.applications.zotero.id].updates;
+  assert.equal(update.version, manifest.version);
+  assert.equal(update.update_link, 'https://3d-brain.pages.dev/downloads/3d-brain-zotero.xpi');
+  assert.deepEqual(update.applications.zotero, { strict_min_version: '7.0', strict_max_version: '11.*' });
+  assert.equal(update.update_hash, 'sha256:' + createHash('sha256').update(publishedXpi).digest('hex'));
+  // The dist copy exists after build:zotero. The published copy also covers fresh checkouts.
+  const distPath = resolve('dist/3d-brain-zotero.xpi');
+  if (existsSync(distPath)) assert.deepEqual(await readFile(distPath), publishedXpi);
+  for (const locale of ['en-US', 'zh-CN']) {
+    const messages = new TextDecoder().decode(entries[`locale/${locale}/3d-brain.ftl`]);
+    assert.match(messages, /^three-d-brain-section-header =\r?\n +\.label = \S/m);
+    assert.match(messages, /^three-d-brain-section-sidenav =\r?\n +\.tooltiptext = \S/m);
+  }
   const bootstrap = new TextDecoder().decode(entries['bootstrap.js']);
   assert.match(bootstrap, /registerChrome/);
   assert.match(bootstrap, /chromeHandle\?\.destruct/);
