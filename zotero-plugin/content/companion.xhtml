@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window id="three-d-brain-companion-window"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+  xmlns:html="http://www.w3.org/1999/xhtml"
+  title="3D_brain — Zotero 3D Brain Atlas"
+  width="1040"
+  height="740"
+  persist="screenX screenY width height sizemode">
+  <html:style>
+    * { box-sizing: border-box; }
+    window, #root {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #f0f2f2;
+      color: #161b1e;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 12.5px;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(20, 26, 29, 0.12);
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+    select, input {
+      height: 28px;
+      border: 1px solid rgba(20, 26, 29, 0.18);
+      border-radius: 7px;
+      padding: 0 8px;
+      font-size: 12px;
+      background: #fff;
+      color: #161b1e;
+    }
+    #queryInput {
+      flex: 1 1 170px;
+      min-width: 140px;
+    }
+    #memoInput {
+      width: 150px;
+    }
+    button {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(20, 26, 29, 0.16);
+      background: #f4f6f7;
+      color: #161b1e;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #e8edf0; }
+    button.primary {
+      background: #2b6cb0;
+      border-color: #2b6cb0;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: #235993; }
+    button.note-btn {
+      background: #eef6f4;
+      border-color: rgba(36, 158, 118, 0.35);
+      color: #126b50;
+      font-weight: 600;
+    }
+    button.note-btn:hover { background: #ddf0eb; }
+    .chips-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background: #f7f9fa;
+      border-bottom: 1px solid rgba(20, 26, 29, 0.08);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .chips-bar[hidden] { display: none; }
+    .chips-label {
+      font-size: 11.5px;
+      color: #5b6770;
+      font-weight: 600;
+    }
+    .coord-chip {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      background: #ffffff;
+    }
+    .coord-chip.active {
+      background: #2b6cb0;
+      border-color: #2b6cb0;
+      color: #ffffff;
+    }
+    .status-pill {
+      font-size: 11.5px;
+      color: #126b50;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    #browserHost {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      width: 100%;
+    }
+    #browserHost browser {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  </html:style>
+
+  <html:div id="root">
+    <html:div class="toolbar">
+      <html:span class="brand">3D_brain</html:span>
+      <html:select id="atlasSelect" aria-label="Atlas"></html:select>
+      <html:input id="queryInput" type="text" placeholder="-42, 18, 24 或脑区名" />
+      <html:button id="locateBtn" class="primary">定位</html:button>
+      <html:input id="memoInput" type="text" placeholder="笔记备注（可选）" />
+      <html:button id="saveNoteBtn" class="note-btn">记入文献笔记</html:button>
+      <html:button id="openBrowserBtn">浏览器打开 ↗</html:button>
+      <html:span id="statusText" class="status-pill"></html:span>
+    </html:div>
+    <html:div id="chipsBar" class="chips-bar" hidden="hidden">
+      <html:span id="chipsLabel" class="chips-label"></html:span>
+      <html:span id="chipsList"></html:span>
+    </html:div>
+    <html:div id="browserHost"></html:div>
+  </html:div>
+
+  <script type="application/javascript"><![CDATA[
+    (function () {
+      const args = (window.arguments && window.arguments[0]) || {};
+      const Zotero = args.Zotero || (window.opener && window.opener.Zotero);
+      const BrainQuery = args.BrainQuery;
+      const getLang = typeof args.getLang === 'function' ? args.getLang : () => 'zh';
+      const onSaveNote = typeof args.onSaveNote === 'function' ? args.onSaveNote : null;
+      const onAtlasChanged = typeof args.onAtlasChanged === 'function' ? args.onAtlasChanged : null;
+
+      let currentState = {
+        atlasId: 'anatomical-mni152',
+        coordinate: null,
+        coordinates: [],
+        query: '',
+        parentItemID: null,
+        pageLabel: '',
+      };
+      let browserEl = null;
+      let baseLoadedUrl = '';
+      let navSeq = 0;
+      let statusTimer = null;
+
+      const $ = id => document.getElementById(id);
+
+      function isEn() {
+        return getLang() === 'en';
+      }
+
+      function showStatus(msg) {
+        const el = $('statusText');
+        if (!el) return;
+        clearTimeout(statusTimer);
+        el.textContent = msg || '';
+        if (msg) statusTimer = setTimeout(() => { el.textContent = ''; }, 3000);
+      }
+
+      function applyLabels() {
+        const en = isEn();
+        document.title = en ? '3D_brain — Zotero 3D Brain Atlas' : '3D_brain — Zotero 三维脑图谱';
+        $('queryInput').placeholder = en ? '-42, 18, 24 or region name' : '-42, 18, 24 或脑区名';
+        $('locateBtn').textContent = en ? 'Locate' : '定位';
+        $('memoInput').placeholder = en ? 'Note memo (optional)' : '笔记备注（可选）';
+        $('saveNoteBtn').textContent = en ? 'Save to Note' : '记入文献笔记';
+        $('openBrowserBtn').textContent = en ? 'Browser ↗' : '浏览器打开 ↗';
+        $('chipsLabel').textContent = en ? 'Extracted MNI coordinates:' : '划选提取的 MNI 坐标：';
+      }
+
+      function populateAtlases() {
+        const sel = $('atlasSelect');
+        const en = isEn();
+        sel.replaceChildren();
+        for (const opt of BrainQuery.ATLAS_OPTIONS) {
+          const o = document.createElementNS('http://www.w3.org/1999/xhtml', 'option');
+          o.value = opt.id;
+          o.textContent = en ? opt.en : opt.zh;
+          sel.appendChild(o);
+        }
+      }
+
+      function navigateBrowser(url) {
+        if (!browserEl) return;
+        try {
+          if (typeof browserEl.loadURI === 'function' && typeof Services !== 'undefined' && Services.io) {
+            const uri = Services.io.newURI(url);
+            browserEl.loadURI(uri, {
+              triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+            });
+            return;
+          }
+        } catch (err) {
+          Zotero?.debug?.('3D_brain loadURI fallback: ' + err);
+        }
+        browserEl.setAttribute('src', url);
+      }
+
+      function ensureBrowser(initialUrl) {
+        if (browserEl) return;
+        const host = $('browserHost');
+        browserEl = document.createXULElement('browser');
+        browserEl.setAttribute('id', 'brain-browser');
+        browserEl.setAttribute('type', 'content');
+        browserEl.setAttribute('remote', 'true');
+        browserEl.setAttribute('maychangeremoteness', 'true');
+        browserEl.setAttribute('disableglobalhistory', 'true');
+        browserEl.setAttribute('flex', '1');
+        browserEl.setAttribute('src', initialUrl);
+        host.appendChild(browserEl);
+        baseLoadedUrl = initialUrl.split('#')[0];
+      }
+
+      function renderChips() {
+        const bar = $('chipsBar');
+        const list = $('chipsList');
+        const coords = currentState.coordinates || [];
+        if (coords.length <= 1) {
+          bar.setAttribute('hidden', 'hidden');
+          list.replaceChildren();
+          return;
+        }
+        bar.removeAttribute('hidden');
+        list.replaceChildren();
+        const activeKey = currentState.coordinate ? BrainQuery.formatCoordCompact(currentState.coordinate) : '';
+        for (const pt of coords) {
+          const btn = document.createElementNS('http://www.w3.org/1999/xhtml', 'button');
+          const key = BrainQuery.formatCoordCompact(pt);
+          btn.className = 'coord-chip' + (key === activeKey ? ' active' : '');
+          btn.textContent = BrainQuery.formatCoord(pt);
+          btn.addEventListener('click', () => {
+            currentState.coordinate = pt;
+            currentState.query = '';
+            $('queryInput').value = BrainQuery.formatCoord(pt);
+            renderChips();
+            syncBrowser(false);
+          });
+          list.appendChild(btn);
+        }
+      }
+
+      function syncBrowser(forceFull = false) {
+        const lang = getLang();
+        if (!browserEl || forceFull) {
+          const url = BrainQuery.buildAppUrl({
+            atlasId: currentState.atlasId,
+            coordinate: currentState.coordinate,
+            query: currentState.query,
+            lang,
+            embed: true,
+            asHash: false,
+          });
+          if (!browserEl) {
+            ensureBrowser(url);
+          } else {
+            baseLoadedUrl = url.split('#')[0];
+            navigateBrowser(url);
+          }
+          return;
+        }
+        // Hash-only navigation triggers instant hashchange inside 3D_brain with zero WebGL reload.
+        const hash = BrainQuery.buildAppUrl({
+          atlasId: currentState.atlasId,
+          coordinate: currentState.coordinate,
+          query: currentState.query,
+          lang,
+          embed: true,
+          asHash: true,
+        });
+        const sep = hash ? '&' : '#';
+        navigateBrowser(`${baseLoadedUrl}${hash || ''}${sep}_=${++navSeq}`);
+      }
+
+      function runManualInput() {
+        const raw = $('queryInput').value.trim();
+        if (!raw) {
+          currentState.coordinate = null;
+          currentState.coordinates = [];
+          currentState.query = '';
+          renderChips();
+          syncBrowser(false);
+          return;
+        }
+        const parsed = BrainQuery.extractBrainQueryFromSelection(raw);
+        if (parsed && parsed.kind === 'coordinate') {
+          currentState.coordinate = parsed.coordinate;
+          currentState.coordinates = parsed.coordinates;
+          currentState.query = '';
+        } else {
+          currentState.coordinate = null;
+          currentState.coordinates = [];
+          currentState.query = raw;
+        }
+        renderChips();
+        syncBrowser(false);
+      }
+
+      window.updateBrainQuery = function (payload = {}) {
+        if (payload.atlasId) currentState.atlasId = payload.atlasId;
+        if (payload.parentItemID !== undefined) currentState.parentItemID = payload.parentItemID;
+        if (payload.pageLabel !== undefined) currentState.pageLabel = payload.pageLabel || '';
+        if (payload.coordinate) {
+          currentState.coordinate = payload.coordinate;
+          currentState.coordinates = Array.isArray(payload.coordinates) && payload.coordinates.length
+            ? payload.coordinates
+            : [payload.coordinate];
+          currentState.query = '';
+          $('queryInput').value = BrainQuery.formatCoord(payload.coordinate);
+        } else if (payload.query !== undefined) {
+          currentState.coordinate = null;
+          currentState.coordinates = [];
+          currentState.query = payload.query || '';
+          $('queryInput').value = currentState.query;
+        }
+        $('atlasSelect').value = currentState.atlasId;
+        renderChips();
+        syncBrowser(false);
+      };
+
+      window.addEventListener('DOMContentLoaded', () => {
+        applyLabels();
+        populateAtlases();
+
+        $('atlasSelect').addEventListener('change', () => {
+          currentState.atlasId = $('atlasSelect').value;
+          if (onAtlasChanged) onAtlasChanged(currentState.atlasId);
+          syncBrowser(false);
+        });
+
+        $('locateBtn').addEventListener('click', runManualInput);
+        $('queryInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter') runManualInput();
+        });
+
+        $('openBrowserBtn').addEventListener('click', () => {
+          const url = BrainQuery.buildAppUrl({
+            atlasId: currentState.atlasId,
+            coordinate: currentState.coordinate,
+            query: currentState.query,
+            lang: getLang(),
+            embed: false,
+          });
+          Zotero?.launchURL?.(url);
+        });
+
+        $('saveNoteBtn').addEventListener('click', async () => {
+          if (!onSaveNote) return;
+          if (!currentState.coordinate && !currentState.query) {
+            showStatus(isEn() ? 'Enter a coordinate or region first' : '请先定位一个坐标或脑区');
+            return;
+          }
+          try {
+            const saved = await onSaveNote({
+              parentItemID: currentState.parentItemID,
+              atlasId: currentState.atlasId,
+              coordinate: currentState.coordinate,
+              query: currentState.query,
+              memo: $('memoInput').value.trim(),
+              pageLabel: currentState.pageLabel,
+            });
+            if (saved) {
+              $('memoInput').value = '';
+              showStatus(isEn() ? 'Saved to Zotero note ✓' : '已写入文献笔记 ✓');
+            } else {
+              showStatus(isEn() ? 'Select a paper in Zotero first' : '请先选中一篇文献');
+            }
+          } catch (err) {
+            Zotero?.logError?.(err);
+            showStatus(isEn() ? 'Failed to save note' : '保存笔记失败');
+          }
+        });
+
+        window.updateBrainQuery(args.payload || {});
+      });
+    })();
+  ]]></script>
+</window>

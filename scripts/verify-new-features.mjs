@@ -430,6 +430,33 @@ try {
   await deepPage.close();
   console.log('PWA manifest/SW/OpenSearch and ?atlas=aal3&mni=-42,18,24 deep link verified.');
 
+  // 8. Verify ?embed=1 compact mode and zero-reload #hash coordinate jump (for Zotero 7/8 & Side Panels)
+  const embedPage = await browser.newPage({ viewport: { width: 960, height: 700 } });
+  embedPage.on('pageerror', e => errors.push(e.message));
+  embedPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await embedPage.route('**/api/visits', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
+  });
+  await embedPage.route('**/api/stars', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: 14, incremented: false }) });
+  });
+  await embedPage.goto(`${url}?embed=1&atlas=aal3&mni=-42,18,24`);
+  await embedPage.waitForFunction(() => {
+    const st = window.brainDebug?.state;
+    return st && document.body.dataset.ready === 'true' && st.embedded === true && st.coordinate;
+  }, {}, { timeout: 60000 });
+  assert.equal(await embedPage.evaluate(() => document.documentElement.dataset.embed), 'true');
+  assert.equal(await embedPage.locator('#feedbackButton').isVisible(), false);
+  assert.equal(await embedPage.locator('#helpButton').isVisible(), false);
+  // Trigger live zero-reload hash jump to a second MNI coordinate
+  await embedPage.evaluate(() => { location.hash = '#atlas=aal3&mni=12,-52,26&_=1'; });
+  await embedPage.waitForFunction(() => {
+    const pt = window.brainDebug?.state?.coordinate?.point;
+    return pt && pt[0] === 12 && pt[1] === -52 && pt[2] === 26;
+  }, {}, { timeout: 10000 });
+  await embedPage.close();
+  console.log('?embed=1 compact mode and zero-reload #hash coordinate jump verified.');
+
   assert.deepEqual(errors, [], 'Page errors should be empty');
   console.log('ALL E2E CHECKS PASSED!');
 } finally {

@@ -643,3 +643,17 @@ html[data-canvas-tone=dark] .file-drop-card span {color:#b0bbc3}
   .top-actions .hud-install span {display:none}
   .top-actions .hud-install {width:28px;padding:0;justify-content:center}
 }
+
+/* Compact Embedded Mode (?embed=1 for Zotero 7/8 & Browser Side Panels) */
+html[data-embed=true] #feedbackButton,
+html[data-embed=true] #helpButton,
+html[data-embed=true] #installAppButton,
+html[data-embed=true] .bottom-left-badges,
+html[data-embed=true] .brand strong,
+html[data-embed=true] .hud-sep {display:none!important}
+html[data-embed=true] .topbar {top:8px;left:8px;right:8px;gap:6px}
+html[data-embed=true] .hud-cluster {padding:3px 5px;gap:4px}
+html[data-embed=true] .atlas-control select {max-width:132px;font-size:12px}
+html[data-embed=true] .floating-card {left:8px;top:54px;width:min(286px,calc(100vw - 16px));max-height:calc(100dvh - 118px)}
+html[data-embed=true] .spatial-dock-stack {bottom:8px;max-width:calc(100vw - 16px)}
+html[data-embed=true] .orientation-gizmo {right:8px;bottom:56px;width:68px;height:68px}
