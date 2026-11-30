@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>3D_brain</ShortName>
+  <Description>Search 3D brain regions or MNI152 coordinates (e.g. -42, 18, 24) in 3D_brain</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image width="192" height="192" type="image/png">https://3d-brain.pages.dev/icons/icon-192.png</Image>
+  <Url type="text/html" method="get" template="https://3d-brain.pages.dev/?q={searchTerms}"/>
+</OpenSearchDescription>

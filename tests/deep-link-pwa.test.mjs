@@ -1,0 +1,202 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  LAST_ATLAS_STORAGE_KEY,
+  CANONICAL_APP_URL,
+  resolveAtlasId,
+  parseDeepLink,
+  chooseInitialAtlasId,
+  persistLastAtlasId,
+  buildShareUrl,
+} from '../src/deep-link.js';
+import { isStandaloneMode, isSwSupportedOrigin, initPwa } from '../src/pwa.js';
+
+const ATLASES = [
+  'anatomical-mni152',
+  'aal3',
+  'brainnetome246',
+  'schaefer100',
+  'schaefer200',
+  'desikan-killiany',
+  'destrieux2009',
+];
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem: key => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => map.set(key, String(value)),
+  };
+}
+
+test('resolveAtlasId resolves canonical IDs and shorthand aliases case-insensitively', () => {
+  assert.equal(resolveAtlasId('aal3', ATLASES), 'aal3');
+  assert.equal(resolveAtlasId('AAL', ATLASES), 'aal3');
+  assert.equal(resolveAtlasId('BN246', ATLASES), 'brainnetome246');
+  assert.equal(resolveAtlasId('harvard-oxford', ATLASES), 'anatomical-mni152');
+  assert.equal(resolveAtlasId('dk', ATLASES), 'desikan-killiany');
+  assert.equal(resolveAtlasId('s200', ATLASES), 'schaefer200');
+  assert.equal(resolveAtlasId('unknown-atlas', ATLASES), null);
+  assert.equal(resolveAtlasId('aal3', ['schaefer100']), null);
+});
+
+test('parseDeepLink parses atlas, MNI coordinate, region ID/name, universal q, mode, and lens', () => {
+  const coordLink = parseDeepLink('?atlas=bn246&mni=-42,18,24', { availableAtlasIds: ATLASES });
+  assert.equal(coordLink.atlasId, 'brainnetome246');
+  assert.deepEqual(coordLink.coordinate, [-42, 18, 24]);
+  assert.equal(coordLink.hasDeepLink, true);
+
+  const openSearchCoord = parseDeepLink('?q=%E2%88%9242%2C%2018%2C%2024', { availableAtlasIds: ATLASES });
+  assert.deepEqual(openSearchCoord.coordinate, [-42, 18, 24]);
+  assert.equal(openSearchCoord.query, null);
+
+  const openSearchName = parseDeepLink('?q=%E6%B5%B7%E9%A9%AC', { availableAtlasIds: ATLASES });
+  assert.equal(openSearchName.coordinate, null);
+  assert.equal(openSearchName.query, '海马');
+
+  const regionById = parseDeepLink('?atlas=aal3&region=41', { availableAtlasIds: ATLASES });
+  assert.equal(regionById.atlasId, 'aal3');
+  assert.equal(regionById.regionId, 41);
+  assert.equal(regionById.regionQuery, null);
+
+  const regionByName = parseDeepLink('?atlas=aal3&region=Hippocampus_L', { availableAtlasIds: ATLASES });
+  assert.equal(regionByName.regionId, null);
+  assert.equal(regionByName.regionQuery, 'Hippocampus_L');
+
+  const surfaceLink = parseDeepLink('?mode=surface&lens=probe', { availableAtlasIds: ATLASES });
+  assert.equal(surfaceLink.mode, 'surface');
+  assert.equal(surfaceLink.lens, 'probe');
+
+  const empty = parseDeepLink('', { availableAtlasIds: ATLASES });
+  assert.equal(empty.hasDeepLink, false);
+});
+
+test('chooseInitialAtlasId prefers URL param over stored preference over fallback', () => {
+  const storage = createMemoryStorage();
+  assert.equal(
+    chooseInitialAtlasId({ storage, availableAtlasIds: ATLASES, fallbackId: 'anatomical-mni152' }),
+    'anatomical-mni152',
+  );
+
+  persistLastAtlasId('aal3', storage);
+  assert.equal(storage.getItem(LAST_ATLAS_STORAGE_KEY), 'aal3');
+  assert.equal(
+    chooseInitialAtlasId({ storage, availableAtlasIds: ATLASES, fallbackId: 'anatomical-mni152' }),
+    'aal3',
+  );
+
+  assert.equal(
+    chooseInitialAtlasId({
+      deepLinkAtlasId: 'brainnetome246',
+      storage,
+      availableAtlasIds: ATLASES,
+      fallbackId: 'anatomical-mni152',
+    }),
+    'brainnetome246',
+  );
+});
+
+test('buildShareUrl generates compact permalinks for coordinates, regions, surfaces, and offline file://', () => {
+  assert.equal(
+    buildShareUrl({
+      locationHref: 'https://3d-brain.pages.dev/?lang=en&foo=bar',
+      mode: 'volume',
+      atlasId: 'aal3',
+      coordinate: [-42.04, 18.0, 24.16],
+      lang: 'en',
+    }),
+    'https://3d-brain.pages.dev/?atlas=aal3&mni=-42,18,24.2&lang=en',
+  );
+
+  assert.equal(
+    buildShareUrl({
+      locationHref: 'https://3d-brain.pages.dev/',
+      mode: 'volume',
+      atlasId: 'brainnetome246',
+      regionId: 105,
+      lang: 'zh',
+    }),
+    'https://3d-brain.pages.dev/?atlas=brainnetome246&region=105',
+  );
+
+  assert.equal(
+    buildShareUrl({
+      locationHref: 'file:///D:/3D-brain/dist/index.html',
+      mode: 'surface',
+      regionId: 12,
+      lang: 'zh',
+    }),
+    `${CANONICAL_APP_URL}?mode=surface&region=12`,
+  );
+});
+
+test('PWA helpers detect standalone mode, SW origin eligibility, and handle beforeinstallprompt + launchQueue', async () => {
+  assert.equal(isStandaloneMode({ matchMedia: () => ({ matches: true }) }), true);
+  assert.equal(isStandaloneMode({ navigator: { standalone: true } }), true);
+  assert.equal(isStandaloneMode({ matchMedia: () => ({ matches: false }) }), false);
+
+  assert.equal(isSwSupportedOrigin({ protocol: 'https:', hostname: '3d-brain.pages.dev' }), true);
+  assert.equal(isSwSupportedOrigin({ protocol: 'http:', hostname: '127.0.0.1' }), true);
+  assert.equal(isSwSupportedOrigin({ protocol: 'file:', hostname: '' }), false);
+
+  const listeners = new Map();
+  let swUrl = null;
+  let launchConsumer = null;
+  const openedFiles = [];
+  const toasts = [];
+  const elements = {
+    installAppButton: { hidden: true, addEventListener(evt, fn) { this.onclick = fn; } },
+    helpInstallButton: { hidden: true, addEventListener(evt, fn) { this.onclick = fn; } },
+    helpInstallHint: { textContent: '' },
+    fileDropOverlay: { hidden: true, setAttribute() {} },
+  };
+  const fakeWindow = {
+    location: { protocol: 'https:', hostname: '3d-brain.pages.dev' },
+    matchMedia: () => ({ matches: false }),
+    navigator: {
+      serviceWorker: {
+        register: async url => { swUrl = url; return {}; },
+      },
+    },
+    launchQueue: {
+      setConsumer: fn => { launchConsumer = fn; },
+    },
+    addEventListener: (evt, fn) => listeners.set(evt, fn),
+  };
+  const fakeDocument = { getElementById: id => elements[id] || null };
+
+  const controller = initPwa({
+    window: fakeWindow,
+    document: fakeDocument,
+    getLanguage: () => 'zh',
+    onToast: msg => toasts.push(msg),
+    onOpenFiles: async files => openedFiles.push(...files),
+  });
+
+  assert.equal(swUrl, './sw.js');
+  assert.equal(elements.installAppButton.hidden, true);
+
+  let prompted = false;
+  listeners.get('beforeinstallprompt')({
+    preventDefault() {},
+    async prompt() { prompted = true; },
+    userChoice: Promise.resolve({ outcome: 'accepted' }),
+  });
+  assert.equal(elements.installAppButton.hidden, false);
+  assert.equal(elements.helpInstallButton.hidden, false);
+  assert.equal(controller.state.canPrompt, true);
+
+  const accepted = await controller.promptInstall();
+  assert.equal(accepted, true);
+  assert.equal(prompted, true);
+  assert.equal(controller.state.installed, true);
+  assert.equal(elements.installAppButton.hidden, true);
+  assert.equal(toasts.length, 1);
+
+  assert.equal(typeof launchConsumer, 'function');
+  await launchConsumer({
+    files: [{ getFile: async () => ({ name: 'custom_mni.nii.gz', size: 1234 }) }],
+  });
+  assert.equal(openedFiles.length, 1);
+  assert.equal(openedFiles[0].name, 'custom_mni.nii.gz');
+});

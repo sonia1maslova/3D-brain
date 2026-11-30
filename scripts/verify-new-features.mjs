@@ -11,6 +11,7 @@ const types = {
   '.css': 'text/css;charset=utf-8',
   '.js': 'text/javascript;charset=utf-8',
   '.json': 'application/json;charset=utf-8',
+  '.webmanifest': 'application/manifest+json;charset=utf-8',
   '.ttf': 'font/ttf',
   '.woff2': 'font/woff2',
   '.png': 'image/png',
@@ -384,6 +385,50 @@ try {
   );
   await enPage.close();
   console.log('?lang=en startup and English first-star blessing verified.');
+
+  // 7. Verify PWA manifest, OpenSearch, Service Worker, URL deep links (?atlas=aal3&mni=-42,18,24), and Share Link button
+  const deepPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  deepPage.on('pageerror', e => errors.push(e.message));
+  deepPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await deepPage.route('**/api/visits', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
+  });
+  await deepPage.route('**/api/stars', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: 14, incremented: false }) });
+  });
+  await deepPage.goto(`${url}?atlas=aal3&mni=-42,18,24&lang=en`);
+  await deepPage.waitForFunction(() => {
+    const st = window.brainDebug?.state;
+    return st && document.body.dataset.ready === 'true' && st.coordinate && window.brainAtlasDebug?.()?.id === 'aal3';
+  }, {}, { timeout: 60000 });
+  const deepState = await deepPage.evaluate(() => ({
+    atlasId: window.brainAtlasDebug()?.id,
+    coord: window.brainDebug.state.coordinate?.point,
+    shareUrl: window.brainDebug.state.shareUrl,
+    copyVisible: !document.getElementById('copyShareLink')?.hidden,
+    manifestHref: document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
+    openSearchHref: document.querySelector('link[rel="search"]')?.getAttribute('href'),
+  }));
+  assert.equal(deepState.atlasId, 'aal3');
+  assert.deepEqual(deepState.coord, [-42, 18, 24]);
+  assert.equal(deepState.copyVisible, true);
+  assert.match(deepState.shareUrl, /\?atlas=aal3&mni=-42,18,24&lang=en$/);
+  assert.equal(deepState.manifestHref, './manifest.webmanifest');
+  assert.equal(deepState.openSearchHref, './opensearch.xml');
+  const [manifestRes, swRes, osRes] = await Promise.all([
+    deepPage.evaluate(() => fetch('./manifest.webmanifest').then(async r => ({ ok: r.ok, json: await r.json() }))),
+    deepPage.evaluate(() => fetch('./sw.js').then(async r => ({ ok: r.ok, text: await r.text() }))),
+    deepPage.evaluate(() => fetch('./opensearch.xml').then(async r => ({ ok: r.ok, text: await r.text() }))),
+  ]);
+  assert.equal(manifestRes.ok, true);
+  assert.equal(manifestRes.json.short_name, '3D_brain');
+  assert.ok(Array.isArray(manifestRes.json.file_handlers) && manifestRes.json.file_handlers.length >= 1);
+  assert.equal(swRes.ok, true);
+  assert.ok(!swRes.text.includes('__CACHE_VERSION__'), 'sw.js cache version should be stamped');
+  assert.equal(osRes.ok, true);
+  assert.match(osRes.text, /\?q=\{searchTerms\}/);
+  await deepPage.close();
+  console.log('PWA manifest/SW/OpenSearch and ?atlas=aal3&mni=-42,18,24 deep link verified.');
 
   assert.deepEqual(errors, [], 'Page errors should be empty');
   console.log('ALL E2E CHECKS PASSED!');

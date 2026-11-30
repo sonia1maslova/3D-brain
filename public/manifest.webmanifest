@@ -1,0 +1,80 @@
+{
+  "id": "./",
+  "name": "3D_brain — 3D Brain Atlas & MNI152 Workbench",
+  "short_name": "3D_brain",
+  "description": "Free local-first 3D brain atlas with 7 MNI152 parcellations, cross-atlas MNI coordinate lookup, Yeo 7/17 networks, and NeuroStore functional decoding.",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#f0f2f2",
+  "theme_color": "#151a1d",
+  "categories": ["education", "medical", "science", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "AAL3 脑图谱 (166区)",
+      "short_name": "AAL3",
+      "description": "打开 AAL3 精细解剖与深部核团图谱",
+      "url": "./?atlas=aal3",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Brainnetome 246",
+      "short_name": "BN246",
+      "description": "打开脑网络组 246 分区图谱",
+      "url": "./?atlas=brainnetome246",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "MNI 坐标探针 / Coordinate Probe",
+      "short_name": "MNI Probe",
+      "description": "开启单点 MNI152 坐标跨图谱查询",
+      "url": "./?lens=probe",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "皮层表面模式 / Surface Mode",
+      "short_name": "Surface",
+      "description": "打开 fs_LR 32k / fsaverage5 皮层表面模式",
+      "url": "./?mode=surface",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/octet-stream": [".nii", ".gii"],
+        "application/gzip": [".nii.gz", ".gii.gz"],
+        "application/zip": [".zip"]
+      }
+    }
+  ]
+}

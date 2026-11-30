@@ -160,6 +160,7 @@ html[data-canvas-tone=dark] .floating-card {color:#eef2f4}
 .floating-card[data-preview=true] .analysis-evidence,
 .floating-card[data-preview=true] .cross-atlas-profile,
 .floating-card[data-preview=true] .coordinate-profile,
+.floating-card[data-preview=true] .card-share-btn,
 .floating-card[data-preview=true] .inspector-expand {display:none}
 .spatial-app:has(.heat-legend:not([hidden])) .floating-card {max-height:calc(100dvh - 220px)}
 .floating-card-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 8px 16px;border-bottom:1px solid var(--hud-stroke)}
@@ -609,4 +610,36 @@ input[type=file]::file-selector-button {padding:7px 12px;margin-right:12px;font:
 @keyframes spatialReveal {
   from {opacity:0;transform:translateY(8px) scale(.985)}
   to {opacity:1;transform:none}
+}
+
+/* Instant Accessibility: Desktop Install Button, Card Share Link, Help App Box, Drop Overlay */
+.top-actions .hud-install {display:inline-flex;align-items:center;gap:5px;color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-ring);font-weight:600}
+.top-actions .hud-install:hover {background:var(--accent);color:#fff;border-color:var(--accent)}
+html[data-canvas-tone=dark] .top-actions .hud-install {color:var(--accent-dark-ink);background:var(--accent-dark-soft)}
+html[data-canvas-tone=dark] .top-actions .hud-install:hover {background:var(--accent);color:#fff}
+
+.card-share-btn {height:26px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:550;color:var(--accent-ink);background:var(--accent-soft);white-space:nowrap}
+.card-share-btn:hover {background:var(--accent);color:#fff}
+.card-share-btn.copied {background:rgba(36,158,118,.18);color:#127858}
+html[data-canvas-tone=dark] .card-share-btn {color:var(--accent-dark-ink);background:var(--accent-dark-soft)}
+html[data-canvas-tone=dark] .card-share-btn:hover {background:var(--accent);color:#fff}
+html[data-canvas-tone=dark] .card-share-btn.copied {background:rgba(52,211,153,.22);color:#6ee7b7}
+
+.help-app-box {margin:14px 0 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--hud-border);background:rgba(20,26,29,.035)}
+html[data-canvas-tone=dark] .help-app-box {background:rgba(255,255,255,.05)}
+.help-app-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.help-app-head strong {font-size:13px}
+.help-app-head button {height:28px;padding:0 11px;border-radius:999px;font-size:12px}
+.help-app-box .control-note {margin:4px 0 0;font-size:12px;line-height:1.55}
+
+.file-drop-overlay {position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:rgba(15,21,25,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none}
+.file-drop-overlay[hidden] {display:none}
+.file-drop-card {display:flex;flex-direction:column;align-items:center;gap:8px;max-width:460px;padding:28px 32px;border-radius:20px;border:2px dashed var(--accent);background:var(--hud-glass-strong);box-shadow:var(--hud-shadow);text-align:center}
+.file-drop-card strong {font-size:16px;font-weight:650;color:var(--text)}
+.file-drop-card span {font-size:12.5px;color:var(--muted);line-height:1.5}
+html[data-canvas-tone=dark] .file-drop-card strong {color:#eef2f4}
+html[data-canvas-tone=dark] .file-drop-card span {color:#b0bbc3}
+@media (max-width:760px) {
+  .top-actions .hud-install span {display:none}
+  .top-actions .hud-install {width:28px;padding:0;justify-content:center}
 }

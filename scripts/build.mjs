@@ -61,10 +61,20 @@ async function bundleApp(catalog = []) {
   return app.outputFiles[0].text;
 }
 
+const WEB_HEAD_TAGS = [
+  '<meta name="theme-color" content="#151a1d">',
+  '<meta name="apple-mobile-web-app-capable" content="yes">',
+  '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
+  '<meta name="apple-mobile-web-app-title" content="3D_brain">',
+  '<link rel="manifest" href="./manifest.webmanifest">',
+  '<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">',
+  '<link rel="search" type="application/opensearchdescription+xml" title="3D_brain" href="./opensearch.xml">',
+].join('');
+
 async function renderPage(catalog = [], prebuiltAppJs = null) {
   const appJs=prebuiltAppJs ?? await bundleApp(catalog);
-  const html=template.replace('/*__STYLE__*/',()=>css).replace('/*__APP__*/',()=>appJs.replace(/<\/script/gi,'<\\/script'));
-  if(html.includes('/*__STYLE__*/')||html.includes('/*__APP__*/'))throw Error('Unresolved template markers remain in the runnable page.');
+  const html=template.replace('<!--__WEB_HEAD__-->','').replace('/*__STYLE__*/',()=>css).replace('/*__APP__*/',()=>appJs.replace(/<\/script/gi,'<\\/script'));
+  if(html.includes('/*__STYLE__*/')||html.includes('/*__APP__*/')||html.includes('<!--__WEB_HEAD__-->'))throw Error('Unresolved template markers remain in the runnable page.');
   return html+'\n<!-- Third-party licenses\n'+licenseText.replaceAll('--','—')+'\n-->';
 }
 
@@ -83,11 +93,32 @@ async function writeDocsWebBundle(appJs) {
   await writeFile(resolve('docs/assets',cssFile),webCss);
   await writeFile(resolve('docs/assets',jsFile),appJs);
   await cp('public/fonts/plex-sans.ttf','docs/fonts/plex-sans.ttf');
+  await copyReadableTree('public/icons','docs/icons');
+  await cp('public/manifest.webmanifest','docs/manifest.webmanifest');
+  await cp('public/opensearch.xml','docs/opensearch.xml');
+  const swSource=(await readFile('public/sw.js','utf8'))
+    .replaceAll('__CACHE_VERSION__',`${cssHash}-${jsHash}`)
+    .replaceAll('__CSS_FILE__',cssFile)
+    .replaceAll('__JS_FILE__',jsFile);
+  if(swSource.includes('__CACHE_VERSION__')||swSource.includes('__CSS_FILE__')||swSource.includes('__JS_FILE__'))throw Error('Unresolved Service Worker template markers.');
+  await writeFile('docs/sw.js',swSource);
   await mkdir('docs/surface',{recursive:true});
   for(const name of surfaceFiles) await cp('public/surface/'+name,'docs/surface/'+name);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
   await writeFile('docs/THIRD_PARTY_LICENSES.txt',licenseText);
   await writeFile('docs/_headers',[
+    '/sw.js',
+    '  Cache-Control: no-cache',
+    '',
+    '/manifest.webmanifest',
+    '  Cache-Control: public, max-age=3600',
+    '',
+    '/opensearch.xml',
+    '  Cache-Control: public, max-age=86400',
+    '',
+    '/icons/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
     '/assets/*',
     '  Cache-Control: public, max-age=31536000, immutable',
     '',
@@ -114,10 +145,11 @@ async function writeDocsWebBundle(appJs) {
     '',
   ].join('\n'));
   const docsHtml=template
+    .replace('<!--__WEB_HEAD__-->',()=>WEB_HEAD_TAGS)
     .replace('<style>/*__STYLE__*/</style>',()=>`<link rel="stylesheet" href="./assets/${cssFile}">`)
     .replace('<script>/*__APP__*/</script>',()=>`<script src="./assets/${jsFile}"></script>`)
     +'\n<!-- Third-party licenses: ./THIRD_PARTY_LICENSES.txt -->\n';
-  if(docsHtml.includes('/*__STYLE__*/')||docsHtml.includes('/*__APP__*/'))throw Error('Unresolved template markers remain in docs/index.html.');
+  if(docsHtml.includes('/*__STYLE__*/')||docsHtml.includes('/*__APP__*/')||docsHtml.includes('<!--__WEB_HEAD__-->'))throw Error('Unresolved template markers remain in docs/index.html.');
   if(Buffer.byteLength(docsHtml)>=100*1024)throw Error(`docs/index.html unexpectedly large: ${Buffer.byteLength(docsHtml)} bytes.`);
   await writeFile('docs/index.html',docsHtml);
   console.log(`Built docs/index.html (${(Buffer.byteLength(docsHtml)/1024).toFixed(1)} KiB) + assets/${cssFile} (${(Buffer.byteLength(webCss)/1024).toFixed(1)} KiB) + assets/${jsFile} (${(Buffer.byteLength(appJs)/1024/1024).toFixed(2)} MiB).`);
