@@ -31,8 +31,8 @@ export function initPwa({ window: win = globalThis.window, document: doc = globa
     if (helpHint) {
       if (installed) {
         helpHint.textContent = en
-          ? 'Installed as a standalone desktop app — cached for offline use and ready for direct .nii.gz file drops.'
-          : '当前已以独立桌面应用模式运行，支持离线秒开与直接拖入 .nii.gz 图谱。';
+          ? 'Installed as a standalone desktop app — cached for offline use and ready for direct .nii.gz file drops. To pin a Desktop shortcut anytime, open the app window menu (⋮ / ···) → Create shortcut / App settings.'
+          : '当前已以独立桌面应用模式运行，支持离线秒开与直接拖入 .nii.gz 图谱；如需发送到桌面快捷方式，可在窗口右上角菜单（⋮ / ···）→「创建快捷方式 / 应用设置」中勾选。';
       } else if (canPrompt) {
         helpHint.textContent = en
           ? 'Install 3D_brain to your desktop or dock for 1-click offline launch and double-click .nii.gz opening.'
@@ -57,8 +57,8 @@ export function initPwa({ window: win = globalThis.window, document: doc = globa
         installed = true;
         syncUi();
         onToast(getLanguage() === 'en'
-          ? 'Installed 3D_brain as a desktop app — launch directly anytime!'
-          : '已安装为桌面应用，以后可从桌面或任务栏直接秒开！');
+          ? 'Installed 3D_brain as a desktop app! Use the browser prompt (or window menu ⋮ / ···) to create a Desktop shortcut if needed.'
+          : '已安装为桌面应用！可在浏览器弹窗或窗口右上角菜单（⋮ / ···）中勾选「创建桌面快捷方式」。');
         return true;
       }
     } catch { /* user dismissed or unsupported */ }

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import {
   LAST_ATLAS_STORAGE_KEY,
   CANONICAL_APP_URL,
@@ -199,4 +201,10 @@ test('PWA helpers detect standalone mode, SW origin eligibility, and handle befo
   });
   assert.equal(openedFiles.length, 1);
   assert.equal(openedFiles[0].name, 'custom_mni.nii.gz');
+});
+
+test('PWA manifest uses standalone display without window-controls-overlay so titlebar drags cleanly', async () => {
+  const manifest = JSON.parse(await readFile(resolve('public/manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal((manifest.display_override || []).includes('window-controls-overlay'), false);
 });

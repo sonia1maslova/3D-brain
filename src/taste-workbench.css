@@ -66,6 +66,11 @@ body[data-lens=probe] #scene canvas,body[data-lens=probe] .slice canvas {cursor:
 .hud-right {justify-self:end;padding:4px 6px;gap:3px}
 .hud-sep {width:1px;height:18px;background:var(--hud-stroke);flex-shrink:0}
 html[data-canvas-tone=dark] .hud-cluster,html[data-canvas-tone=dark] .region-picker-button {color:#eef2f4}
+@media (display-mode: window-controls-overlay) {
+  .spatial-app::before {content:"";position:fixed;top:0;left:0;right:0;height:env(titlebar-area-height,36px);-webkit-app-region:drag;app-region:drag;z-index:11;pointer-events:auto}
+  .topbar.spatial-hud-top {top:calc(env(titlebar-area-height,36px) + 8px)}
+  .floating-card,.reopen-card-chip,.inspector.floating-drawer {margin-top:env(titlebar-area-height,36px)}
+}
 
 .brand {display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0}
 .brand strong {font-size:15px;font-weight:650;letter-spacing:-.025em}
