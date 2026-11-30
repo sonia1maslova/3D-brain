@@ -72,7 +72,7 @@ test('visits worker falls back to private closed GitHub stats issue when KV is n
   assert.equal(calls.some(c => c.method === 'PATCH' && c.body.state === 'closed'), true);
 });
 
-test('initVisitCounter deduplicates within the same browser session and hides cleanly on file://', async () => {
+test('initVisitCounter hides public badge, tracks once per session via silent POST, and skips on file://', async () => {
   assert.equal(formatVisitBadge(1234, 56), '访问 1,234 · 今日 56');
   const badge = { hidden: true, title: '' };
   const textEl = { textContent: '' };
@@ -82,8 +82,9 @@ test('initVisitCounter deduplicates within the same browser session and hides cl
   const fileCounter = initVisitCounter({ document: doc, window: { location: { protocol: 'file:' } }, fetchImpl: () => { throw Error('should not fetch'); } });
   await fileCounter.ready;
   assert.equal(badge.hidden, true);
+  assert.equal(textEl.textContent, '');
 
-  // First visit -> POST; second call in same session -> GET
+  // First visit -> POST silently in background; second call in same session -> skips redundant GET; badge stays hidden
   const storeMap = new Map();
   const storage = { getItem: k => storeMap.get(k) || null, setItem: (k, v) => storeMap.set(k, v) };
   const methods = [];
@@ -96,10 +97,13 @@ test('initVisitCounter deduplicates within the same browser session and hides cl
 
   const first = initVisitCounter({ document: doc, window: win, fetchImpl: fakeFetch, storage, now: fixedNow });
   await first.ready;
-  assert.equal(badge.hidden, false);
-  assert.equal(textEl.textContent, '访问 100 · 今日 12');
+  assert.equal(badge.hidden, true);
+  assert.equal(textEl.textContent, '');
+  assert.deepEqual(first.state, { total: 100, today: 12 });
 
   const second = initVisitCounter({ document: doc, window: win, fetchImpl: fakeFetch, storage, now: fixedNow });
   await second.ready;
-  assert.deepEqual(methods, ['POST', 'GET']);
+  assert.equal(badge.hidden, true);
+  assert.equal(textEl.textContent, '');
+  assert.deepEqual(methods, ['POST']);
 });

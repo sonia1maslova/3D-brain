@@ -58,10 +58,12 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
+  let visitPostCount = 0;
   let starCount = 12;
   let starPostCount = 0;
   let lastStarClientId = '';
   await page.route('**/api/visits', async route => {
+    if (route.request().method() === 'POST') visitPostCount++;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
   });
   await page.route('**/api/stars', async route => {
@@ -77,15 +79,17 @@ try {
   });
   await page.goto(`${url}?lang=zh`);
   await page.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
-  await page.waitForSelector('#visitBadge:not([hidden])', { timeout: 10000 });
   await page.waitForSelector('#starBadge:not([hidden])', { timeout: 10000 });
-  const visitText = await page.locator('#visitCountText').textContent();
-  assert.equal(visitText, '访问 256 · 今日 18');
-  console.log('Visit counter badge verified:', visitText);
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#visitBadge').isVisible(), false);
+  assert.equal(await page.locator('#visitCountText').textContent(), '');
+  assert.ok(visitPostCount >= 1, 'Expected silent background visit POST');
+  console.log('Visit counter badge hidden & background POST verified:', { visitPostCount });
 
   // 0. Verify decluttered topbar (切片 & 拆解 moved to Display Settings, 说明 merged into Help, EN switch added)
   assert.equal(await page.locator('#moreInfo').count(), 0, '#moreInfo should be removed from topbar');
   assert.equal(await page.locator('#explodeToggle').count(), 0, '#explodeToggle should be removed from topbar');
+  assert.equal(await page.locator('#importButton').evaluate(el => el.classList.contains('primary')), false);
   assert.equal(await page.locator('#uiLangToggle').isVisible(), true);
   assert.equal(await page.locator('#uiLangToggle').textContent(), 'EN');
   assert.equal(await page.locator('#displaySettings #openInspector[type="checkbox"]').count(), 1, '#openInspector should live inside #displaySettings');
@@ -133,7 +137,7 @@ try {
   assert.equal(await page.locator('#settingsButton span').textContent(), 'Display');
   assert.equal(await page.locator('#helpButton').textContent(), 'Help');
   assert.equal(await page.locator('#lensRegion span').textContent(), 'Regions');
-  assert.equal(await page.locator('#visitCountText').textContent(), 'Visits 256 · Today 18');
+  assert.equal(await page.locator('#visitBadge').isVisible(), false);
   await page.locator('#starBadge').click();
   await page.waitForTimeout(100);
   assert.equal(await page.locator('#starBlessingBubble').textContent(), 'Star saved — your brain is waving back at you ✨');
@@ -141,7 +145,7 @@ try {
   await page.locator('#uiLangToggle').click();
   await page.waitForTimeout(120);
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-CN');
-  assert.equal(await page.locator('#visitCountText').textContent(), '访问 256 · 今日 18');
+  assert.equal(await page.locator('#visitBadge').isVisible(), false);
   console.log('Full bilingual UI switch (ZH <-> EN) verified.');
 
   // 1. Check all 8 built-in atlases are present in #atlasChoice
@@ -428,7 +432,7 @@ try {
   await enPage.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
   assert.equal(await enPage.evaluate(() => document.documentElement.lang), 'en');
   assert.equal(await enPage.locator('#settingsButton span').textContent(), 'Display');
-  assert.equal(await enPage.locator('#visitCountText').textContent(), 'Visits 256 · Today 18');
+  assert.equal(await enPage.locator('#visitBadge').isVisible(), false);
   await enPage.locator('#starBadge').click();
   await enPage.waitForTimeout(120);
   assert.equal(

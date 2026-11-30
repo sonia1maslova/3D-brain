@@ -40,8 +40,9 @@ export function initVisitCounter({
   if (!badge || !textEl) return { state: { total: null, today: null }, ready: Promise.resolve(null), setLanguage() {} };
 
   const protocol = window?.location?.protocol || '';
+  badge.hidden = true;
+  textEl.textContent = '';
   if (protocol === 'file:' || typeof fetchImpl !== 'function') {
-    badge.hidden = true;
     return { state: { total: null, today: null }, ready: Promise.resolve(null), setLanguage() {} };
   }
 
@@ -50,40 +51,27 @@ export function initVisitCounter({
   const alreadyCounted = safeGet(store, SESSION_KEY) === day;
   const state = { total: null, today: null };
 
-  function render() {
-    if (state.total === null) return;
-    const lang = getLanguage() === 'en' ? 'en' : 'zh';
-    const locale = lang === 'en' ? 'en-US' : 'zh-CN';
-    const label = formatVisitBadge(state.total, state.today, lang);
-    if (label) {
-      textEl.textContent = label;
-      const totalStr = state.total.toLocaleString(locale);
-      const todayStr = state.today !== null ? state.today.toLocaleString(locale) : null;
-      badge.title = lang === 'en'
-        ? `Total visits: ${totalStr}${todayStr !== null ? ` · Today: ${todayStr}` : ''} (deduplicated per session)`
-        : `累计访问 ${totalStr} 人次${todayStr !== null ? ` · 今日 ${todayStr} 人次` : ''}（同一浏览会话不重复计数）`;
-      badge.hidden = false;
-    }
-  }
+  const ready = alreadyCounted
+    ? Promise.resolve(null)
+    : (async () => {
+        try {
+          const response = await fetchImpl(endpoint, {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+          });
+          if (!response?.ok) return null;
+          const data = await response.json();
+          if (!data?.ok || !Number.isSafeInteger(data.total)) return null;
+          state.total = data.total;
+          state.today = Number.isSafeInteger(data.today) ? data.today : null;
+          safeSet(store, SESSION_KEY, day);
+          badge.hidden = true;
+          textEl.textContent = '';
+          return { ...state };
+        } catch {
+          return null;
+        }
+      })();
 
-  const ready = (async () => {
-    try {
-      const response = await fetchImpl(endpoint, {
-        method: alreadyCounted ? 'GET' : 'POST',
-        headers: { Accept: 'application/json' },
-      });
-      if (!response?.ok) return null;
-      const data = await response.json();
-      if (!data?.ok || !Number.isSafeInteger(data.total)) return null;
-      state.total = data.total;
-      state.today = Number.isSafeInteger(data.today) ? data.today : null;
-      if (!alreadyCounted) safeSet(store, SESSION_KEY, day);
-      render();
-      return { ...state };
-    } catch {
-      return null;
-    }
-  })();
-
-  return { state, ready, setLanguage() { render(); } };
+  return { state, ready, setLanguage() { badge.hidden = true; textEl.textContent = ''; } };
 }
