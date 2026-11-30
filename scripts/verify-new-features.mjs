@@ -99,13 +99,15 @@ try {
   await page.locator('#infoDialog button[class="quiet"]').click();
   console.log('Decluttered topbar and merged Help dialog verified.');
 
-  // 0b. Verify Cute Smiling Jelly Star widget + blessing + client dedupe
-  assert.equal(await page.locator('#starCountText').textContent(), '12');
+  // 0b. Verify Cute Smiling Jelly Star widget + blessing + repeat count POST (public count hidden)
+  assert.equal(await page.locator('#starCountText').isVisible(), false);
+  assert.equal(await page.locator('#starCountText').textContent(), '');
   assert.equal(await page.locator('#starBadge').getAttribute('aria-pressed'), 'false');
   await page.locator('#starBadge').click();
   await page.waitForTimeout(160);
   assert.equal(await page.locator('#starBadge').getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.locator('#starCountText').textContent(), '13');
+  assert.equal(await page.locator('#starCountText').isVisible(), false);
+  assert.equal(await page.locator('#starCountText').textContent(), '');
   assert.equal(starPostCount, 1);
   assert.ok(lastStarClientId.length >= 8);
   assert.equal(await page.locator('#starBlessingBubble').isVisible(), true);
@@ -114,13 +116,14 @@ try {
     '收到你的小星星 ✨ 愿你读懂每一处脑区，也和自己的大脑成为一辈子的好朋友！'
   );
   if (shotDir) await page.screenshot({ path: resolve(shotDir, '0-star-blessing-zh.png') });
-  // Second click replays animation/echo without incrementing
+  // Second click replays animation/echo AND also counts repeat click privately
   await page.locator('#starBadge').click();
   await page.waitForTimeout(120);
-  assert.equal(starPostCount, 1);
-  assert.equal(await page.locator('#starCountText').textContent(), '13');
+  assert.equal(starPostCount, 2);
+  assert.equal(await page.locator('#starCountText').isVisible(), false);
+  assert.equal(await page.locator('#starCountText').textContent(), '');
   assert.equal(await page.locator('#starBlessingBubble').textContent(), '小星星已经收好啦，大脑也在向你挥手 ✨');
-  console.log('Cute star badge, blessing bubble, and client dedupe verified.');
+  console.log('Cute star badge, hidden public count, blessing bubble, and repeat POST verified.');
 
   // 0c. Verify Bilingual UI switch (ZH -> EN -> ZH)
   await page.locator('#uiLangToggle').click();

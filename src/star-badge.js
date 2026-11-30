@@ -109,24 +109,14 @@ export function initStarBadge({
     return UI_STRINGS[getLanguage() === 'en' ? 'en' : 'zh'];
   }
 
-  function render(bump = false) {
+  function render() {
     const s = strings();
     btn.classList.toggle('starred', state.starred);
     btn.setAttribute('aria-pressed', String(state.starred));
     btn.title = state.starred ? s.starTooltipLit : s.starTooltipUnlit;
     btn.hidden = false;
-    if (state.count !== null) {
-      countEl.textContent = state.count.toLocaleString(getLanguage() === 'en' ? 'en-US' : 'zh-CN');
-      countEl.hidden = false;
-    } else {
-      countEl.textContent = '';
-      countEl.hidden = true;
-    }
-    if (bump) {
-      countEl.classList.remove('star-count-bump');
-      void countEl.offsetWidth;
-      countEl.classList.add('star-count-bump');
-    }
+    countEl.textContent = '';
+    countEl.hidden = true;
   }
 
   function showBubble(message, ms = 4200) {
@@ -152,20 +142,21 @@ export function initStarBadge({
 
   btn.onclick = async () => {
     const s = strings();
-    if (state.starred) {
-      triggerAnimation();
-      showBubble(s.starEcho, 2600);
-      return;
-    }
     if (state.pending) return;
 
-    // Optimistic cute visual response right away
-    state.starred = true;
-    safeSet(store, STARRED_STORAGE_KEY, '1');
-    if (state.count !== null) state.count += 1;
-    render(true);
-    triggerAnimation();
-    showBubble(s.starBlessing, 4500);
+    const isRepeat = state.starred;
+    if (!isRepeat) {
+      state.starred = true;
+      safeSet(store, STARRED_STORAGE_KEY, '1');
+      if (state.count !== null) state.count += 1;
+      render();
+      triggerAnimation();
+      showBubble(s.starBlessing, 4500);
+    } else {
+      if (state.count !== null) state.count += 1;
+      triggerAnimation();
+      showBubble(s.starEcho, 2600);
+    }
 
     if (!online) return;
     state.pending = true;
@@ -173,13 +164,12 @@ export function initStarBadge({
       const response = await fetchImpl(endpoint, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ clientId }),
+        body: JSON.stringify({ clientId, repeat: isRepeat }),
       });
       if (response?.ok) {
         const data = await response.json().catch(() => null);
         if (data?.ok && Number.isSafeInteger(data.count)) {
           state.count = data.count;
-          render(false);
         }
       }
     } catch {
@@ -189,30 +179,13 @@ export function initStarBadge({
     }
   };
 
-  render(false);
+  render();
 
-  const ready = (async () => {
-    if (!online) return { ...state };
-    try {
-      const response = await fetchImpl(endpoint, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-      });
-      if (!response?.ok) return { ...state };
-      const data = await response.json().catch(() => null);
-      if (data?.ok && Number.isSafeInteger(data.count)) {
-        state.count = data.count;
-        render(false);
-      }
-      return { ...state };
-    } catch {
-      return { ...state };
-    }
-  })();
+  const ready = Promise.resolve({ ...state });
 
   return {
     state,
     ready,
-    setLanguage() { render(false); },
+    setLanguage() { render(); },
   };
 }

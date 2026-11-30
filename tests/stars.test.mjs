@@ -68,48 +68,59 @@ function createStarDom() {
   };
 }
 
-test('handleStarsRequest supports KV GET, POST increment, same-client dedupe, and multi-device same-IP', async () => {
+test('handleStarsRequest supports KV GET, repeat POST increments, detailed private event logging, and redacts IPs in API responses', async () => {
   const kv = createMemoryKV();
-  const now = new Date('2026-11-28T04:00:00Z');
+  const now1 = new Date('2026-11-28T04:00:00Z');
+  const now2 = new Date('2026-11-28T04:05:12Z');
   const env = { VISITS_KV: kv, STAR_SALT: 'test-salt' };
 
-  const res0 = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars'), env, fetch, now);
+  const res0 = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars'), env, fetch, now1);
   assert.equal(res0.status, 200);
-  assert.deepEqual(await res0.json(), { ok: true, count: 0, incremented: false, alreadyStarred: false });
+  assert.deepEqual(await res0.json(), { ok: true, count: 0, uniqueCount: 0, incremented: false, alreadyStarred: false });
 
-  // Device A stars from office Wi-Fi IP
+  // Device A first star
   const reqA = new Request('https://3d-brain.pages.dev/api/stars', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10', 'user-agent': 'Mozilla/5.0' },
     body: JSON.stringify({ clientId: 'device_alpha_0001' }),
   });
-  const resA = await handleStarsRequest(reqA, env, fetch, now);
-  assert.deepEqual(await resA.json(), { ok: true, count: 1, incremented: true, alreadyStarred: false });
+  const resA = await handleStarsRequest(reqA, env, fetch, now1);
+  const bodyA = await resA.text();
+  assert.deepEqual(JSON.parse(bodyA), { ok: true, count: 1, uniqueCount: 1, incremented: true, alreadyStarred: false });
+  assert.doesNotMatch(bodyA, /203\.0\.113\.10|events|device_alpha_0001/);
 
-  // Device A retries -> deduplicated, count stays 1
+  // Device A clicks again -> repeat star counts too, uniqueCount stays 1
   const reqA2 = new Request('https://3d-brain.pages.dev/api/stars', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10', 'user-agent': 'Mozilla/5.0' },
-    body: JSON.stringify({ clientId: 'device_alpha_0001' }),
+    body: JSON.stringify({ clientId: 'device_alpha_0001', repeat: true }),
   });
-  const resA2 = await handleStarsRequest(reqA2, env, fetch, now);
-  assert.deepEqual(await resA2.json(), { ok: true, count: 1, incremented: false, alreadyStarred: true });
+  const resA2 = await handleStarsRequest(reqA2, env, fetch, now2);
+  assert.deepEqual(await resA2.json(), { ok: true, count: 2, uniqueCount: 1, incremented: true, alreadyStarred: true });
 
-  // Device B on the SAME Wi-Fi IP can also star!
+  // Device B on the SAME Wi-Fi IP -> count 3, uniqueCount 2
   const reqB = new Request('https://3d-brain.pages.dev/api/stars', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.10', 'user-agent': 'Mozilla/5.0' },
     body: JSON.stringify({ clientId: 'device_bravo_0002' }),
   });
-  const resB = await handleStarsRequest(reqB, env, fetch, now);
-  assert.deepEqual(await resB.json(), { ok: true, count: 2, incremented: true, alreadyStarred: false });
+  const resB = await handleStarsRequest(reqB, env, fetch, now2);
+  assert.deepEqual(await resB.json(), { ok: true, count: 3, uniqueCount: 2, incremented: true, alreadyStarred: false });
 
-  // Verify raw IP and raw clientId are NEVER persisted in KV
-  const persisted = JSON.stringify(kv.raw());
-  assert.doesNotMatch(persisted, /203\.0\.113\.10|device_alpha_0001|device_bravo_0002/);
+  // Verify detailed private KV events contain Beijing time & IP without raw clientId
+  const persisted = kv.raw();
+  assert.equal(persisted.count, 3);
+  assert.equal(persisted.uniqueCount, 2);
+  assert.equal(persisted.events.length, 3);
+  assert.equal(persisted.events[0].t, '2026-11-28 12:00:00');
+  assert.equal(persisted.events[0].ip, '203.0.113.10');
+  assert.equal(persisted.events[0].r, 0);
+  assert.equal(persisted.events[1].t, '2026-11-28 12:05:12');
+  assert.equal(persisted.events[1].r, 1);
+  assert.doesNotMatch(JSON.stringify(persisted), /device_alpha_0001|device_bravo_0002/);
 });
 
-test('handleStarsRequest enforces per-IP hourly burst cap (12) and ignores crawlers', async () => {
+test('handleStarsRequest enforces per-IP hourly burst cap (60) and ignores crawlers', async () => {
   const kv = createMemoryKV();
   const now = new Date('2026-11-28T05:00:00Z');
   const env = { VISITS_KV: kv, STAR_SALT: 'test-salt' };
@@ -120,26 +131,26 @@ test('handleStarsRequest enforces per-IP hourly burst cap (12) and ignores crawl
     headers: { 'content-type': 'application/json', 'user-agent': 'Googlebot/2.1' },
     body: JSON.stringify({ clientId: 'bot_client_123456' }),
   }), env, fetch, now);
-  assert.deepEqual(await botRes.json(), { ok: true, count: 0, incremented: false, alreadyStarred: false });
+  assert.deepEqual(await botRes.json(), { ok: true, count: 0, uniqueCount: 0, incremented: false, alreadyStarred: false });
 
-  for (let i = 1; i <= 13; i++) {
+  for (let i = 1; i <= 61; i++) {
     const res = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.7', 'user-agent': 'Mozilla/5.0' },
       body: JSON.stringify({ clientId: `lab_pc_client_${String(i).padStart(4, '0')}` }),
     }), env, fetch, now);
     const data = await res.json();
-    if (i <= 12) {
+    if (i <= 60) {
       assert.equal(data.incremented, true);
       assert.equal(data.count, i);
     } else {
       assert.equal(data.incremented, false);
-      assert.equal(data.count, 12);
+      assert.equal(data.count, 60);
     }
   }
 });
 
-test('handleStarsRequest falls back to private closed GitHub stats issue without leaking repo details', async () => {
+test('handleStarsRequest falls back to private closed GitHub stats issue with detailed table without leaking secrets', async () => {
   let issueBody = null;
   let issueNumber = null;
   const fakeFetch = async (url, init = {}) => {
@@ -164,31 +175,38 @@ test('handleStarsRequest falls back to private closed GitHub stats issue without
   const env = { FEEDBACK_GITHUB_TOKEN: 'ghp_fake', FEEDBACK_GITHUB_REPO: 'owner/private-repo' };
   const postRes = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0' },
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.55', 'user-agent': 'Mozilla/5.0' },
     body: JSON.stringify({ clientId: 'gh_fallback_client_1' }),
   }), env, fakeFetch, new Date('2026-11-28T06:00:00Z'));
 
   const text = await postRes.text();
-  assert.doesNotMatch(text, /github|owner|private-repo|ghp_fake/i);
-  assert.deepEqual(JSON.parse(text), { ok: true, count: 1, incremented: true, alreadyStarred: false });
+  assert.doesNotMatch(text, /github|owner|private-repo|ghp_fake|203\.0\.113\.55|events/i);
+  assert.deepEqual(JSON.parse(text), { ok: true, count: 1, uniqueCount: 1, incremented: true, alreadyStarred: false });
+  assert.match(issueBody, /2026-11-28 14:00:00/);
+  assert.match(issueBody, /`203\.0\.113\.55`/);
+  assert.match(issueBody, /首次点星/);
 
   const getRes = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars'), env, fakeFetch);
-  assert.deepEqual(await getRes.json(), { ok: true, count: 1, incremented: false, alreadyStarred: false });
+  assert.deepEqual(await getRes.json(), { ok: true, count: 1, uniqueCount: 1, incremented: false, alreadyStarred: false });
 });
 
-test('initStarBadge shows cute jelly star, exact bilingual blessings, and client-side dedupe', async () => {
+test('initStarBadge hides numeric count, shows cute jelly star, and records both initial and repeat clicks', async () => {
   const { document, elements } = createStarDom();
   const storage = createFakeStorage();
   let lang = 'zh';
+  let getCount = 0;
   let postCount = 0;
+  const payloads = [];
   let chimes = 0;
 
   const fakeFetch = async (_url, init) => {
-    if (init.method === 'GET') {
+    if (!init || init.method === 'GET') {
+      getCount++;
       return new Response(JSON.stringify({ ok: true, count: 7 }), { status: 200 });
     }
     postCount++;
-    return new Response(JSON.stringify({ ok: true, count: 8, incremented: true }), { status: 200 });
+    payloads.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({ ok: true, count: 7 + postCount, incremented: true }), { status: 200 });
   };
 
   const badge = initStarBadge({
@@ -201,33 +219,40 @@ test('initStarBadge shows cute jelly star, exact bilingual blessings, and client
   });
   await badge.ready;
 
+  assert.equal(getCount, 0);
   assert.equal(elements.starBadge.hidden, false);
-  assert.equal(elements.starCountText.textContent, '7');
+  assert.equal(elements.starCountText.hidden, true);
+  assert.equal(elements.starCountText.textContent, '');
   assert.match(elements.starBadgeIcon.innerHTML, /brainJellyGold/);
   assert.ok(storage.getItem(STAR_CLIENT_KEY));
 
-  // First click: increments, lights up, shows exact ZH blessing
+  // First click: increments, lights up, shows exact ZH blessing, keeps count hidden
   await elements.starBadge.onclick();
   assert.equal(postCount, 1);
+  assert.equal(payloads[0].repeat, false);
   assert.equal(chimes, 1);
   assert.equal(elements.starBadge.classList.contains('starred'), true);
-  assert.equal(elements.starCountText.textContent, '8');
+  assert.equal(elements.starCountText.hidden, true);
+  assert.equal(elements.starCountText.textContent, '');
   assert.equal(storage.getItem(STARRED_STORAGE_KEY), '1');
   assert.equal(
     elements.starBlessingBubble.textContent,
     '收到你的小星星 ✨ 愿你读懂每一处脑区，也和自己的大脑成为一辈子的好朋友！'
   );
 
-  // Second click: does NOT POST again, shows echo
+  // Second click: STILL sends POST with repeat=true, shows echo, count still hidden
   await elements.starBadge.onclick();
-  assert.equal(postCount, 1);
+  assert.equal(postCount, 2);
+  assert.equal(payloads[1].repeat, true);
   assert.equal(chimes, 2);
-  assert.equal(elements.starCountText.textContent, '8');
+  assert.equal(elements.starCountText.hidden, true);
+  assert.equal(elements.starCountText.textContent, '');
   assert.equal(elements.starBlessingBubble.textContent, '小星星已经收好啦，大脑也在向你挥手 ✨');
 
   // Switch language to English and click again
   lang = 'en';
   badge.setLanguage();
   await elements.starBadge.onclick();
+  assert.equal(postCount, 3);
   assert.equal(elements.starBlessingBubble.textContent, 'Star saved — your brain is waving back at you ✨');
 });
