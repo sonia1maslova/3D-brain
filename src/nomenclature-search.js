@@ -84,11 +84,12 @@ function reference(concept, side) {
   return { bestMni: peak?.mni || null, mniSource: peak ? 'neuroquery' : null, peakZ: peak?.z ?? null };
 }
 export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemisphere = 'all', limitOtherAtlases = 12, limitConcepts = 8 } = {}) {
-  const body = normalize(query).replace(sideWords, (word, en, zh) => {
+  const fullQuery = normalize(query);
+  const body = fullQuery.replace(sideWords, (word, en, zh) => {
     hemisphere = en === 'left' || en === 'lh' || zh === '左' ? 'left' : 'right';
     return ' ';
   }).trim().replace(/\s+/g, ' ');
-  const result = { currentAtlasMatches: [], otherAtlasMatches: [], conceptMatches: [], hemisphere };
+  const result = { allAtlasMatches: [], currentAtlasMatches: [], otherAtlasMatches: [], conceptMatches: [], hemisphere };
   if (!body || !data) return result;
   const index = buildIndex(data), hits = new Map(), short = /^[a-z0-9]{1,4}$/.test(body);
   function add(parcel, match, matchKind) {
@@ -97,7 +98,10 @@ export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemi
     const score = match.score + (parcel.atlasId.startsWith('schaefer') ? 0 : 2);
     if (!hits.has(key) || hits.get(key).score < score) hits.set(key, { ...parcel, ...match, score, matchKind });
   }
+  const literalParcels = [];
   for (const { parcel, fields } of index.parcels.values()) {
+    const literal = fullQuery !== body && fields.find(field => field.normalized === fullQuery);
+    if (literal) literalParcels.push({ parcel, literal });
     const match = bestMatch(fields, body, short);
     if (match) add(parcel, match, match.score < 100 ? 'partial' : fields[0].text === match.matchedText ? 'exact' : 'alias');
   }
@@ -107,9 +111,16 @@ export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemi
     if (match.score === 100) for (const p of concept.atlasMatches) add(p, { ...match, score: 98 }, concept.uberonId ? 'uberon' : 'alias');
     result.conceptMatches.push({ ...concept, ...match, ...reference(concept, hemisphere) });
   }
-  const sorted = [...hits.values()].sort((a,b) => b.score-a.score || a.id-b.id);
+  const rankedHits = () => [...hits.values()].sort((a,b) => b.score-a.score || a.id-b.id);
+  const sorted = rankedHits();
   result.currentAtlasMatches = sorted.filter(p => p.atlasId === currentAtlasId && p.matchKind !== 'partial');
   result.otherAtlasMatches = sorted.filter(p => p.atlasId !== currentAtlasId).slice(0, limitOtherAtlases);
+  // A literal atlas label can contain a hemisphere token, e.g. 7Networks_LH_Vis_1.
+  for (const { parcel, literal } of literalParcels) {
+    add(parcel, { matchedText: literal.text, score: 100 }, literal.text === parcel.sourceName ? 'exact' : 'alias');
+  }
+  result.allAtlasMatches = (literalParcels.length ? rankedHits() : sorted)
+    .map(row => ({ ...row, isCurrentAtlas: row.atlasId === currentAtlasId }));
   result.conceptMatches.sort((a,b) => b.score-a.score || Number(Boolean(b.bestMni))-Number(Boolean(a.bestMni)));
   result.conceptMatches = result.conceptMatches.slice(0, limitConcepts);
   return result;

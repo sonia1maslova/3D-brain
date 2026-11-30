@@ -83,3 +83,17 @@ test('store skips file URLs, shares requests and retries a failed HTTP fetch', a
   assert.equal(await store.load(),data);
   assert.equal(fetch.mock.callCount(),2);
 });
+
+test('global ranking includes every atlas independently of active atlas and sidebar limits', () => {
+  const ids=Object.keys(data.atlases);
+  assert.equal(ids.length,8);
+  for(const atlasId of ids){
+    const parcel=data.atlases[atlasId][0];
+    for(const currentAtlasId of [atlasId,'']){
+      const rows=search(parcel.source_name,{currentAtlasId,limitOtherAtlases:0}).allAtlasMatches;
+      const hit=rows.find(row=>row.atlasId===atlasId && row.id===parcel.id);
+      assert.equal(hit.isCurrentAtlas,atlasId===currentAtlasId);
+      assert.deepEqual(rows.map(r=>[r.atlasId,r.id]),search(parcel.source_name).allAtlasMatches.map(r=>[r.atlasId,r.id]));
+    }
+  }
+});

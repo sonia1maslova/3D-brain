@@ -43,7 +43,7 @@ export class BrainScene {
     this._explodeMotion = null;
     this._explodeAnchors = null;
     this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, isolate: false, wireframe: false, clip: 1, smoothing: 2, smoothVox: 3, meshRetention: 1, flipFaces:false,
-      colorStyle: DEFAULT_COLOR_STYLE, depthReveal: false };
+      colorStyle: DEFAULT_COLOR_STYLE, depthReveal: false, searchFocusReveal: false };
     this._meshStats = { originalTriangles: 0, simplifiedTriangles: 0 };
     this._smoothingRequest = 0;
     this._atlasSmoothing = null;
@@ -254,6 +254,7 @@ export class BrainScene {
   }
 
   select(id) {
+    if (id !== this.selected) this.suppressDeepReveal = false;
     this.selected = id === null || id === undefined ? null : Number(id);
     this.nativeLayer?.select(this.nativeVisible?this.selected:null);
     this._updateAppearance();
@@ -335,10 +336,7 @@ export class BrainScene {
 
   revealCoordinate() {
     if (!this.coordinate) return;
-    this.camera.updateMatrixWorld();
     const point = new THREE.Vector3().fromArray(this.getDisplayPoint(this.coordinate.id, this.coordinate.point));
-    const view = point.clone().project(this.camera);
-    if (Math.abs(view.x) < 0.83 && Math.abs(view.y) < 0.83 && view.z > -1 && view.z < 1) return;
     this._viewMotion = null;
     this.camera.position.add(point.clone().sub(this.controls.target));
     this.controls.target.copy(point);
@@ -711,6 +709,11 @@ export class BrainScene {
     this.needsRender=true;
   }
 
+  isDepthRevealed() {
+    return Boolean(this.options.depthReveal || this.options.searchFocusReveal ||
+      (!this.suppressDeepReveal && this.volume?.deepRegionIds?.has(this.selected)));
+  }
+
   _updateRegionAppearance(mesh) {
     const id = mesh.userData.regionId;
     const selected = this.selected === id;
@@ -722,8 +725,8 @@ export class BrainScene {
     mesh.visible = !this.nativeVisible && !this.surfaceVisible && hemisphereVisible(side,hemispheres) && (heatmap || !this.options.isolate || !hasSelection || selected);
     const material = mesh.material;
     this._setRegionColorStyle(mesh);
-    const revealDepth = this.options.depthReveal || this.volume?.deepRegionIds?.has(this.selected);
-    const faded = !heatmap && revealDepth && hasSelection && !selected;
+    const revealDepth = this.isDepthRevealed();
+    const faded = (!heatmap || this.options.searchFocusReveal) && revealDepth && hasSelection && !selected;
     const depthTarget = Number.isFinite(this.options.depthOpacity) ? this.options.depthOpacity : DEPTH_OPACITY;
     material.opacity = faded ? Math.min(this.options.opacity, depthTarget) : this.options.opacity;
     material.roughness = faded ? 0.46 : 0.74;

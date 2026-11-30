@@ -146,3 +146,23 @@ test('a coordinate marker keeps its source XYZ under hemisphere presentation off
     scene.clearRegions();
   }
 });
+
+test('search focus fades only context and restores its depth buffer writes', () => {
+  const scene=sceneFixture();
+  try {
+    scene.setOptions({searchFocusReveal:true});
+    scene.select(1);
+    const [target,context]=scene.regions.values();
+    assert.equal(target.material.opacity,1);
+    assert.equal(target.renderOrder,2);
+    assert.equal(context.material.opacity,DEPTH_OPACITY);
+    assert.equal(context.material.transparent,true);
+    assert.equal(context.material.depthWrite,false);
+    scene.select(null);
+    assert.equal(context.material.opacity,1);
+    scene.setOptions({searchFocusReveal:false});
+    scene.select(1);
+    assert.equal(context.material.transparent,false);
+    assert.equal(context.material.depthWrite,true);
+  } finally { scene.clearRegions(); }
+});

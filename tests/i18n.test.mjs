@@ -53,3 +53,10 @@ test('atlasTitleForLanguage translates all 8 built-in atlases cleanly', () => {
   assert.equal(atlasVersionForLanguage({ version: '2018 · 7 网络 · FSL 2 mm' }, 'en'), '2018 · 7 networks · FSL 2 mm');
   assert.equal(atlasVersionForLanguage({ version: 'FSL 0710b98b · 2 mm · 应用侧化' }, 'en'), 'FSL 0710b98b · 2 mm · lateralized');
 });
+
+test('search, atlas directory and focus actions have distinct bilingual labels', () => {
+  for(const [key,zh,en] of [
+    ['atlasRegions','图谱目录','Atlas Regions'],['globalSearch','全局搜索脑区或坐标','Global Brain Search'],
+    ['fadeOthers','透视周围','Fade Others'],['opaqueBrain','取消透视','Opaque Brain']
+  ])assert.deepEqual([UI_STRINGS.zh[key],UI_STRINGS.en[key]],[zh,en]);
+});

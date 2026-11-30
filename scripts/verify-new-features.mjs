@@ -369,23 +369,45 @@ try {
   }
   async function searchFromHarvard(term){
     await selectAtlas('anatomical-mni152');
-    await page.locator('#mobileList').click();
-    await page.locator('#search').fill(term);
+    await page.locator('#globalSearchButton').click();
+    assert.equal(await page.locator('#globalSearchDialog').isVisible(),true);
+    await page.locator('#globalSearchInput').fill(term);
   }
   async function expectGlasserRsc(target){
     await target.waitForFunction(()=>window.brainAtlasDebug()?.id==='glasser360' && window.brainDebug.state.selected===14 && document.body.dataset.ready==='true',undefined,{timeout:60000});
     assert.equal(await target.locator('#sidebar').evaluate(el=>el.classList.contains('open')),false);
     assert.equal(await target.evaluate(()=>window.brainDebug.state.coordinate),null);
   }
+  await page.locator('#mobileList').click();
+  assert.equal(await page.locator('#sidebar').evaluate(el=>el.classList.contains('open')),true);
+  assert.equal(await page.locator('#globalSearchDialog').isVisible(),false);
+  await page.locator('#closeList').click();
   await searchFromHarvard('retrosplenial cortex');
   await page.locator('.cross-result[data-atlas="glasser360"][data-region="14"]').click();
   await expectGlasserRsc(page);
+  const checkFocus=async enabled=>{
+    const meshes=await page.evaluate(()=>{
+      const {scene,state}=window.brainDebug;
+      return {focus:state.searchFocusReveal,selected:state.selected,opacity:scene.regions.get(14).material.opacity,
+        context:[...scene.regions].filter(([id])=>id!==14).map(([,mesh])=>mesh.material.opacity)};
+    });
+    assert.equal(meshes.focus,enabled);
+    assert.equal(meshes.selected,14);
+    assert.equal(meshes.opacity,1);
+    assert.ok(meshes.context.length && meshes.context.every(value=>enabled?value<0.5:value===1));
+  };
+  await checkFocus(true);
+  await page.locator('#toggleFocusReveal').click();
+  await checkFocus(false);
+  await page.locator('#clearSelection').click();
+  assert.equal(await page.evaluate(()=>window.brainDebug.state.searchFocusReveal),false);
   console.log('Harvard–Oxford → Glasser 360 search selected L_RSC (14).');
   await searchFromHarvard('VWFA');
   const vwfa=page.locator('.concept-result').filter({hasText:'视觉词形区'}).first();
   assert.match(await vwfa.textContent(),/文献经验参考坐标/);
   await vwfa.getByRole('button',{name:/-46, -54, -20/}).click();
   assert.deepEqual(await page.evaluate(()=>window.brainDebug.state.coordinate.point),[-46,-54,-20]);
+  assert.equal(await page.evaluate(()=>window.brainDebug.state.searchFocusReveal),true);
   assert.equal(await page.locator('#nomenclatureNotice').isVisible(),true);
   console.log('VWFA placed NeuroQuery reference pin at [-46,-54,-20].');
 
@@ -410,6 +432,37 @@ try {
     await enPage.locator('#starBlessingBubble').textContent(),
     'Got your star ✨ May you understand every brain region and be lifelong friends with your brain!'
   );
+  for(const width of [320,820,390]){
+    await enPage.setViewportSize({width,height:844});
+    for(const id of ['mobileList','globalSearchButton','settingsButton']){
+      const clickable=await enPage.locator('#'+id).evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        return rect.left>=0 && rect.right<=innerWidth && el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+      });
+      assert.ok(clickable,id+' at '+width+'px');
+    }
+  }
+  await enPage.keyboard.press('Control+k');
+  assert.equal(await enPage.locator('#globalSearchInput').evaluate(el=>el===document.activeElement),true);
+  await enPage.locator('#globalSearchResults').getByRole('button',{name:'retrosplenial cortex',exact:true}).click();
+  const mobileParcel=enPage.locator('#globalSearchResults [data-atlas="glasser360"][data-region="14"]');
+  await mobileParcel.waitFor();
+  assert.ok(await mobileParcel.evaluate(el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1));
+  await enPage.locator('#globalHemispheres [data-side=right]').click();
+  await enPage.locator('#globalSearchResults [data-atlas="glasser360"][data-region="194"]').waitFor();
+  assert.equal(await enPage.locator('#globalSearchResults [data-atlas="glasser360"][data-region="14"]').count(),0);
+  await enPage.keyboard.press('ArrowDown');
+  assert.equal(await enPage.evaluate(()=>document.activeElement.closest('#globalSearchResults')!==null),true);
+  await enPage.keyboard.press('ArrowUp');
+  await enPage.keyboard.press('Escape');
+  await enPage.keyboard.press('/');
+  await enPage.locator('#globalSearchInput').fill('-42, 18, 24');
+  await enPage.keyboard.press('Enter');
+  await enPage.waitForFunction(()=>window.brainDebug.state.coordinate?.point[0]===-42);
+  const cameraTarget=await enPage.evaluate(()=>window.brainDebug.scene.controls.target.toArray());
+  assert.ok(cameraTarget.every((value,i)=>Math.abs(value-[-42,18,24][i])<1e-6));
+  assert.equal(await enPage.evaluate(()=>window.brainDebug.state.searchFocusReveal),true);
+  assert.equal(await enPage.locator('#globalSearchDialog').isVisible(),false);
   await enPage.close();
   console.log('?lang=en startup and English first-star blessing verified.');
 
@@ -475,6 +528,9 @@ try {
   assert.equal(await embedPage.evaluate(() => document.documentElement.dataset.embed), 'true');
   assert.equal(await embedPage.locator('#feedbackButton').isVisible(), false);
   assert.equal(await embedPage.locator('#helpButton').isVisible(), false);
+  await embedPage.locator('#globalSearchButton').click();
+  await embedPage.keyboard.press('Escape');
+  assert.equal(await embedPage.evaluate(()=>window.brainDebug.state.searchFocusReveal),true);
   // Trigger live zero-reload hash jump to a second MNI coordinate
   await embedPage.evaluate(() => { location.hash = '#atlas=aal3&mni=12,-52,26&_=1'; });
   await embedPage.waitForFunction(() => {

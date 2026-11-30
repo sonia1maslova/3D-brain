@@ -24,10 +24,11 @@ body>:not(#templateNotice){display:none!important}
       <span class="hud-sep" aria-hidden="true"></span>
       <div class="data-mode-switch" role="group" aria-label="数据模式"><button id="volumeMode" aria-pressed="true" data-i18n="volumeMode">体素</button><button id="nativeMode" title="使用内置标准模板，或导入配套表面标签" aria-pressed="false" data-i18n="nativeMode">表面</button></div>
       <label id="atlasControl" class="atlas-control" hidden><span class="sr-only">当前图谱</span><select id="atlasChoice" aria-label="内置图谱"><option value="" data-i18n="selectAtlas">选择内置图谱</option></select></label>
+      <button id="mobileList" class="atlas-browser-button" aria-controls="sidebar" aria-expanded="false" data-i18n-aria="atlasRegions"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M5 4h9M5 8h9M5 12h9M2 4h.1M2 8h.1M2 12h.1"/></svg><span data-i18n="atlasRegions">图谱目录</span></button>
       <span id="nativeTemplateTitle" class="native-template-title" hidden></span>
     </div>
 
-    <button id="mobileList" class="region-picker-button" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m12.5 12.5 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span data-i18n="searchTrigger">查找脑区、功能或坐标</span></button>
+    <button id="globalSearchButton" class="region-picker-button" aria-haspopup="dialog" aria-controls="globalSearchDialog" data-i18n-aria="globalSearch"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m12.5 12.5 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span data-i18n="globalSearch">全局搜索脑区或坐标</span><kbd aria-hidden="true">/</kbd></button>
 
     <div class="hud-cluster hud-right top-actions">
       <button id="resetView" class="hud-icon-btn" data-i18n-title="resetViewTitle" data-i18n-aria="resetViewTitle" title="重置视角" aria-label="重置视角"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 1 1.6 3.9"/><path d="M4.5 6.5V10H8"/></svg></button>
@@ -74,7 +75,7 @@ body>:not(#templateNotice){display:none!important}
       <div id="profileSelection" class="profile-selection" hidden>
         <div class="profile-heading"><span id="selectedColor" class="selected-color" aria-hidden="true"></span><h2 id="selectedName" data-i18n="selectARegion">选择一个脑区</h2><span id="selectedId" data-i18n="unselected">未选择</span></div>
         <div id="regionSummary"></div>
-        <div class="profile-actions"><button id="probeSwitchToRegion" class="quiet" type="button" data-i18n="probeSwitchToRegion" hidden>切到完整脑区</button><button id="relatedRegions" class="quiet" data-i18n="relatedRegions" disabled>相关名称</button><button id="regionDetails" class="quiet" disabled><span data-i18n="fullData">完整数据</span> <span aria-hidden="true">↗</span></button><button id="analysisButton" class="quiet" hidden>分析</button><button id="clearSelection" class="quiet" data-i18n="clearSelection" disabled>取消选择</button></div>
+        <div class="profile-actions"><button id="toggleFocusReveal" type="button" class="quiet" hidden></button><button id="probeSwitchToRegion" class="quiet" type="button" data-i18n="probeSwitchToRegion" hidden>切到完整脑区</button><button id="relatedRegions" class="quiet" data-i18n="relatedRegions" disabled>相关名称</button><button id="regionDetails" class="quiet" disabled><span data-i18n="fullData">完整数据</span> <span aria-hidden="true">↗</span></button><button id="analysisButton" class="quiet" hidden>分析</button><button id="clearSelection" class="quiet" data-i18n="clearSelection" disabled>取消选择</button></div>
       </div>
     </div>
   </aside>
@@ -160,8 +161,18 @@ body>:not(#templateNotice){display:none!important}
 </div>
 
 <!-- Search & Explore Drawer -->
+<dialog id="globalSearchDialog" class="global-search-dialog" aria-labelledby="globalSearchTitle">
+  <header><h2 id="globalSearchTitle" data-i18n="globalSearch">全局搜索脑区或坐标</h2><button type="button" id="closeGlobalSearch" class="quiet" data-i18n="close">关闭</button></header>
+  <input id="globalSearchInput" type="search" autocomplete="off" autofocus data-i18n-aria="globalSearch" data-i18n-placeholder="globalPlaceholder">
+  <div id="globalHemispheres" class="global-filters">
+    <button data-side="all" aria-pressed="true" data-i18n="hemiAll">全部半球</button>
+    <button data-side="left" aria-pressed="false" data-i18n="hemiLeft">左半球</button>
+    <button data-side="right" aria-pressed="false" data-i18n="hemiRight">右半球</button>
+  </div>
+  <div id="globalSearchResults"></div>
+</dialog>
 <aside class="sidebar" id="sidebar" aria-label="脑区列表">
-  <div class="sidebar-head"><h2 data-i18n="exploreBrain">探索大脑</h2><button id="closeList" class="quiet" aria-label="关闭脑区列表" data-i18n="close">关闭</button></div>
+  <div class="sidebar-head"><div><h2 data-i18n="atlasRegions">图谱目录</h2><small id="sidebarAtlasSubtitle"></small></div><button id="closeList" class="quiet" aria-label="关闭脑区列表" data-i18n="close">关闭</button></div>
   <div class="picker-tabs" role="group" aria-label="查找方式"><button id="searchMode" aria-pressed="true" data-i18n="tabSearch">名称匹配</button><button id="functionMode" aria-pressed="false" data-i18n="tabFunction">功能探索</button><button id="positionMode" aria-pressed="false" data-i18n="tabPosition">位置候选</button></div>
   <div class="language-switch" role="group" aria-label="脑区名称语言"><button data-language="zh" aria-pressed="true" class="active">中文</button><button data-language="en" aria-pressed="false">English</button></div>
   <form id="nameSearchControls" class="name-search-controls">
