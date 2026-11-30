@@ -1,8 +1,9 @@
-/* 3D_brain for Zotero 7 & 8 — Official Bootstrapped Extension (Zero .jsm imports) */
+/* 3D_brain for Zotero 7–11 — Official Bootstrapped Extension (Zero .jsm imports) */
 
 var ThreeDBrainPlugin = {
   id: '3d-brain@3d-brain.pages.dev',
   rootURI: '',
+  chromeHandle: null,
   BrainQuery: null,
   sectionID: null,
   readerPopupHandler: null,
@@ -153,16 +154,26 @@ var ThreeDBrainPlugin = {
         'chrome,resizable=yes,centerscreen=yes,width=1040,height=740',
         dialogArgs,
       );
-    } catch (err) {
-      Zotero.logError(err);
-      const fallbackUrl = this.BrainQuery.buildAppUrl({
-        atlasId: merged.atlasId,
-        coordinate: merged.coordinate,
-        query: merged.query,
-        lang: this.getLang(),
-        embed: false,
-      });
-      Zotero.launchURL(fallbackUrl);
+    } catch (chromeErr) {
+      Zotero.logError(chromeErr);
+      try {
+        this.companionWindow = mainWin.openDialog(
+          this.rootURI + 'content/companion.xhtml',
+          'three-d-brain-companion',
+          'chrome,resizable=yes,centerscreen=yes,width=1040,height=740',
+          dialogArgs,
+        );
+      } catch (rootErr) {
+        Zotero.logError(rootErr);
+        const fallbackUrl = this.BrainQuery.buildAppUrl({
+          atlasId: merged.atlasId,
+          coordinate: merged.coordinate,
+          query: merged.query,
+          lang: this.getLang(),
+          embed: false,
+        });
+        Zotero.launchURL(fallbackUrl);
+      }
     }
   },
 
@@ -457,21 +468,52 @@ var ThreeDBrainPlugin = {
     }
   },
 
+  registerChromeResources() {
+    let alreadyRegistered = false;
+    try {
+      const registry = Components.classes['@mozilla.org/chrome/chrome-registry;1']
+        .getService(Components.interfaces.nsIChromeRegistry);
+      registry.convertChromeURL(Services.io.newURI('chrome://3d-brain/content/companion.xhtml'));
+      alreadyRegistered = true;
+    } catch {
+      alreadyRegistered = false;
+    }
+    if (alreadyRegistered) return;
+
+    try {
+      const aomStartup = Components.classes['@mozilla.org/addons/addon-manager-startup;1']
+        .getService(Components.interfaces.amIAddonManagerStartup);
+      const manifestURI = Services.io.newURI(this.rootURI + 'manifest.json');
+      this.chromeHandle = aomStartup.registerChrome(manifestURI, [
+        ['content', '3d-brain', 'content/'],
+        ['locale', '3d-brain', 'en-US', 'locale/en-US/'],
+        ['locale', '3d-brain', 'zh-CN', 'locale/zh-CN/'],
+      ]);
+    } catch (err) {
+      Zotero.logError(err);
+    }
+  },
+
   startup({ id, rootURI }) {
     this.id = id || this.id;
     this.rootURI = rootURI;
+    this.registerChromeResources();
     const scope = {};
     Services.scriptloader.loadSubScript(rootURI + 'lib/brain-query.js', scope);
     this.BrainQuery = scope.ThreeDBrainQuery || globalThis.ThreeDBrainQuery;
     this.loadPreferredAtlas();
-    this.registerReaderPopup();
-    this.registerItemPaneSection();
     for (const win of Zotero.getMainWindows?.() || []) {
       this.addToWindow(win);
     }
+    this.registerReaderPopup();
+    this.registerItemPaneSection();
   },
 
   shutdown() {
+    try {
+      this.chromeHandle?.destruct?.();
+      this.chromeHandle = null;
+    } catch { /* ignore */ }
     try {
       if (this.companionWindow && !this.companionWindow.closed) {
         this.companionWindow.close();

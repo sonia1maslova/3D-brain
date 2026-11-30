@@ -1,4 +1,4 @@
-/* Shared MNI152 coordinate & brain-region query helper for Zotero 7/8 & Node tests. */
+/* Shared MNI152 coordinate & brain-region query helper for Zotero 7–11 & Node tests. */
 (function (root) {
   'use strict';
 
@@ -227,4 +227,4 @@
   if (root && typeof root === 'object') {
     root.ThreeDBrainQuery = api;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+})(this && typeof this === 'object' ? this : (typeof globalThis !== 'undefined' ? globalThis : {}));

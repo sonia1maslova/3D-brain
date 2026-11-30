@@ -128,7 +128,14 @@ test('Zotero URL builder and Note HTML generator escape safely and format clean 
   assert.match(noteHtml, /https:\/\/3d-brain\.pages\.dev\/\?atlas=aal3&amp;mni=-42,18,24/);
 });
 
-test('built Zotero 7/8 XPI package has valid manifest, zero legacy .jsm imports, and required assets', async () => {
+test('brain-query.js binds onto mutable scope even when globalThis is frozen (Zotero 8–10)', () => {
+  const frozenScope = {};
+  new Function('globalThis', brainQuerySource).call(frozenScope, Object.freeze({}));
+  assert.equal(typeof frozenScope.ThreeDBrainQuery?.extractBrainQueryFromSelection, 'function');
+  assert.equal(typeof frozenScope.ThreeDBrainQuery?.buildAppUrl, 'function');
+});
+
+test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm imports, and required assets', async () => {
   const xpiPath = resolve('dist/3d-brain-zotero.xpi');
   if (!existsSync(xpiPath)) return; // Skipped only before build:zotero runs
   const entries = unzipSync(new Uint8Array(await readFile(xpiPath)));
@@ -148,9 +155,12 @@ test('built Zotero 7/8 XPI package has valid manifest, zero legacy .jsm imports,
     assert.ok(names.includes(required), `Missing ${required} in XPI`);
   }
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
+  assert.equal(manifest.version, '1.0.1');
   assert.equal(manifest.applications.zotero.strict_min_version, '7.0');
-  assert.equal(manifest.applications.zotero.strict_max_version, '8.*');
+  assert.equal(manifest.applications.zotero.strict_max_version, '11.*');
   const bootstrap = new TextDecoder().decode(entries['bootstrap.js']);
-  assert.doesNotMatch(bootstrap, /\.jsm['"]/i, 'bootstrap.js must not import legacy .jsm modules in Zotero 8');
+  assert.match(bootstrap, /registerChrome/);
+  assert.match(bootstrap, /chromeHandle\?\.destruct/);
+  assert.doesNotMatch(bootstrap, /\.jsm['"]/i, 'bootstrap.js must not import legacy .jsm modules in Zotero 8+');
   assert.doesNotMatch(bootstrap, /[A-Z]:\\\\/i, 'bootstrap.js must not contain local absolute paths');
 });

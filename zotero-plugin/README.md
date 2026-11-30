@@ -1,6 +1,6 @@
-# 3D_brain for Zotero (Zotero 7 & Zotero 8)
+# 3D_brain for Zotero (Zotero 7–10+)
 
-在 Zotero 7 / Zotero 8 阅读脑成像论文 PDF 时，划选 MNI152 坐标或脑区名称即可直接呼出 **3D_brain** 三维脑图谱进行跨图谱定位、Yeo 7/17 网络映射与 NeuroStore 文献功能解码，并一键写入当前文献笔记。
+在 Zotero 7 / 8 / 9 / 10 阅读脑成像论文 PDF 时，划选 MNI152 坐标或脑区名称即可直接呼出 **3D_brain** 三维脑图谱进行跨图谱定位、Yeo 7/17 网络映射与 NeuroStore 文献功能解码，并一键写入当前文献笔记。
 
 ## 核心功能
 
@@ -12,5 +12,5 @@
 ## 安装方式（30 秒）
 
 1. 在本地执行 `npm run build:zotero` 生成 [dist/3d-brain-zotero.xpi](../dist/3d-brain-zotero.xpi)。
-2. 打开 **Zotero 7 或 Zotero 8** → 顶部菜单 **「工具 (Tools)」→「插件 (Plugins / Add-ons)」**。
+2. 打开 **Zotero 7 / 8 / 9 / 10** → 顶部菜单 **「工具 (Tools)」→「插件 (Plugins / Add-ons)」**。
 3. 点击右上角齿轮图标 ⚙️ → **「Install Plugin From File... / 从文件安装插件」** → 选择 `dist/3d-brain-zotero.xpi` 即可即时生效（无需重启）。
