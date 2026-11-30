@@ -1,0 +1,8015 @@
+{
+  "schema_version": 1,
+  "id": "glasser360",
+  "space": "MNI152NLin6Asym",
+  "name": "Glasser 360",
+  "name_en": "Glasser 360",
+  "version": "HCP-MMP1.0 · FSL 2 mm",
+  "license": "GPL-3.0 (FSL adaptation)",
+  "license_url": "https://raw.githubusercontent.com/mbedini/The-HCP-MMP1.0-atlas-in-FSL/8706d2d38cbe31ed6165630b70e3ff0467d4bec3/LICENSE.md",
+  "grid": {
+    "shape": [
+      91,
+      109,
+      91
+    ],
+    "affine": [
+      [
+        -2.0,
+        0.0,
+        0.0,
+        90.0
+      ],
+      [
+        0.0,
+        2.0,
+        0.0,
+        -126.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.0,
+        -72.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "voxel_size_mm": [
+      2.0,
+      2.0,
+      2.0
+    ]
+  },
+  "layers": [
+    {
+      "id": "atlas",
+      "file": "glasser360.nii.gz",
+      "sha256": "390b36b6d66d613d546daaba2488c4f1aa0711114b2bf25b87b972ca837d8d88",
+      "label_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        188,
+        189,
+        190,
+        191,
+        192,
+        193,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        263,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        270,
+        271,
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283,
+        284,
+        285,
+        286,
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329,
+        330,
+        331,
+        332,
+        333,
+        334,
+        335,
+        336,
+        337,
+        338,
+        339,
+        340,
+        341,
+        342,
+        343,
+        344,
+        345,
+        346,
+        347,
+        348,
+        349,
+        350,
+        351,
+        352,
+        353,
+        354,
+        355,
+        356,
+        357,
+        358,
+        359,
+        360
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "id": 1,
+      "source_id": 1,
+      "source_name": "L_V1",
+      "layer": "atlas",
+      "name_en": "Left Primary Visual Cortex (V1)",
+      "name_zh": "左侧初级视觉皮层 (V1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 1,
+      "aliases": [
+        "V1",
+        "Primary Visual Cortex",
+        "初级视觉皮层",
+        "BA17"
+      ],
+      "related_terms": [
+        "初级视觉皮层",
+        "Primary Visual"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 2,
+      "source_id": 2,
+      "source_name": "L_MST",
+      "layer": "atlas",
+      "name_en": "Left Medial Superior Temporal Area (MST)",
+      "name_zh": "左侧内侧颞上区 (MST)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "MST",
+        "Medial Superior Temporal Area",
+        "内侧颞上区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 3,
+      "source_id": 3,
+      "source_name": "L_V6",
+      "layer": "atlas",
+      "name_en": "Left Sixth Visual Area (V6)",
+      "name_zh": "左侧第六视觉区 (V6)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V6",
+        "Sixth Visual Area",
+        "第六视觉区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 4,
+      "source_id": 4,
+      "source_name": "L_V2",
+      "layer": "atlas",
+      "name_en": "Left Second Visual Area (V2)",
+      "name_zh": "左侧第二视觉区 (V2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 2,
+      "aliases": [
+        "V2",
+        "Second Visual Area",
+        "第二视觉区"
+      ],
+      "related_terms": [
+        "早期视觉皮层",
+        "Early Visual"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 5,
+      "source_id": 5,
+      "source_name": "L_V3",
+      "layer": "atlas",
+      "name_en": "Left Third Visual Area (V3)",
+      "name_zh": "左侧第三视觉区 (V3)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 2,
+      "aliases": [
+        "V3",
+        "Third Visual Area",
+        "第三视觉区"
+      ],
+      "related_terms": [
+        "早期视觉皮层",
+        "Early Visual"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 6,
+      "source_id": 6,
+      "source_name": "L_V4",
+      "layer": "atlas",
+      "name_en": "Left Fourth Visual Area (V4)",
+      "name_zh": "左侧第四视觉区 (V4)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 2,
+      "aliases": [
+        "V4",
+        "Fourth Visual Area",
+        "第四视觉区"
+      ],
+      "related_terms": [
+        "早期视觉皮层",
+        "Early Visual"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 7,
+      "source_id": 7,
+      "source_name": "L_V8",
+      "layer": "atlas",
+      "name_en": "Left Eighth Visual Area (V8)",
+      "name_zh": "左侧第八视觉区 (V8)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "V8",
+        "Eighth Visual Area",
+        "第八视觉区"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 8,
+      "source_id": 8,
+      "source_name": "L_4",
+      "layer": "atlas",
+      "name_en": "Left Primary Motor Cortex (4)",
+      "name_zh": "左侧初级运动皮层 (4)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "4",
+        "Primary Motor Cortex",
+        "初级运动皮层",
+        "M1",
+        "BA4"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 9,
+      "source_id": 9,
+      "source_name": "L_3b",
+      "layer": "atlas",
+      "name_en": "Left Primary Sensory Cortex (3b)",
+      "name_zh": "左侧初级躯体感觉皮层3b区 (3b)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "3b",
+        "Primary Sensory Cortex",
+        "初级躯体感觉皮层3b区"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 10,
+      "source_id": 10,
+      "source_name": "L_FEF",
+      "layer": "atlas",
+      "name_en": "Left Frontal Eye Fields (FEF)",
+      "name_zh": "左侧额叶眼区 (FEF)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "FEF",
+        "Frontal Eye Fields",
+        "额叶眼区"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 11,
+      "source_id": 11,
+      "source_name": "L_PEF",
+      "layer": "atlas",
+      "name_en": "Left Premotor Eye Field (PEF)",
+      "name_zh": "左侧运动前眼区 (PEF)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "PEF",
+        "Premotor Eye Field",
+        "运动前眼区"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 12,
+      "source_id": 12,
+      "source_name": "L_55b",
+      "layer": "atlas",
+      "name_en": "Left Area 55b (55b)",
+      "name_zh": "左侧运动前皮层55b区 (55b)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "55b",
+        "Area 55b",
+        "运动前皮层55b区"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 13,
+      "source_id": 13,
+      "source_name": "L_V3A",
+      "layer": "atlas",
+      "name_en": "Left Area V3A (V3A)",
+      "name_zh": "左侧背侧视觉通路V3A区 (V3A)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V3A",
+        "Area V3A",
+        "背侧视觉通路V3A区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 14,
+      "source_id": 14,
+      "source_name": "L_RSC",
+      "layer": "atlas",
+      "name_en": "Left Retrosplenial Complex (RSC)",
+      "name_zh": "左侧压后皮层复合体 (RSC)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "RSC",
+        "Retrosplenial Complex",
+        "压后皮层复合体",
+        "retrosplenial cortex",
+        "压后皮层",
+        "BA29",
+        "BA30",
+        "BA29/30"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 15,
+      "source_id": 15,
+      "source_name": "L_POS2",
+      "layer": "atlas",
+      "name_en": "Left Parieto-Occipital Sulcus Area 2 (POS2)",
+      "name_zh": "左侧顶枕沟区2 (POS2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "POS2",
+        "Parieto-Occipital Sulcus Area 2",
+        "顶枕沟区2"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 16,
+      "source_id": 16,
+      "source_name": "L_V7",
+      "layer": "atlas",
+      "name_en": "Left Seventh Visual Area (V7)",
+      "name_zh": "左侧第七视觉区 (V7)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V7",
+        "Seventh Visual Area",
+        "第七视觉区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 17,
+      "source_id": 17,
+      "source_name": "L_IPS1",
+      "layer": "atlas",
+      "name_en": "Left Intraparietal Sulcus Area 1 (IPS1)",
+      "name_zh": "左侧顶内沟区1 (IPS1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "IPS1",
+        "Intraparietal Sulcus Area 1",
+        "顶内沟区1"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 18,
+      "source_id": 18,
+      "source_name": "L_FFC",
+      "layer": "atlas",
+      "name_en": "Left Fusiform Face Complex (FFC)",
+      "name_zh": "左侧梭状回面孔复合体 (FFC)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "FFC",
+        "Fusiform Face Complex",
+        "梭状回面孔复合体",
+        "fusiform face complex"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 19,
+      "source_id": 19,
+      "source_name": "L_V3B",
+      "layer": "atlas",
+      "name_en": "Left Area V3B (V3B)",
+      "name_zh": "左侧背侧视觉通路V3B区 (V3B)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V3B",
+        "Area V3B",
+        "背侧视觉通路V3B区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 20,
+      "source_id": 20,
+      "source_name": "L_LO1",
+      "layer": "atlas",
+      "name_en": "Left Area Lateral Occipital 1 (LO1)",
+      "name_zh": "左侧外侧枕区1 (LO1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "LO1",
+        "Area Lateral Occipital 1",
+        "外侧枕区1"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 21,
+      "source_id": 21,
+      "source_name": "L_LO2",
+      "layer": "atlas",
+      "name_en": "Left Area Lateral Occipital 2 (LO2)",
+      "name_zh": "左侧外侧枕区2 (LO2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "LO2",
+        "Area Lateral Occipital 2",
+        "外侧枕区2"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 22,
+      "source_id": 22,
+      "source_name": "L_PIT",
+      "layer": "atlas",
+      "name_en": "Left Posterior Inferotemporal complex (PIT)",
+      "name_zh": "左侧颞下后部复合体 (PIT)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "PIT",
+        "Posterior Inferotemporal complex",
+        "颞下后部复合体"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 23,
+      "source_id": 23,
+      "source_name": "L_MT",
+      "layer": "atlas",
+      "name_en": "Left Middle Temporal Area (MT)",
+      "name_zh": "左侧颞中视觉区 (MT)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "MT",
+        "Middle Temporal Area",
+        "颞中视觉区",
+        "V5"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 24,
+      "source_id": 24,
+      "source_name": "L_A1",
+      "layer": "atlas",
+      "name_en": "Left Primary Auditory Cortex (A1)",
+      "name_zh": "左侧初级听觉皮层 (A1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "A1",
+        "Primary Auditory Cortex",
+        "初级听觉皮层"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 25,
+      "source_id": 25,
+      "source_name": "L_PSL",
+      "layer": "atlas",
+      "name_en": "Left Perisylvian Language Area (PSL)",
+      "name_zh": "左侧外侧裂周围语言区 (PSL)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "PSL",
+        "Perisylvian Language Area",
+        "外侧裂周围语言区"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 26,
+      "source_id": 26,
+      "source_name": "L_SFL",
+      "layer": "atlas",
+      "name_en": "Left Superior Frontal Language Area (SFL)",
+      "name_zh": "左侧额上语言区 (SFL)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "SFL",
+        "Superior Frontal Language Area",
+        "额上语言区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 27,
+      "source_id": 27,
+      "source_name": "L_PCV",
+      "layer": "atlas",
+      "name_en": "Left Precuneus Visual Area (PCV)",
+      "name_zh": "左侧楔前叶视觉区 (PCV)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "PCV",
+        "Precuneus Visual Area",
+        "楔前叶视觉区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 28,
+      "source_id": 28,
+      "source_name": "L_STV",
+      "layer": "atlas",
+      "name_en": "Left Superior Temporal Visual Area (STV)",
+      "name_zh": "左侧颞上视觉区 (STV)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "STV",
+        "Superior Temporal Visual Area",
+        "颞上视觉区"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto-Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 29,
+      "source_id": 29,
+      "source_name": "L_7Pm",
+      "layer": "atlas",
+      "name_en": "Left Medial Area 7P (7Pm)",
+      "name_zh": "左侧顶上小叶7P区内侧部 (7Pm)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7Pm",
+        "Medial Area 7P",
+        "顶上小叶7P区内侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 30,
+      "source_id": 30,
+      "source_name": "L_7m",
+      "layer": "atlas",
+      "name_en": "Left Area 7m (7m)",
+      "name_zh": "左侧后扣带皮层7m区 (7m)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "7m",
+        "Area 7m",
+        "后扣带皮层7m区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 31,
+      "source_id": 31,
+      "source_name": "L_POS1",
+      "layer": "atlas",
+      "name_en": "Left Parieto-Occipital Sulcus Area 1 (POS1)",
+      "name_zh": "左侧顶枕沟区1 (POS1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "POS1",
+        "Parieto-Occipital Sulcus Area 1",
+        "顶枕沟区1"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 32,
+      "source_id": 32,
+      "source_name": "L_23d",
+      "layer": "atlas",
+      "name_en": "Left Area 23d (23d)",
+      "name_zh": "左侧后扣带皮层23d区 (23d)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "23d",
+        "Area 23d",
+        "后扣带皮层23d区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 33,
+      "source_id": 33,
+      "source_name": "L_v23ab",
+      "layer": "atlas",
+      "name_en": "Left Area ventral 23 a+b (v23ab)",
+      "name_zh": "左侧后扣带23a与23b区腹侧部 (v23ab)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "v23ab",
+        "Area ventral 23 a+b",
+        "后扣带23a与23b区腹侧部"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 34,
+      "source_id": 34,
+      "source_name": "L_d23ab",
+      "layer": "atlas",
+      "name_en": "Left Area dorsal 23 a+b (d23ab)",
+      "name_zh": "左侧后扣带23a与23b区背侧部 (d23ab)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "d23ab",
+        "Area dorsal 23 a+b",
+        "后扣带23a与23b区背侧部"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 35,
+      "source_id": 35,
+      "source_name": "L_31pv",
+      "layer": "atlas",
+      "name_en": "Left Area 31p ventral (31pv)",
+      "name_zh": "左侧后扣带31p区腹侧部 (31pv)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "31pv",
+        "Area 31p ventral",
+        "后扣带31p区腹侧部"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 36,
+      "source_id": 36,
+      "source_name": "L_5m",
+      "layer": "atlas",
+      "name_en": "Left Area 5m (5m)",
+      "name_zh": "左侧中央旁小叶与中扣带皮层5m区 (5m)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "5m",
+        "Area 5m",
+        "中央旁小叶与中扣带皮层5m区"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 37,
+      "source_id": 37,
+      "source_name": "L_5mv",
+      "layer": "atlas",
+      "name_en": "Left Area 5m ventral (5mv)",
+      "name_zh": "左侧5m区腹侧部 (5mv)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "5mv",
+        "Area 5m ventral",
+        "5m区腹侧部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 38,
+      "source_id": 38,
+      "source_name": "L_23c",
+      "layer": "atlas",
+      "name_en": "Left Area 23c (23c)",
+      "name_zh": "左侧中央旁小叶与中扣带皮层23c区 (23c)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "23c",
+        "Area 23c",
+        "中央旁小叶与中扣带皮层23c区"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 39,
+      "source_id": 39,
+      "source_name": "L_5L",
+      "layer": "atlas",
+      "name_en": "Left Area 5L (5L)",
+      "name_zh": "左侧中央旁小叶与中扣带皮层5L区 (5L)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "5L",
+        "Area 5L",
+        "中央旁小叶与中扣带皮层5L区"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 40,
+      "source_id": 40,
+      "source_name": "L_24dd",
+      "layer": "atlas",
+      "name_en": "Left Dorsal Area 24d (24dd)",
+      "name_zh": "左侧扣带24d区背侧部 (24dd)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "24dd",
+        "Dorsal Area 24d",
+        "扣带24d区背侧部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 41,
+      "source_id": 41,
+      "source_name": "L_24dv",
+      "layer": "atlas",
+      "name_en": "Left Ventral Area 24d (24dv)",
+      "name_zh": "左侧扣带24d区腹侧部 (24dv)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "24dv",
+        "Ventral Area 24d",
+        "扣带24d区腹侧部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 42,
+      "source_id": 42,
+      "source_name": "L_7AL",
+      "layer": "atlas",
+      "name_en": "Left Lateral Area 7A (7AL)",
+      "name_zh": "左侧顶上小叶7A区外侧部 (7AL)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7AL",
+        "Lateral Area 7A",
+        "顶上小叶7A区外侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 43,
+      "source_id": 43,
+      "source_name": "L_SCEF",
+      "layer": "atlas",
+      "name_en": "Left Supplementary and Cingulate Eye Field (SCEF)",
+      "name_zh": "左侧辅助与扣带眼区 (SCEF)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "SCEF",
+        "Supplementary and Cingulate Eye Field",
+        "辅助与扣带眼区"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 44,
+      "source_id": 44,
+      "source_name": "L_6ma",
+      "layer": "atlas",
+      "name_en": "Left Area 6m anterior (6ma)",
+      "name_zh": "左侧6m区前部 (6ma)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "6ma",
+        "Area 6m anterior",
+        "6m区前部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 45,
+      "source_id": 45,
+      "source_name": "L_7Am",
+      "layer": "atlas",
+      "name_en": "Left Medial Area 7A (7Am)",
+      "name_zh": "左侧顶上小叶7A区内侧部 (7Am)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7Am",
+        "Medial Area 7A",
+        "顶上小叶7A区内侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 46,
+      "source_id": 46,
+      "source_name": "L_7PL",
+      "layer": "atlas",
+      "name_en": "Left Lateral Area 7P (7PL)",
+      "name_zh": "左侧顶上小叶7P区外侧部 (7PL)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7PL",
+        "Lateral Area 7P",
+        "顶上小叶7P区外侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 47,
+      "source_id": 47,
+      "source_name": "L_7PC",
+      "layer": "atlas",
+      "name_en": "Left Area 7PC (7PC)",
+      "name_zh": "左侧顶上小叶7PC区 (7PC)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7PC",
+        "Area 7PC",
+        "顶上小叶7PC区"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 48,
+      "source_id": 48,
+      "source_name": "L_LIPv",
+      "layer": "atlas",
+      "name_en": "Left Area Lateral Intraparietal ventral (LIPv)",
+      "name_zh": "左侧外侧顶内区腹侧部 (LIPv)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "LIPv",
+        "Area Lateral Intraparietal ventral",
+        "外侧顶内区腹侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 49,
+      "source_id": 49,
+      "source_name": "L_VIP",
+      "layer": "atlas",
+      "name_en": "Left Ventral Intraparietal Complex (VIP)",
+      "name_zh": "左侧腹侧顶内复合体 (VIP)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "VIP",
+        "Ventral Intraparietal Complex",
+        "腹侧顶内复合体"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 50,
+      "source_id": 50,
+      "source_name": "L_MIP",
+      "layer": "atlas",
+      "name_en": "Left Medial Intraparietal Area (MIP)",
+      "name_zh": "左侧内侧顶内区 (MIP)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "MIP",
+        "Medial Intraparietal Area",
+        "内侧顶内区"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 51,
+      "source_id": 51,
+      "source_name": "L_1",
+      "layer": "atlas",
+      "name_en": "Left Area 1 (1)",
+      "name_zh": "左侧初级躯体感觉皮层1区 (1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "1",
+        "Area 1",
+        "初级躯体感觉皮层1区",
+        "BA1"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 52,
+      "source_id": 52,
+      "source_name": "L_2",
+      "layer": "atlas",
+      "name_en": "Left Area 2 (2)",
+      "name_zh": "左侧初级躯体感觉皮层2区 (2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "2",
+        "Area 2",
+        "初级躯体感觉皮层2区",
+        "BA2"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 53,
+      "source_id": 53,
+      "source_name": "L_3a",
+      "layer": "atlas",
+      "name_en": "Left Area 3a (3a)",
+      "name_zh": "左侧初级躯体感觉皮层3a区 (3a)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "3a",
+        "Area 3a",
+        "初级躯体感觉皮层3a区"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 54,
+      "source_id": 54,
+      "source_name": "L_6d",
+      "layer": "atlas",
+      "name_en": "Left Dorsal area 6 (6d)",
+      "name_zh": "左侧运动前皮层6区背侧部 (6d)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "6d",
+        "Dorsal area 6",
+        "运动前皮层6区背侧部"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 55,
+      "source_id": 55,
+      "source_name": "L_6mp",
+      "layer": "atlas",
+      "name_en": "Left Area 6mp (6mp)",
+      "name_zh": "左侧6m区后部 (6mp)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "6mp",
+        "Area 6mp",
+        "6m区后部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 56,
+      "source_id": 56,
+      "source_name": "L_6v",
+      "layer": "atlas",
+      "name_en": "Left Ventral Area 6 (6v)",
+      "name_zh": "左侧运动前皮层6区腹侧部 (6v)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "6v",
+        "Ventral Area 6",
+        "运动前皮层6区腹侧部"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 57,
+      "source_id": 57,
+      "source_name": "L_p24pr",
+      "layer": "atlas",
+      "name_en": "Left Area Posterior 24 prime (p24pr)",
+      "name_zh": "左侧扣带24′区后部 (p24pr)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "p24pr",
+        "Area Posterior 24 prime",
+        "扣带24′区后部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 58,
+      "source_id": 58,
+      "source_name": "L_33pr",
+      "layer": "atlas",
+      "name_en": "Left Area 33 prime (33pr)",
+      "name_zh": "左侧扣带33′区 (33pr)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "33pr",
+        "Area 33 prime",
+        "扣带33′区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 59,
+      "source_id": 59,
+      "source_name": "L_a24pr",
+      "layer": "atlas",
+      "name_en": "Left Anterior 24 prime (a24pr)",
+      "name_zh": "左侧扣带24′区前部 (a24pr)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "a24pr",
+        "Anterior 24 prime",
+        "扣带24′区前部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 60,
+      "source_id": 60,
+      "source_name": "L_p32pr",
+      "layer": "atlas",
+      "name_en": "Left Area p32 prime (p32pr)",
+      "name_zh": "左侧扣带32′区后部 (p32pr)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "p32pr",
+        "Area p32 prime",
+        "扣带32′区后部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 61,
+      "source_id": 61,
+      "source_name": "L_a24",
+      "layer": "atlas",
+      "name_en": "Left Area a24 (a24)",
+      "name_zh": "左侧前扣带24区前部 (a24)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "a24",
+        "Area a24",
+        "前扣带24区前部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 62,
+      "source_id": 62,
+      "source_name": "L_d32",
+      "layer": "atlas",
+      "name_en": "Left Area dorsal 32 (d32)",
+      "name_zh": "左侧前扣带32区背侧部 (d32)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "d32",
+        "Area dorsal 32",
+        "前扣带32区背侧部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 63,
+      "source_id": 63,
+      "source_name": "L_8BM",
+      "layer": "atlas",
+      "name_en": "Left Area 8BM (8BM)",
+      "name_zh": "左侧前扣带与内侧前额叶8BM区 (8BM)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "8BM",
+        "Area 8BM",
+        "前扣带与内侧前额叶8BM区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 64,
+      "source_id": 64,
+      "source_name": "L_p32",
+      "layer": "atlas",
+      "name_en": "Left Area p32 (p32)",
+      "name_zh": "左侧前扣带与内侧前额叶p32区 (p32)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "p32",
+        "Area p32",
+        "前扣带与内侧前额叶p32区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 65,
+      "source_id": 65,
+      "source_name": "L_10r",
+      "layer": "atlas",
+      "name_en": "Left Area 10r (10r)",
+      "name_zh": "左侧前扣带与内侧前额叶10r区 (10r)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "10r",
+        "Area 10r",
+        "前扣带与内侧前额叶10r区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 66,
+      "source_id": 66,
+      "source_name": "L_47m",
+      "layer": "atlas",
+      "name_en": "Left Area 47m (47m)",
+      "name_zh": "左侧眶额与额极皮层47m区 (47m)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "47m",
+        "Area 47m",
+        "眶额与额极皮层47m区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 67,
+      "source_id": 67,
+      "source_name": "L_8Av",
+      "layer": "atlas",
+      "name_en": "Left Area 8Av (8Av)",
+      "name_zh": "左侧背外侧前额叶8Av区 (8Av)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "8Av",
+        "Area 8Av",
+        "背外侧前额叶8Av区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 68,
+      "source_id": 68,
+      "source_name": "L_8Ad",
+      "layer": "atlas",
+      "name_en": "Left Area 8Ad (8Ad)",
+      "name_zh": "左侧背外侧前额叶8Ad区 (8Ad)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "8Ad",
+        "Area 8Ad",
+        "背外侧前额叶8Ad区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 69,
+      "source_id": 69,
+      "source_name": "L_9m",
+      "layer": "atlas",
+      "name_en": "Left Area 9 Middle (9m)",
+      "name_zh": "左侧前扣带与内侧前额叶9m区 (9m)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "9m",
+        "Area 9 Middle",
+        "前扣带与内侧前额叶9m区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 70,
+      "source_id": 70,
+      "source_name": "L_8BL",
+      "layer": "atlas",
+      "name_en": "Left Area 8B Lateral (8BL)",
+      "name_zh": "左侧背外侧前额叶8BL区 (8BL)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "8BL",
+        "Area 8B Lateral",
+        "背外侧前额叶8BL区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 71,
+      "source_id": 71,
+      "source_name": "L_9p",
+      "layer": "atlas",
+      "name_en": "Left Area 9 Posterior (9p)",
+      "name_zh": "左侧背外侧前额叶9p区 (9p)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "9p",
+        "Area 9 Posterior",
+        "背外侧前额叶9p区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 72,
+      "source_id": 72,
+      "source_name": "L_10d",
+      "layer": "atlas",
+      "name_en": "Left Area 10d (10d)",
+      "name_zh": "左侧眶额与额极皮层10d区 (10d)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "10d",
+        "Area 10d",
+        "眶额与额极皮层10d区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 73,
+      "source_id": 73,
+      "source_name": "L_8C",
+      "layer": "atlas",
+      "name_en": "Left Area 8C (8C)",
+      "name_zh": "左侧背外侧前额叶8C区 (8C)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "8C",
+        "Area 8C",
+        "背外侧前额叶8C区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 74,
+      "source_id": 74,
+      "source_name": "L_44",
+      "layer": "atlas",
+      "name_en": "Left Area 44 (44)",
+      "name_zh": "左侧额下皮层44区 (44)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "44",
+        "Area 44",
+        "额下皮层44区",
+        "BA44"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 75,
+      "source_id": 75,
+      "source_name": "L_45",
+      "layer": "atlas",
+      "name_en": "Left Area 45 (45)",
+      "name_zh": "左侧额下皮层45区 (45)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "45",
+        "Area 45",
+        "额下皮层45区",
+        "BA45"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 76,
+      "source_id": 76,
+      "source_name": "L_47l",
+      "layer": "atlas",
+      "name_en": "Left Area 47l (47 lateral) (47l)",
+      "name_zh": "左侧额下皮层47区外侧部 (47l)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "47l",
+        "Area 47l (47 lateral)",
+        "额下皮层47区外侧部"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 77,
+      "source_id": 77,
+      "source_name": "L_a47r",
+      "layer": "atlas",
+      "name_en": "Left Area anterior 47r (a47r)",
+      "name_zh": "左侧额下皮层a47r区 (a47r)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "a47r",
+        "Area anterior 47r",
+        "额下皮层a47r区"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 78,
+      "source_id": 78,
+      "source_name": "L_6r",
+      "layer": "atlas",
+      "name_en": "Left Rostral Area 6 (6r)",
+      "name_zh": "左侧运动前皮层6区吻侧部 (6r)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "6r",
+        "Rostral Area 6",
+        "运动前皮层6区吻侧部"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 79,
+      "source_id": 79,
+      "source_name": "L_IFJa",
+      "layer": "atlas",
+      "name_en": "Left Area IFJa (IFJa)",
+      "name_zh": "左侧额下交界区前部 (IFJa)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "IFJa",
+        "Area IFJa",
+        "额下交界区前部"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 80,
+      "source_id": 80,
+      "source_name": "L_IFJp",
+      "layer": "atlas",
+      "name_en": "Left Area IFJp (IFJp)",
+      "name_zh": "左侧额下交界区后部 (IFJp)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "IFJp",
+        "Area IFJp",
+        "额下交界区后部"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 81,
+      "source_id": 81,
+      "source_name": "L_IFSp",
+      "layer": "atlas",
+      "name_en": "Left Area IFSp (IFSp)",
+      "name_zh": "左侧额下沟后区 (IFSp)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "IFSp",
+        "Area IFSp",
+        "额下沟后区"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 82,
+      "source_id": 82,
+      "source_name": "L_IFSa",
+      "layer": "atlas",
+      "name_en": "Left Area IFSa (IFSa)",
+      "name_zh": "左侧额下沟前区 (IFSa)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "IFSa",
+        "Area IFSa",
+        "额下沟前区"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 83,
+      "source_id": 83,
+      "source_name": "L_p9-46v",
+      "layer": "atlas",
+      "name_en": "Left Area posterior 9-46v (p9-46v)",
+      "name_zh": "左侧背外侧前额叶9-46v区后部 (p9-46v)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "p9-46v",
+        "Area posterior 9-46v",
+        "背外侧前额叶9-46v区后部"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 84,
+      "source_id": 84,
+      "source_name": "L_46",
+      "layer": "atlas",
+      "name_en": "Left Area 46 (46)",
+      "name_zh": "左侧背外侧前额叶46区 (46)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "46",
+        "Area 46",
+        "背外侧前额叶46区",
+        "BA46"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 85,
+      "source_id": 85,
+      "source_name": "L_a9-46v",
+      "layer": "atlas",
+      "name_en": "Left Area anterior 9-46v (a9-46v)",
+      "name_zh": "左侧背外侧前额叶9-46v区前部 (a9-46v)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "a9-46v",
+        "Area anterior 9-46v",
+        "背外侧前额叶9-46v区前部"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 86,
+      "source_id": 86,
+      "source_name": "L_9-46d",
+      "layer": "atlas",
+      "name_en": "Left Area 9-46d (9-46d)",
+      "name_zh": "左侧背外侧前额叶9-46d区 (9-46d)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "9-46d",
+        "Area 9-46d",
+        "背外侧前额叶9-46d区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 87,
+      "source_id": 87,
+      "source_name": "L_9a",
+      "layer": "atlas",
+      "name_en": "Left Area 9 anterior (9a)",
+      "name_zh": "左侧背外侧前额叶9a区 (9a)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "9a",
+        "Area 9 anterior",
+        "背外侧前额叶9a区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 88,
+      "source_id": 88,
+      "source_name": "L_10v",
+      "layer": "atlas",
+      "name_en": "Left Area 10v (10v)",
+      "name_zh": "左侧前扣带与内侧前额叶10v区 (10v)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "10v",
+        "Area 10v",
+        "前扣带与内侧前额叶10v区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 89,
+      "source_id": 89,
+      "source_name": "L_a10p",
+      "layer": "atlas",
+      "name_en": "Left Area anterior 10p (a10p)",
+      "name_zh": "左侧眶额与额极皮层a10p区 (a10p)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "a10p",
+        "Area anterior 10p",
+        "眶额与额极皮层a10p区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 90,
+      "source_id": 90,
+      "source_name": "L_10pp",
+      "layer": "atlas",
+      "name_en": "Left Polar 10p (10pp)",
+      "name_zh": "左侧眶额与额极皮层10pp区 (10pp)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "10pp",
+        "Polar 10p",
+        "眶额与额极皮层10pp区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 91,
+      "source_id": 91,
+      "source_name": "L_11l",
+      "layer": "atlas",
+      "name_en": "Left Area 11l (11l)",
+      "name_zh": "左侧眶额与额极皮层11l区 (11l)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "11l",
+        "Area 11l",
+        "眶额与额极皮层11l区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 92,
+      "source_id": 92,
+      "source_name": "L_13l",
+      "layer": "atlas",
+      "name_en": "Left Area 13l (13l)",
+      "name_zh": "左侧眶额与额极皮层13l区 (13l)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "13l",
+        "Area 13l",
+        "眶额与额极皮层13l区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 93,
+      "source_id": 93,
+      "source_name": "L_OFC",
+      "layer": "atlas",
+      "name_en": "Left Orbital Frontal Complex (OFC)",
+      "name_zh": "左侧眶额复合体 (OFC)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "OFC",
+        "Orbital Frontal Complex",
+        "眶额复合体"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 94,
+      "source_id": 94,
+      "source_name": "L_47s",
+      "layer": "atlas",
+      "name_en": "Left Area 47s (47s)",
+      "name_zh": "左侧眶额与额极皮层47s区 (47s)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "47s",
+        "Area 47s",
+        "眶额与额极皮层47s区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 95,
+      "source_id": 95,
+      "source_name": "L_LIPd",
+      "layer": "atlas",
+      "name_en": "Left Area Lateral Intraparietal dorsal (LIPd)",
+      "name_zh": "左侧外侧顶内区背侧部 (LIPd)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "LIPd",
+        "Area Lateral Intraparietal dorsal",
+        "外侧顶内区背侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 96,
+      "source_id": 96,
+      "source_name": "L_6a",
+      "layer": "atlas",
+      "name_en": "Left Area 6 anterior (6a)",
+      "name_zh": "左侧运动前皮层6区前部 (6a)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "6a",
+        "Area 6 anterior",
+        "运动前皮层6区前部"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 97,
+      "source_id": 97,
+      "source_name": "L_i6-8",
+      "layer": "atlas",
+      "name_en": "Left Inferior 6-8 Transitional Area (i6-8)",
+      "name_zh": "左侧6区与8区下方过渡区 (i6-8)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "i6-8",
+        "Inferior 6-8 Transitional Area",
+        "6区与8区下方过渡区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 98,
+      "source_id": 98,
+      "source_name": "L_s6-8",
+      "layer": "atlas",
+      "name_en": "Left Superior 6-8 Transitional Area (s6-8)",
+      "name_zh": "左侧6区与8区上方过渡区 (s6-8)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "s6-8",
+        "Superior 6-8 Transitional Area",
+        "6区与8区上方过渡区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 99,
+      "source_id": 99,
+      "source_name": "L_43",
+      "layer": "atlas",
+      "name_en": "Left Area 43 (43)",
+      "name_zh": "左侧后岛盖皮层43区 (43)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "43",
+        "Area 43",
+        "后岛盖皮层43区",
+        "BA43"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 100,
+      "source_id": 100,
+      "source_name": "L_OP4",
+      "layer": "atlas",
+      "name_en": "Left Area OP4-PV (OP4)",
+      "name_zh": "左侧后岛盖皮层OP4区 (OP4)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "OP4",
+        "Area OP4-PV",
+        "后岛盖皮层OP4区"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 101,
+      "source_id": 101,
+      "source_name": "L_OP1",
+      "layer": "atlas",
+      "name_en": "Left Area OP1-SII (OP1)",
+      "name_zh": "左侧后岛盖皮层OP1区 (OP1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "OP1",
+        "Area OP1-SII",
+        "后岛盖皮层OP1区"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 102,
+      "source_id": 102,
+      "source_name": "L_OP2-3",
+      "layer": "atlas",
+      "name_en": "Left Area OP2-3-VS (OP2-3)",
+      "name_zh": "左侧后岛盖皮层OP2-3区 (OP2-3)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "OP2-3",
+        "Area OP2-3-VS",
+        "后岛盖皮层OP2-3区"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 103,
+      "source_id": 103,
+      "source_name": "L_52",
+      "layer": "atlas",
+      "name_en": "Left Area 52 (52)",
+      "name_zh": "左侧早期听觉皮层52区 (52)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "52",
+        "Area 52",
+        "早期听觉皮层52区",
+        "BA52"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 104,
+      "source_id": 104,
+      "source_name": "L_RI",
+      "layer": "atlas",
+      "name_en": "Left Retroinsular Cortex (RI)",
+      "name_zh": "左侧岛后皮层 (RI)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "RI",
+        "Retroinsular Cortex",
+        "岛后皮层"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 105,
+      "source_id": 105,
+      "source_name": "L_PFcm",
+      "layer": "atlas",
+      "name_en": "Left Area PFcm (PFcm)",
+      "name_zh": "左侧早期听觉皮层PFcm区 (PFcm)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "PFcm",
+        "Area PFcm",
+        "早期听觉皮层PFcm区"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 106,
+      "source_id": 106,
+      "source_name": "L_PoI2",
+      "layer": "atlas",
+      "name_en": "Left Posterior Insular Area 2 (PoI2)",
+      "name_zh": "左侧后岛区2 (PoI2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "PoI2",
+        "Posterior Insular Area 2",
+        "后岛区2"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 107,
+      "source_id": 107,
+      "source_name": "L_TA2",
+      "layer": "atlas",
+      "name_en": "Left Area TA2 (TA2)",
+      "name_zh": "左侧听觉联合皮层TA2区 (TA2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "TA2",
+        "Area TA2",
+        "听觉联合皮层TA2区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 108,
+      "source_id": 108,
+      "source_name": "L_FOP4",
+      "layer": "atlas",
+      "name_en": "Left Frontal Opercular Area 4 (FOP4)",
+      "name_zh": "左侧额岛盖区4 (FOP4)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "FOP4",
+        "Frontal Opercular Area 4",
+        "额岛盖区4"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 109,
+      "source_id": 109,
+      "source_name": "L_MI",
+      "layer": "atlas",
+      "name_en": "Left Middle Insular Area (MI)",
+      "name_zh": "左侧岛叶中区 (MI)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "MI",
+        "Middle Insular Area",
+        "岛叶中区"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 110,
+      "source_id": 110,
+      "source_name": "L_Pir",
+      "layer": "atlas",
+      "name_en": "Left Piriform Cortex (Pir)",
+      "name_zh": "左侧梨状皮层 (Pir)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "Pir",
+        "Piriform Cortex",
+        "梨状皮层"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 111,
+      "source_id": 111,
+      "source_name": "L_AVI",
+      "layer": "atlas",
+      "name_en": "Left Anterior Ventral Insular Area (AVI)",
+      "name_zh": "左侧前腹侧岛区 (AVI)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "AVI",
+        "Anterior Ventral Insular Area",
+        "前腹侧岛区"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 112,
+      "source_id": 112,
+      "source_name": "L_AAIC",
+      "layer": "atlas",
+      "name_en": "Left Anterior Agranular Insula Complex (AAIC)",
+      "name_zh": "左侧前无颗粒岛叶复合体 (AAIC)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "AAIC",
+        "Anterior Agranular Insula Complex",
+        "前无颗粒岛叶复合体"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 113,
+      "source_id": 113,
+      "source_name": "L_FOP1",
+      "layer": "atlas",
+      "name_en": "Left Frontal Opercular Area 1 (FOP1)",
+      "name_zh": "左侧额岛盖区1 (FOP1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "FOP1",
+        "Frontal Opercular Area 1",
+        "额岛盖区1"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 114,
+      "source_id": 114,
+      "source_name": "L_FOP3",
+      "layer": "atlas",
+      "name_en": "Left Frontal Opercular Area 3 (FOP3)",
+      "name_zh": "左侧额岛盖区3 (FOP3)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "FOP3",
+        "Frontal Opercular Area 3",
+        "额岛盖区3"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 115,
+      "source_id": 115,
+      "source_name": "L_FOP2",
+      "layer": "atlas",
+      "name_en": "Left Frontal Opercular Area 2 (FOP2)",
+      "name_zh": "左侧额岛盖区2 (FOP2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "FOP2",
+        "Frontal Opercular Area 2",
+        "额岛盖区2"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 116,
+      "source_id": 116,
+      "source_name": "L_PFt",
+      "layer": "atlas",
+      "name_en": "Left Area PFt (PFt)",
+      "name_zh": "左侧顶下小叶PFt区 (PFt)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PFt",
+        "Area PFt",
+        "顶下小叶PFt区"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 117,
+      "source_id": 117,
+      "source_name": "L_AIP",
+      "layer": "atlas",
+      "name_en": "Left Anterior Intraparietal Area (AIP)",
+      "name_zh": "左侧前顶内区 (AIP)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "AIP",
+        "Anterior Intraparietal Area",
+        "前顶内区"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 118,
+      "source_id": 118,
+      "source_name": "L_EC",
+      "layer": "atlas",
+      "name_en": "Left Entorhinal Cortex (EC)",
+      "name_zh": "左侧内嗅皮层 (EC)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "EC",
+        "Entorhinal Cortex",
+        "内嗅皮层"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 119,
+      "source_id": 119,
+      "source_name": "L_PreS",
+      "layer": "atlas",
+      "name_en": "Left Presubiculum (PreS)",
+      "name_zh": "左侧前下托 (PreS)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PreS",
+        "Presubiculum",
+        "前下托"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 120,
+      "source_id": 120,
+      "source_name": "L_H",
+      "layer": "atlas",
+      "name_en": "Left Hippocampus (H)",
+      "name_zh": "左侧海马 (H)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "H",
+        "Hippocampus",
+        "海马"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 121,
+      "source_id": 121,
+      "source_name": "L_ProS",
+      "layer": "atlas",
+      "name_en": "Left Prostriate Area (ProS)",
+      "name_zh": "左侧原纹区 (ProS)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "ProS",
+        "Prostriate Area",
+        "原纹区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 122,
+      "source_id": 122,
+      "source_name": "L_PeEc",
+      "layer": "atlas",
+      "name_en": "Left Perirhinal Ectorhinal Cortex (PeEc)",
+      "name_zh": "左侧嗅周与外嗅皮层 (PeEc)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PeEc",
+        "Perirhinal Ectorhinal Cortex",
+        "嗅周与外嗅皮层"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 123,
+      "source_id": 123,
+      "source_name": "L_STGa",
+      "layer": "atlas",
+      "name_en": "Left Area STGa (STGa)",
+      "name_zh": "左侧听觉联合皮层STGa区 (STGa)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STGa",
+        "Area STGa",
+        "听觉联合皮层STGa区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 124,
+      "source_id": 124,
+      "source_name": "L_PBelt",
+      "layer": "atlas",
+      "name_en": "Left Parabelt Complex (PBelt)",
+      "name_zh": "左侧旁带复合体 (PBelt)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "PBelt",
+        "Parabelt Complex",
+        "旁带复合体"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 125,
+      "source_id": 125,
+      "source_name": "L_A5",
+      "layer": "atlas",
+      "name_en": "Left Auditory 5 Complex (A5)",
+      "name_zh": "左侧听觉5区复合体 (A5)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "A5",
+        "Auditory 5 Complex",
+        "听觉5区复合体"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 126,
+      "source_id": 126,
+      "source_name": "L_PHA1",
+      "layer": "atlas",
+      "name_en": "Left Parahippocampal Area 1 (PHA1)",
+      "name_zh": "左侧海马旁区1 (PHA1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PHA1",
+        "Parahippocampal Area 1",
+        "海马旁区1"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 127,
+      "source_id": 127,
+      "source_name": "L_PHA3",
+      "layer": "atlas",
+      "name_en": "Left Parahippocampal Area 3 (PHA3)",
+      "name_zh": "左侧海马旁区3 (PHA3)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PHA3",
+        "Parahippocampal Area 3",
+        "海马旁区3"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 128,
+      "source_id": 128,
+      "source_name": "L_STSda",
+      "layer": "atlas",
+      "name_en": "Left Area STSd anterior (STSda)",
+      "name_zh": "左侧颞上沟背侧前区 (STSda)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STSda",
+        "Area STSd anterior",
+        "颞上沟背侧前区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 129,
+      "source_id": 129,
+      "source_name": "L_STSdp",
+      "layer": "atlas",
+      "name_en": "Left Area STSd posterior (STSdp)",
+      "name_zh": "左侧颞上沟背侧后区 (STSdp)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STSdp",
+        "Area STSd posterior",
+        "颞上沟背侧后区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 130,
+      "source_id": 130,
+      "source_name": "L_STSvp",
+      "layer": "atlas",
+      "name_en": "Left Area STSv posterior (STSvp)",
+      "name_zh": "左侧颞上沟腹侧后区 (STSvp)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STSvp",
+        "Area STSv posterior",
+        "颞上沟腹侧后区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 131,
+      "source_id": 131,
+      "source_name": "L_TGd",
+      "layer": "atlas",
+      "name_en": "Left Area TG dorsal (TGd)",
+      "name_zh": "左侧颞极TG区背侧部 (TGd)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TGd",
+        "Area TG dorsal",
+        "颞极TG区背侧部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 132,
+      "source_id": 132,
+      "source_name": "L_TE1a",
+      "layer": "atlas",
+      "name_en": "Left Area TE1 anterior (TE1a)",
+      "name_zh": "左侧颞叶TE1区前部 (TE1a)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE1a",
+        "Area TE1 anterior",
+        "颞叶TE1区前部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 133,
+      "source_id": 133,
+      "source_name": "L_TE1p",
+      "layer": "atlas",
+      "name_en": "Left Area TE1 posterior (TE1p)",
+      "name_zh": "左侧颞叶TE1区后部 (TE1p)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE1p",
+        "Area TE1 posterior",
+        "颞叶TE1区后部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 134,
+      "source_id": 134,
+      "source_name": "L_TE2a",
+      "layer": "atlas",
+      "name_en": "Left Area TE2 anterior (TE2a)",
+      "name_zh": "左侧颞叶TE2区前部 (TE2a)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE2a",
+        "Area TE2 anterior",
+        "颞叶TE2区前部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 135,
+      "source_id": 135,
+      "source_name": "L_TF",
+      "layer": "atlas",
+      "name_en": "Left Area TF (TF)",
+      "name_zh": "左侧内侧颞叶TF区 (TF)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "TF",
+        "Area TF",
+        "内侧颞叶TF区"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 136,
+      "source_id": 136,
+      "source_name": "L_TE2p",
+      "layer": "atlas",
+      "name_en": "Left Area TE2 posterior (TE2p)",
+      "name_zh": "左侧颞叶TE2区后部 (TE2p)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE2p",
+        "Area TE2 posterior",
+        "颞叶TE2区后部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 137,
+      "source_id": 137,
+      "source_name": "L_PHT",
+      "layer": "atlas",
+      "name_en": "Left Area PHT (PHT)",
+      "name_zh": "左侧外侧颞叶PHT区 (PHT)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "PHT",
+        "Area PHT",
+        "外侧颞叶PHT区"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 138,
+      "source_id": 138,
+      "source_name": "L_PH",
+      "layer": "atlas",
+      "name_en": "Left Area PH (PH)",
+      "name_zh": "左侧MT+复合体及邻近视觉区PH区 (PH)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "PH",
+        "Area PH",
+        "MT+复合体及邻近视觉区PH区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 139,
+      "source_id": 139,
+      "source_name": "L_TPOJ1",
+      "layer": "atlas",
+      "name_en": "Left Area Temporo-Parieto-Occipital Junction 1 (TPOJ1)",
+      "name_zh": "左侧颞顶枕交界区1 (TPOJ1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "TPOJ1",
+        "Area Temporo-Parieto-Occipital Junction 1",
+        "颞顶枕交界区1"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto-Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 140,
+      "source_id": 140,
+      "source_name": "L_TPOJ2",
+      "layer": "atlas",
+      "name_en": "Left Area Temporo-Parieto-Occipital Junction 2 (TPOJ2)",
+      "name_zh": "左侧颞顶枕交界区2 (TPOJ2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "TPOJ2",
+        "Area Temporo-Parieto-Occipital Junction 2",
+        "颞顶枕交界区2"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto-Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 141,
+      "source_id": 141,
+      "source_name": "L_TPOJ3",
+      "layer": "atlas",
+      "name_en": "Left Area Temporo-Parieto-Occipital Junction 3 (TPOJ3)",
+      "name_zh": "左侧颞顶枕交界区3 (TPOJ3)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "TPOJ3",
+        "Area Temporo-Parieto-Occipital Junction 3",
+        "颞顶枕交界区3"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto-Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 142,
+      "source_id": 142,
+      "source_name": "L_DVT",
+      "layer": "atlas",
+      "name_en": "Left Dorsal Transitional Visual Area (DVT)",
+      "name_zh": "左侧背侧过渡视觉区 (DVT)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "DVT",
+        "Dorsal Transitional Visual Area",
+        "背侧过渡视觉区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 143,
+      "source_id": 143,
+      "source_name": "L_PGp",
+      "layer": "atlas",
+      "name_en": "Left Area PGp (PGp)",
+      "name_zh": "左侧顶下小叶PGp区 (PGp)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PGp",
+        "Area PGp",
+        "顶下小叶PGp区"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 144,
+      "source_id": 144,
+      "source_name": "L_IP2",
+      "layer": "atlas",
+      "name_en": "Left Area Intraparietal 2 (IP2)",
+      "name_zh": "左侧顶内区2 (IP2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "IP2",
+        "Area Intraparietal 2",
+        "顶内区2"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 145,
+      "source_id": 145,
+      "source_name": "L_IP1",
+      "layer": "atlas",
+      "name_en": "Left Area Intraparietal 1 (IP1)",
+      "name_zh": "左侧顶内区1 (IP1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "IP1",
+        "Area Intraparietal 1",
+        "顶内区1"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 146,
+      "source_id": 146,
+      "source_name": "L_IP0",
+      "layer": "atlas",
+      "name_en": "Left Area Intraparietal 0 (IP0)",
+      "name_zh": "左侧顶内区0 (IP0)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "IP0",
+        "Area Intraparietal 0",
+        "顶内区0"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 147,
+      "source_id": 147,
+      "source_name": "L_PFop",
+      "layer": "atlas",
+      "name_en": "Left Area PF Opercular (PFop)",
+      "name_zh": "左侧顶下小叶PF区岛盖部 (PFop)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PFop",
+        "Area PF Opercular",
+        "顶下小叶PF区岛盖部"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 148,
+      "source_id": 148,
+      "source_name": "L_PF",
+      "layer": "atlas",
+      "name_en": "Left Area PF Complex (PF)",
+      "name_zh": "左侧顶下小叶PF复合体 (PF)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PF",
+        "Area PF Complex",
+        "顶下小叶PF复合体"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 149,
+      "source_id": 149,
+      "source_name": "L_PFm",
+      "layer": "atlas",
+      "name_en": "Left Area PFm Complex (PFm)",
+      "name_zh": "左侧顶下小叶PFm复合体 (PFm)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PFm",
+        "Area PFm Complex",
+        "顶下小叶PFm复合体"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 150,
+      "source_id": 150,
+      "source_name": "L_PGi",
+      "layer": "atlas",
+      "name_en": "Left Area PGi (PGi)",
+      "name_zh": "左侧顶下小叶PGi区 (PGi)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PGi",
+        "Area PGi",
+        "顶下小叶PGi区"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 151,
+      "source_id": 151,
+      "source_name": "L_PGs",
+      "layer": "atlas",
+      "name_en": "Left Area PGs (PGs)",
+      "name_zh": "左侧顶下小叶PGs区 (PGs)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PGs",
+        "Area PGs",
+        "顶下小叶PGs区"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 152,
+      "source_id": 152,
+      "source_name": "L_V6A",
+      "layer": "atlas",
+      "name_en": "Left Area V6A (V6A)",
+      "name_zh": "左侧背侧视觉通路V6A区 (V6A)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V6A",
+        "Area V6A",
+        "背侧视觉通路V6A区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 153,
+      "source_id": 153,
+      "source_name": "L_VMV1",
+      "layer": "atlas",
+      "name_en": "Left Ventromedial Visual Area 1 (VMV1)",
+      "name_zh": "左侧腹内侧视觉区1 (VMV1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "VMV1",
+        "Ventromedial Visual Area 1",
+        "腹内侧视觉区1"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 154,
+      "source_id": 154,
+      "source_name": "L_VMV3",
+      "layer": "atlas",
+      "name_en": "Left Ventromedial Visual Area 3 (VMV3)",
+      "name_zh": "左侧腹内侧视觉区3 (VMV3)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "VMV3",
+        "Ventromedial Visual Area 3",
+        "腹内侧视觉区3"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 155,
+      "source_id": 155,
+      "source_name": "L_PHA2",
+      "layer": "atlas",
+      "name_en": "Left Parahippocampal Area 2 (PHA2)",
+      "name_zh": "左侧海马旁区2 (PHA2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PHA2",
+        "Parahippocampal Area 2",
+        "海马旁区2"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 156,
+      "source_id": 156,
+      "source_name": "L_V4t",
+      "layer": "atlas",
+      "name_en": "Left Area V4t (V4t)",
+      "name_zh": "左侧MT+复合体及邻近视觉区V4t区 (V4t)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "V4t",
+        "Area V4t",
+        "MT+复合体及邻近视觉区V4t区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 157,
+      "source_id": 157,
+      "source_name": "L_FST",
+      "layer": "atlas",
+      "name_en": "Left Area FST (FST)",
+      "name_zh": "左侧MT+复合体及邻近视觉区FST区 (FST)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "FST",
+        "Area FST",
+        "MT+复合体及邻近视觉区FST区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 158,
+      "source_id": 158,
+      "source_name": "L_V3CD",
+      "layer": "atlas",
+      "name_en": "Left Area V3CD (V3CD)",
+      "name_zh": "左侧MT+复合体及邻近视觉区V3CD区 (V3CD)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "V3CD",
+        "Area V3CD",
+        "MT+复合体及邻近视觉区V3CD区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 159,
+      "source_id": 159,
+      "source_name": "L_LO3",
+      "layer": "atlas",
+      "name_en": "Left Area Lateral Occipital 3 (LO3)",
+      "name_zh": "左侧外侧枕区3 (LO3)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "LO3",
+        "Area Lateral Occipital 3",
+        "外侧枕区3"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 160,
+      "source_id": 160,
+      "source_name": "L_VMV2",
+      "layer": "atlas",
+      "name_en": "Left Ventromedial Visual Area 2 (VMV2)",
+      "name_zh": "左侧腹内侧视觉区2 (VMV2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "VMV2",
+        "Ventromedial Visual Area 2",
+        "腹内侧视觉区2"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 161,
+      "source_id": 161,
+      "source_name": "L_31pd",
+      "layer": "atlas",
+      "name_en": "Left Area 31pd (31pd)",
+      "name_zh": "左侧后扣带31p区背侧部 (31pd)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "31pd",
+        "Area 31pd",
+        "后扣带31p区背侧部"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 162,
+      "source_id": 162,
+      "source_name": "L_31a",
+      "layer": "atlas",
+      "name_en": "Left Area 31a (31a)",
+      "name_zh": "左侧后扣带皮层31a区 (31a)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "31a",
+        "Area 31a",
+        "后扣带皮层31a区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 163,
+      "source_id": 163,
+      "source_name": "L_VVC",
+      "layer": "atlas",
+      "name_en": "Left Ventral Visual Complex (VVC)",
+      "name_zh": "左侧腹侧视觉复合体 (VVC)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "VVC",
+        "Ventral Visual Complex",
+        "腹侧视觉复合体"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 164,
+      "source_id": 164,
+      "source_name": "L_25",
+      "layer": "atlas",
+      "name_en": "Left Area 25 (25)",
+      "name_zh": "左侧前扣带与内侧前额叶25区 (25)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "25",
+        "Area 25",
+        "前扣带与内侧前额叶25区",
+        "BA25"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 165,
+      "source_id": 165,
+      "source_name": "L_s32",
+      "layer": "atlas",
+      "name_en": "Left Area s32 (s32)",
+      "name_zh": "左侧前扣带与内侧前额叶s32区 (s32)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "s32",
+        "Area s32",
+        "前扣带与内侧前额叶s32区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 166,
+      "source_id": 166,
+      "source_name": "L_pOFC",
+      "layer": "atlas",
+      "name_en": "Left Posterior OFC Complex (pOFC)",
+      "name_zh": "左侧后眶额复合体 (pOFC)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "pOFC",
+        "Posterior OFC Complex",
+        "后眶额复合体"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 167,
+      "source_id": 167,
+      "source_name": "L_PoI1",
+      "layer": "atlas",
+      "name_en": "Left Area Posterior Insular 1 (PoI1)",
+      "name_zh": "左侧后岛区1 (PoI1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "PoI1",
+        "Area Posterior Insular 1",
+        "后岛区1"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 168,
+      "source_id": 168,
+      "source_name": "L_Ig",
+      "layer": "atlas",
+      "name_en": "Left Insular Granular Complex (Ig)",
+      "name_zh": "左侧颗粒岛叶复合体 (Ig)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "Ig",
+        "Insular Granular Complex",
+        "颗粒岛叶复合体"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 169,
+      "source_id": 169,
+      "source_name": "L_FOP5",
+      "layer": "atlas",
+      "name_en": "Left Area Frontal Opercular 5 (FOP5)",
+      "name_zh": "左侧额岛盖区5 (FOP5)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "FOP5",
+        "Area Frontal Opercular 5",
+        "额岛盖区5"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 170,
+      "source_id": 170,
+      "source_name": "L_p10p",
+      "layer": "atlas",
+      "name_en": "Left Area posterior 10p (p10p)",
+      "name_zh": "左侧眶额与额极皮层p10p区 (p10p)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "p10p",
+        "Area posterior 10p",
+        "眶额与额极皮层p10p区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 171,
+      "source_id": 171,
+      "source_name": "L_p47r",
+      "layer": "atlas",
+      "name_en": "Left Area posterior 47r (p47r)",
+      "name_zh": "左侧额下皮层p47r区 (p47r)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "p47r",
+        "Area posterior 47r",
+        "额下皮层p47r区"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 172,
+      "source_id": 172,
+      "source_name": "L_TGv",
+      "layer": "atlas",
+      "name_en": "Left Area TG Ventral (TGv)",
+      "name_zh": "左侧颞极TG区腹侧部 (TGv)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TGv",
+        "Area TG Ventral",
+        "颞极TG区腹侧部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 173,
+      "source_id": 173,
+      "source_name": "L_MBelt",
+      "layer": "atlas",
+      "name_en": "Left Medial Belt Complex (MBelt)",
+      "name_zh": "左侧内侧听觉带复合体 (MBelt)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "MBelt",
+        "Medial Belt Complex",
+        "内侧听觉带复合体"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 174,
+      "source_id": 174,
+      "source_name": "L_LBelt",
+      "layer": "atlas",
+      "name_en": "Left Lateral Belt Complex (LBelt)",
+      "name_zh": "左侧外侧听觉带复合体 (LBelt)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "LBelt",
+        "Lateral Belt Complex",
+        "外侧听觉带复合体"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 175,
+      "source_id": 175,
+      "source_name": "L_A4",
+      "layer": "atlas",
+      "name_en": "Left Auditory 4 Complex (A4)",
+      "name_zh": "左侧听觉4区复合体 (A4)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "A4",
+        "Auditory 4 Complex",
+        "听觉4区复合体"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 176,
+      "source_id": 176,
+      "source_name": "L_STSva",
+      "layer": "atlas",
+      "name_en": "Left Area STSv anterior (STSva)",
+      "name_zh": "左侧颞上沟腹侧前区 (STSva)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STSva",
+        "Area STSv anterior",
+        "颞上沟腹侧前区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 177,
+      "source_id": 177,
+      "source_name": "L_TE1m",
+      "layer": "atlas",
+      "name_en": "Left Area TE1 Middle (TE1m)",
+      "name_zh": "左侧颞叶TE1区中部 (TE1m)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE1m",
+        "Area TE1 Middle",
+        "颞叶TE1区中部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 178,
+      "source_id": 178,
+      "source_name": "L_PI",
+      "layer": "atlas",
+      "name_en": "Left Para-Insular Area (PI)",
+      "name_zh": "左侧岛旁区 (PI)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "PI",
+        "Para-Insular Area",
+        "岛旁区"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 179,
+      "source_id": 179,
+      "source_name": "L_a32pr",
+      "layer": "atlas",
+      "name_en": "Left Area anterior 32 prime (a32pr)",
+      "name_zh": "左侧扣带32′区前部 (a32pr)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "a32pr",
+        "Area anterior 32 prime",
+        "扣带32′区前部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 180,
+      "source_id": 180,
+      "source_name": "L_p24",
+      "layer": "atlas",
+      "name_en": "Left Area posterior 24 (p24)",
+      "name_zh": "左侧前扣带24区后部 (p24)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "p24",
+        "Area posterior 24",
+        "前扣带24区后部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 181,
+      "source_id": 1001,
+      "source_name": "R_V1",
+      "layer": "atlas",
+      "name_en": "Right Primary Visual Cortex (V1)",
+      "name_zh": "右侧初级视觉皮层 (V1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 1,
+      "aliases": [
+        "V1",
+        "Primary Visual Cortex",
+        "初级视觉皮层",
+        "BA17"
+      ],
+      "related_terms": [
+        "初级视觉皮层",
+        "Primary Visual"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 182,
+      "source_id": 1002,
+      "source_name": "R_MST",
+      "layer": "atlas",
+      "name_en": "Right Medial Superior Temporal Area (MST)",
+      "name_zh": "右侧内侧颞上区 (MST)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "MST",
+        "Medial Superior Temporal Area",
+        "内侧颞上区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 183,
+      "source_id": 1003,
+      "source_name": "R_V6",
+      "layer": "atlas",
+      "name_en": "Right Sixth Visual Area (V6)",
+      "name_zh": "右侧第六视觉区 (V6)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V6",
+        "Sixth Visual Area",
+        "第六视觉区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 184,
+      "source_id": 1004,
+      "source_name": "R_V2",
+      "layer": "atlas",
+      "name_en": "Right Second Visual Area (V2)",
+      "name_zh": "右侧第二视觉区 (V2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 2,
+      "aliases": [
+        "V2",
+        "Second Visual Area",
+        "第二视觉区"
+      ],
+      "related_terms": [
+        "早期视觉皮层",
+        "Early Visual"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 185,
+      "source_id": 1005,
+      "source_name": "R_V3",
+      "layer": "atlas",
+      "name_en": "Right Third Visual Area (V3)",
+      "name_zh": "右侧第三视觉区 (V3)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 2,
+      "aliases": [
+        "V3",
+        "Third Visual Area",
+        "第三视觉区"
+      ],
+      "related_terms": [
+        "早期视觉皮层",
+        "Early Visual"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 186,
+      "source_id": 1006,
+      "source_name": "R_V4",
+      "layer": "atlas",
+      "name_en": "Right Fourth Visual Area (V4)",
+      "name_zh": "右侧第四视觉区 (V4)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 2,
+      "aliases": [
+        "V4",
+        "Fourth Visual Area",
+        "第四视觉区"
+      ],
+      "related_terms": [
+        "早期视觉皮层",
+        "Early Visual"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 187,
+      "source_id": 1007,
+      "source_name": "R_V8",
+      "layer": "atlas",
+      "name_en": "Right Eighth Visual Area (V8)",
+      "name_zh": "右侧第八视觉区 (V8)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "V8",
+        "Eighth Visual Area",
+        "第八视觉区"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 188,
+      "source_id": 1008,
+      "source_name": "R_4",
+      "layer": "atlas",
+      "name_en": "Right Primary Motor Cortex (4)",
+      "name_zh": "右侧初级运动皮层 (4)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "4",
+        "Primary Motor Cortex",
+        "初级运动皮层",
+        "M1",
+        "BA4"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 189,
+      "source_id": 1009,
+      "source_name": "R_3b",
+      "layer": "atlas",
+      "name_en": "Right Primary Sensory Cortex (3b)",
+      "name_zh": "右侧初级躯体感觉皮层3b区 (3b)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "3b",
+        "Primary Sensory Cortex",
+        "初级躯体感觉皮层3b区"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 190,
+      "source_id": 1010,
+      "source_name": "R_FEF",
+      "layer": "atlas",
+      "name_en": "Right Frontal Eye Fields (FEF)",
+      "name_zh": "右侧额叶眼区 (FEF)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "FEF",
+        "Frontal Eye Fields",
+        "额叶眼区"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 191,
+      "source_id": 1011,
+      "source_name": "R_PEF",
+      "layer": "atlas",
+      "name_en": "Right Premotor Eye Field (PEF)",
+      "name_zh": "右侧运动前眼区 (PEF)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "PEF",
+        "Premotor Eye Field",
+        "运动前眼区"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 192,
+      "source_id": 1012,
+      "source_name": "R_55b",
+      "layer": "atlas",
+      "name_en": "Right Area 55b (55b)",
+      "name_zh": "右侧运动前皮层55b区 (55b)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "55b",
+        "Area 55b",
+        "运动前皮层55b区"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 193,
+      "source_id": 1013,
+      "source_name": "R_V3A",
+      "layer": "atlas",
+      "name_en": "Right Area V3A (V3A)",
+      "name_zh": "右侧背侧视觉通路V3A区 (V3A)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V3A",
+        "Area V3A",
+        "背侧视觉通路V3A区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 194,
+      "source_id": 1014,
+      "source_name": "R_RSC",
+      "layer": "atlas",
+      "name_en": "Right Retrosplenial Complex (RSC)",
+      "name_zh": "右侧压后皮层复合体 (RSC)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "RSC",
+        "Retrosplenial Complex",
+        "压后皮层复合体",
+        "retrosplenial cortex",
+        "压后皮层",
+        "BA29",
+        "BA30",
+        "BA29/30"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 195,
+      "source_id": 1015,
+      "source_name": "R_POS2",
+      "layer": "atlas",
+      "name_en": "Right Parieto-Occipital Sulcus Area 2 (POS2)",
+      "name_zh": "右侧顶枕沟区2 (POS2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "POS2",
+        "Parieto-Occipital Sulcus Area 2",
+        "顶枕沟区2"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 196,
+      "source_id": 1016,
+      "source_name": "R_V7",
+      "layer": "atlas",
+      "name_en": "Right Seventh Visual Area (V7)",
+      "name_zh": "右侧第七视觉区 (V7)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V7",
+        "Seventh Visual Area",
+        "第七视觉区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 197,
+      "source_id": 1017,
+      "source_name": "R_IPS1",
+      "layer": "atlas",
+      "name_en": "Right Intraparietal Sulcus Area 1 (IPS1)",
+      "name_zh": "右侧顶内沟区1 (IPS1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "IPS1",
+        "Intraparietal Sulcus Area 1",
+        "顶内沟区1"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 198,
+      "source_id": 1018,
+      "source_name": "R_FFC",
+      "layer": "atlas",
+      "name_en": "Right Fusiform Face Complex (FFC)",
+      "name_zh": "右侧梭状回面孔复合体 (FFC)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "FFC",
+        "Fusiform Face Complex",
+        "梭状回面孔复合体",
+        "fusiform face complex"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 199,
+      "source_id": 1019,
+      "source_name": "R_V3B",
+      "layer": "atlas",
+      "name_en": "Right Area V3B (V3B)",
+      "name_zh": "右侧背侧视觉通路V3B区 (V3B)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V3B",
+        "Area V3B",
+        "背侧视觉通路V3B区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 200,
+      "source_id": 1020,
+      "source_name": "R_LO1",
+      "layer": "atlas",
+      "name_en": "Right Area Lateral Occipital 1 (LO1)",
+      "name_zh": "右侧外侧枕区1 (LO1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "LO1",
+        "Area Lateral Occipital 1",
+        "外侧枕区1"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 201,
+      "source_id": 1021,
+      "source_name": "R_LO2",
+      "layer": "atlas",
+      "name_en": "Right Area Lateral Occipital 2 (LO2)",
+      "name_zh": "右侧外侧枕区2 (LO2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "LO2",
+        "Area Lateral Occipital 2",
+        "外侧枕区2"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 202,
+      "source_id": 1022,
+      "source_name": "R_PIT",
+      "layer": "atlas",
+      "name_en": "Right Posterior Inferotemporal complex (PIT)",
+      "name_zh": "右侧颞下后部复合体 (PIT)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "PIT",
+        "Posterior Inferotemporal complex",
+        "颞下后部复合体"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 203,
+      "source_id": 1023,
+      "source_name": "R_MT",
+      "layer": "atlas",
+      "name_en": "Right Middle Temporal Area (MT)",
+      "name_zh": "右侧颞中视觉区 (MT)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "MT",
+        "Middle Temporal Area",
+        "颞中视觉区",
+        "V5"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 204,
+      "source_id": 1024,
+      "source_name": "R_A1",
+      "layer": "atlas",
+      "name_en": "Right Primary Auditory Cortex (A1)",
+      "name_zh": "右侧初级听觉皮层 (A1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "A1",
+        "Primary Auditory Cortex",
+        "初级听觉皮层"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 205,
+      "source_id": 1025,
+      "source_name": "R_PSL",
+      "layer": "atlas",
+      "name_en": "Right Perisylvian Language Area (PSL)",
+      "name_zh": "右侧外侧裂周围语言区 (PSL)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "PSL",
+        "Perisylvian Language Area",
+        "外侧裂周围语言区"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 206,
+      "source_id": 1026,
+      "source_name": "R_SFL",
+      "layer": "atlas",
+      "name_en": "Right Superior Frontal Language Area (SFL)",
+      "name_zh": "右侧额上语言区 (SFL)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "SFL",
+        "Superior Frontal Language Area",
+        "额上语言区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 207,
+      "source_id": 1027,
+      "source_name": "R_PCV",
+      "layer": "atlas",
+      "name_en": "Right Precuneus Visual Area (PCV)",
+      "name_zh": "右侧楔前叶视觉区 (PCV)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "PCV",
+        "Precuneus Visual Area",
+        "楔前叶视觉区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 208,
+      "source_id": 1028,
+      "source_name": "R_STV",
+      "layer": "atlas",
+      "name_en": "Right Superior Temporal Visual Area (STV)",
+      "name_zh": "右侧颞上视觉区 (STV)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "STV",
+        "Superior Temporal Visual Area",
+        "颞上视觉区"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto-Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 209,
+      "source_id": 1029,
+      "source_name": "R_7Pm",
+      "layer": "atlas",
+      "name_en": "Right Medial Area 7P (7Pm)",
+      "name_zh": "右侧顶上小叶7P区内侧部 (7Pm)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7Pm",
+        "Medial Area 7P",
+        "顶上小叶7P区内侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 210,
+      "source_id": 1030,
+      "source_name": "R_7m",
+      "layer": "atlas",
+      "name_en": "Right Area 7m (7m)",
+      "name_zh": "右侧后扣带皮层7m区 (7m)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "7m",
+        "Area 7m",
+        "后扣带皮层7m区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 211,
+      "source_id": 1031,
+      "source_name": "R_POS1",
+      "layer": "atlas",
+      "name_en": "Right Parieto-Occipital Sulcus Area 1 (POS1)",
+      "name_zh": "右侧顶枕沟区1 (POS1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "POS1",
+        "Parieto-Occipital Sulcus Area 1",
+        "顶枕沟区1"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 212,
+      "source_id": 1032,
+      "source_name": "R_23d",
+      "layer": "atlas",
+      "name_en": "Right Area 23d (23d)",
+      "name_zh": "右侧后扣带皮层23d区 (23d)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "23d",
+        "Area 23d",
+        "后扣带皮层23d区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 213,
+      "source_id": 1033,
+      "source_name": "R_v23ab",
+      "layer": "atlas",
+      "name_en": "Right Area ventral 23 a+b (v23ab)",
+      "name_zh": "右侧后扣带23a与23b区腹侧部 (v23ab)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "v23ab",
+        "Area ventral 23 a+b",
+        "后扣带23a与23b区腹侧部"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 214,
+      "source_id": 1034,
+      "source_name": "R_d23ab",
+      "layer": "atlas",
+      "name_en": "Right Area dorsal 23 a+b (d23ab)",
+      "name_zh": "右侧后扣带23a与23b区背侧部 (d23ab)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "d23ab",
+        "Area dorsal 23 a+b",
+        "后扣带23a与23b区背侧部"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 215,
+      "source_id": 1035,
+      "source_name": "R_31pv",
+      "layer": "atlas",
+      "name_en": "Right Area 31p ventral (31pv)",
+      "name_zh": "右侧后扣带31p区腹侧部 (31pv)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "31pv",
+        "Area 31p ventral",
+        "后扣带31p区腹侧部"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 216,
+      "source_id": 1036,
+      "source_name": "R_5m",
+      "layer": "atlas",
+      "name_en": "Right Area 5m (5m)",
+      "name_zh": "右侧中央旁小叶与中扣带皮层5m区 (5m)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "5m",
+        "Area 5m",
+        "中央旁小叶与中扣带皮层5m区"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 217,
+      "source_id": 1037,
+      "source_name": "R_5mv",
+      "layer": "atlas",
+      "name_en": "Right Area 5m ventral (5mv)",
+      "name_zh": "右侧5m区腹侧部 (5mv)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "5mv",
+        "Area 5m ventral",
+        "5m区腹侧部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 218,
+      "source_id": 1038,
+      "source_name": "R_23c",
+      "layer": "atlas",
+      "name_en": "Right Area 23c (23c)",
+      "name_zh": "右侧中央旁小叶与中扣带皮层23c区 (23c)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "23c",
+        "Area 23c",
+        "中央旁小叶与中扣带皮层23c区"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 219,
+      "source_id": 1039,
+      "source_name": "R_5L",
+      "layer": "atlas",
+      "name_en": "Right Area 5L (5L)",
+      "name_zh": "右侧中央旁小叶与中扣带皮层5L区 (5L)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "5L",
+        "Area 5L",
+        "中央旁小叶与中扣带皮层5L区"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 220,
+      "source_id": 1040,
+      "source_name": "R_24dd",
+      "layer": "atlas",
+      "name_en": "Right Dorsal Area 24d (24dd)",
+      "name_zh": "右侧扣带24d区背侧部 (24dd)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "24dd",
+        "Dorsal Area 24d",
+        "扣带24d区背侧部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 221,
+      "source_id": 1041,
+      "source_name": "R_24dv",
+      "layer": "atlas",
+      "name_en": "Right Ventral Area 24d (24dv)",
+      "name_zh": "右侧扣带24d区腹侧部 (24dv)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "24dv",
+        "Ventral Area 24d",
+        "扣带24d区腹侧部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 222,
+      "source_id": 1042,
+      "source_name": "R_7AL",
+      "layer": "atlas",
+      "name_en": "Right Lateral Area 7A (7AL)",
+      "name_zh": "右侧顶上小叶7A区外侧部 (7AL)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7AL",
+        "Lateral Area 7A",
+        "顶上小叶7A区外侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 223,
+      "source_id": 1043,
+      "source_name": "R_SCEF",
+      "layer": "atlas",
+      "name_en": "Right Supplementary and Cingulate Eye Field (SCEF)",
+      "name_zh": "右侧辅助与扣带眼区 (SCEF)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "SCEF",
+        "Supplementary and Cingulate Eye Field",
+        "辅助与扣带眼区"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 224,
+      "source_id": 1044,
+      "source_name": "R_6ma",
+      "layer": "atlas",
+      "name_en": "Right Area 6m anterior (6ma)",
+      "name_zh": "右侧6m区前部 (6ma)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "6ma",
+        "Area 6m anterior",
+        "6m区前部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 225,
+      "source_id": 1045,
+      "source_name": "R_7Am",
+      "layer": "atlas",
+      "name_en": "Right Medial Area 7A (7Am)",
+      "name_zh": "右侧顶上小叶7A区内侧部 (7Am)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7Am",
+        "Medial Area 7A",
+        "顶上小叶7A区内侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 226,
+      "source_id": 1046,
+      "source_name": "R_7PL",
+      "layer": "atlas",
+      "name_en": "Right Lateral Area 7P (7PL)",
+      "name_zh": "右侧顶上小叶7P区外侧部 (7PL)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7PL",
+        "Lateral Area 7P",
+        "顶上小叶7P区外侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 227,
+      "source_id": 1047,
+      "source_name": "R_7PC",
+      "layer": "atlas",
+      "name_en": "Right Area 7PC (7PC)",
+      "name_zh": "右侧顶上小叶7PC区 (7PC)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "7PC",
+        "Area 7PC",
+        "顶上小叶7PC区"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 228,
+      "source_id": 1048,
+      "source_name": "R_LIPv",
+      "layer": "atlas",
+      "name_en": "Right Area Lateral Intraparietal ventral (LIPv)",
+      "name_zh": "右侧外侧顶内区腹侧部 (LIPv)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "LIPv",
+        "Area Lateral Intraparietal ventral",
+        "外侧顶内区腹侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 229,
+      "source_id": 1049,
+      "source_name": "R_VIP",
+      "layer": "atlas",
+      "name_en": "Right Ventral Intraparietal Complex (VIP)",
+      "name_zh": "右侧腹侧顶内复合体 (VIP)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "VIP",
+        "Ventral Intraparietal Complex",
+        "腹侧顶内复合体"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 230,
+      "source_id": 1050,
+      "source_name": "R_MIP",
+      "layer": "atlas",
+      "name_en": "Right Medial Intraparietal Area (MIP)",
+      "name_zh": "右侧内侧顶内区 (MIP)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "MIP",
+        "Medial Intraparietal Area",
+        "内侧顶内区"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 231,
+      "source_id": 1051,
+      "source_name": "R_1",
+      "layer": "atlas",
+      "name_en": "Right Area 1 (1)",
+      "name_zh": "右侧初级躯体感觉皮层1区 (1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "1",
+        "Area 1",
+        "初级躯体感觉皮层1区",
+        "BA1"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 232,
+      "source_id": 1052,
+      "source_name": "R_2",
+      "layer": "atlas",
+      "name_en": "Right Area 2 (2)",
+      "name_zh": "右侧初级躯体感觉皮层2区 (2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "2",
+        "Area 2",
+        "初级躯体感觉皮层2区",
+        "BA2"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 233,
+      "source_id": 1053,
+      "source_name": "R_3a",
+      "layer": "atlas",
+      "name_en": "Right Area 3a (3a)",
+      "name_zh": "右侧初级躯体感觉皮层3a区 (3a)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 6,
+      "aliases": [
+        "3a",
+        "Area 3a",
+        "初级躯体感觉皮层3a区"
+      ],
+      "related_terms": [
+        "躯体感觉与运动皮层",
+        "Somatosensory and Motor"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 234,
+      "source_id": 1054,
+      "source_name": "R_6d",
+      "layer": "atlas",
+      "name_en": "Right Dorsal area 6 (6d)",
+      "name_zh": "右侧运动前皮层6区背侧部 (6d)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "6d",
+        "Dorsal area 6",
+        "运动前皮层6区背侧部"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 235,
+      "source_id": 1055,
+      "source_name": "R_6mp",
+      "layer": "atlas",
+      "name_en": "Right Area 6mp (6mp)",
+      "name_zh": "右侧6m区后部 (6mp)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 7,
+      "aliases": [
+        "6mp",
+        "Area 6mp",
+        "6m区后部"
+      ],
+      "related_terms": [
+        "中央旁小叶与中扣带皮层",
+        "Paracentral Lobular and Mid Cingulate"
+      ],
+      "color": "#be7299"
+    },
+    {
+      "id": 236,
+      "source_id": 1056,
+      "source_name": "R_6v",
+      "layer": "atlas",
+      "name_en": "Right Ventral Area 6 (6v)",
+      "name_zh": "右侧运动前皮层6区腹侧部 (6v)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "6v",
+        "Ventral Area 6",
+        "运动前皮层6区腹侧部"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 237,
+      "source_id": 1057,
+      "source_name": "R_p24pr",
+      "layer": "atlas",
+      "name_en": "Right Area Posterior 24 prime (p24pr)",
+      "name_zh": "右侧扣带24′区后部 (p24pr)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "p24pr",
+        "Area Posterior 24 prime",
+        "扣带24′区后部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 238,
+      "source_id": 1058,
+      "source_name": "R_33pr",
+      "layer": "atlas",
+      "name_en": "Right Area 33 prime (33pr)",
+      "name_zh": "右侧扣带33′区 (33pr)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "33pr",
+        "Area 33 prime",
+        "扣带33′区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 239,
+      "source_id": 1059,
+      "source_name": "R_a24pr",
+      "layer": "atlas",
+      "name_en": "Right Anterior 24 prime (a24pr)",
+      "name_zh": "右侧扣带24′区前部 (a24pr)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "a24pr",
+        "Anterior 24 prime",
+        "扣带24′区前部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 240,
+      "source_id": 1060,
+      "source_name": "R_p32pr",
+      "layer": "atlas",
+      "name_en": "Right Area p32 prime (p32pr)",
+      "name_zh": "右侧扣带32′区后部 (p32pr)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "p32pr",
+        "Area p32 prime",
+        "扣带32′区后部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 241,
+      "source_id": 1061,
+      "source_name": "R_a24",
+      "layer": "atlas",
+      "name_en": "Right Area a24 (a24)",
+      "name_zh": "右侧前扣带24区前部 (a24)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "a24",
+        "Area a24",
+        "前扣带24区前部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 242,
+      "source_id": 1062,
+      "source_name": "R_d32",
+      "layer": "atlas",
+      "name_en": "Right Area dorsal 32 (d32)",
+      "name_zh": "右侧前扣带32区背侧部 (d32)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "d32",
+        "Area dorsal 32",
+        "前扣带32区背侧部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 243,
+      "source_id": 1063,
+      "source_name": "R_8BM",
+      "layer": "atlas",
+      "name_en": "Right Area 8BM (8BM)",
+      "name_zh": "右侧前扣带与内侧前额叶8BM区 (8BM)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "8BM",
+        "Area 8BM",
+        "前扣带与内侧前额叶8BM区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 244,
+      "source_id": 1064,
+      "source_name": "R_p32",
+      "layer": "atlas",
+      "name_en": "Right Area p32 (p32)",
+      "name_zh": "右侧前扣带与内侧前额叶p32区 (p32)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "p32",
+        "Area p32",
+        "前扣带与内侧前额叶p32区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 245,
+      "source_id": 1065,
+      "source_name": "R_10r",
+      "layer": "atlas",
+      "name_en": "Right Area 10r (10r)",
+      "name_zh": "右侧前扣带与内侧前额叶10r区 (10r)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "10r",
+        "Area 10r",
+        "前扣带与内侧前额叶10r区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 246,
+      "source_id": 1066,
+      "source_name": "R_47m",
+      "layer": "atlas",
+      "name_en": "Right Area 47m (47m)",
+      "name_zh": "右侧眶额与额极皮层47m区 (47m)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "47m",
+        "Area 47m",
+        "眶额与额极皮层47m区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 247,
+      "source_id": 1067,
+      "source_name": "R_8Av",
+      "layer": "atlas",
+      "name_en": "Right Area 8Av (8Av)",
+      "name_zh": "右侧背外侧前额叶8Av区 (8Av)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "8Av",
+        "Area 8Av",
+        "背外侧前额叶8Av区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 248,
+      "source_id": 1068,
+      "source_name": "R_8Ad",
+      "layer": "atlas",
+      "name_en": "Right Area 8Ad (8Ad)",
+      "name_zh": "右侧背外侧前额叶8Ad区 (8Ad)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "8Ad",
+        "Area 8Ad",
+        "背外侧前额叶8Ad区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 249,
+      "source_id": 1069,
+      "source_name": "R_9m",
+      "layer": "atlas",
+      "name_en": "Right Area 9 Middle (9m)",
+      "name_zh": "右侧前扣带与内侧前额叶9m区 (9m)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "9m",
+        "Area 9 Middle",
+        "前扣带与内侧前额叶9m区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 250,
+      "source_id": 1070,
+      "source_name": "R_8BL",
+      "layer": "atlas",
+      "name_en": "Right Area 8B Lateral (8BL)",
+      "name_zh": "右侧背外侧前额叶8BL区 (8BL)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "8BL",
+        "Area 8B Lateral",
+        "背外侧前额叶8BL区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 251,
+      "source_id": 1071,
+      "source_name": "R_9p",
+      "layer": "atlas",
+      "name_en": "Right Area 9 Posterior (9p)",
+      "name_zh": "右侧背外侧前额叶9p区 (9p)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "9p",
+        "Area 9 Posterior",
+        "背外侧前额叶9p区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 252,
+      "source_id": 1072,
+      "source_name": "R_10d",
+      "layer": "atlas",
+      "name_en": "Right Area 10d (10d)",
+      "name_zh": "右侧眶额与额极皮层10d区 (10d)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "10d",
+        "Area 10d",
+        "眶额与额极皮层10d区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 253,
+      "source_id": 1073,
+      "source_name": "R_8C",
+      "layer": "atlas",
+      "name_en": "Right Area 8C (8C)",
+      "name_zh": "右侧背外侧前额叶8C区 (8C)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "8C",
+        "Area 8C",
+        "背外侧前额叶8C区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 254,
+      "source_id": 1074,
+      "source_name": "R_44",
+      "layer": "atlas",
+      "name_en": "Right Area 44 (44)",
+      "name_zh": "右侧额下皮层44区 (44)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "44",
+        "Area 44",
+        "额下皮层44区",
+        "BA44"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 255,
+      "source_id": 1075,
+      "source_name": "R_45",
+      "layer": "atlas",
+      "name_en": "Right Area 45 (45)",
+      "name_zh": "右侧额下皮层45区 (45)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "45",
+        "Area 45",
+        "额下皮层45区",
+        "BA45"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 256,
+      "source_id": 1076,
+      "source_name": "R_47l",
+      "layer": "atlas",
+      "name_en": "Right Area 47l (47 lateral) (47l)",
+      "name_zh": "右侧额下皮层47区外侧部 (47l)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "47l",
+        "Area 47l (47 lateral)",
+        "额下皮层47区外侧部"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 257,
+      "source_id": 1077,
+      "source_name": "R_a47r",
+      "layer": "atlas",
+      "name_en": "Right Area anterior 47r (a47r)",
+      "name_zh": "右侧额下皮层a47r区 (a47r)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "a47r",
+        "Area anterior 47r",
+        "额下皮层a47r区"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 258,
+      "source_id": 1078,
+      "source_name": "R_6r",
+      "layer": "atlas",
+      "name_en": "Right Rostral Area 6 (6r)",
+      "name_zh": "右侧运动前皮层6区吻侧部 (6r)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "6r",
+        "Rostral Area 6",
+        "运动前皮层6区吻侧部"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 259,
+      "source_id": 1079,
+      "source_name": "R_IFJa",
+      "layer": "atlas",
+      "name_en": "Right Area IFJa (IFJa)",
+      "name_zh": "右侧额下交界区前部 (IFJa)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "IFJa",
+        "Area IFJa",
+        "额下交界区前部"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 260,
+      "source_id": 1080,
+      "source_name": "R_IFJp",
+      "layer": "atlas",
+      "name_en": "Right Area IFJp (IFJp)",
+      "name_zh": "右侧额下交界区后部 (IFJp)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "IFJp",
+        "Area IFJp",
+        "额下交界区后部"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 261,
+      "source_id": 1081,
+      "source_name": "R_IFSp",
+      "layer": "atlas",
+      "name_en": "Right Area IFSp (IFSp)",
+      "name_zh": "右侧额下沟后区 (IFSp)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "IFSp",
+        "Area IFSp",
+        "额下沟后区"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 262,
+      "source_id": 1082,
+      "source_name": "R_IFSa",
+      "layer": "atlas",
+      "name_en": "Right Area IFSa (IFSa)",
+      "name_zh": "右侧额下沟前区 (IFSa)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "IFSa",
+        "Area IFSa",
+        "额下沟前区"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 263,
+      "source_id": 1083,
+      "source_name": "R_p9-46v",
+      "layer": "atlas",
+      "name_en": "Right Area posterior 9-46v (p9-46v)",
+      "name_zh": "右侧背外侧前额叶9-46v区后部 (p9-46v)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "p9-46v",
+        "Area posterior 9-46v",
+        "背外侧前额叶9-46v区后部"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 264,
+      "source_id": 1084,
+      "source_name": "R_46",
+      "layer": "atlas",
+      "name_en": "Right Area 46 (46)",
+      "name_zh": "右侧背外侧前额叶46区 (46)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "46",
+        "Area 46",
+        "背外侧前额叶46区",
+        "BA46"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 265,
+      "source_id": 1085,
+      "source_name": "R_a9-46v",
+      "layer": "atlas",
+      "name_en": "Right Area anterior 9-46v (a9-46v)",
+      "name_zh": "右侧背外侧前额叶9-46v区前部 (a9-46v)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "a9-46v",
+        "Area anterior 9-46v",
+        "背外侧前额叶9-46v区前部"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 266,
+      "source_id": 1086,
+      "source_name": "R_9-46d",
+      "layer": "atlas",
+      "name_en": "Right Area 9-46d (9-46d)",
+      "name_zh": "右侧背外侧前额叶9-46d区 (9-46d)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "9-46d",
+        "Area 9-46d",
+        "背外侧前额叶9-46d区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 267,
+      "source_id": 1087,
+      "source_name": "R_9a",
+      "layer": "atlas",
+      "name_en": "Right Area 9 anterior (9a)",
+      "name_zh": "右侧背外侧前额叶9a区 (9a)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "9a",
+        "Area 9 anterior",
+        "背外侧前额叶9a区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 268,
+      "source_id": 1088,
+      "source_name": "R_10v",
+      "layer": "atlas",
+      "name_en": "Right Area 10v (10v)",
+      "name_zh": "右侧前扣带与内侧前额叶10v区 (10v)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "10v",
+        "Area 10v",
+        "前扣带与内侧前额叶10v区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 269,
+      "source_id": 1089,
+      "source_name": "R_a10p",
+      "layer": "atlas",
+      "name_en": "Right Area anterior 10p (a10p)",
+      "name_zh": "右侧眶额与额极皮层a10p区 (a10p)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "a10p",
+        "Area anterior 10p",
+        "眶额与额极皮层a10p区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 270,
+      "source_id": 1090,
+      "source_name": "R_10pp",
+      "layer": "atlas",
+      "name_en": "Right Polar 10p (10pp)",
+      "name_zh": "右侧眶额与额极皮层10pp区 (10pp)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "10pp",
+        "Polar 10p",
+        "眶额与额极皮层10pp区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 271,
+      "source_id": 1091,
+      "source_name": "R_11l",
+      "layer": "atlas",
+      "name_en": "Right Area 11l (11l)",
+      "name_zh": "右侧眶额与额极皮层11l区 (11l)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "11l",
+        "Area 11l",
+        "眶额与额极皮层11l区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 272,
+      "source_id": 1092,
+      "source_name": "R_13l",
+      "layer": "atlas",
+      "name_en": "Right Area 13l (13l)",
+      "name_zh": "右侧眶额与额极皮层13l区 (13l)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "13l",
+        "Area 13l",
+        "眶额与额极皮层13l区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 273,
+      "source_id": 1093,
+      "source_name": "R_OFC",
+      "layer": "atlas",
+      "name_en": "Right Orbital Frontal Complex (OFC)",
+      "name_zh": "右侧眶额复合体 (OFC)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "OFC",
+        "Orbital Frontal Complex",
+        "眶额复合体"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 274,
+      "source_id": 1094,
+      "source_name": "R_47s",
+      "layer": "atlas",
+      "name_en": "Right Area 47s (47s)",
+      "name_zh": "右侧眶额与额极皮层47s区 (47s)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "47s",
+        "Area 47s",
+        "眶额与额极皮层47s区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 275,
+      "source_id": 1095,
+      "source_name": "R_LIPd",
+      "layer": "atlas",
+      "name_en": "Right Area Lateral Intraparietal dorsal (LIPd)",
+      "name_zh": "右侧外侧顶内区背侧部 (LIPd)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "LIPd",
+        "Area Lateral Intraparietal dorsal",
+        "外侧顶内区背侧部"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 276,
+      "source_id": 1096,
+      "source_name": "R_6a",
+      "layer": "atlas",
+      "name_en": "Right Area 6 anterior (6a)",
+      "name_zh": "右侧运动前皮层6区前部 (6a)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 8,
+      "aliases": [
+        "6a",
+        "Area 6 anterior",
+        "运动前皮层6区前部"
+      ],
+      "related_terms": [
+        "运动前皮层",
+        "Premotor"
+      ],
+      "color": "#7ca368"
+    },
+    {
+      "id": 277,
+      "source_id": 1097,
+      "source_name": "R_i6-8",
+      "layer": "atlas",
+      "name_en": "Right Inferior 6-8 Transitional Area (i6-8)",
+      "name_zh": "右侧6区与8区下方过渡区 (i6-8)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "i6-8",
+        "Inferior 6-8 Transitional Area",
+        "6区与8区下方过渡区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 278,
+      "source_id": 1098,
+      "source_name": "R_s6-8",
+      "layer": "atlas",
+      "name_en": "Right Superior 6-8 Transitional Area (s6-8)",
+      "name_zh": "右侧6区与8区上方过渡区 (s6-8)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 22,
+      "aliases": [
+        "s6-8",
+        "Superior 6-8 Transitional Area",
+        "6区与8区上方过渡区"
+      ],
+      "related_terms": [
+        "背外侧前额叶",
+        "Dorsolateral Prefrontal"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 279,
+      "source_id": 1099,
+      "source_name": "R_43",
+      "layer": "atlas",
+      "name_en": "Right Area 43 (43)",
+      "name_zh": "右侧后岛盖皮层43区 (43)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "43",
+        "Area 43",
+        "后岛盖皮层43区",
+        "BA43"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 280,
+      "source_id": 1100,
+      "source_name": "R_OP4",
+      "layer": "atlas",
+      "name_en": "Right Area OP4-PV (OP4)",
+      "name_zh": "右侧后岛盖皮层OP4区 (OP4)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "OP4",
+        "Area OP4-PV",
+        "后岛盖皮层OP4区"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 281,
+      "source_id": 1101,
+      "source_name": "R_OP1",
+      "layer": "atlas",
+      "name_en": "Right Area OP1-SII (OP1)",
+      "name_zh": "右侧后岛盖皮层OP1区 (OP1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "OP1",
+        "Area OP1-SII",
+        "后岛盖皮层OP1区"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 282,
+      "source_id": 1102,
+      "source_name": "R_OP2-3",
+      "layer": "atlas",
+      "name_en": "Right Area OP2-3-VS (OP2-3)",
+      "name_zh": "右侧后岛盖皮层OP2-3区 (OP2-3)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "OP2-3",
+        "Area OP2-3-VS",
+        "后岛盖皮层OP2-3区"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 283,
+      "source_id": 1103,
+      "source_name": "R_52",
+      "layer": "atlas",
+      "name_en": "Right Area 52 (52)",
+      "name_zh": "右侧早期听觉皮层52区 (52)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "52",
+        "Area 52",
+        "早期听觉皮层52区",
+        "BA52"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 284,
+      "source_id": 1104,
+      "source_name": "R_RI",
+      "layer": "atlas",
+      "name_en": "Right Retroinsular Cortex (RI)",
+      "name_zh": "右侧岛后皮层 (RI)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "RI",
+        "Retroinsular Cortex",
+        "岛后皮层"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 285,
+      "source_id": 1105,
+      "source_name": "R_PFcm",
+      "layer": "atlas",
+      "name_en": "Right Area PFcm (PFcm)",
+      "name_zh": "右侧早期听觉皮层PFcm区 (PFcm)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "PFcm",
+        "Area PFcm",
+        "早期听觉皮层PFcm区"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 286,
+      "source_id": 1106,
+      "source_name": "R_PoI2",
+      "layer": "atlas",
+      "name_en": "Right Posterior Insular Area 2 (PoI2)",
+      "name_zh": "右侧后岛区2 (PoI2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "PoI2",
+        "Posterior Insular Area 2",
+        "后岛区2"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 287,
+      "source_id": 1107,
+      "source_name": "R_TA2",
+      "layer": "atlas",
+      "name_en": "Right Area TA2 (TA2)",
+      "name_zh": "右侧听觉联合皮层TA2区 (TA2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "TA2",
+        "Area TA2",
+        "听觉联合皮层TA2区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 288,
+      "source_id": 1108,
+      "source_name": "R_FOP4",
+      "layer": "atlas",
+      "name_en": "Right Frontal Opercular Area 4 (FOP4)",
+      "name_zh": "右侧额岛盖区4 (FOP4)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "FOP4",
+        "Frontal Opercular Area 4",
+        "额岛盖区4"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 289,
+      "source_id": 1109,
+      "source_name": "R_MI",
+      "layer": "atlas",
+      "name_en": "Right Middle Insular Area (MI)",
+      "name_zh": "右侧岛叶中区 (MI)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "MI",
+        "Middle Insular Area",
+        "岛叶中区"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 290,
+      "source_id": 1110,
+      "source_name": "R_Pir",
+      "layer": "atlas",
+      "name_en": "Right Piriform Cortex (Pir)",
+      "name_zh": "右侧梨状皮层 (Pir)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "Pir",
+        "Piriform Cortex",
+        "梨状皮层"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 291,
+      "source_id": 1111,
+      "source_name": "R_AVI",
+      "layer": "atlas",
+      "name_en": "Right Anterior Ventral Insular Area (AVI)",
+      "name_zh": "右侧前腹侧岛区 (AVI)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "AVI",
+        "Anterior Ventral Insular Area",
+        "前腹侧岛区"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 292,
+      "source_id": 1112,
+      "source_name": "R_AAIC",
+      "layer": "atlas",
+      "name_en": "Right Anterior Agranular Insula Complex (AAIC)",
+      "name_zh": "右侧前无颗粒岛叶复合体 (AAIC)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "AAIC",
+        "Anterior Agranular Insula Complex",
+        "前无颗粒岛叶复合体"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 293,
+      "source_id": 1113,
+      "source_name": "R_FOP1",
+      "layer": "atlas",
+      "name_en": "Right Frontal Opercular Area 1 (FOP1)",
+      "name_zh": "右侧额岛盖区1 (FOP1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 9,
+      "aliases": [
+        "FOP1",
+        "Frontal Opercular Area 1",
+        "额岛盖区1"
+      ],
+      "related_terms": [
+        "后岛盖皮层",
+        "Posterior Opercular"
+      ],
+      "color": "#b98763"
+    },
+    {
+      "id": 294,
+      "source_id": 1114,
+      "source_name": "R_FOP3",
+      "layer": "atlas",
+      "name_en": "Right Frontal Opercular Area 3 (FOP3)",
+      "name_zh": "右侧额岛盖区3 (FOP3)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "FOP3",
+        "Frontal Opercular Area 3",
+        "额岛盖区3"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 295,
+      "source_id": 1115,
+      "source_name": "R_FOP2",
+      "layer": "atlas",
+      "name_en": "Right Frontal Opercular Area 2 (FOP2)",
+      "name_zh": "右侧额岛盖区2 (FOP2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "FOP2",
+        "Frontal Opercular Area 2",
+        "额岛盖区2"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 296,
+      "source_id": 1116,
+      "source_name": "R_PFt",
+      "layer": "atlas",
+      "name_en": "Right Area PFt (PFt)",
+      "name_zh": "右侧顶下小叶PFt区 (PFt)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PFt",
+        "Area PFt",
+        "顶下小叶PFt区"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 297,
+      "source_id": 1117,
+      "source_name": "R_AIP",
+      "layer": "atlas",
+      "name_en": "Right Anterior Intraparietal Area (AIP)",
+      "name_zh": "右侧前顶内区 (AIP)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 16,
+      "aliases": [
+        "AIP",
+        "Anterior Intraparietal Area",
+        "前顶内区"
+      ],
+      "related_terms": [
+        "顶上小叶",
+        "Superior Parietal"
+      ],
+      "color": "#5c978d"
+    },
+    {
+      "id": 298,
+      "source_id": 1118,
+      "source_name": "R_EC",
+      "layer": "atlas",
+      "name_en": "Right Entorhinal Cortex (EC)",
+      "name_zh": "右侧内嗅皮层 (EC)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "EC",
+        "Entorhinal Cortex",
+        "内嗅皮层"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 299,
+      "source_id": 1119,
+      "source_name": "R_PreS",
+      "layer": "atlas",
+      "name_en": "Right Presubiculum (PreS)",
+      "name_zh": "右侧前下托 (PreS)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PreS",
+        "Presubiculum",
+        "前下托"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 300,
+      "source_id": 1120,
+      "source_name": "R_H",
+      "layer": "atlas",
+      "name_en": "Right Hippocampus (H)",
+      "name_zh": "右侧海马 (H)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "H",
+        "Hippocampus",
+        "海马"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 301,
+      "source_id": 1121,
+      "source_name": "R_ProS",
+      "layer": "atlas",
+      "name_en": "Right Prostriate Area (ProS)",
+      "name_zh": "右侧原纹区 (ProS)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "ProS",
+        "Prostriate Area",
+        "原纹区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 302,
+      "source_id": 1122,
+      "source_name": "R_PeEc",
+      "layer": "atlas",
+      "name_en": "Right Perirhinal Ectorhinal Cortex (PeEc)",
+      "name_zh": "右侧嗅周与外嗅皮层 (PeEc)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PeEc",
+        "Perirhinal Ectorhinal Cortex",
+        "嗅周与外嗅皮层"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 303,
+      "source_id": 1123,
+      "source_name": "R_STGa",
+      "layer": "atlas",
+      "name_en": "Right Area STGa (STGa)",
+      "name_zh": "右侧听觉联合皮层STGa区 (STGa)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STGa",
+        "Area STGa",
+        "听觉联合皮层STGa区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 304,
+      "source_id": 1124,
+      "source_name": "R_PBelt",
+      "layer": "atlas",
+      "name_en": "Right Parabelt Complex (PBelt)",
+      "name_zh": "右侧旁带复合体 (PBelt)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "PBelt",
+        "Parabelt Complex",
+        "旁带复合体"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 305,
+      "source_id": 1125,
+      "source_name": "R_A5",
+      "layer": "atlas",
+      "name_en": "Right Auditory 5 Complex (A5)",
+      "name_zh": "右侧听觉5区复合体 (A5)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "A5",
+        "Auditory 5 Complex",
+        "听觉5区复合体"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 306,
+      "source_id": 1126,
+      "source_name": "R_PHA1",
+      "layer": "atlas",
+      "name_en": "Right Parahippocampal Area 1 (PHA1)",
+      "name_zh": "右侧海马旁区1 (PHA1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PHA1",
+        "Parahippocampal Area 1",
+        "海马旁区1"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 307,
+      "source_id": 1127,
+      "source_name": "R_PHA3",
+      "layer": "atlas",
+      "name_en": "Right Parahippocampal Area 3 (PHA3)",
+      "name_zh": "右侧海马旁区3 (PHA3)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PHA3",
+        "Parahippocampal Area 3",
+        "海马旁区3"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 308,
+      "source_id": 1128,
+      "source_name": "R_STSda",
+      "layer": "atlas",
+      "name_en": "Right Area STSd anterior (STSda)",
+      "name_zh": "右侧颞上沟背侧前区 (STSda)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STSda",
+        "Area STSd anterior",
+        "颞上沟背侧前区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 309,
+      "source_id": 1129,
+      "source_name": "R_STSdp",
+      "layer": "atlas",
+      "name_en": "Right Area STSd posterior (STSdp)",
+      "name_zh": "右侧颞上沟背侧后区 (STSdp)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STSdp",
+        "Area STSd posterior",
+        "颞上沟背侧后区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 310,
+      "source_id": 1130,
+      "source_name": "R_STSvp",
+      "layer": "atlas",
+      "name_en": "Right Area STSv posterior (STSvp)",
+      "name_zh": "右侧颞上沟腹侧后区 (STSvp)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STSvp",
+        "Area STSv posterior",
+        "颞上沟腹侧后区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 311,
+      "source_id": 1131,
+      "source_name": "R_TGd",
+      "layer": "atlas",
+      "name_en": "Right Area TG dorsal (TGd)",
+      "name_zh": "右侧颞极TG区背侧部 (TGd)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TGd",
+        "Area TG dorsal",
+        "颞极TG区背侧部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 312,
+      "source_id": 1132,
+      "source_name": "R_TE1a",
+      "layer": "atlas",
+      "name_en": "Right Area TE1 anterior (TE1a)",
+      "name_zh": "右侧颞叶TE1区前部 (TE1a)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE1a",
+        "Area TE1 anterior",
+        "颞叶TE1区前部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 313,
+      "source_id": 1133,
+      "source_name": "R_TE1p",
+      "layer": "atlas",
+      "name_en": "Right Area TE1 posterior (TE1p)",
+      "name_zh": "右侧颞叶TE1区后部 (TE1p)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE1p",
+        "Area TE1 posterior",
+        "颞叶TE1区后部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 314,
+      "source_id": 1134,
+      "source_name": "R_TE2a",
+      "layer": "atlas",
+      "name_en": "Right Area TE2 anterior (TE2a)",
+      "name_zh": "右侧颞叶TE2区前部 (TE2a)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE2a",
+        "Area TE2 anterior",
+        "颞叶TE2区前部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 315,
+      "source_id": 1135,
+      "source_name": "R_TF",
+      "layer": "atlas",
+      "name_en": "Right Area TF (TF)",
+      "name_zh": "右侧内侧颞叶TF区 (TF)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "TF",
+        "Area TF",
+        "内侧颞叶TF区"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 316,
+      "source_id": 1136,
+      "source_name": "R_TE2p",
+      "layer": "atlas",
+      "name_en": "Right Area TE2 posterior (TE2p)",
+      "name_zh": "右侧颞叶TE2区后部 (TE2p)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE2p",
+        "Area TE2 posterior",
+        "颞叶TE2区后部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 317,
+      "source_id": 1137,
+      "source_name": "R_PHT",
+      "layer": "atlas",
+      "name_en": "Right Area PHT (PHT)",
+      "name_zh": "右侧外侧颞叶PHT区 (PHT)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "PHT",
+        "Area PHT",
+        "外侧颞叶PHT区"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 318,
+      "source_id": 1138,
+      "source_name": "R_PH",
+      "layer": "atlas",
+      "name_en": "Right Area PH (PH)",
+      "name_zh": "右侧MT+复合体及邻近视觉区PH区 (PH)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "PH",
+        "Area PH",
+        "MT+复合体及邻近视觉区PH区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 319,
+      "source_id": 1139,
+      "source_name": "R_TPOJ1",
+      "layer": "atlas",
+      "name_en": "Right Area Temporo-Parieto-Occipital Junction 1 (TPOJ1)",
+      "name_zh": "右侧颞顶枕交界区1 (TPOJ1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "TPOJ1",
+        "Area Temporo-Parieto-Occipital Junction 1",
+        "颞顶枕交界区1"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto-Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 320,
+      "source_id": 1140,
+      "source_name": "R_TPOJ2",
+      "layer": "atlas",
+      "name_en": "Right Area Temporo-Parieto-Occipital Junction 2 (TPOJ2)",
+      "name_zh": "右侧颞顶枕交界区2 (TPOJ2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "TPOJ2",
+        "Area Temporo-Parieto-Occipital Junction 2",
+        "颞顶枕交界区2"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto-Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 321,
+      "source_id": 1141,
+      "source_name": "R_TPOJ3",
+      "layer": "atlas",
+      "name_en": "Right Area Temporo-Parieto-Occipital Junction 3 (TPOJ3)",
+      "name_zh": "右侧颞顶枕交界区3 (TPOJ3)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 15,
+      "aliases": [
+        "TPOJ3",
+        "Area Temporo-Parieto-Occipital Junction 3",
+        "颞顶枕交界区3"
+      ],
+      "related_terms": [
+        "颞顶枕交界区",
+        "Temporo-Parieto-Occipital Junction"
+      ],
+      "color": "#bc7f74"
+    },
+    {
+      "id": 322,
+      "source_id": 1142,
+      "source_name": "R_DVT",
+      "layer": "atlas",
+      "name_en": "Right Dorsal Transitional Visual Area (DVT)",
+      "name_zh": "右侧背侧过渡视觉区 (DVT)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "DVT",
+        "Dorsal Transitional Visual Area",
+        "背侧过渡视觉区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 323,
+      "source_id": 1143,
+      "source_name": "R_PGp",
+      "layer": "atlas",
+      "name_en": "Right Area PGp (PGp)",
+      "name_zh": "右侧顶下小叶PGp区 (PGp)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PGp",
+        "Area PGp",
+        "顶下小叶PGp区"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 324,
+      "source_id": 1144,
+      "source_name": "R_IP2",
+      "layer": "atlas",
+      "name_en": "Right Area Intraparietal 2 (IP2)",
+      "name_zh": "右侧顶内区2 (IP2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "IP2",
+        "Area Intraparietal 2",
+        "顶内区2"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 325,
+      "source_id": 1145,
+      "source_name": "R_IP1",
+      "layer": "atlas",
+      "name_en": "Right Area Intraparietal 1 (IP1)",
+      "name_zh": "右侧顶内区1 (IP1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "IP1",
+        "Area Intraparietal 1",
+        "顶内区1"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 326,
+      "source_id": 1146,
+      "source_name": "R_IP0",
+      "layer": "atlas",
+      "name_en": "Right Area Intraparietal 0 (IP0)",
+      "name_zh": "右侧顶内区0 (IP0)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "IP0",
+        "Area Intraparietal 0",
+        "顶内区0"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 327,
+      "source_id": 1147,
+      "source_name": "R_PFop",
+      "layer": "atlas",
+      "name_en": "Right Area PF Opercular (PFop)",
+      "name_zh": "右侧顶下小叶PF区岛盖部 (PFop)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PFop",
+        "Area PF Opercular",
+        "顶下小叶PF区岛盖部"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 328,
+      "source_id": 1148,
+      "source_name": "R_PF",
+      "layer": "atlas",
+      "name_en": "Right Area PF Complex (PF)",
+      "name_zh": "右侧顶下小叶PF复合体 (PF)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PF",
+        "Area PF Complex",
+        "顶下小叶PF复合体"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 329,
+      "source_id": 1149,
+      "source_name": "R_PFm",
+      "layer": "atlas",
+      "name_en": "Right Area PFm Complex (PFm)",
+      "name_zh": "右侧顶下小叶PFm复合体 (PFm)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PFm",
+        "Area PFm Complex",
+        "顶下小叶PFm复合体"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 330,
+      "source_id": 1150,
+      "source_name": "R_PGi",
+      "layer": "atlas",
+      "name_en": "Right Area PGi (PGi)",
+      "name_zh": "右侧顶下小叶PGi区 (PGi)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PGi",
+        "Area PGi",
+        "顶下小叶PGi区"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 331,
+      "source_id": 1151,
+      "source_name": "R_PGs",
+      "layer": "atlas",
+      "name_en": "Right Area PGs (PGs)",
+      "name_zh": "右侧顶下小叶PGs区 (PGs)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 17,
+      "aliases": [
+        "PGs",
+        "Area PGs",
+        "顶下小叶PGs区"
+      ],
+      "related_terms": [
+        "顶下小叶",
+        "Inferior Parietal"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 332,
+      "source_id": 1152,
+      "source_name": "R_V6A",
+      "layer": "atlas",
+      "name_en": "Right Area V6A (V6A)",
+      "name_zh": "右侧背侧视觉通路V6A区 (V6A)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 3,
+      "aliases": [
+        "V6A",
+        "Area V6A",
+        "背侧视觉通路V6A区"
+      ],
+      "related_terms": [
+        "背侧视觉通路",
+        "Dorsal Stream Visual"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 333,
+      "source_id": 1153,
+      "source_name": "R_VMV1",
+      "layer": "atlas",
+      "name_en": "Right Ventromedial Visual Area 1 (VMV1)",
+      "name_zh": "右侧腹内侧视觉区1 (VMV1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "VMV1",
+        "Ventromedial Visual Area 1",
+        "腹内侧视觉区1"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 334,
+      "source_id": 1154,
+      "source_name": "R_VMV3",
+      "layer": "atlas",
+      "name_en": "Right Ventromedial Visual Area 3 (VMV3)",
+      "name_zh": "右侧腹内侧视觉区3 (VMV3)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "VMV3",
+        "Ventromedial Visual Area 3",
+        "腹内侧视觉区3"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 335,
+      "source_id": 1155,
+      "source_name": "R_PHA2",
+      "layer": "atlas",
+      "name_en": "Right Parahippocampal Area 2 (PHA2)",
+      "name_zh": "右侧海马旁区2 (PHA2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 13,
+      "aliases": [
+        "PHA2",
+        "Parahippocampal Area 2",
+        "海马旁区2"
+      ],
+      "related_terms": [
+        "内侧颞叶",
+        "Medial Temporal"
+      ],
+      "color": "#9c885c"
+    },
+    {
+      "id": 336,
+      "source_id": 1156,
+      "source_name": "R_V4t",
+      "layer": "atlas",
+      "name_en": "Right Area V4t (V4t)",
+      "name_zh": "右侧MT+复合体及邻近视觉区V4t区 (V4t)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "V4t",
+        "Area V4t",
+        "MT+复合体及邻近视觉区V4t区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 337,
+      "source_id": 1157,
+      "source_name": "R_FST",
+      "layer": "atlas",
+      "name_en": "Right Area FST (FST)",
+      "name_zh": "右侧MT+复合体及邻近视觉区FST区 (FST)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "FST",
+        "Area FST",
+        "MT+复合体及邻近视觉区FST区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 338,
+      "source_id": 1158,
+      "source_name": "R_V3CD",
+      "layer": "atlas",
+      "name_en": "Right Area V3CD (V3CD)",
+      "name_zh": "右侧MT+复合体及邻近视觉区V3CD区 (V3CD)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "V3CD",
+        "Area V3CD",
+        "MT+复合体及邻近视觉区V3CD区"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 339,
+      "source_id": 1159,
+      "source_name": "R_LO3",
+      "layer": "atlas",
+      "name_en": "Right Area Lateral Occipital 3 (LO3)",
+      "name_zh": "右侧外侧枕区3 (LO3)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 5,
+      "aliases": [
+        "LO3",
+        "Area Lateral Occipital 3",
+        "外侧枕区3"
+      ],
+      "related_terms": [
+        "MT+复合体及邻近视觉区",
+        "MT+ Complex and Neighboring Visual Areas"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 340,
+      "source_id": 1160,
+      "source_name": "R_VMV2",
+      "layer": "atlas",
+      "name_en": "Right Ventromedial Visual Area 2 (VMV2)",
+      "name_zh": "右侧腹内侧视觉区2 (VMV2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "VMV2",
+        "Ventromedial Visual Area 2",
+        "腹内侧视觉区2"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 341,
+      "source_id": 1161,
+      "source_name": "R_31pd",
+      "layer": "atlas",
+      "name_en": "Right Area 31pd (31pd)",
+      "name_zh": "右侧后扣带31p区背侧部 (31pd)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "31pd",
+        "Area 31pd",
+        "后扣带31p区背侧部"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 342,
+      "source_id": 1162,
+      "source_name": "R_31a",
+      "layer": "atlas",
+      "name_en": "Right Area 31a (31a)",
+      "name_zh": "右侧后扣带皮层31a区 (31a)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 18,
+      "aliases": [
+        "31a",
+        "Area 31a",
+        "后扣带皮层31a区"
+      ],
+      "related_terms": [
+        "后扣带皮层",
+        "Posterior Cingulate"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 343,
+      "source_id": 1163,
+      "source_name": "R_VVC",
+      "layer": "atlas",
+      "name_en": "Right Ventral Visual Complex (VVC)",
+      "name_zh": "右侧腹侧视觉复合体 (VVC)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 4,
+      "aliases": [
+        "VVC",
+        "Ventral Visual Complex",
+        "腹侧视觉复合体"
+      ],
+      "related_terms": [
+        "腹侧视觉通路",
+        "Ventral Stream Visual"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 344,
+      "source_id": 1164,
+      "source_name": "R_25",
+      "layer": "atlas",
+      "name_en": "Right Area 25 (25)",
+      "name_zh": "右侧前扣带与内侧前额叶25区 (25)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "25",
+        "Area 25",
+        "前扣带与内侧前额叶25区",
+        "BA25"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 345,
+      "source_id": 1165,
+      "source_name": "R_s32",
+      "layer": "atlas",
+      "name_en": "Right Area s32 (s32)",
+      "name_zh": "右侧前扣带与内侧前额叶s32区 (s32)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "s32",
+        "Area s32",
+        "前扣带与内侧前额叶s32区"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 346,
+      "source_id": 1166,
+      "source_name": "R_pOFC",
+      "layer": "atlas",
+      "name_en": "Right Posterior OFC Complex (pOFC)",
+      "name_zh": "右侧后眶额复合体 (pOFC)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "pOFC",
+        "Posterior OFC Complex",
+        "后眶额复合体"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 347,
+      "source_id": 1167,
+      "source_name": "R_PoI1",
+      "layer": "atlas",
+      "name_en": "Right Area Posterior Insular 1 (PoI1)",
+      "name_zh": "右侧后岛区1 (PoI1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "PoI1",
+        "Area Posterior Insular 1",
+        "后岛区1"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 348,
+      "source_id": 1168,
+      "source_name": "R_Ig",
+      "layer": "atlas",
+      "name_en": "Right Insular Granular Complex (Ig)",
+      "name_zh": "右侧颗粒岛叶复合体 (Ig)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "Ig",
+        "Insular Granular Complex",
+        "颗粒岛叶复合体"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 349,
+      "source_id": 1169,
+      "source_name": "R_FOP5",
+      "layer": "atlas",
+      "name_en": "Right Area Frontal Opercular 5 (FOP5)",
+      "name_zh": "右侧额岛盖区5 (FOP5)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "FOP5",
+        "Area Frontal Opercular 5",
+        "额岛盖区5"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 350,
+      "source_id": 1170,
+      "source_name": "R_p10p",
+      "layer": "atlas",
+      "name_en": "Right Area posterior 10p (p10p)",
+      "name_zh": "右侧眶额与额极皮层p10p区 (p10p)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 20,
+      "aliases": [
+        "p10p",
+        "Area posterior 10p",
+        "眶额与额极皮层p10p区"
+      ],
+      "related_terms": [
+        "眶额与额极皮层",
+        "Orbital and Polar Frontal"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 351,
+      "source_id": 1171,
+      "source_name": "R_p47r",
+      "layer": "atlas",
+      "name_en": "Right Area posterior 47r (p47r)",
+      "name_zh": "右侧额下皮层p47r区 (p47r)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 21,
+      "aliases": [
+        "p47r",
+        "Area posterior 47r",
+        "额下皮层p47r区"
+      ],
+      "related_terms": [
+        "额下皮层",
+        "Inferior Frontal"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 352,
+      "source_id": 1172,
+      "source_name": "R_TGv",
+      "layer": "atlas",
+      "name_en": "Right Area TG Ventral (TGv)",
+      "name_zh": "右侧颞极TG区腹侧部 (TGv)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TGv",
+        "Area TG Ventral",
+        "颞极TG区腹侧部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 353,
+      "source_id": 1173,
+      "source_name": "R_MBelt",
+      "layer": "atlas",
+      "name_en": "Right Medial Belt Complex (MBelt)",
+      "name_zh": "右侧内侧听觉带复合体 (MBelt)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "MBelt",
+        "Medial Belt Complex",
+        "内侧听觉带复合体"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 354,
+      "source_id": 1174,
+      "source_name": "R_LBelt",
+      "layer": "atlas",
+      "name_en": "Right Lateral Belt Complex (LBelt)",
+      "name_zh": "右侧外侧听觉带复合体 (LBelt)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 10,
+      "aliases": [
+        "LBelt",
+        "Lateral Belt Complex",
+        "外侧听觉带复合体"
+      ],
+      "related_terms": [
+        "早期听觉皮层",
+        "Early Auditory"
+      ],
+      "color": "#6489a3"
+    },
+    {
+      "id": 355,
+      "source_id": 1175,
+      "source_name": "R_A4",
+      "layer": "atlas",
+      "name_en": "Right Auditory 4 Complex (A4)",
+      "name_zh": "右侧听觉4区复合体 (A4)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "A4",
+        "Auditory 4 Complex",
+        "听觉4区复合体"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 356,
+      "source_id": 1176,
+      "source_name": "R_STSva",
+      "layer": "atlas",
+      "name_en": "Right Area STSv anterior (STSva)",
+      "name_zh": "右侧颞上沟腹侧前区 (STSva)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 11,
+      "aliases": [
+        "STSva",
+        "Area STSv anterior",
+        "颞上沟腹侧前区"
+      ],
+      "related_terms": [
+        "听觉联合皮层",
+        "Auditory Association"
+      ],
+      "color": "#a87687"
+    },
+    {
+      "id": 357,
+      "source_id": 1177,
+      "source_name": "R_TE1m",
+      "layer": "atlas",
+      "name_en": "Right Area TE1 Middle (TE1m)",
+      "name_zh": "右侧颞叶TE1区中部 (TE1m)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 14,
+      "aliases": [
+        "TE1m",
+        "Area TE1 Middle",
+        "颞叶TE1区中部"
+      ],
+      "related_terms": [
+        "外侧颞叶",
+        "Lateral Temporal"
+      ],
+      "color": "#747fb2"
+    },
+    {
+      "id": 358,
+      "source_id": 1178,
+      "source_name": "R_PI",
+      "layer": "atlas",
+      "name_en": "Right Para-Insular Area (PI)",
+      "name_zh": "右侧岛旁区 (PI)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 12,
+      "aliases": [
+        "PI",
+        "Para-Insular Area",
+        "岛旁区"
+      ],
+      "related_terms": [
+        "岛叶与额岛盖皮层",
+        "Insular and Frontal Opercular"
+      ],
+      "color": "#769d8a"
+    },
+    {
+      "id": 359,
+      "source_id": 1179,
+      "source_name": "R_a32pr",
+      "layer": "atlas",
+      "name_en": "Right Area anterior 32 prime (a32pr)",
+      "name_zh": "右侧扣带32′区前部 (a32pr)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "a32pr",
+        "Area anterior 32 prime",
+        "扣带32′区前部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 360,
+      "source_id": 1180,
+      "source_name": "R_p24",
+      "layer": "atlas",
+      "name_en": "Right Area posterior 24 (p24)",
+      "name_zh": "右侧前扣带24区后部 (p24)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "section": 19,
+      "aliases": [
+        "p24",
+        "Area posterior 24",
+        "前扣带24区后部"
+      ],
+      "related_terms": [
+        "前扣带与内侧前额叶",
+        "Anterior Cingulate and Medial Prefrontal"
+      ],
+      "color": "#5fa390"
+    }
+  ]
+}

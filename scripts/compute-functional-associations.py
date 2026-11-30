@@ -43,7 +43,6 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import pyarrow.parquet as pq
 from scipy import special, stats
 
 
@@ -257,6 +256,7 @@ def load_neurostore_corpus(
 
     # 1. Load TaskExtractor columns from annotations.parquet
     ann_path = neurostore_dir / "annotations.parquet"
+    import pyarrow.parquet as pq
     all_cols = pq.ParquetFile(ann_path).schema.names
     fmri_c = [
         c

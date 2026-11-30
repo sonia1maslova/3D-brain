@@ -33,3 +33,6 @@
 
 /analysis/decoder/manifest.json
   Cache-Control: public, max-age=300
+
+/nomenclature/*.json
+  Cache-Control: public, max-age=300

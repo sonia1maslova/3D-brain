@@ -4,6 +4,7 @@ export const ATLAS_TITLES_EN = Object.freeze({
   'anatomical-mni152': 'Harvard–Oxford Anatomical',
   aal3: 'AAL3 Anatomical Atlas',
   brainnetome246: 'Brainnetome 246',
+  glasser360: 'Glasser 360 (HCP-MMP1.0)',
   schaefer100: 'Schaefer 100',
   schaefer200: 'Schaefer 200',
   'desikan-killiany': 'Desikan–Killiany Atlas',
@@ -12,6 +13,17 @@ export const ATLAS_TITLES_EN = Object.freeze({
 
 export const UI_STRINGS = Object.freeze({
   zh: {
+    crossSearch: '其他内置图谱精确匹配',
+    conceptSearch: '脑区名称库与文献参考定位',
+    noDirect: '当前图谱无直接同名分区，以下为跨图谱与脑区名称库匹配',
+    empirical: 'NeuroQuery 文献经验参考坐标 · 非精确分区边界',
+    ontology: 'Uberon 解剖本体',
+    synonym: '别名/同义词',
+    partialName: '名称片段',
+    partOf: '所属结构',
+    centroid: '来自 NAME 精确分区坐标',
+    exactParcel: '切换到 NAME 查看精确 3D 分区',
+    parentParcel: '已定位至包含该结构的上级分区',
     pageTitle: '3D_brain — 免费在线 3D 脑图谱、MNI152 坐标查脑区与文献功能解码',
     volumeMode: '体素',
     nativeMode: '表面',
@@ -168,7 +180,7 @@ export const UI_STRINGS = Object.freeze({
     helpItem1: '底部四个入口支持「从脑区」「从网络」「从坐标点」「从功能」四种探索方式，点击任意脑区即可查看中英文名称、MNI 坐标、Yeo 网络占比与相关认知功能。',
     helpItem2: '在「显示设置」里可随时开关三向体素切片、脑区拆解、半球分离、深部透视及体素平滑（smoothVox 0–4）。',
     helpItem3: '点击脑区固定档案卡片，再次点击同一脑区、点卡片 × 或按 Esc 即可取消选中；拖拽旋转、滚轮缩放、右键平移。',
-    helpItem4: '所有内置图谱（Harvard–Oxford、AAL3、Brainnetome 246、Schaefer、Desikan–Killiany、Destrieux）及本地导入的 NIfTI / GIfTI / CIFTI 文件均在浏览器本地处理，不上传服务器。',
+    helpItem4: '所有内置图谱（Harvard–Oxford、AAL3、Brainnetome 246、Glasser 360、Schaefer、Desikan–Killiany、Destrieux）及本地导入的 NIfTI / GIfTI / CIFTI 文件均在浏览器本地处理，不上传服务器。',
     helpNote: '功能关联来自固定文献数据库统计，仅作探索参考，不作为临床诊断依据。',
 
     // Info dialog
@@ -269,6 +281,17 @@ export const UI_STRINGS = Object.freeze({
     dropSubtitle: '支持 .nii / .nii.gz（可同时拖入 .csv 名称表）、.brainatlas.zip、.label.gii / .dlabel.nii · 零文件上传',
   },
   en: {
+    crossSearch: 'Matches in other built-in atlases',
+    conceptSearch: 'Brain nomenclature & reference MNI',
+    noDirect: 'No direct match in this atlas — showing cross-atlas & nomenclature matches',
+    empirical: 'NeuroQuery literature reference coordinate · approximate location',
+    ontology: 'Uberon anatomical ontology',
+    synonym: 'Alias / synonym',
+    partialName: 'Partial name',
+    partOf: 'Part of',
+    centroid: 'Parcel centroid from NAME',
+    exactParcel: 'Switch to NAME for exact 3D parcel',
+    parentParcel: 'Located the containing parent parcel',
     pageTitle: '3D_brain — Free Online 3D Brain Atlas, MNI152 Lookup & Functional Decoding',
     volumeMode: 'Volume',
     nativeMode: 'Surface',
@@ -419,7 +442,7 @@ export const UI_STRINGS = Object.freeze({
     helpItem1: 'Use the bottom dock to explore by Regions, Networks (Yeo 7/17), MNI152 Coordinate, or Cognitive Functions (NeuroStore 2026-11).',
     helpItem2: 'Open Display to toggle 3-plane voxel slices, Exploded View, hemisphere split, translucent depth reveal, or smoothVox (0–4) smoothing.',
     helpItem3: 'Click a parcel to pin its profile; click it again, press ×, or hit Esc to deselect. Drag to orbit, scroll to zoom, right-drag to pan.',
-    helpItem4: 'Includes 7 MNI152 atlases (Harvard–Oxford, AAL3, Brainnetome 246, Schaefer 100/200, Desikan–Killiany, Destrieux) plus local NIfTI / GIfTI / CIFTI import — everything runs locally in your browser.',
+    helpItem4: 'Includes 8 MNI152 atlases (Harvard–Oxford, AAL3, Brainnetome 246, Glasser 360, Schaefer 100/200, Desikan–Killiany, Destrieux) plus local NIfTI / GIfTI / CIFTI import — everything runs locally in your browser.',
     helpNote: 'Functional associations reflect statistical literature enrichment, not causal localization or clinical diagnosis.',
 
     infoTitle: 'Atlas Information',

@@ -39,9 +39,9 @@ const url = `http://127.0.0.1:${port}/`;
 
 const chromeCandidates = [
   process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  ...[process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean).flatMap(base => [
+    resolve(base, 'Google/Chrome/Application/chrome.exe'), resolve(base, 'Microsoft/Edge/Application/msedge.exe'),
+  ]),
 ].filter(Boolean);
 const executablePath = chromeCandidates.find(p => existsSync(p));
 assert.ok(executablePath, 'No Chromium/Edge executable found');
@@ -141,12 +141,12 @@ try {
   assert.equal(await page.locator('#visitCountText').textContent(), '访问 256 · 今日 18');
   console.log('Full bilingual UI switch (ZH <-> EN) verified.');
 
-  // 1. Check all 7 built-in atlases are present in #atlasChoice
+  // 1. Check all 8 built-in atlases are present in #atlasChoice
   const options = await page.locator('#atlasChoice option').evaluateAll(els => els.map(e => ({ v: e.value, t: e.textContent })).filter(o => o.v));
   console.log('Atlases in dropdown:', options.map(o => `${o.v}(${o.t})`).join(', '));
   assert.deepEqual(
     options.map(o => o.v),
-    ['anatomical-mni152', 'aal3', 'brainnetome246', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009']
+    ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009']
   );
 
   // 2. Test hover preview on the 3D canvas
@@ -324,7 +324,7 @@ try {
   console.log(`AAL3 functional associations verified: 41 concepts, cognitive control hits=${aalCogHits}`);
   await page.locator('#lensRegion').click();
 
-  for (const [aid, expectedCount] of [['brainnetome246', 246], ['schaefer200', 200], ['desikan-killiany', 83], ['destrieux2009', 148]]) {
+  for (const [aid, expectedCount] of [['glasser360', 360], ['brainnetome246', 246], ['schaefer200', 200], ['desikan-killiany', 83], ['destrieux2009', 148]]) {
     await page.locator('#atlasChoice').selectOption(aid);
     await page.waitForFunction((target) => window.brainAtlasDebug().id === target && document.body.dataset.ready === 'true' && !window.brainAtlasDebug().pending, aid, { timeout: 60000 });
     const count = await page.evaluate(() => window.brainDebug.state.regions);
@@ -350,7 +350,7 @@ try {
   await page.locator('#feedbackButton').click();
   assert.equal(await page.locator('#feedbackDialog').evaluate(d => d.open), true);
   const dialogText = await page.locator('#feedbackDialog').textContent();
-  assert.doesNotMatch(dialogText, /github|issue|sonia1maslova/i);
+  assert.doesNotMatch(dialogText, /github|issue/i);
   const ctxText = await page.locator('#feedbackContextPreview').textContent();
   assert.match(ctxText, /Destrieux/);
   await page.locator('#feedbackTitle').fill('测试反馈标题');
@@ -360,11 +360,38 @@ try {
   await page.waitForTimeout(150);
   assert.ok(capturedFeedbackBody && capturedFeedbackBody.title === '测试反馈标题');
   assert.equal(await page.locator('#feedbackDialog').evaluate(d => d.open), false);
-  assert.doesNotMatch(await page.content(), /sonia1maslova/i);
+  assert.doesNotMatch(await page.content(), /github\.com\/[\w.-]+\/[\w.-]+\/issues/i);
   console.log('In-page feedback submission verified with zero GitHub exposure.');
+
+  async function selectAtlas(id){
+    await page.locator('#atlasChoice').selectOption(id);
+    await page.waitForFunction(id=>window.brainAtlasDebug().id===id && document.body.dataset.ready==='true' && !window.brainAtlasDebug().pending,id,{timeout:60000});
+  }
+  async function searchFromHarvard(term){
+    await selectAtlas('anatomical-mni152');
+    await page.locator('#mobileList').click();
+    await page.locator('#search').fill(term);
+  }
+  async function expectGlasserRsc(target){
+    await target.waitForFunction(()=>window.brainAtlasDebug()?.id==='glasser360' && window.brainDebug.state.selected===14 && document.body.dataset.ready==='true',undefined,{timeout:60000});
+    assert.equal(await target.locator('#sidebar').evaluate(el=>el.classList.contains('open')),false);
+    assert.equal(await target.evaluate(()=>window.brainDebug.state.coordinate),null);
+  }
+  await searchFromHarvard('retrosplenial cortex');
+  await page.locator('.cross-result[data-atlas="glasser360"][data-region="14"]').click();
+  await expectGlasserRsc(page);
+  console.log('Harvard–Oxford → Glasser 360 search selected L_RSC (14).');
+  await searchFromHarvard('VWFA');
+  const vwfa=page.locator('.concept-result').filter({hasText:'视觉词形区'}).first();
+  assert.match(await vwfa.textContent(),/文献经验参考坐标/);
+  await vwfa.getByRole('button',{name:/-46, -54, -20/}).click();
+  assert.deepEqual(await page.evaluate(()=>window.brainDebug.state.coordinate.point),[-46,-54,-20]);
+  assert.equal(await page.locator('#nomenclatureNotice').isVisible(),true);
+  console.log('VWFA placed NeuroQuery reference pin at [-46,-54,-20].');
 
   // 6. Verify ?lang=en opens directly in English UI with English first-star blessing
   const enPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  enPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   enPage.on('pageerror', e => errors.push(e.message));
   await enPage.route('**/api/visits', async route => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
@@ -454,10 +481,19 @@ try {
     const pt = window.brainDebug?.state?.coordinate?.point;
     return pt && pt[0] === 12 && pt[1] === -52 && pt[2] === 26;
   }, {}, { timeout: 10000 });
+  await embedPage.goto(url+'?embed=1&atlas=anatomical-mni152&q=retrosplenial+cortex');
+  const notice=embedPage.locator('#nomenclatureNotice');
+  await notice.waitFor({state:'visible',timeout:60000});
+  assert.deepEqual(await embedPage.evaluate(()=>window.brainDebug.state.coordinate.point),[-6,-34,26]);
+  assert.equal(await embedPage.locator('#sidebar').evaluate(el=>el.classList.contains('open')),false);
+  await notice.getByRole('button',{name:/切换到 Glasser 360 查看精确 3D 分区|Switch to Glasser 360 for exact 3D parcel/}).click();
+  await expectGlasserRsc(embedPage);
+  console.log('Zotero RSC deep link pinned [-6,-34,26] and switched to Glasser 360 L_RSC (14).');
   await embedPage.close();
   console.log('?embed=1 compact mode and zero-reload #hash coordinate jump verified.');
 
   assert.deepEqual(errors, [], 'Page errors should be empty');
+  console.log('Page and console errors: '+errors.length);
   console.log('ALL E2E CHECKS PASSED!');
 } finally {
   await browser.close();

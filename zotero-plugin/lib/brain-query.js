@@ -8,6 +8,7 @@
     { id: 'anatomical-mni152', zh: 'Harvard–Oxford 解剖组合', en: 'Harvard–Oxford (139)' },
     { id: 'aal3', zh: 'AAL3 解剖图谱 (166区)', en: 'AAL3 Anatomical (166)' },
     { id: 'brainnetome246', zh: 'Brainnetome 246 脑网络组', en: 'Brainnetome 246' },
+    { id: 'glasser360', zh: 'Glasser 360 (HCP-MMP1.0)', en: 'Glasser 360 (HCP-MMP1.0)' },
     { id: 'schaefer100', zh: 'Schaefer 100', en: 'Schaefer 100' },
     { id: 'schaefer200', zh: 'Schaefer 200', en: 'Schaefer 200' },
     { id: 'desikan-killiany', zh: 'Desikan–Killiany (83区)', en: 'Desikan–Killiany (83)' },

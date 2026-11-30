@@ -657,3 +657,13 @@ html[data-embed=true] .atlas-control select {max-width:132px;font-size:12px}
 html[data-embed=true] .floating-card {left:8px;top:54px;width:min(286px,calc(100vw - 16px));max-height:calc(100dvh - 118px)}
 html[data-embed=true] .spatial-dock-stack {bottom:8px;max-width:calc(100vw - 16px)}
 html[data-embed=true] .orientation-gizmo {right:8px;bottom:56px;width:68px;height:68px}
+
+.name-section-title { margin:16px 4px 6px; font-size:13px; color:var(--text); }
+.name-result, .nomenclature-notice { display:block; padding:10px 12px; border:1px solid var(--hud-stroke); border-radius:10px; background:var(--hud-glass); color:var(--text); text-align:left; overflow-wrap:anywhere; }
+.name-result { width:100%; margin:3px 0; }
+.name-result strong, .name-result small, .nomenclature-notice small { display:block; }
+.name-result small, .nomenclature-notice small { color:var(--muted); font-size:12px; }
+.name-result .atlas-badge { display:inline-block; border-radius:6px; padding:1px 6px; margin-bottom:4px; background:var(--accent-soft); color:var(--text); }
+.concept-result button, .nomenclature-notice button { margin:6px 4px 0 0; padding:4px 8px; height:auto; white-space:normal; }
+.nomenclature-notice { margin:8px 0; }
+.nomenclature-notice[hidden] { display:none; }

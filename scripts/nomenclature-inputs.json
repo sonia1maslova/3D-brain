@@ -1,0 +1,18 @@
+{
+  "data/data-neuroquery_version-1_termcategories.csv": "9126ec0e66fd9dd695fb9a209c20d5bba229075020b7cdad485920b3d2ae5a13",
+  "LICENSE": "f2448f4467b33827570df47be6173d64bca5c8a45c1b1815793321f47571fd3d",
+  "nervous-minimal.json": "7cb5b1508d6543cfdd21f5899b450bf81535764e6335a2d2b36e68e5e666446d",
+  "neuroquery-1.0.4-py3-none-any.whl": "cd5ef5c8a4d64271225717515c9a3f5be38a21cb3173a0e01282250cba09259a",
+  "neuroquery_model/mask_img.nii.gz": "22ef7e6b2d18f3c3c42a21c6c0fdb631608e0b1d98277aeee14a518a1c76a526",
+  "neuroquery_model/README.md": "055af8b7d8a7378a7e0f3f6a00193bb190c3a5fc27670c8e1a98be0f94ee5a61",
+  "neuroquery_model/regression/coef.npy": "3c15a934497950effbaf65c9f095fa09ba2ffd4ec9f912a3b900e01f8d23e719",
+  "neuroquery_model/regression/intercept.npy": "b1902ec118de6983f716c37ac3d8c2f66d66aeca43ab194be891ffb83297460c",
+  "neuroquery_model/regression/M.npy": "2dc1da05ebd1844a3337b71d9c78724e541be5e8792cc1d6fb417dfb9c51fbd5",
+  "neuroquery_model/regression/original_n_features.npy": "b767ce51aec7ff9a1f43c1865b4b12370b84098164048326ec2043d18b18c58a",
+  "neuroquery_model/regression/residual_var.npy": "b400b4f2bbbf4eac9564963d871a3df047b00ba86f4a22bae51074bfbcc12acf",
+  "neuroquery_model/regression/selected_features.npy": "d33849cdc87a9e391afafede9db61fe41ef5464cd26a3ceee2568f203888a09b",
+  "neuroquery_model/smoothing/smoothing_weight.npy": "4656e0df3f722a77d394f11d5bba5dacf92497ad9a0c3e7f0bc93a6101c18613",
+  "neuroquery_model/smoothing/V.npy": "6d0be6b9596f0f35b238e6cf6dd43fa10df3b08ad04eb9f6aa6525f05fe40cd1",
+  "neuroquery_model/vocabulary.csv": "6123146c5fdc6839d2021b7421c6a35c82b594cf57193716ceb776e2255bb4b8",
+  "neuroquery_model/vocabulary.csv_voc_mapping_identity.json": "2a91deb4fe4cacca9d9803f08ba5579655b5130e85bb26a9d8bee0f742fbfa2a"
+}

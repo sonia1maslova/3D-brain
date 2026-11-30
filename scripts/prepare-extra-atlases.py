@@ -65,7 +65,7 @@ def load_nii_bytes(raw_bytes: bytes):
         aff[2] = srow[8:12]
     else:
         raise ValueError("Expected sform > 0 in source NIfTI")
-    dmap = {2: "u1", 4: "i2", 8: "i4", 16: "f4", 64: "f8", 256: "i1", 512: "u2", 768: "u4"}
+    dmap = {2: "u1", 4: "i2", 8: "i4", 16: "f4", 64: "f8", 256: "i1", 512: "u2", 768: "u4", 1024: "i8"}
     arr = np.frombuffer(
         data_bytes, dtype=endian + dmap[datatype], offset=vox_offset,
         count=dims[0] * dims[1] * dims[2]

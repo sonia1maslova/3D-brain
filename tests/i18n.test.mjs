@@ -42,8 +42,8 @@ test('UI_STRINGS.zh and UI_STRINGS.en have exact key parity and matching types',
   );
 });
 
-test('atlasTitleForLanguage translates all 7 built-in atlases cleanly', () => {
-  const expectedIds = ['anatomical-mni152', 'aal3', 'brainnetome246', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009'];
+test('atlasTitleForLanguage translates all 8 built-in atlases cleanly', () => {
+  const expectedIds = ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009'];
   for (const id of expectedIds) {
     assert.ok(ATLAS_TITLES_EN[id], `Missing English atlas title for ${id}`);
     assert.equal(atlasTitleForLanguage({ id, title: '中文名' }, 'en'), ATLAS_TITLES_EN[id]);

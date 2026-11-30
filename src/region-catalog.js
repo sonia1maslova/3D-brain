@@ -170,6 +170,8 @@ function matchesNumbers(entry, fields, query) {
  */
 export function searchRegionCatalog(catalog, query, { hemisphere = 'all', limit = 512 } = {}) {
   const parsed = queryParts(query);
+  const queryToken = withoutSide(query);
+  const shortCode = /^[a-z][a-z0-9]{0,3}$/.test(queryToken);
   const cue = networkCue(parsed.body);
   const component = componentCue(cue ? cue.remainder : parsed.body);
   const results = [];
@@ -210,7 +212,8 @@ export function searchRegionCatalog(catalog, query, { hemisphere = 'all', limit 
       } else {
         const bodyCompact = compact(parsed.body);
         const tokens = parsed.body.split(' ').filter(Boolean);
-        const partial = fields.find(field => bodyCompact && (compact(field.body).includes(bodyCompact) || tokens.every(token => compact(field.body).includes(compact(token)))));
+        const partial = shortCode ? fields.find(field => field.normalized.split(' ').includes(queryToken))
+          : fields.find(field => bodyCompact && (compact(field.body).includes(bodyCompact) || tokens.every(token => compact(field.body).includes(compact(token)))));
         if (partial) result = { score: partial.canonical ? 90 : 88, kind: 'partial', matchedText: partial.value };
         else if (!parsed.body && (parsed.hemisphere || parsed.numericParts.length)) result = { score: 80, kind: 'partial', matchedText: entry.canonicalName };
         else {

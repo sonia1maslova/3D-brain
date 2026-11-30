@@ -7,3 +7,4 @@ test-results/
 *.log
 *.zip
 .DS_Store
+.cache/
