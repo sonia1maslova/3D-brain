@@ -38,7 +38,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .brand { gap: 12px; }
 .brand strong { font-size: 18px; font-weight: 500; }
-.brand svg { width: 28px; height: 28px; color: var(--stage-accent); }
+.brand svg,.brand .brand-logo { width: 24px; height: 24px; border-radius: 6px; display: block; flex-shrink: 0; color: var(--stage-accent); }
 .scope { padding-left: 16px; color: var(--stage-muted); border-color: var(--stage-border); font-size: 13px; }
 .top-actions { gap: 8px; }
 .top-actions button { height: 32px; padding: 0 16px; font-size: 13px; background: transparent; border-color: var(--stage-border); color: var(--stage-text); }
@@ -223,7 +223,7 @@ dialog { padding: 24px; border-radius: 16px; background: var(--surface); color: 
   .topbar { height: 56px; padding: 0 16px; gap: 8px; }
   .brand { gap: 8px; }
   .brand strong { font-size: 16px; }
-  .brand svg { width: 24px; height: 24px; }
+  .brand svg,.brand .brand-logo { width: 22px; height: 22px; border-radius: 5px; }
   .scope { display: none; }
   .top-actions { gap: 4px; }
   .top-actions button { height: 32px; padding: 0 12px; font-size: 12px; }

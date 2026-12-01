@@ -207,4 +207,15 @@ test('PWA manifest uses standalone display without window-controls-overlay so ti
   const manifest = JSON.parse(await readFile(resolve('public/manifest.webmanifest'), 'utf8'));
   assert.equal(manifest.display, 'standalone');
   assert.equal((manifest.display_override || []).includes('window-controls-overlay'), false);
+  assert.equal(manifest.theme_color, '#041b30');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+  for (const icon of manifest.icons) {
+    assert.equal(icon.type, 'image/png');
+    assert.match(icon.src, /\.png\?v=2$/);
+  }
+  const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const name of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-64.png', 'brand-mark-96.png']) {
+    const bytes = await readFile(resolve('public/icons', name));
+    assert.ok(bytes.subarray(0, 8).equals(pngMagic), `Expected valid PNG header for ${name}`);
+  }
 });

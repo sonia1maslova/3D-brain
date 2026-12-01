@@ -1,15 +1,15 @@
 /* 3D_brain Offline-First Service Worker */
-const SHELL_CACHE = '3d-brain-shell-a334dfab-28e28a32';
+const SHELL_CACHE = '3d-brain-shell-3e7a079f-28e28a32';
 const DATA_CACHE = '3d-brain-data-v1';
 const CORE_SHELL_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon.svg',
+  './icons/icon-192.png?v=2',
+  './icons/icon-512.png?v=2',
+  './icons/favicon-64.png?v=2',
   './fonts/plex-sans.ttf',
-  './assets/app.a334dfab.css',
+  './assets/app.3e7a079f.css',
   './assets/app.28e28a32.js',
 ];
 

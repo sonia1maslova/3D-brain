@@ -90,6 +90,9 @@ try {
   assert.equal(await page.locator('#moreInfo').count(), 0, '#moreInfo should be removed from topbar');
   assert.equal(await page.locator('#explodeToggle').count(), 0, '#explodeToggle should be removed from topbar');
   assert.equal(await page.locator('#importButton').evaluate(el => el.classList.contains('primary')), false);
+  const brandLogo = await page.locator('.brand .brand-logo').evaluate(el => ({ complete: el.complete, naturalWidth: el.naturalWidth }));
+  assert.equal(brandLogo.complete, true);
+  assert.ok(brandLogo.naturalWidth > 0, 'Expected .brand .brand-logo to load cleanly');
   assert.equal(await page.locator('#uiLangToggle').isVisible(), true);
   assert.equal(await page.locator('#uiLangToggle').textContent(), 'EN');
   assert.equal(await page.locator('#displaySettings #openInspector[type="checkbox"]').count(), 1, '#openInspector should live inside #displaySettings');

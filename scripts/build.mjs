@@ -63,12 +63,13 @@ async function bundleApp(catalog = []) {
 }
 
 const WEB_HEAD_TAGS = [
-  '<meta name="theme-color" content="#151a1d">',
+  '<meta name="theme-color" content="#041b30">',
   '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
   '<meta name="apple-mobile-web-app-title" content="3D_brain">',
   '<link rel="manifest" href="./manifest.webmanifest">',
-  '<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">',
+  '<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=2">',
+  '<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2">',
   '<link rel="search" type="application/opensearchdescription+xml" title="3D_brain" href="./opensearch.xml">',
 ].join('');
 
@@ -120,7 +121,7 @@ async function writeDocsWebBundle(appJs) {
     '  Cache-Control: public, max-age=86400',
     '',
     '/icons/*',
-    '  Cache-Control: public, max-age=31536000, immutable',
+    '  Cache-Control: public, max-age=86400, must-revalidate',
     '',
     '/assets/*',
     '  Cache-Control: public, max-age=31536000, immutable',
