@@ -6,10 +6,18 @@ export function createNomenclatureStore({ url = 'nomenclature/brain-nomenclature
       if (!/^https?:$/.test(globalThis.location?.protocol)) return Promise.resolve(null);
       if (data) return Promise.resolve(data);
       if (!pending) pending = Promise.resolve().then(async () => {
-        const response = await fetch(url);
-        if (!response.ok) return null;
-        const json = await response.json();
-        if (json?.schema_version === 1 && json.atlases && Array.isArray(json.uberon) && Array.isArray(json.neuroquery)) data = json;
+        for (const delay of [0, 250, 600]) {
+          if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+          try {
+            const response = await fetch(url);
+            if (!response.ok) continue;
+            const json = await response.json();
+            if (json?.schema_version === 1 && json.atlases && Array.isArray(json.uberon) && Array.isArray(json.neuroquery)) {
+              data = json;
+              break;
+            }
+          } catch { /* Retry temporary network or decoding failures. */ }
+        }
         return data;
       }).catch(() => null).finally(() => { pending = null; });
       return pending;
@@ -83,15 +91,50 @@ function reference(concept, side) {
   const peak = !concept.atlasMatches.length && concept.peaks.find(p => sideMatches(p, side));
   return { bestMni: peak?.mni || null, mniSource: peak ? 'neuroquery' : null, peakZ: peak?.z ?? null };
 }
-export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemisphere = 'all', limitOtherAtlases = 12, limitConcepts = 8 } = {}) {
+const singularForms = { hippocampi: 'hippocampus', amygdalae: 'amygdala', gyri: 'gyrus',
+  sulci: 'sulcus', nuclei: 'nucleus', cortices: 'cortex' };
+
+export function parseNomenclatureQuery(query) {
+  let side = null;
+  const raw = String(query || '').normalize('NFKC').trim()
+    .replace(/^([lr])(?:[_.-]\s*|(?=[A-Z]{2}))/u, (_, prefix) => {
+      side = prefix === 'l' ? 'left' : 'right';
+      return '';
+    }).replace(/^([LR])[_.-]\s*/u, (_, prefix) => {
+      side = prefix === 'L' ? 'left' : 'right';
+      return '';
+    }).replace(/\bbilateral\b|双侧/giu, ' ').replace(/\bb\.a\.\s*(\d+)/gi, 'BA$1');
+  const parts = [raw.replace(/\(([^()]*)\)/g, ' '), ...Array.from(raw.matchAll(/\(([^()]*)\)/g), m => m[1])];
+  const terms = [];
+  for (const part of parts) {
+    const term = normalize(part).replace(sideWords, (_, en, zh) => {
+      side = en === 'left' || en === 'lh' || zh === '左' ? 'left' : 'right';
+      return ' ';
+    }).trim().replace(/\s+/g, ' ');
+    if (!term) continue;
+    terms.push(term);
+    const singular = term.replace(/\b[a-z]+\b/g, word => singularForms[word] || word);
+    terms.push(singular);
+    if (/[a-z]{4}s$/.test(term) && !/(?:us|ss|is)$/.test(term)) terms.push(term.slice(0, -1));
+  }
+  return { terms: unique(terms), side };
+}
+
+export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemisphere = 'all', overrideSide = false, limitOtherAtlases = 12, limitConcepts = 8 } = {}) {
+  const { terms, side } = parseNomenclatureQuery(query);
+  if (side && !overrideSide) hemisphere = side;
   const fullQuery = normalize(query);
-  const body = fullQuery.replace(sideWords, (word, en, zh) => {
-    hemisphere = en === 'left' || en === 'lh' || zh === '左' ? 'left' : 'right';
-    return ' ';
-  }).trim().replace(/\s+/g, ' ');
   const result = { allAtlasMatches: [], currentAtlasMatches: [], otherAtlasMatches: [], conceptMatches: [], hemisphere };
-  if (!body || !data) return result;
-  const index = buildIndex(data), hits = new Map(), short = /^[a-z0-9]{1,4}$/.test(body);
+  if (!terms.length || !data) return result;
+  const index = buildIndex(data), hits = new Map();
+  function best(fields) {
+    let highest;
+    for (const term of terms) {
+      const match = bestMatch(fields, term, /^[a-z0-9]{1,4}$/.test(term));
+      if (match && (!highest || match.score > highest.score)) highest = match;
+    }
+    return highest;
+  }
   function add(parcel, match, matchKind) {
     if (!sideMatches(parcel, hemisphere)) return;
     const key = parcel.atlasId + ':' + parcel.id;
@@ -100,13 +143,13 @@ export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemi
   }
   const literalParcels = [];
   for (const { parcel, fields } of index.parcels.values()) {
-    const literal = fullQuery !== body && fields.find(field => field.normalized === fullQuery);
+    const literal = !terms.includes(fullQuery) && fields.find(field => field.normalized === fullQuery);
     if (literal) literalParcels.push({ parcel, literal });
-    const match = bestMatch(fields, body, short);
+    const match = best(fields);
     if (match) add(parcel, match, match.score < 100 ? 'partial' : fields[0].text === match.matchedText ? 'exact' : 'alias');
   }
   for (const { fields, ...concept } of index.entries) {
-    const match = bestMatch(fields, body, short);
+    const match = best(fields);
     if (!match) continue;
     if (match.score === 100) for (const p of concept.atlasMatches) add(p, { ...match, score: 98 }, concept.uberonId ? 'uberon' : 'alias');
     result.conceptMatches.push({ ...concept, ...match, ...reference(concept, hemisphere) });
@@ -124,6 +167,34 @@ export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemi
   result.conceptMatches.sort((a,b) => b.score-a.score || Number(Boolean(b.bestMni))-Number(Boolean(a.bestMni)));
   result.conceptMatches = result.conceptMatches.slice(0, limitConcepts);
   return result;
+}
+
+function withoutHemisphere(text) {
+  return String(text || '').replace(/(^|[\s_.-])(?:left|right|lh|rh|l|r)(?=$|[\s_.-])/gi, '$1')
+    .replace(/^[左右](?:侧|半球)?\s*/u, '').replace(/^[\s_.·-]+|[\s_.·-]+$/g, '').replace(/_{2,}/g, '_').trim();
+}
+
+export function groupNomenclatureMatches(result, { atlasOrder = [], currentAtlasId = '' } = {}) {
+  const groups = new Map();
+  for (const parcel of result.allAtlasMatches) {
+    const { atlasId, matchKind, matchedText, score } = parcel;
+    if (!groups.has(atlasId)) groups.set(atlasId, { atlasId, rows: [], count: 0 });
+    const group = groups.get(atlasId);
+    const labelEn = withoutHemisphere(parcel.nameEn), labelZh = withoutHemisphere(parcel.nameZh);
+    const sourceBase = withoutHemisphere(parcel.sourceName);
+    const key = normalize(sourceBase || labelEn || labelZh);
+    const slot = ['left', 'right'].includes(parcel.hemisphere) ? parcel.hemisphere : 'midline';
+    let row = slot !== 'midline' && group.rows.find(r => r.key === key && !r[slot] && !r.midline);
+    if (!row) {
+      row = { key, labelZh, labelEn, sourceBase, matchKind, matchedText, score, left: null, right: null, midline: null };
+      group.rows.push(row);
+    }
+    row[slot] = parcel;
+    group.count++;
+  }
+  const order = [currentAtlasId, ...atlasOrder];
+  const rank = id => order.includes(id) ? order.indexOf(id) : Infinity;
+  return [...groups.values()].sort((a, b) => rank(a.atlasId) - rank(b.atlasId));
 }
 
 export function resolveBestAutoLocate(result, { currentAtlasId = '', hemisphere = 'all' } = {}) {

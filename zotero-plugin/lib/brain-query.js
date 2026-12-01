@@ -20,6 +20,8 @@
   function normalizeText(raw) {
     return String(raw || '')
       .normalize('NFKC')
+      .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
+      .replace(/([A-Za-z])-\s*[\r\n]+\s*(?=[A-Za-z])/g, '$1')
       .replace(/[\u2212\u2013\u2014\uFE63\uFF0D]/g, '-')
       .replace(/[\uFF0C\u3001]/g, ',')
       .replace(/[\uFF1B]/g, ';')
@@ -109,7 +111,10 @@
       for (const line of lines) {
         // Avoid matching single-line narrative prose with random numbers unless the line is concise or explicitly mentions MNI
         const hasMniWord = /\bmni(?:152)?\b/i.test(line);
-        const stripped = line.replace(/\bmni(?:152)?\s*[:=]?\s*/i, '').trim();
+        const areaList = /\b(?:b\.?a\.?|brodmann(?:\s+areas?)?|areas?)\s*\d/i.test(line);
+        if (areaList && !hasMniWord && !/\bx\s*,\s*y\s*,\s*z\b/i.test(line)) continue;
+        const coordinatesLine = areaList ? line.slice(line.search(/\bmni(?:152)?\b|\bx\s*,\s*y\s*,\s*z\b/i)) : line;
+        const stripped = coordinatesLine.replace(/\bmni(?:152)?\s*[:=]?\s*/i, '').trim();
         const isPureNumericRow = new RegExp(`^${NUM}(?:\\s*(?:[,;]\\s*|\\s+)${NUM}){2}$`).test(stripped);
         if (!hasMniWord && !isPureNumericRow && line.length > 96) continue;
         bareTripleRe.lastIndex = 0;
@@ -135,8 +140,9 @@
     }
 
     // 4. Short anatomical / region name lookup (skip multi-sentence paragraphs)
-    const compact = normalized.replace(/\s+/g, ' ').trim();
-    if (compact.length >= 2 && compact.length <= 72 && !/[。！？.!?]\s+\S/.test(compact)) {
+    const compact = normalized.replace(/\s+/g, ' ').replace(/(?:\s*\[\d+(?:[\s,–-]+\d+)*\]|[\s.,，。;；:])+$/gu, '').trim();
+    const sentenceCheck = compact.replace(/\b(?:[LR]\.|B\.A\.)\s*/gi, ' ');
+    if (compact.length >= 2 && compact.length <= 96 && !/[。！？.!?]\s+\S/.test(sentenceCheck)) {
       return {
         kind: 'region',
         query: compact,

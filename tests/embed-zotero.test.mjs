@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { unzipSync } from 'fflate';
-import { isEmbedMode, parseHashCommand, parseMessageCommand, initEmbedBridge } from '../src/embed-bridge.js';
+import { isEmbedMode, parseStartupCommand, parseHashCommand, parseMessageCommand, initEmbedBridge } from '../src/embed-bridge.js';
 
 const brainQuerySource = await readFile(resolve('zotero-plugin/lib/brain-query.js'), 'utf8');
 const brainQueryScope = {};
@@ -111,6 +111,24 @@ test('Zotero PDF query extractor parses MNI triples, table rows, labeled xyz, an
   assert.equal(BrainQuery.extractBrainQueryFromSelection(prose), null);
 });
 
+test('startup hash replaces a stale target while retaining query-string atlas settings', () => {
+  const options = { availableAtlasIds: ATLASES };
+  const newest = parseStartupCommand('?atlas=aal3&mni=12,13,14','#q=RSC&lang=en',options);
+  assert.equal(newest.query,'RSC');
+  assert.equal(newest.coordinate,null);
+  assert.equal(newest.atlasId,'aal3');
+  assert.equal(newest.lang,'en');
+  assert.equal(parseStartupCommand('?region=14','#atlas=glasser',options).regionId,14);
+});
+
+test('PDF artifacts, abbreviations and area lists preserve the selected region name', () => {
+  for (const [raw, expected] of [
+    ['hippo-\ncampus [12].', 'hippocampus'], ['retro-\nsplenial cortex (RSC),', 'retrosplenial cortex (RSC)'],
+    ['L. hippo\u00ADcampus', 'L. hippocampus'], ['R. amyg\u200Bdala.', 'R. amygdala'],
+    ...['B.A. 44','BA 44, 45, 47','Brodmann areas 9, 46, 10','areas 44, 45, 47'].map(q => [q,q]),
+  ]) assert.equal(BrainQuery.extractBrainQueryFromSelection(raw)?.query, expected);
+});
+
 test('Zotero URL builder and Note HTML generator escape safely and format clean links', () => {
   const embedUrl = BrainQuery.buildAppUrl({ atlasId: 'aal3', coordinate: [-42, 18, 24], lang: 'en', embed: true });
   assert.equal(embedUrl, 'https://3d-brain.pages.dev/?embed=1&atlas=aal3&mni=-42,18,24&lang=en');
@@ -137,6 +155,44 @@ test('brain-query.js binds onto mutable scope even when globalThis is frozen (Zo
   assert.equal(typeof frozenScope.ThreeDBrainQuery?.buildAppUrl, 'function');
 });
 
+test('companion uses the latest full URL until the corresponding browser document loads', async () => {
+  const source = await readFile(resolve('zotero-plugin/content/companion.xhtml'),'utf8');
+  const handlers = new Map(), browserHandlers = new Map(), urls = [], elements = new Map();
+  const element = () => ({ addEventListener() {}, append() {}, replaceChildren() {}, setAttribute() {} });
+  const browser = {
+    addEventListener: (type, fn) => browserHandlers.set(type, fn),
+    setAttribute: (key, value) => { if (key === 'src') urls.push(new URL(value)); },
+  };
+  const document = {
+    createXULElement: () => browser,
+    createElementNS: element,
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { ...element(), appendChild() {} });
+      return elements.get(id);
+    },
+  };
+  const window = {
+    arguments: [{ BrainQuery, payload: { query: 'original' } }],
+    addEventListener: (type, fn) => handlers.set(type, fn),
+  };
+  new Function('window','document', source.match(/<!\[CDATA\[([\s\S]+?)\]\]>/)[1])(window,document);
+  window.updateBrainQuery({query:'first'});
+  handlers.get('DOMContentLoaded')();
+  window.updateBrainQuery({query:'second'});
+  browserHandlers.get('load')({originalTarget:{documentURI:urls[0].href}});
+  window.updateBrainQuery({query:'third'});
+  assert.deepEqual(urls.map(url => [url.searchParams.get('q'),url.hash]), [['first',''],['second',''],['third','']]);
+  browserHandlers.get('load')({originalTarget:{documentURI:urls[2].href}});
+  window.updateBrainQuery({query:'fourth'});
+  window.updateBrainQuery({query:'fourth'});
+  for (const [index,url] of urls.slice(3).entries()) {
+    assert.equal(url.searchParams.get('q'),'third');
+    const hash = new URLSearchParams(url.hash.slice(1));
+    assert.equal(hash.get('q'),'fourth');
+    assert.equal(hash.get('_'),String(index+1));
+  }
+});
+
 test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm imports, and required assets', async () => {
   const publishedXpi = await readFile(resolve('docs/downloads/3d-brain-zotero.xpi'));
   const entries = unzipSync(publishedXpi);
@@ -156,7 +212,7 @@ test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm impor
     assert.ok(names.includes(required), `Missing ${required} in XPI`);
   }
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
-  assert.equal(manifest.version, '1.0.4');
+  assert.equal(manifest.version, '1.0.5');
   assert.equal(manifest.applications.zotero.id, '3d-brain@3d-brain.pages.dev');
   assert.equal(manifest.applications.zotero.update_url, 'https://3d-brain.pages.dev/downloads/zotero-updates.json');
   assert.equal(manifest.applications.zotero.strict_min_version, '7.0');

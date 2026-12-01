@@ -76,12 +76,13 @@ test('store skips file URLs, shares requests and retries a failed HTTP fetch', a
   assert.equal(fetch.mock.callCount(),0);
   location.protocol='https:';
   assert.equal(await store.load(),null);
+  fetch.mock.mockImplementationOnce(async () => ({ ok:false }));
   fetch.mock.mockImplementation(async () => ({ ok:true, json:async () => data }));
   const pending=store.load();
   assert.equal(pending,store.load());
   assert.equal(await pending,data);
   assert.equal(await store.load(),data);
-  assert.equal(fetch.mock.callCount(),2);
+  assert.equal(fetch.mock.callCount(),5);
 });
 
 test('global ranking includes every atlas independently of active atlas and sidebar limits', () => {

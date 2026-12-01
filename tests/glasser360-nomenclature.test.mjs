@@ -93,3 +93,23 @@ test('all atlas coordinates and NeuroQuery peak memberships agree with the origi
   assert.deepEqual(search('VWFA').peaks[0].mni,[-46,-54,-20]);
 });
 
+
+test('compound queries, side prefixes and plural names resolve to grouped candidates', async () => {
+  const { searchBrainNomenclature, groupNomenclatureMatches } = await import('../src/nomenclature-search.js');
+  const db = await read(dbFile);
+  db.atlases.future = db.atlases.glasser360.filter(p => [14,194].includes(p.id));
+  const hits = searchBrainNomenclature(db,'retrosplenial cortex (RSC)');
+  const groups = groupNomenclatureMatches(hits,{currentAtlasId:'future',atlasOrder:Object.keys(db.atlases)});
+  assert.equal(groups[0].atlasId,'future');
+  for (const atlas of ['glasser360','future']) {
+    const pair = groups.find(g => g.atlasId === atlas).rows.find(r => r.left?.id === 14);
+    assert.equal(pair.right.id,194);
+  }
+  for (const q of ['bilateral hippocampus','双侧 hippocampi']) {
+    const sides = searchBrainNomenclature(db,q).allAtlasMatches.map(p => p.hemisphere);
+    assert.ok(sides.includes('left') && sides.includes('right'));
+  }
+  const result = searchBrainNomenclature(db,'l-dlPFC');
+  assert.equal(result.hemisphere,'left');
+  assert.ok(result.conceptMatches.length);
+});

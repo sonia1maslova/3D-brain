@@ -56,11 +56,11 @@ body>:not(#templateNotice){display:none!important}
       </div>
     </div>
     <div id="profilePanel" class="floating-card-body" tabindex="0">
+      <div id="nomenclatureNotice" class="nomenclature-notice" hidden></div>
       <section id="coordinateProfile" class="coordinate-profile" aria-label="坐标落点" hidden>
         <div class="coordinate-heading"><h2 id="coordinateHeadingTitle" data-i18n="coordTitle">MNI152 坐标落点</h2><button id="clearCoordinate" class="quiet" type="button" data-i18n="clearCoord">清除落点</button></div>
         <output id="coordinatePoint"></output>
         <p id="coordinateHit"></p>
-        <div id="nomenclatureNotice" class="nomenclature-notice" hidden></div>
         <details id="coordinateNearby" class="coordinate-nearby">
           <summary id="coordinateNearbyLabel" data-i18n="nearbyCandidates">局部邻近候选</summary>
           <div id="coordinateCandidates"></div>
@@ -163,12 +163,15 @@ body>:not(#templateNotice){display:none!important}
 <!-- Search & Explore Drawer -->
 <dialog id="globalSearchDialog" class="global-search-dialog" aria-labelledby="globalSearchTitle">
   <header><h2 id="globalSearchTitle" data-i18n="globalSearch">全局搜索脑区或坐标</h2><button type="button" id="closeGlobalSearch" class="quiet" data-i18n="close">关闭</button></header>
+  <p id="globalSearchPrompt" data-i18n="pickerPrompt"></p>
   <input id="globalSearchInput" type="search" autocomplete="off" autofocus data-i18n-aria="globalSearch" data-i18n-placeholder="globalPlaceholder">
   <div id="globalHemispheres" class="global-filters">
     <button data-side="all" aria-pressed="true" data-i18n="hemiAll">全部半球</button>
     <button data-side="left" aria-pressed="false" data-i18n="hemiLeft">左半球</button>
     <button data-side="right" aria-pressed="false" data-i18n="hemiRight">右半球</button>
   </div>
+  <div id="globalAtlasFilters" class="global-filters"></div>
+  <output id="globalSearchStatus" aria-live="polite"></output>
   <div id="globalSearchResults"></div>
 </dialog>
 <aside class="sidebar" id="sidebar" aria-label="脑区列表">

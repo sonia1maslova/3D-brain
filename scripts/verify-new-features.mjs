@@ -457,7 +457,31 @@ try {
   await enPage.locator('#globalSearchResults').getByRole('button',{name:'retrosplenial cortex',exact:true}).click();
   const mobileParcel=enPage.locator('#globalSearchResults [data-atlas="glasser360"][data-region="14"]');
   await mobileParcel.waitFor();
-  assert.ok(await mobileParcel.evaluate(el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1));
+  for(const width of [320,390,820]){
+    await enPage.setViewportSize({width,height:844});
+    for(const tone of ['light','dark']){
+      await enPage.evaluate(tone=>{document.documentElement.dataset.canvasTone=tone;},tone);
+      const promptLines=await enPage.locator('#globalSearchPrompt').evaluate(el=>{
+        const range=document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length;
+      });
+      assert.equal(promptLines,1,'Picker prompt should fit on one line at '+width);
+      const overflow=await enPage.locator('#globalSearchDialog button:visible').evaluateAll(buttons=>
+      buttons.filter(el=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1).map(el=>el.textContent));
+      assert.deepEqual(overflow,[],'Picker button overflow at '+width+' / '+tone);
+      if(shotDir && width===320)await enPage.screenshot({path:resolve(shotDir,'picker-320-'+tone+'.png')});
+    }
+  }
+  await enPage.locator('#globalSearchInput').fill('bilateral hippocampus');
+  const chips=enPage.locator('#globalAtlasFilters [data-filter]:not([data-filter="all"])');
+  const atlasCount=await chips.count();
+  assert.ok(atlasCount>=5);
+  await chips.first().click();
+  assert.equal(await enPage.locator('.atlas-match-card').count(),1);
+  await enPage.locator('#globalAtlasFilters [data-filter="all"]').click();
+  assert.equal(await enPage.locator('.atlas-match-card').count(),atlasCount);
+  await enPage.locator('#globalSearchInput').fill('retrosplenial cortex');
   await enPage.locator('#globalHemispheres [data-side=right]').click();
   await enPage.locator('#globalSearchResults [data-atlas="glasser360"][data-region="194"]').waitFor();
   assert.equal(await enPage.locator('#globalSearchResults [data-atlas="glasser360"][data-region="14"]').count(),0);
@@ -521,7 +545,7 @@ try {
   console.log('PWA manifest/SW/OpenSearch and ?atlas=aal3&mni=-42,18,24 deep link verified.');
 
   // 8. Verify ?embed=1 compact mode and zero-reload #hash coordinate jump (for Zotero 7/8 & Side Panels)
-  const embedPage = await browser.newPage({ viewport: { width: 960, height: 700 } });
+  const embedPage = await browser.newPage({ serviceWorkers:'block', viewport: { width: 960, height: 700 } });
   embedPage.on('pageerror', e => errors.push(e.message));
   embedPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await embedPage.route('**/api/visits', async route => {
@@ -549,12 +573,43 @@ try {
   }, {}, { timeout: 10000 });
   await embedPage.goto(url+'?embed=1&atlas=anatomical-mni152&q=retrosplenial+cortex');
   const notice=embedPage.locator('#nomenclatureNotice');
-  await notice.waitFor({state:'visible',timeout:60000});
-  assert.deepEqual(await embedPage.evaluate(()=>window.brainDebug.state.coordinate.point),[-6,-34,26]);
-  assert.equal(await embedPage.locator('#sidebar').evaluate(el=>el.classList.contains('open')),false);
-  await notice.getByRole('button',{name:/切换到 Glasser 360 查看精确 3D 分区|Switch to Glasser 360 for exact 3D parcel/}).click();
+  const picker=embedPage.locator('#globalSearchDialog');
+  const parcel=id=>picker.locator('.atlas-match-card .hemi-pick-btn[data-atlas="glasser360"][data-region="'+id+'"]');
+  await parcel(14).waitFor({timeout:60000});
+  if(shotDir)await embedPage.screenshot({path:resolve(shotDir,'picker-embed.png')});
+  assert.equal(await parcel(194).isVisible(),true);
+  await picker.locator('#globalAtlasFilters [data-filter="glasser360"]').click();
+  await parcel(14).click();
   await expectGlasserRsc(embedPage);
-  console.log('Zotero RSC deep link pinned [-6,-34,26] and switched to Glasser 360 L_RSC (14).');
+  assert.equal(await embedPage.evaluate(()=>window.brainDebug.state.searchFocusReveal),true);
+  await notice.getByRole('button').first().click();
+  assert.equal(await picker.locator('#globalSearchInput').inputValue(),'retrosplenial cortex');
+  await parcel(194).click();
+  await embedPage.waitForFunction(()=>window.brainDebug.state.selected===194 && window.brainDebug.state.searchFocusReveal);
+  await embedPage.evaluate(()=>{
+    location.hash='atlas=aal3&q=hippocampus&_=2';
+    location.hash='atlas=glasser360&q=R.+RSC&_=3';
+  });
+  await parcel(194).waitFor();
+  assert.equal(await picker.locator('#globalSearchInput').inputValue(),'R. RSC');
+  assert.equal(await picker.locator('[data-side=right]').getAttribute('aria-pressed'),'true');
+  assert.equal(await parcel(14).count(),0);
+  console.log('Zotero picker selected Glasser L_RSC (14), reopened for R_RSC (194), and applied the latest hash.');
+  // Hold the first atlas request while a newer postMessage arrives during boot.
+  let releaseAtlas;
+  const gate=new Promise(resolve=>{releaseAtlas=resolve;});
+  await embedPage.route('**/atlases/aal3/atlas.json',async route=>{
+    await gate;
+    await route.continue();
+  });
+  const atlasRequested=embedPage.waitForRequest('**/atlases/aal3/atlas.json',{timeout:30000});
+  await embedPage.goto(url+'?embed=1&atlas=aal3&mni=12,13,14#q=hippocampus',{waitUntil:'domcontentloaded'});
+  await atlasRequested;
+  await embedPage.evaluate(()=>window.postMessage({type:'3d-brain:query',query:'retrosplenial cortex (RSC)'},location.origin));
+  releaseAtlas();
+  await parcel(14).waitFor({timeout:60000});
+  assert.equal(await picker.locator('#globalSearchInput').inputValue(),'retrosplenial cortex (RSC)');
+  assert.equal(await embedPage.evaluate(()=>window.brainDebug.state.coordinate),null);
   await embedPage.close();
   console.log('?embed=1 compact mode and zero-reload #hash coordinate jump verified.');
 

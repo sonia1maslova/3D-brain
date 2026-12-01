@@ -21,6 +21,21 @@ export function parseHashCommand(hash = '', { availableAtlasIds = [] } = {}) {
   return { ...link, lang };
 }
 
+export function parseStartupCommand(search, hash, options) {
+  const link = parseDeepLink(search, options);
+  const command = parseHashCommand(hash, options);
+  if (!command) return link;
+  const targetFields = ['coordinate', 'regionId', 'regionQuery', 'query'];
+  if (targetFields.some(key => command[key] != null)) {
+    for (const key of targetFields) link[key] = null;
+  }
+  for (const [key, value] of Object.entries(command)) {
+    if (value != null && key !== 'hasDeepLink') link[key] = value;
+  }
+  link.hasDeepLink ||= command.hasDeepLink;
+  return link;
+}
+
 export function parseMessageCommand(data, { availableAtlasIds = [] } = {}) {
   if (!data || typeof data !== 'object' || data.type !== '3d-brain:query') return null;
 

@@ -668,7 +668,7 @@ html[data-embed=true] .orientation-gizmo {right:8px;bottom:56px;width:68px;heigh
 .name-result { width:100%; margin:3px 0; }
 .name-result strong, .name-result small, .nomenclature-notice small { display:block; }
 .name-result small, .nomenclature-notice small { color:var(--muted); font-size:12px; }
-.name-result .atlas-badge { display:inline-block; border-radius:6px; padding:1px 6px; margin-bottom:4px; background:var(--accent-soft); color:var(--text); }
+.name-result .atlas-badge, .atlas-match-card .atlas-badge { display:inline-block; border-radius:6px; padding:1px 6px; margin-bottom:4px; background:var(--accent-soft); color:var(--text); }
 .concept-result button, .nomenclature-notice button { margin:6px 4px 0 0; padding:4px 8px; height:auto; white-space:normal; }
 .nomenclature-notice { margin:8px 0; }
 .nomenclature-notice[hidden] { display:none; }
@@ -676,7 +676,7 @@ html[data-embed=true] .orientation-gizmo {right:8px;bottom:56px;width:68px;heigh
 .atlas-browser-button {display:inline-flex;align-items:center;gap:4px;padding:0 9px;height:30px;flex-shrink:0;border-radius:100px;color:inherit;background:var(--accent-soft);font-size:12px;white-space:nowrap}
 #globalSearchButton kbd {margin-left:auto;border:1px solid var(--hud-stroke);border-radius:4px;padding:0 5px;font:inherit}
 #sidebarAtlasSubtitle {display:block;color:var(--muted);margin-top:4px}
-dialog.global-search-dialog {width:min(610px,calc(100vw - 24px));max-height:min(78dvh,740px);padding:18px;border:1px solid var(--hud-stroke);border-radius:20px;color:var(--text);background:var(--hud-glass-strong);backdrop-filter:blur(24px);box-shadow:0 20px 80px #10182040;overflow:hidden}
+dialog.global-search-dialog {width:min(610px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:min(78dvh,740px);padding:18px;border:1px solid var(--hud-stroke);border-radius:20px;color:var(--text);background:var(--hud-glass-strong);backdrop-filter:blur(24px);box-shadow:0 20px 80px #10182040;overflow:hidden}
 dialog.global-search-dialog[open] {display:flex;flex-direction:column;gap:12px}
 .global-search-dialog header {display:flex;align-items:center;justify-content:space-between}
 .global-search-dialog h2 {margin:0;font-size:18px}
@@ -721,4 +721,22 @@ html[data-embed=true] #globalSearchButton {max-width:196px;min-height:30px;heigh
 }
 @media (max-width:420px) {
   .atlas-browser-button span {display:none}
+}
+
+#globalSearchPrompt, #globalSearchStatus { margin:0; color:var(--muted); font-size:13px; overflow-wrap:anywhere }
+#globalSearchStatus:empty, #globalAtlasFilters:empty { display:none }
+#globalAtlasFilters { max-height:96px; overflow:auto; flex-shrink:0 }
+.global-search-dialog button, .nomenclature-notice button { height:auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.4 }
+.atlas-match-card, .concept-match-card { margin-bottom:10px; border:1px solid var(--hud-stroke); border-radius:12px; padding:10px 12px; background:var(--hud-glass) }
+.atlas-match-card header { justify-content:flex-start; flex-wrap:wrap; gap:6px; font-size:14px }
+.parcel-pair-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 0; margin-top:6px; border-top:1px solid var(--hud-stroke) }
+.parcel-title { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; font-size:13px }
+.parcel-title span, .parcel-title small { color:var(--muted); font-size:12px }
+.parcel-actions { display:flex; flex-wrap:wrap; gap:5px; flex-shrink:0 }
+.hemi-pick-btn, .concept-match-card button, .nomenclature-notice button { padding:6px 10px; border:1px solid var(--accent-ring); border-radius:20px; background:var(--accent-soft); color:inherit }
+.hemi-pick-btn:hover, .concept-match-card button:hover { border-color:var(--accent) }
+@media (max-width:520px) {
+  dialog.global-search-dialog { padding:12px; max-height:88dvh }
+  .parcel-pair-row { align-items:flex-start; flex-direction:column }
+  .parcel-actions { max-width:100% }
 }

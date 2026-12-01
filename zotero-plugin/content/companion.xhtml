@@ -164,6 +164,10 @@
       };
       let browserEl = null;
       let baseLoadedUrl = '';
+      let browserLoaded = false;
+      let pendingPayload = args.payload || {};
+      let controlsReady = false;
+      let progressListener;
       let navSeq = 0;
       let statusTimer = null;
 
@@ -230,9 +234,26 @@
         browserEl.setAttribute('maychangeremoteness', 'true');
         browserEl.setAttribute('disableglobalhistory', 'true');
         browserEl.setAttribute('flex', '1');
+        baseLoadedUrl = initialUrl.split('#')[0];
+        const markLoaded = url => {
+          if (url && url.split('#')[0] === baseLoadedUrl) browserLoaded = true;
+        };
+        browserEl.addEventListener('load', event => markLoaded(event.originalTarget?.documentURI), true);
         browserEl.setAttribute('src', initialUrl);
         host.appendChild(browserEl);
-        baseLoadedUrl = initialUrl.split('#')[0];
+        if (browserEl.webProgress && browserEl.addProgressListener && typeof ChromeUtils !== 'undefined') {
+          progressListener = {
+            QueryInterface: ChromeUtils.generateQI(['nsIWebProgressListener', 'nsISupportsWeakReference']),
+            onStateChange(progress, request, flags, status) {
+              if (progress.isTopLevel && Components.isSuccessCode(status) &&
+                  (flags & Ci.nsIWebProgressListener.STATE_STOP) && (flags & Ci.nsIWebProgressListener.STATE_IS_DOCUMENT)) {
+                markLoaded(browserEl.browsingContext?.currentWindowGlobal?.documentURI?.spec);
+              }
+            },
+            onLocationChange() {}, onProgressChange() {}, onSecurityChange() {}, onStatusChange() {},
+          };
+          browserEl.addProgressListener(progressListener, Ci.nsIWebProgress.NOTIFY_STATE_DOCUMENT);
+        }
       }
 
       function renderChips() {
@@ -265,7 +286,11 @@
 
       function syncBrowser(forceFull = false) {
         const lang = getLang();
-        if (!browserEl || forceFull) {
+        if (!browserLoaded && browserEl?.webProgress?.isLoadingDocument === false) {
+          const documentUrl = browserEl.browsingContext?.currentWindowGlobal?.documentURI?.spec;
+          browserLoaded = Boolean(documentUrl && documentUrl.split('#')[0] === baseLoadedUrl);
+        }
+        if (!browserEl || !browserLoaded || forceFull) {
           const url = BrainQuery.buildAppUrl({
             atlasId: currentState.atlasId,
             coordinate: currentState.coordinate,
@@ -277,6 +302,7 @@
           if (!browserEl) {
             ensureBrowser(url);
           } else {
+            browserLoaded = false;
             baseLoadedUrl = url.split('#')[0];
             navigateBrowser(url);
           }
@@ -320,6 +346,10 @@
       }
 
       window.updateBrainQuery = function (payload = {}) {
+        if (!controlsReady) {
+          pendingPayload = payload;
+          return;
+        }
         if (payload.atlasId) currentState.atlasId = payload.atlasId;
         if (payload.parentItemID !== undefined) currentState.parentItemID = payload.parentItemID;
         if (payload.pageLabel !== undefined) currentState.pageLabel = payload.pageLabel || '';
@@ -394,8 +424,9 @@
           }
         });
 
-        window.updateBrainQuery(args.payload || {});
-      });
+        controlsReady = true;
+        window.updateBrainQuery(pendingPayload);
+      }, { once: true });
     })();
   ]]></script>
 </window>

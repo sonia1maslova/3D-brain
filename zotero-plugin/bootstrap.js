@@ -117,6 +117,8 @@ var ThreeDBrainPlugin = {
       try {
         if (typeof this.companionWindow.updateBrainQuery === 'function') {
           this.companionWindow.updateBrainQuery(merged);
+        } else if (this.companionWindow.arguments?.[0]) {
+          this.companionWindow.arguments[0].payload = merged;
         }
         this.companionWindow.focus();
         return;
@@ -183,7 +185,7 @@ var ThreeDBrainPlugin = {
     this.readerPopupHandler = event => {
       try {
         const { reader, doc, params, append } = event || {};
-        const selectedText = params?.annotation?.text || params?.text || '';
+        const selectedText = String(params?.annotation?.text || params?.text || reader?._iframeWindow?.getSelection?.()?.toString?.() || '').trim();
         if (!selectedText || !doc || typeof append !== 'function') return;
 
         const parsed = this.BrainQuery.extractBrainQueryFromSelection(selectedText);
