@@ -154,7 +154,9 @@ export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemi
     if (match.score === 100) for (const p of concept.atlasMatches) add(p, { ...match, score: 98 }, concept.uberonId ? 'uberon' : 'alias');
     result.conceptMatches.push({ ...concept, ...match, ...reference(concept, hemisphere) });
   }
-  const rankedHits = () => [...hits.values()].sort((a,b) => b.score-a.score || a.id-b.id);
+  const atlasOrder = new Map(Object.keys(data.atlases || {}).map((id, i) => [id, i]));
+  const atlasRank = row => atlasOrder.has(row.atlasId) ? atlasOrder.get(row.atlasId) : Number.MAX_SAFE_INTEGER;
+  const rankedHits = () => [...hits.values()].sort((a,b) => b.score-a.score || atlasRank(a)-atlasRank(b) || a.id-b.id);
   const sorted = rankedHits();
   result.currentAtlasMatches = sorted.filter(p => p.atlasId === currentAtlasId && p.matchKind !== 'partial');
   result.otherAtlasMatches = sorted.filter(p => p.atlasId !== currentAtlasId).slice(0, limitOtherAtlases);

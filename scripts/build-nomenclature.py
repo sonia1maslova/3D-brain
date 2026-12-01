@@ -20,7 +20,7 @@ MODEL = CACHE/"neuroquery_model"
 BASE = "https://raw.githubusercontent.com/neuroquery/neuroquery_data/4580f86267fb7c14ac1f601e298cbed898d79f2d/"
 RELEASE = "https://github.com/obophenotype/uberon/releases/download/v2026-11-05/nervous-minimal.json"
 WHEEL = "neuroquery-1.0.4-py3-none-any.whl"
-ATLAS_IDS = ("anatomical-mni152","aal3","brainnetome246","glasser360","schaefer100",
+ATLAS_IDS = ("anatomical-mni152","aal3","brainnetome246","glasser360","brodmann","schaefer100",
              "schaefer200","desikan-killiany","destrieux2009")
 
 
@@ -109,7 +109,8 @@ def lookup(names,terms):
     for t in terms:
         for atlas, i in names.get(norm(t),()):
             matches[atlas].add(i)
-    return {a:sorted(ids) for a,ids in sorted(matches.items())}
+    order = {a: idx for idx, a in enumerate(ATLAS_IDS)}
+    return {a:sorted(ids) for a,ids in sorted(matches.items(), key=lambda kv: order.get(kv[0], len(order)))}
 
 
 def ontology(names):

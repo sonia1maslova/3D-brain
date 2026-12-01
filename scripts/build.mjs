@@ -39,7 +39,7 @@ for(const path of surfaceManifest.licenses||[])licenses.push('public/surface/'+p
 if(surfaceManifest.combinedLicense)licenses.push(await readFile('public/surface/'+surfaceManifest.combinedLicense,'utf8'));
 for(const path of ['public/analysis/YEO-CBIG-LICENSE.txt','public/analysis/YEO-SOURCES.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
 licenses.push('public/nomenclature/LICENSE.txt\n'+await readFile('public/nomenclature/LICENSE.txt','utf8'));
-for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','schaefer200','desikan-killiany','destrieux2009']){
+for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','brodmann','schaefer200','desikan-killiany','destrieux2009']){
   const licPath=`public/atlases/${atlasId}/LICENSE.txt`;
   const text=await readFile(licPath,'utf8').catch(()=>null);
   if(text)licenses.push(licPath+'\n'+text);
@@ -108,6 +108,7 @@ async function writeDocsWebBundle(appJs) {
   for(const name of surfaceFiles) await cp('public/surface/'+name,'docs/surface/'+name);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
   await cp('public/atlases/glasser360','docs/atlases/glasser360',{recursive:true});
+  await cp('public/atlases/brodmann','docs/atlases/brodmann',{recursive:true});
   await cp('public/nomenclature','docs/nomenclature',{recursive:true});
   await writeFile('docs/THIRD_PARTY_LICENSES.txt',licenseText);
   await writeFile('docs/_headers',[
@@ -212,7 +213,7 @@ async function readAtlasDirectory(id) {
 }
 
 async function readAtlasCatalog() {
-  const orderedIds = ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009'];
+  const orderedIds = ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'brodmann', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009'];
   const entries = [];
   for (const id of orderedIds) {
     if (id === 'schaefer100') {

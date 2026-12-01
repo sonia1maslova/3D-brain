@@ -724,6 +724,7 @@ function activeAtlasId(){
 }
 function atlasBadge(id){
   if(id==='glasser360')return 'Glasser 360';
+  if(id==='brodmann')return 'Brodmann';
   return atlasTitleForLanguage(atlasLibrary?.entries.find(entry=>entry.id===id),uiLanguage)||id;
 }
 function nameElement(tag,text,className){

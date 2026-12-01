@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { parseNifti } from '../src/volume.js';
 import { benjaminiHochberg, parseNeurostoreIndex, parseNeurostoreBib, parseYeoReferenceNifti, runBrowserAnalysis } from '../src/browser-analysis-core.js';
 
-const dir = 'public/atlases/glasser360/';
+const dir = (process.argv[3] || 'public/atlases/glasser360').replace(/\/?$/, '/');
 const decoder = 'public/analysis/decoder/';
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
 const hash = data => createHash('sha256').update(data).digest('hex');

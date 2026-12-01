@@ -11,7 +11,7 @@ const dbFile = 'public/nomenclature/brain-nomenclature.json';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = async file => JSON.parse(await readFile(file));
 const counts = {'anatomical-mni152':139,aal3:166,brainnetome246:246,glasser360:360,
-  schaefer100:100,schaefer200:200,'desikan-killiany':83,destrieux2009:148};
+  brodmann:78,schaefer100:100,schaefer200:200,'desikan-killiany':83,destrieux2009:148};
 
 test('Glasser atlas, geometry and derived data refer to the same 360 cortical parcels',async () => {
   const atlasBytes = await readFile(root+'atlas.json');
@@ -56,6 +56,9 @@ test('Glasser atlas, geometry and derived data refer to the same 360 cortical pa
   for (const code of ['L_RSC','R_RSC','L_MT','L_FEF','L_44','L_45']) assert.ok(atlas.labels.some(x=>x.source_name===code));
   for (const alias of ['glasser','glasser360','hcp-mmp1','hcp-mmp1.0','mmp','mmp1','hcpmmp1']) {
     assert.equal(resolveAtlasId(alias,Object.keys(counts)),'glasser360');
+  }
+  for (const alias of ['ba','brodmann','brodmann78','brodmann-pijn']) {
+    assert.equal(resolveAtlasId(alias,Object.keys(counts)),'brodmann');
   }
 });
 
@@ -112,4 +115,8 @@ test('compound queries, side prefixes and plural names resolve to grouped candid
   const result = searchBrainNomenclature(db,'l-dlPFC');
   assert.equal(result.hemisphere,'left');
   assert.ok(result.conceptMatches.length);
+  for (const code of ['BA44','BA17']) {
+    const baHits = searchBrainNomenclature(db,code).allAtlasMatches.filter(r => r.atlasId === 'brodmann');
+    assert.equal(baHits.length,2,code + ' should match L/R Brodmann parcels');
+  }
 });

@@ -1527,6 +1527,17 @@ Public License instead of this License.  But first, please read
 <https://www.gnu.org/licenses/why-not-lgpl.html>.
 
 
+public/atlases/brodmann/LICENSE.txt
+Brodmann Atlas Reconstruction (Pijnenburg et al., 2021)
+
+Original histological maps by Korbinian Brodmann (1909) are in the public domain.
+Digital MRI-space reconstruction & AFNI MNI 2009c distribution (Brodmann_pijn_afni.nii.gz)
+from Pijnenburg et al. (2021), NeuroImage 239:118274 (DOI: 10.1016/j.neuroimage.2021.118274)
+and NIH AFNI atlas distribution (https://afni.nimh.nih.gov/pub/dist/atlases/afni_atlases_dist/).
+
+Please cite Pijnenburg et al. (2021) and AFNI when referencing these regions.
+
+
 public/atlases/schaefer200/LICENSE.txt
 Copyright (c) 2016 Computational Brain Imaging Group (CBIG)
 

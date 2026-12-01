@@ -87,7 +87,7 @@ test('store skips file URLs, shares requests and retries a failed HTTP fetch', a
 
 test('global ranking includes every atlas independently of active atlas and sidebar limits', () => {
   const ids=Object.keys(data.atlases);
-  assert.equal(ids.length,8);
+  assert.equal(ids.length,9);
   for(const atlasId of ids){
     const parcel=data.atlases[atlasId][0];
     for(const currentAtlasId of [atlasId,'']){

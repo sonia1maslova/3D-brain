@@ -151,12 +151,12 @@ try {
   assert.equal(await page.locator('#visitBadge').isVisible(), false);
   console.log('Full bilingual UI switch (ZH <-> EN) verified.');
 
-  // 1. Check all 8 built-in atlases are present in #atlasChoice
+  // 1. Check all 9 built-in atlases are present in #atlasChoice
   const options = await page.locator('#atlasChoice option').evaluateAll(els => els.map(e => ({ v: e.value, t: e.textContent })).filter(o => o.v));
   console.log('Atlases in dropdown:', options.map(o => `${o.v}(${o.t})`).join(', '));
   assert.deepEqual(
     options.map(o => o.v),
-    ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009']
+    ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'brodmann', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009']
   );
 
   // 2. Test hover preview on the 3D canvas
@@ -334,7 +334,7 @@ try {
   console.log(`AAL3 functional associations verified: 41 concepts, cognitive control hits=${aalCogHits}`);
   await page.locator('#lensRegion').click();
 
-  for (const [aid, expectedCount] of [['glasser360', 360], ['brainnetome246', 246], ['schaefer200', 200], ['desikan-killiany', 83], ['destrieux2009', 148]]) {
+  for (const [aid, expectedCount] of [['glasser360', 360], ['brodmann', 78], ['brainnetome246', 246], ['schaefer200', 200], ['desikan-killiany', 83], ['destrieux2009', 148]]) {
     await page.locator('#atlasChoice').selectOption(aid);
     await page.waitForFunction((target) => window.brainAtlasDebug().id === target && document.body.dataset.ready === 'true' && !window.brainAtlasDebug().pending, aid, { timeout: 60000 });
     const count = await page.evaluate(() => window.brainDebug.state.regions);
@@ -412,6 +412,13 @@ try {
   await page.locator('#clearSelection').click();
   assert.equal(await page.evaluate(()=>window.brainDebug.state.searchFocusReveal),false);
   console.log('Harvard–Oxford → Glasser 360 search selected L_RSC (14).');
+  await page.locator('#globalSearchButton').click();
+  await page.locator('#globalSearchInput').fill('BA44');
+  const ba44Left=page.locator('#globalSearchResults .atlas-match-card .hemi-pick-btn[data-atlas="brodmann"]').first();
+  await ba44Left.waitFor({timeout:15000});
+  assert.ok((await page.locator('#globalSearchResults .atlas-match-card .hemi-pick-btn[data-atlas="brodmann"]').count()) >= 2);
+  await page.locator('#closeGlobalSearch').click();
+  console.log('Global search BA44 interactive Brodmann L/R buttons verified.');
   await searchFromHarvard('VWFA');
   const vwfa=page.locator('.concept-result').filter({hasText:'视觉词形区'}).first();
   assert.match(await vwfa.textContent(),/文献经验参考坐标/);

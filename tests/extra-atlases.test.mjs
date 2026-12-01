@@ -13,6 +13,7 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const NEW_ATLASES = [
   { id: 'aal3', expectedRegions: 166, sampleQuery: '蓝斑', expectDeep: true },
   { id: 'brainnetome246', expectedRegions: 246, sampleQuery: '杏仁核', expectDeep: true },
+  { id: 'brodmann', expectedRegions: 78, sampleQuery: '布洛卡', expectDeep: false },
   { id: 'schaefer200', expectedRegions: 200, sampleQuery: '默认网络', expectDeep: false },
   { id: 'desikan-killiany', expectedRegions: 83, sampleQuery: '内嗅皮层', expectDeep: true },
   { id: 'destrieux2009', expectedRegions: 148, sampleQuery: '梭状回', expectDeep: false },

@@ -5,6 +5,7 @@ export const ATLAS_TITLES_EN = Object.freeze({
   aal3: 'AAL3 Anatomical Atlas',
   brainnetome246: 'Brainnetome 246',
   glasser360: 'Glasser 360 (HCP-MMP1.0)',
+  brodmann: 'Brodmann Areas (78)',
   schaefer100: 'Schaefer 100',
   schaefer200: 'Schaefer 200',
   'desikan-killiany': 'Desikan–Killiany Atlas',
@@ -35,7 +36,7 @@ export const UI_STRINGS = Object.freeze({
     allAtlases: '全部图谱', switchCandidate: '切换图谱或半球', refPoint: '参考点', exactMatch: '名称匹配',
     pickerStatus: (query, count) => '「'+query+'」 · 命中 '+count+' 套图谱',
     globalIntro: '搜索各套图谱、标准脑区名称或文献参考位置。',
-    globalParcels: '精确 3D 分区（跨 8 套图谱）',
+    globalParcels: '精确 3D 分区（跨 9 套图谱）',
     globalConcepts: '标准脑区名称库与文献参考位置',
     currentAtlas: '当前图谱',
     templatePrefix: '当前模板：',
@@ -195,7 +196,7 @@ export const UI_STRINGS = Object.freeze({
     helpItem1: '底部四个入口支持「从脑区」「从网络」「从坐标点」「从功能」四种探索方式，点击任意脑区即可查看中英文名称、MNI 坐标、Yeo 网络占比与相关认知功能。',
     helpItem2: '在「显示设置」里可随时开关三向体素切片、脑区拆解、半球分离、深部透视及体素平滑（smoothVox 0–4）。',
     helpItem3: '点击脑区固定档案卡片，再次点击同一脑区、点卡片 × 或按 Esc 即可取消选中；拖拽旋转、滚轮缩放、右键平移。',
-    helpItem4: '所有内置图谱（Harvard–Oxford、AAL3、Brainnetome 246、Glasser 360、Schaefer、Desikan–Killiany、Destrieux）及本地导入的 NIfTI / GIfTI / CIFTI 文件均在浏览器本地处理，不上传服务器。',
+    helpItem4: '所有内置图谱（Harvard–Oxford、AAL3、Brainnetome 246、Glasser 360、Brodmann 分区、Schaefer、Desikan–Killiany、Destrieux）及本地导入的 NIfTI / GIfTI / CIFTI 文件均在浏览器本地处理，不上传服务器。',
     helpNote: '功能关联来自固定文献数据库统计，仅作探索参考，不作为临床诊断依据。',
 
     // Info dialog
@@ -318,7 +319,7 @@ export const UI_STRINGS = Object.freeze({
     allAtlases: 'All atlases', switchCandidate: 'Switch atlas or hemisphere', refPoint: 'Reference', exactMatch: 'Name match',
     pickerStatus: (query, count) => '“'+query+'” · '+count+' matching '+(count===1?'atlas':'atlases'),
     globalIntro: 'Search atlases, standard brain names and literature reference locations.',
-    globalParcels: '3D parcels across 8 atlases',
+    globalParcels: '3D parcels across 9 atlases',
     globalConcepts: 'Standard brain names and literature reference locations',
     currentAtlas: 'Current atlas',
     templatePrefix: 'Template: ',
@@ -472,7 +473,7 @@ export const UI_STRINGS = Object.freeze({
     helpItem1: 'Use the bottom dock to explore by Regions, Networks (Yeo 7/17), MNI152 Coordinate, or Cognitive Functions (NeuroStore 2026-11).',
     helpItem2: 'Open Display to toggle 3-plane voxel slices, Exploded View, hemisphere split, translucent depth reveal, or smoothVox (0–4) smoothing.',
     helpItem3: 'Click a parcel to pin its profile; click it again, press ×, or hit Esc to deselect. Drag to orbit, scroll to zoom, right-drag to pan.',
-    helpItem4: 'Includes 8 MNI152 atlases (Harvard–Oxford, AAL3, Brainnetome 246, Glasser 360, Schaefer 100/200, Desikan–Killiany, Destrieux) plus local NIfTI / GIfTI / CIFTI import — everything runs locally in your browser.',
+    helpItem4: 'Includes 9 MNI152 atlases (Harvard–Oxford, AAL3, Brainnetome 246, Glasser 360, Brodmann Areas, Schaefer 100/200, Desikan–Killiany, Destrieux) plus local NIfTI / GIfTI / CIFTI import — everything runs locally in your browser.',
     helpNote: 'Functional associations reflect statistical literature enrichment, not causal localization or clinical diagnosis.',
 
     infoTitle: 'Atlas Information',

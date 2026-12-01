@@ -1,0 +1,2323 @@
+{
+  "schema_version": 1,
+  "id": "brodmann",
+  "space": "MNI152NLin6Asym",
+  "name": "Brodmann 分区 (78区)",
+  "name_en": "Brodmann Areas (78)",
+  "version": "Pijnenburg 2021 · FSL 2 mm",
+  "license": "CC BY 4.0 (Pijnenburg et al., 2021 / AFNI)",
+  "license_url": "https://doi.org/10.1016/j.neuroimage.2021.118274",
+  "grid": {
+    "shape": [
+      91,
+      109,
+      91
+    ],
+    "affine": [
+      [
+        -2.0,
+        0.0,
+        0.0,
+        90.0
+      ],
+      [
+        0.0,
+        2.0,
+        0.0,
+        -126.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.0,
+        -72.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "voxel_size_mm": [
+      2.0,
+      2.0,
+      2.0
+    ]
+  },
+  "layers": [
+    {
+      "id": "atlas",
+      "file": "brodmann.nii.gz",
+      "sha256": "27f966d222565a708abc9d40d150d7dc12a6c252831c26b362e93068f28029ba",
+      "label_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "id": 1,
+      "source_id": 1,
+      "source_name": "L_BA1_3",
+      "layer": "atlas",
+      "name_en": "Left Primary Somatosensory Cortex (BA1/BA3)",
+      "name_zh": "左侧初级躯体感觉皮层 (BA1/3)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA1_3",
+        "ctx-lh-BA1_3",
+        "L_BA1_3",
+        "Primary Somatosensory Cortex (BA1/BA3)",
+        "初级躯体感觉皮层 (BA1/3)",
+        "BA1",
+        "BA 1",
+        "Brodmann area 1",
+        "Brodmann 1",
+        "BA3",
+        "BA 3",
+        "Brodmann area 3",
+        "Brodmann 3",
+        "BA3a",
+        "BA3b",
+        "S1"
+      ],
+      "related_terms": [
+        "somatosensory",
+        "postcentral gyrus",
+        "中央后回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 2,
+      "source_id": 2,
+      "source_name": "L_BA2",
+      "layer": "atlas",
+      "name_en": "Left Primary Somatosensory Cortex (BA2)",
+      "name_zh": "左侧初级躯体感觉皮层 (BA2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA2",
+        "ctx-lh-BA2",
+        "L_BA2",
+        "Primary Somatosensory Cortex (BA2)",
+        "初级躯体感觉皮层 (BA2)",
+        "BA 2",
+        "Brodmann area 2",
+        "Brodmann 2",
+        "S1"
+      ],
+      "related_terms": [
+        "somatosensory",
+        "postcentral gyrus",
+        "中央后回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 3,
+      "source_id": 3,
+      "source_name": "L_BA4",
+      "layer": "atlas",
+      "name_en": "Left Primary Motor Cortex (BA4)",
+      "name_zh": "左侧初级运动皮层 (BA4 / M1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA4",
+        "ctx-lh-BA4",
+        "L_BA4",
+        "Primary Motor Cortex (BA4)",
+        "初级运动皮层 (BA4 / M1)",
+        "BA 4",
+        "Brodmann area 4",
+        "Brodmann 4",
+        "M1"
+      ],
+      "related_terms": [
+        "motor",
+        "precentral gyrus",
+        "中央前回",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 4,
+      "source_id": 4,
+      "source_name": "L_BA5",
+      "layer": "atlas",
+      "name_en": "Left Somatosensory Association Cortex (BA5)",
+      "name_zh": "左侧躯体感觉联合皮层 (BA5)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA5",
+        "ctx-lh-BA5",
+        "L_BA5",
+        "Somatosensory Association Cortex (BA5)",
+        "躯体感觉联合皮层 (BA5)",
+        "BA 5",
+        "Brodmann area 5",
+        "Brodmann 5"
+      ],
+      "related_terms": [
+        "parietal",
+        "顶上小叶",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 5,
+      "source_id": 5,
+      "source_name": "L_BA6",
+      "layer": "atlas",
+      "name_en": "Left Premotor & Supplementary Motor Cortex (BA6)",
+      "name_zh": "左侧运动前与辅助运动皮层 (BA6)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA6",
+        "ctx-lh-BA6",
+        "L_BA6",
+        "Premotor & Supplementary Motor Cortex (BA6)",
+        "运动前与辅助运动皮层 (BA6)",
+        "BA 6",
+        "Brodmann area 6",
+        "Brodmann 6",
+        "premotor cortex"
+      ],
+      "related_terms": [
+        "motor",
+        "SMA",
+        "运动前区",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 6,
+      "source_id": 6,
+      "source_name": "L_BA7",
+      "layer": "atlas",
+      "name_en": "Left Superior Parietal Association Cortex (BA7)",
+      "name_zh": "左侧顶上小叶联合皮层 (BA7)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA7",
+        "ctx-lh-BA7",
+        "L_BA7",
+        "Superior Parietal Association Cortex (BA7)",
+        "顶上小叶联合皮层 (BA7)",
+        "BA 7",
+        "Brodmann area 7",
+        "Brodmann 7"
+      ],
+      "related_terms": [
+        "parietal",
+        "precuneus",
+        "顶上小叶",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 7,
+      "source_id": 7,
+      "source_name": "L_BA8",
+      "layer": "atlas",
+      "name_en": "Left Frontal Eye / Premotor Transitional Cortex (BA8)",
+      "name_zh": "左侧额叶第 8 区 (BA8)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA8",
+        "ctx-lh-BA8",
+        "L_BA8",
+        "Frontal Eye / Premotor Transitional Cortex (BA8)",
+        "额叶第 8 区 (BA8)",
+        "BA 8",
+        "Brodmann area 8",
+        "Brodmann 8"
+      ],
+      "related_terms": [
+        "frontal",
+        "FEF",
+        "额上回",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 8,
+      "source_id": 8,
+      "source_name": "L_BA9",
+      "layer": "atlas",
+      "name_en": "Left Dorsal Prefrontal Cortex (BA9)",
+      "name_zh": "左侧背侧前额叶 (BA9)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA9",
+        "ctx-lh-BA9",
+        "L_BA9",
+        "Dorsal Prefrontal Cortex (BA9)",
+        "背侧前额叶 (BA9)",
+        "BA 9",
+        "Brodmann area 9",
+        "Brodmann 9"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "dlPFC",
+        "前额叶",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 9,
+      "source_id": 9,
+      "source_name": "L_BA10",
+      "layer": "atlas",
+      "name_en": "Left Frontopolar / Anterior Prefrontal Cortex (BA10)",
+      "name_zh": "左侧额极皮层 (BA10)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA10",
+        "ctx-lh-BA10",
+        "L_BA10",
+        "Frontopolar / Anterior Prefrontal Cortex (BA10)",
+        "额极皮层 (BA10)",
+        "BA 10",
+        "Brodmann area 10",
+        "Brodmann 10",
+        "frontopolar cortex"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "额极",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 10,
+      "source_id": 10,
+      "source_name": "L_BA11",
+      "layer": "atlas",
+      "name_en": "Left Orbitofrontal Cortex (BA11)",
+      "name_zh": "左侧眶额皮层 (BA11)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA11",
+        "ctx-lh-BA11",
+        "L_BA11",
+        "Orbitofrontal Cortex (BA11)",
+        "眶额皮层 (BA11)",
+        "BA 11",
+        "Brodmann area 11",
+        "Brodmann 11"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "OFC",
+        "眶额皮层",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 11,
+      "source_id": 11,
+      "source_name": "L_BA13",
+      "layer": "atlas",
+      "name_en": "Left Insular Cortex (BA13)",
+      "name_zh": "左侧岛叶皮层 (BA13)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA13",
+        "ctx-lh-BA13",
+        "L_BA13",
+        "Insular Cortex (BA13)",
+        "岛叶皮层 (BA13)",
+        "BA 13",
+        "Brodmann area 13",
+        "Brodmann 13"
+      ],
+      "related_terms": [
+        "insula",
+        "岛叶",
+        "Brodmann"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 12,
+      "source_id": 12,
+      "source_name": "L_BA16",
+      "layer": "atlas",
+      "name_en": "Left Periallocortical Insular Cortex (BA16)",
+      "name_zh": "左侧围异皮层岛叶区 (BA16)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA16",
+        "ctx-lh-BA16",
+        "L_BA16",
+        "Periallocortical Insular Cortex (BA16)",
+        "围异皮层岛叶区 (BA16)",
+        "BA 16",
+        "Brodmann area 16",
+        "Brodmann 16"
+      ],
+      "related_terms": [
+        "insula",
+        "岛叶",
+        "Brodmann"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 13,
+      "source_id": 13,
+      "source_name": "L_BA17",
+      "layer": "atlas",
+      "name_en": "Left Primary Visual Cortex (BA17 / V1)",
+      "name_zh": "左侧初级视觉皮层 (BA17 / V1)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA17",
+        "ctx-lh-BA17",
+        "L_BA17",
+        "Primary Visual Cortex (BA17 / V1)",
+        "初级视觉皮层 (BA17 / V1)",
+        "BA 17",
+        "Brodmann area 17",
+        "Brodmann 17",
+        "V1",
+        "striate cortex"
+      ],
+      "related_terms": [
+        "visual",
+        "calcarine",
+        "枕叶",
+        "Brodmann"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 14,
+      "source_id": 14,
+      "source_name": "L_BA18",
+      "layer": "atlas",
+      "name_en": "Left Secondary Visual Cortex (BA18 / V2)",
+      "name_zh": "左侧次级视觉皮层 (BA18 / V2)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA18",
+        "ctx-lh-BA18",
+        "L_BA18",
+        "Secondary Visual Cortex (BA18 / V2)",
+        "次级视觉皮层 (BA18 / V2)",
+        "BA 18",
+        "Brodmann area 18",
+        "Brodmann 18",
+        "V2"
+      ],
+      "related_terms": [
+        "visual",
+        "枕叶",
+        "Brodmann"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 15,
+      "source_id": 15,
+      "source_name": "L_BA19",
+      "layer": "atlas",
+      "name_en": "Left Associative Visual Cortex (BA19)",
+      "name_zh": "左侧视觉联合皮层 (BA19)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA19",
+        "ctx-lh-BA19",
+        "L_BA19",
+        "Associative Visual Cortex (BA19)",
+        "视觉联合皮层 (BA19)",
+        "BA 19",
+        "Brodmann area 19",
+        "Brodmann 19"
+      ],
+      "related_terms": [
+        "visual",
+        "extrastriate",
+        "枕叶",
+        "Brodmann"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 16,
+      "source_id": 16,
+      "source_name": "L_BA20",
+      "layer": "atlas",
+      "name_en": "Left Inferior Temporal Area (BA20)",
+      "name_zh": "左侧颞下回皮层 (BA20)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA20",
+        "ctx-lh-BA20",
+        "L_BA20",
+        "Inferior Temporal Area (BA20)",
+        "颞下回皮层 (BA20)",
+        "BA 20",
+        "Brodmann area 20",
+        "Brodmann 20"
+      ],
+      "related_terms": [
+        "temporal",
+        "颞下回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 17,
+      "source_id": 17,
+      "source_name": "L_BA21",
+      "layer": "atlas",
+      "name_en": "Left Middle Temporal Area (BA21)",
+      "name_zh": "左侧颞中回皮层 (BA21)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA21",
+        "ctx-lh-BA21",
+        "L_BA21",
+        "Middle Temporal Area (BA21)",
+        "颞中回皮层 (BA21)",
+        "BA 21",
+        "Brodmann area 21",
+        "Brodmann 21"
+      ],
+      "related_terms": [
+        "temporal",
+        "颞中回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 18,
+      "source_id": 18,
+      "source_name": "L_BA22",
+      "layer": "atlas",
+      "name_en": "Left Superior Temporal / Wernicke Area (BA22)",
+      "name_zh": "左侧颞上回 / 韦尼克区 (BA22)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA22",
+        "ctx-lh-BA22",
+        "L_BA22",
+        "Superior Temporal / Wernicke Area (BA22)",
+        "颞上回 / 韦尼克区 (BA22)",
+        "BA 22",
+        "Brodmann area 22",
+        "Brodmann 22",
+        "Wernicke",
+        "Wernicke area",
+        "韦尼克区"
+      ],
+      "related_terms": [
+        "temporal",
+        "STG",
+        "语言区",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 19,
+      "source_id": 19,
+      "source_name": "L_BA23",
+      "layer": "atlas",
+      "name_en": "Left Ventral Posterior Cingulate Cortex (BA23)",
+      "name_zh": "左侧后扣带皮层腹侧部 (BA23)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA23",
+        "ctx-lh-BA23",
+        "L_BA23",
+        "Ventral Posterior Cingulate Cortex (BA23)",
+        "后扣带皮层腹侧部 (BA23)",
+        "BA 23",
+        "Brodmann area 23",
+        "Brodmann 23"
+      ],
+      "related_terms": [
+        "cingulate",
+        "PCC",
+        "后扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 20,
+      "source_id": 20,
+      "source_name": "L_BA24",
+      "layer": "atlas",
+      "name_en": "Left Anterior Cingulate Cortex (BA24)",
+      "name_zh": "左侧前扣带皮层 (BA24)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA24",
+        "ctx-lh-BA24",
+        "L_BA24",
+        "Anterior Cingulate Cortex (BA24)",
+        "前扣带皮层 (BA24)",
+        "BA 24",
+        "Brodmann area 24",
+        "Brodmann 24"
+      ],
+      "related_terms": [
+        "cingulate",
+        "ACC",
+        "前扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 21,
+      "source_id": 21,
+      "source_name": "L_BA25",
+      "layer": "atlas",
+      "name_en": "Left Subgenual Anterior Cingulate Cortex (BA25)",
+      "name_zh": "左侧膝下前扣带皮层 (BA25)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA25",
+        "ctx-lh-BA25",
+        "L_BA25",
+        "Subgenual Anterior Cingulate Cortex (BA25)",
+        "膝下前扣带皮层 (BA25)",
+        "BA 25",
+        "Brodmann area 25",
+        "Brodmann 25",
+        "subcallosal area"
+      ],
+      "related_terms": [
+        "cingulate",
+        "sgACC",
+        "膝下扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 22,
+      "source_id": 22,
+      "source_name": "L_BA26_29_30",
+      "layer": "atlas",
+      "name_en": "Left Retrosplenial Cingulate Cortex (BA26/29/30)",
+      "name_zh": "左侧压后皮层 (BA26/29/30)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA26_29_30",
+        "ctx-lh-BA26_29_30",
+        "L_BA26_29_30",
+        "Retrosplenial Cingulate Cortex (BA26/29/30)",
+        "压后皮层 (BA26/29/30)",
+        "BA26",
+        "BA 26",
+        "Brodmann area 26",
+        "Brodmann 26",
+        "BA29",
+        "BA 29",
+        "Brodmann area 29",
+        "Brodmann 29",
+        "BA30",
+        "BA 30",
+        "Brodmann area 30",
+        "Brodmann 30",
+        "RSC",
+        "retrosplenial cortex",
+        "压后皮层"
+      ],
+      "related_terms": [
+        "cingulate",
+        "压后皮层",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 23,
+      "source_id": 23,
+      "source_name": "L_BA27",
+      "layer": "atlas",
+      "name_en": "Left Presubiculum (BA27)",
+      "name_zh": "左侧前下托区 (BA27)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA27",
+        "ctx-lh-BA27",
+        "L_BA27",
+        "Presubiculum (BA27)",
+        "前下托区 (BA27)",
+        "BA 27",
+        "Brodmann area 27",
+        "Brodmann 27"
+      ],
+      "related_terms": [
+        "medial temporal",
+        "海马旁回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 24,
+      "source_id": 24,
+      "source_name": "L_BA28",
+      "layer": "atlas",
+      "name_en": "Left Ventral Entorhinal Cortex (BA28)",
+      "name_zh": "左侧腹侧内嗅皮层 (BA28)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA28",
+        "ctx-lh-BA28",
+        "L_BA28",
+        "Ventral Entorhinal Cortex (BA28)",
+        "腹侧内嗅皮层 (BA28)",
+        "BA 28",
+        "Brodmann area 28",
+        "Brodmann 28"
+      ],
+      "related_terms": [
+        "medial temporal",
+        "内嗅皮层",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 25,
+      "source_id": 25,
+      "source_name": "L_BA31",
+      "layer": "atlas",
+      "name_en": "Left Dorsal Posterior Cingulate Cortex (BA31)",
+      "name_zh": "左侧后扣带皮层背侧部 (BA31)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA31",
+        "ctx-lh-BA31",
+        "L_BA31",
+        "Dorsal Posterior Cingulate Cortex (BA31)",
+        "后扣带皮层背侧部 (BA31)",
+        "BA 31",
+        "Brodmann area 31",
+        "Brodmann 31"
+      ],
+      "related_terms": [
+        "cingulate",
+        "PCC",
+        "后扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 26,
+      "source_id": 26,
+      "source_name": "L_BA32",
+      "layer": "atlas",
+      "name_en": "Left Dorsal Anterior Cingulate Cortex (BA32)",
+      "name_zh": "左侧背侧前扣带皮层 (BA32)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA32",
+        "ctx-lh-BA32",
+        "L_BA32",
+        "Dorsal Anterior Cingulate Cortex (BA32)",
+        "背侧前扣带皮层 (BA32)",
+        "BA 32",
+        "Brodmann area 32",
+        "Brodmann 32"
+      ],
+      "related_terms": [
+        "cingulate",
+        "dACC",
+        "前扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 27,
+      "source_id": 27,
+      "source_name": "L_BA33",
+      "layer": "atlas",
+      "name_en": "Left Pregenual Anterior Cingulate Cortex (BA33)",
+      "name_zh": "左侧膝前前扣带皮层 (BA33)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA33",
+        "ctx-lh-BA33",
+        "L_BA33",
+        "Pregenual Anterior Cingulate Cortex (BA33)",
+        "膝前前扣带皮层 (BA33)",
+        "BA 33",
+        "Brodmann area 33",
+        "Brodmann 33"
+      ],
+      "related_terms": [
+        "cingulate",
+        "ACC",
+        "前扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 28,
+      "source_id": 28,
+      "source_name": "L_BA34",
+      "layer": "atlas",
+      "name_en": "Left Dorsal Entorhinal Cortex (BA34)",
+      "name_zh": "左侧背侧内嗅皮层 (BA34)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA34",
+        "ctx-lh-BA34",
+        "L_BA34",
+        "Dorsal Entorhinal Cortex (BA34)",
+        "背侧内嗅皮层 (BA34)",
+        "BA 34",
+        "Brodmann area 34",
+        "Brodmann 34"
+      ],
+      "related_terms": [
+        "medial temporal",
+        "内嗅皮层",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 29,
+      "source_id": 29,
+      "source_name": "L_BA35_36",
+      "layer": "atlas",
+      "name_en": "Left Perirhinal & Ectorhinal Cortex (BA35/36)",
+      "name_zh": "左侧嗅周与外嗅皮层 (BA35/36)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA35_36",
+        "ctx-lh-BA35_36",
+        "L_BA35_36",
+        "Perirhinal & Ectorhinal Cortex (BA35/36)",
+        "嗅周与外嗅皮层 (BA35/36)",
+        "BA35",
+        "BA 35",
+        "Brodmann area 35",
+        "Brodmann 35",
+        "BA36",
+        "BA 36",
+        "Brodmann area 36",
+        "Brodmann 36"
+      ],
+      "related_terms": [
+        "medial temporal",
+        "perirhinal",
+        "海马旁回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 30,
+      "source_id": 30,
+      "source_name": "L_BA37",
+      "layer": "atlas",
+      "name_en": "Left Fusiform / Occipitotemporal Cortex (BA37)",
+      "name_zh": "左侧梭状回皮层 (BA37)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA37",
+        "ctx-lh-BA37",
+        "L_BA37",
+        "Fusiform / Occipitotemporal Cortex (BA37)",
+        "梭状回皮层 (BA37)",
+        "BA 37",
+        "Brodmann area 37",
+        "Brodmann 37"
+      ],
+      "related_terms": [
+        "temporal",
+        "fusiform gyrus",
+        "梭状回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 31,
+      "source_id": 31,
+      "source_name": "L_BA38",
+      "layer": "atlas",
+      "name_en": "Left Temporopolar Area (BA38)",
+      "name_zh": "左侧颞极区 (BA38)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA38",
+        "ctx-lh-BA38",
+        "L_BA38",
+        "Temporopolar Area (BA38)",
+        "颞极区 (BA38)",
+        "BA 38",
+        "Brodmann area 38",
+        "Brodmann 38"
+      ],
+      "related_terms": [
+        "temporal",
+        "temporal pole",
+        "颞极",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 32,
+      "source_id": 32,
+      "source_name": "L_BA39",
+      "layer": "atlas",
+      "name_en": "Left Angular Area (BA39)",
+      "name_zh": "左侧角回皮层 (BA39)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA39",
+        "ctx-lh-BA39",
+        "L_BA39",
+        "Angular Area (BA39)",
+        "角回皮层 (BA39)",
+        "BA 39",
+        "Brodmann area 39",
+        "Brodmann 39"
+      ],
+      "related_terms": [
+        "parietal",
+        "angular gyrus",
+        "角回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 33,
+      "source_id": 33,
+      "source_name": "L_BA40",
+      "layer": "atlas",
+      "name_en": "Left Supramarginal Area (BA40)",
+      "name_zh": "左侧缘上回皮层 (BA40)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA40",
+        "ctx-lh-BA40",
+        "L_BA40",
+        "Supramarginal Area (BA40)",
+        "缘上回皮层 (BA40)",
+        "BA 40",
+        "Brodmann area 40",
+        "Brodmann 40"
+      ],
+      "related_terms": [
+        "parietal",
+        "supramarginal gyrus",
+        "缘上回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 34,
+      "source_id": 34,
+      "source_name": "L_BA41_42_52",
+      "layer": "atlas",
+      "name_en": "Left Primary & Secondary Auditory Cortex (BA41/42/52)",
+      "name_zh": "左侧初级与次级听觉皮层 (BA41/42/52)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA41_42_52",
+        "ctx-lh-BA41_42_52",
+        "L_BA41_42_52",
+        "Primary & Secondary Auditory Cortex (BA41/42/52)",
+        "初级与次级听觉皮层 (BA41/42/52)",
+        "BA41",
+        "BA 41",
+        "Brodmann area 41",
+        "Brodmann 41",
+        "BA42",
+        "BA 42",
+        "Brodmann area 42",
+        "Brodmann 42",
+        "BA52",
+        "BA 52",
+        "Brodmann area 52",
+        "Brodmann 52",
+        "A1"
+      ],
+      "related_terms": [
+        "auditory",
+        "Heschl's gyrus",
+        "颞横回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 35,
+      "source_id": 35,
+      "source_name": "L_BA43",
+      "layer": "atlas",
+      "name_en": "Left Subcentral Gustatory Cortex (BA43)",
+      "name_zh": "左侧中央下回味觉皮层 (BA43)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA43",
+        "ctx-lh-BA43",
+        "L_BA43",
+        "Subcentral Gustatory Cortex (BA43)",
+        "中央下回味觉皮层 (BA43)",
+        "BA 43",
+        "Brodmann area 43",
+        "Brodmann 43"
+      ],
+      "related_terms": [
+        "somatosensory",
+        "中央下回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 36,
+      "source_id": 36,
+      "source_name": "L_BA44",
+      "layer": "atlas",
+      "name_en": "Left Pars Opercularis, Broca Area (BA44)",
+      "name_zh": "左侧布洛卡区盖部 (BA44)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA44",
+        "ctx-lh-BA44",
+        "L_BA44",
+        "Pars Opercularis, Broca Area (BA44)",
+        "布洛卡区盖部 (BA44)",
+        "BA 44",
+        "Brodmann area 44",
+        "Brodmann 44",
+        "Broca",
+        "Broca area",
+        "布洛卡区"
+      ],
+      "related_terms": [
+        "frontal",
+        "IFG",
+        "语言区",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 37,
+      "source_id": 37,
+      "source_name": "L_BA45",
+      "layer": "atlas",
+      "name_en": "Left Pars Triangularis, Broca Area (BA45)",
+      "name_zh": "左侧布洛卡区三角部 (BA45)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA45",
+        "ctx-lh-BA45",
+        "L_BA45",
+        "Pars Triangularis, Broca Area (BA45)",
+        "布洛卡区三角部 (BA45)",
+        "BA 45",
+        "Brodmann area 45",
+        "Brodmann 45",
+        "Broca",
+        "Broca area",
+        "布洛卡区"
+      ],
+      "related_terms": [
+        "frontal",
+        "IFG",
+        "语言区",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 38,
+      "source_id": 38,
+      "source_name": "L_BA46",
+      "layer": "atlas",
+      "name_en": "Left Middle Frontal Area (BA46)",
+      "name_zh": "左侧额中回前额叶 (BA46)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA46",
+        "ctx-lh-BA46",
+        "L_BA46",
+        "Middle Frontal Area (BA46)",
+        "额中回前额叶 (BA46)",
+        "BA 46",
+        "Brodmann area 46",
+        "Brodmann 46"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "dlPFC",
+        "前额叶",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 39,
+      "source_id": 39,
+      "source_name": "L_BA47",
+      "layer": "atlas",
+      "name_en": "Left Pars Orbitalis, Inferior Frontal (BA47)",
+      "name_zh": "左侧额下回眶部 (BA47)",
+      "hemisphere": "left",
+      "group": "cortex",
+      "aliases": [
+        "BA47",
+        "ctx-lh-BA47",
+        "L_BA47",
+        "Pars Orbitalis, Inferior Frontal (BA47)",
+        "额下回眶部 (BA47)",
+        "BA 47",
+        "Brodmann area 47",
+        "Brodmann 47"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "IFG",
+        "额下回",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 40,
+      "source_id": 101,
+      "source_name": "R_BA1_3",
+      "layer": "atlas",
+      "name_en": "Right Primary Somatosensory Cortex (BA1/BA3)",
+      "name_zh": "右侧初级躯体感觉皮层 (BA1/3)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA1_3",
+        "ctx-rh-BA1_3",
+        "R_BA1_3",
+        "Primary Somatosensory Cortex (BA1/BA3)",
+        "初级躯体感觉皮层 (BA1/3)",
+        "BA1",
+        "BA 1",
+        "Brodmann area 1",
+        "Brodmann 1",
+        "BA3",
+        "BA 3",
+        "Brodmann area 3",
+        "Brodmann 3",
+        "BA3a",
+        "BA3b",
+        "S1"
+      ],
+      "related_terms": [
+        "somatosensory",
+        "postcentral gyrus",
+        "中央后回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 41,
+      "source_id": 102,
+      "source_name": "R_BA2",
+      "layer": "atlas",
+      "name_en": "Right Primary Somatosensory Cortex (BA2)",
+      "name_zh": "右侧初级躯体感觉皮层 (BA2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA2",
+        "ctx-rh-BA2",
+        "R_BA2",
+        "Primary Somatosensory Cortex (BA2)",
+        "初级躯体感觉皮层 (BA2)",
+        "BA 2",
+        "Brodmann area 2",
+        "Brodmann 2",
+        "S1"
+      ],
+      "related_terms": [
+        "somatosensory",
+        "postcentral gyrus",
+        "中央后回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 42,
+      "source_id": 103,
+      "source_name": "R_BA4",
+      "layer": "atlas",
+      "name_en": "Right Primary Motor Cortex (BA4)",
+      "name_zh": "右侧初级运动皮层 (BA4 / M1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA4",
+        "ctx-rh-BA4",
+        "R_BA4",
+        "Primary Motor Cortex (BA4)",
+        "初级运动皮层 (BA4 / M1)",
+        "BA 4",
+        "Brodmann area 4",
+        "Brodmann 4",
+        "M1"
+      ],
+      "related_terms": [
+        "motor",
+        "precentral gyrus",
+        "中央前回",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 43,
+      "source_id": 104,
+      "source_name": "R_BA5",
+      "layer": "atlas",
+      "name_en": "Right Somatosensory Association Cortex (BA5)",
+      "name_zh": "右侧躯体感觉联合皮层 (BA5)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA5",
+        "ctx-rh-BA5",
+        "R_BA5",
+        "Somatosensory Association Cortex (BA5)",
+        "躯体感觉联合皮层 (BA5)",
+        "BA 5",
+        "Brodmann area 5",
+        "Brodmann 5"
+      ],
+      "related_terms": [
+        "parietal",
+        "顶上小叶",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 44,
+      "source_id": 105,
+      "source_name": "R_BA6",
+      "layer": "atlas",
+      "name_en": "Right Premotor & Supplementary Motor Cortex (BA6)",
+      "name_zh": "右侧运动前与辅助运动皮层 (BA6)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA6",
+        "ctx-rh-BA6",
+        "R_BA6",
+        "Premotor & Supplementary Motor Cortex (BA6)",
+        "运动前与辅助运动皮层 (BA6)",
+        "BA 6",
+        "Brodmann area 6",
+        "Brodmann 6",
+        "premotor cortex"
+      ],
+      "related_terms": [
+        "motor",
+        "SMA",
+        "运动前区",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 45,
+      "source_id": 106,
+      "source_name": "R_BA7",
+      "layer": "atlas",
+      "name_en": "Right Superior Parietal Association Cortex (BA7)",
+      "name_zh": "右侧顶上小叶联合皮层 (BA7)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA7",
+        "ctx-rh-BA7",
+        "R_BA7",
+        "Superior Parietal Association Cortex (BA7)",
+        "顶上小叶联合皮层 (BA7)",
+        "BA 7",
+        "Brodmann area 7",
+        "Brodmann 7"
+      ],
+      "related_terms": [
+        "parietal",
+        "precuneus",
+        "顶上小叶",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 46,
+      "source_id": 107,
+      "source_name": "R_BA8",
+      "layer": "atlas",
+      "name_en": "Right Frontal Eye / Premotor Transitional Cortex (BA8)",
+      "name_zh": "右侧额叶第 8 区 (BA8)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA8",
+        "ctx-rh-BA8",
+        "R_BA8",
+        "Frontal Eye / Premotor Transitional Cortex (BA8)",
+        "额叶第 8 区 (BA8)",
+        "BA 8",
+        "Brodmann area 8",
+        "Brodmann 8"
+      ],
+      "related_terms": [
+        "frontal",
+        "FEF",
+        "额上回",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 47,
+      "source_id": 108,
+      "source_name": "R_BA9",
+      "layer": "atlas",
+      "name_en": "Right Dorsal Prefrontal Cortex (BA9)",
+      "name_zh": "右侧背侧前额叶 (BA9)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA9",
+        "ctx-rh-BA9",
+        "R_BA9",
+        "Dorsal Prefrontal Cortex (BA9)",
+        "背侧前额叶 (BA9)",
+        "BA 9",
+        "Brodmann area 9",
+        "Brodmann 9"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "dlPFC",
+        "前额叶",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 48,
+      "source_id": 109,
+      "source_name": "R_BA10",
+      "layer": "atlas",
+      "name_en": "Right Frontopolar / Anterior Prefrontal Cortex (BA10)",
+      "name_zh": "右侧额极皮层 (BA10)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA10",
+        "ctx-rh-BA10",
+        "R_BA10",
+        "Frontopolar / Anterior Prefrontal Cortex (BA10)",
+        "额极皮层 (BA10)",
+        "BA 10",
+        "Brodmann area 10",
+        "Brodmann 10",
+        "frontopolar cortex"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "额极",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 49,
+      "source_id": 110,
+      "source_name": "R_BA11",
+      "layer": "atlas",
+      "name_en": "Right Orbitofrontal Cortex (BA11)",
+      "name_zh": "右侧眶额皮层 (BA11)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA11",
+        "ctx-rh-BA11",
+        "R_BA11",
+        "Orbitofrontal Cortex (BA11)",
+        "眶额皮层 (BA11)",
+        "BA 11",
+        "Brodmann area 11",
+        "Brodmann 11"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "OFC",
+        "眶额皮层",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 50,
+      "source_id": 111,
+      "source_name": "R_BA13",
+      "layer": "atlas",
+      "name_en": "Right Insular Cortex (BA13)",
+      "name_zh": "右侧岛叶皮层 (BA13)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA13",
+        "ctx-rh-BA13",
+        "R_BA13",
+        "Insular Cortex (BA13)",
+        "岛叶皮层 (BA13)",
+        "BA 13",
+        "Brodmann area 13",
+        "Brodmann 13"
+      ],
+      "related_terms": [
+        "insula",
+        "岛叶",
+        "Brodmann"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 51,
+      "source_id": 112,
+      "source_name": "R_BA16",
+      "layer": "atlas",
+      "name_en": "Right Periallocortical Insular Cortex (BA16)",
+      "name_zh": "右侧围异皮层岛叶区 (BA16)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA16",
+        "ctx-rh-BA16",
+        "R_BA16",
+        "Periallocortical Insular Cortex (BA16)",
+        "围异皮层岛叶区 (BA16)",
+        "BA 16",
+        "Brodmann area 16",
+        "Brodmann 16"
+      ],
+      "related_terms": [
+        "insula",
+        "岛叶",
+        "Brodmann"
+      ],
+      "color": "#cfa054"
+    },
+    {
+      "id": 52,
+      "source_id": 113,
+      "source_name": "R_BA17",
+      "layer": "atlas",
+      "name_en": "Right Primary Visual Cortex (BA17 / V1)",
+      "name_zh": "右侧初级视觉皮层 (BA17 / V1)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA17",
+        "ctx-rh-BA17",
+        "R_BA17",
+        "Primary Visual Cortex (BA17 / V1)",
+        "初级视觉皮层 (BA17 / V1)",
+        "BA 17",
+        "Brodmann area 17",
+        "Brodmann 17",
+        "V1",
+        "striate cortex"
+      ],
+      "related_terms": [
+        "visual",
+        "calcarine",
+        "枕叶",
+        "Brodmann"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 53,
+      "source_id": 114,
+      "source_name": "R_BA18",
+      "layer": "atlas",
+      "name_en": "Right Secondary Visual Cortex (BA18 / V2)",
+      "name_zh": "右侧次级视觉皮层 (BA18 / V2)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA18",
+        "ctx-rh-BA18",
+        "R_BA18",
+        "Secondary Visual Cortex (BA18 / V2)",
+        "次级视觉皮层 (BA18 / V2)",
+        "BA 18",
+        "Brodmann area 18",
+        "Brodmann 18",
+        "V2"
+      ],
+      "related_terms": [
+        "visual",
+        "枕叶",
+        "Brodmann"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 54,
+      "source_id": 115,
+      "source_name": "R_BA19",
+      "layer": "atlas",
+      "name_en": "Right Associative Visual Cortex (BA19)",
+      "name_zh": "右侧视觉联合皮层 (BA19)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA19",
+        "ctx-rh-BA19",
+        "R_BA19",
+        "Associative Visual Cortex (BA19)",
+        "视觉联合皮层 (BA19)",
+        "BA 19",
+        "Brodmann area 19",
+        "Brodmann 19"
+      ],
+      "related_terms": [
+        "visual",
+        "extrastriate",
+        "枕叶",
+        "Brodmann"
+      ],
+      "color": "#8e7ab8"
+    },
+    {
+      "id": 55,
+      "source_id": 116,
+      "source_name": "R_BA20",
+      "layer": "atlas",
+      "name_en": "Right Inferior Temporal Area (BA20)",
+      "name_zh": "右侧颞下回皮层 (BA20)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA20",
+        "ctx-rh-BA20",
+        "R_BA20",
+        "Inferior Temporal Area (BA20)",
+        "颞下回皮层 (BA20)",
+        "BA 20",
+        "Brodmann area 20",
+        "Brodmann 20"
+      ],
+      "related_terms": [
+        "temporal",
+        "颞下回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 56,
+      "source_id": 117,
+      "source_name": "R_BA21",
+      "layer": "atlas",
+      "name_en": "Right Middle Temporal Area (BA21)",
+      "name_zh": "右侧颞中回皮层 (BA21)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA21",
+        "ctx-rh-BA21",
+        "R_BA21",
+        "Middle Temporal Area (BA21)",
+        "颞中回皮层 (BA21)",
+        "BA 21",
+        "Brodmann area 21",
+        "Brodmann 21"
+      ],
+      "related_terms": [
+        "temporal",
+        "颞中回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 57,
+      "source_id": 118,
+      "source_name": "R_BA22",
+      "layer": "atlas",
+      "name_en": "Right Superior Temporal / Wernicke Area (BA22)",
+      "name_zh": "右侧颞上回 / 韦尼克区 (BA22)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA22",
+        "ctx-rh-BA22",
+        "R_BA22",
+        "Superior Temporal / Wernicke Area (BA22)",
+        "颞上回 / 韦尼克区 (BA22)",
+        "BA 22",
+        "Brodmann area 22",
+        "Brodmann 22",
+        "Wernicke",
+        "Wernicke area",
+        "韦尼克区"
+      ],
+      "related_terms": [
+        "temporal",
+        "STG",
+        "语言区",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 58,
+      "source_id": 119,
+      "source_name": "R_BA23",
+      "layer": "atlas",
+      "name_en": "Right Ventral Posterior Cingulate Cortex (BA23)",
+      "name_zh": "右侧后扣带皮层腹侧部 (BA23)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA23",
+        "ctx-rh-BA23",
+        "R_BA23",
+        "Ventral Posterior Cingulate Cortex (BA23)",
+        "后扣带皮层腹侧部 (BA23)",
+        "BA 23",
+        "Brodmann area 23",
+        "Brodmann 23"
+      ],
+      "related_terms": [
+        "cingulate",
+        "PCC",
+        "后扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 59,
+      "source_id": 120,
+      "source_name": "R_BA24",
+      "layer": "atlas",
+      "name_en": "Right Anterior Cingulate Cortex (BA24)",
+      "name_zh": "右侧前扣带皮层 (BA24)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA24",
+        "ctx-rh-BA24",
+        "R_BA24",
+        "Anterior Cingulate Cortex (BA24)",
+        "前扣带皮层 (BA24)",
+        "BA 24",
+        "Brodmann area 24",
+        "Brodmann 24"
+      ],
+      "related_terms": [
+        "cingulate",
+        "ACC",
+        "前扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 60,
+      "source_id": 121,
+      "source_name": "R_BA25",
+      "layer": "atlas",
+      "name_en": "Right Subgenual Anterior Cingulate Cortex (BA25)",
+      "name_zh": "右侧膝下前扣带皮层 (BA25)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA25",
+        "ctx-rh-BA25",
+        "R_BA25",
+        "Subgenual Anterior Cingulate Cortex (BA25)",
+        "膝下前扣带皮层 (BA25)",
+        "BA 25",
+        "Brodmann area 25",
+        "Brodmann 25",
+        "subcallosal area"
+      ],
+      "related_terms": [
+        "cingulate",
+        "sgACC",
+        "膝下扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 61,
+      "source_id": 122,
+      "source_name": "R_BA26_29_30",
+      "layer": "atlas",
+      "name_en": "Right Retrosplenial Cingulate Cortex (BA26/29/30)",
+      "name_zh": "右侧压后皮层 (BA26/29/30)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA26_29_30",
+        "ctx-rh-BA26_29_30",
+        "R_BA26_29_30",
+        "Retrosplenial Cingulate Cortex (BA26/29/30)",
+        "压后皮层 (BA26/29/30)",
+        "BA26",
+        "BA 26",
+        "Brodmann area 26",
+        "Brodmann 26",
+        "BA29",
+        "BA 29",
+        "Brodmann area 29",
+        "Brodmann 29",
+        "BA30",
+        "BA 30",
+        "Brodmann area 30",
+        "Brodmann 30",
+        "RSC",
+        "retrosplenial cortex",
+        "压后皮层"
+      ],
+      "related_terms": [
+        "cingulate",
+        "压后皮层",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 62,
+      "source_id": 123,
+      "source_name": "R_BA27",
+      "layer": "atlas",
+      "name_en": "Right Presubiculum (BA27)",
+      "name_zh": "右侧前下托区 (BA27)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA27",
+        "ctx-rh-BA27",
+        "R_BA27",
+        "Presubiculum (BA27)",
+        "前下托区 (BA27)",
+        "BA 27",
+        "Brodmann area 27",
+        "Brodmann 27"
+      ],
+      "related_terms": [
+        "medial temporal",
+        "海马旁回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 63,
+      "source_id": 124,
+      "source_name": "R_BA28",
+      "layer": "atlas",
+      "name_en": "Right Ventral Entorhinal Cortex (BA28)",
+      "name_zh": "右侧腹侧内嗅皮层 (BA28)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA28",
+        "ctx-rh-BA28",
+        "R_BA28",
+        "Ventral Entorhinal Cortex (BA28)",
+        "腹侧内嗅皮层 (BA28)",
+        "BA 28",
+        "Brodmann area 28",
+        "Brodmann 28"
+      ],
+      "related_terms": [
+        "medial temporal",
+        "内嗅皮层",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 64,
+      "source_id": 125,
+      "source_name": "R_BA31",
+      "layer": "atlas",
+      "name_en": "Right Dorsal Posterior Cingulate Cortex (BA31)",
+      "name_zh": "右侧后扣带皮层背侧部 (BA31)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA31",
+        "ctx-rh-BA31",
+        "R_BA31",
+        "Dorsal Posterior Cingulate Cortex (BA31)",
+        "后扣带皮层背侧部 (BA31)",
+        "BA 31",
+        "Brodmann area 31",
+        "Brodmann 31"
+      ],
+      "related_terms": [
+        "cingulate",
+        "PCC",
+        "后扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 65,
+      "source_id": 126,
+      "source_name": "R_BA32",
+      "layer": "atlas",
+      "name_en": "Right Dorsal Anterior Cingulate Cortex (BA32)",
+      "name_zh": "右侧背侧前扣带皮层 (BA32)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA32",
+        "ctx-rh-BA32",
+        "R_BA32",
+        "Dorsal Anterior Cingulate Cortex (BA32)",
+        "背侧前扣带皮层 (BA32)",
+        "BA 32",
+        "Brodmann area 32",
+        "Brodmann 32"
+      ],
+      "related_terms": [
+        "cingulate",
+        "dACC",
+        "前扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 66,
+      "source_id": 127,
+      "source_name": "R_BA33",
+      "layer": "atlas",
+      "name_en": "Right Pregenual Anterior Cingulate Cortex (BA33)",
+      "name_zh": "右侧膝前前扣带皮层 (BA33)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA33",
+        "ctx-rh-BA33",
+        "R_BA33",
+        "Pregenual Anterior Cingulate Cortex (BA33)",
+        "膝前前扣带皮层 (BA33)",
+        "BA 33",
+        "Brodmann area 33",
+        "Brodmann 33"
+      ],
+      "related_terms": [
+        "cingulate",
+        "ACC",
+        "前扣带",
+        "Brodmann"
+      ],
+      "color": "#5ea4bc"
+    },
+    {
+      "id": 67,
+      "source_id": 128,
+      "source_name": "R_BA34",
+      "layer": "atlas",
+      "name_en": "Right Dorsal Entorhinal Cortex (BA34)",
+      "name_zh": "右侧背侧内嗅皮层 (BA34)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA34",
+        "ctx-rh-BA34",
+        "R_BA34",
+        "Dorsal Entorhinal Cortex (BA34)",
+        "背侧内嗅皮层 (BA34)",
+        "BA 34",
+        "Brodmann area 34",
+        "Brodmann 34"
+      ],
+      "related_terms": [
+        "medial temporal",
+        "内嗅皮层",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 68,
+      "source_id": 129,
+      "source_name": "R_BA35_36",
+      "layer": "atlas",
+      "name_en": "Right Perirhinal & Ectorhinal Cortex (BA35/36)",
+      "name_zh": "右侧嗅周与外嗅皮层 (BA35/36)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA35_36",
+        "ctx-rh-BA35_36",
+        "R_BA35_36",
+        "Perirhinal & Ectorhinal Cortex (BA35/36)",
+        "嗅周与外嗅皮层 (BA35/36)",
+        "BA35",
+        "BA 35",
+        "Brodmann area 35",
+        "Brodmann 35",
+        "BA36",
+        "BA 36",
+        "Brodmann area 36",
+        "Brodmann 36"
+      ],
+      "related_terms": [
+        "medial temporal",
+        "perirhinal",
+        "海马旁回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 69,
+      "source_id": 130,
+      "source_name": "R_BA37",
+      "layer": "atlas",
+      "name_en": "Right Fusiform / Occipitotemporal Cortex (BA37)",
+      "name_zh": "右侧梭状回皮层 (BA37)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA37",
+        "ctx-rh-BA37",
+        "R_BA37",
+        "Fusiform / Occipitotemporal Cortex (BA37)",
+        "梭状回皮层 (BA37)",
+        "BA 37",
+        "Brodmann area 37",
+        "Brodmann 37"
+      ],
+      "related_terms": [
+        "temporal",
+        "fusiform gyrus",
+        "梭状回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 70,
+      "source_id": 131,
+      "source_name": "R_BA38",
+      "layer": "atlas",
+      "name_en": "Right Temporopolar Area (BA38)",
+      "name_zh": "右侧颞极区 (BA38)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA38",
+        "ctx-rh-BA38",
+        "R_BA38",
+        "Temporopolar Area (BA38)",
+        "颞极区 (BA38)",
+        "BA 38",
+        "Brodmann area 38",
+        "Brodmann 38"
+      ],
+      "related_terms": [
+        "temporal",
+        "temporal pole",
+        "颞极",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 71,
+      "source_id": 132,
+      "source_name": "R_BA39",
+      "layer": "atlas",
+      "name_en": "Right Angular Area (BA39)",
+      "name_zh": "右侧角回皮层 (BA39)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA39",
+        "ctx-rh-BA39",
+        "R_BA39",
+        "Angular Area (BA39)",
+        "角回皮层 (BA39)",
+        "BA 39",
+        "Brodmann area 39",
+        "Brodmann 39"
+      ],
+      "related_terms": [
+        "parietal",
+        "angular gyrus",
+        "角回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 72,
+      "source_id": 133,
+      "source_name": "R_BA40",
+      "layer": "atlas",
+      "name_en": "Right Supramarginal Area (BA40)",
+      "name_zh": "右侧缘上回皮层 (BA40)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA40",
+        "ctx-rh-BA40",
+        "R_BA40",
+        "Supramarginal Area (BA40)",
+        "缘上回皮层 (BA40)",
+        "BA 40",
+        "Brodmann area 40",
+        "Brodmann 40"
+      ],
+      "related_terms": [
+        "parietal",
+        "supramarginal gyrus",
+        "缘上回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 73,
+      "source_id": 134,
+      "source_name": "R_BA41_42_52",
+      "layer": "atlas",
+      "name_en": "Right Primary & Secondary Auditory Cortex (BA41/42/52)",
+      "name_zh": "右侧初级与次级听觉皮层 (BA41/42/52)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA41_42_52",
+        "ctx-rh-BA41_42_52",
+        "R_BA41_42_52",
+        "Primary & Secondary Auditory Cortex (BA41/42/52)",
+        "初级与次级听觉皮层 (BA41/42/52)",
+        "BA41",
+        "BA 41",
+        "Brodmann area 41",
+        "Brodmann 41",
+        "BA42",
+        "BA 42",
+        "Brodmann area 42",
+        "Brodmann 42",
+        "BA52",
+        "BA 52",
+        "Brodmann area 52",
+        "Brodmann 52",
+        "A1"
+      ],
+      "related_terms": [
+        "auditory",
+        "Heschl's gyrus",
+        "颞横回",
+        "Brodmann"
+      ],
+      "color": "#5fa390"
+    },
+    {
+      "id": 74,
+      "source_id": 135,
+      "source_name": "R_BA43",
+      "layer": "atlas",
+      "name_en": "Right Subcentral Gustatory Cortex (BA43)",
+      "name_zh": "右侧中央下回味觉皮层 (BA43)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA43",
+        "ctx-rh-BA43",
+        "R_BA43",
+        "Subcentral Gustatory Cortex (BA43)",
+        "中央下回味觉皮层 (BA43)",
+        "BA 43",
+        "Brodmann area 43",
+        "Brodmann 43"
+      ],
+      "related_terms": [
+        "somatosensory",
+        "中央下回",
+        "Brodmann"
+      ],
+      "color": "#c97d6b"
+    },
+    {
+      "id": 75,
+      "source_id": 136,
+      "source_name": "R_BA44",
+      "layer": "atlas",
+      "name_en": "Right Pars Opercularis, Broca Area (BA44)",
+      "name_zh": "右侧布洛卡区盖部 (BA44)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA44",
+        "ctx-rh-BA44",
+        "R_BA44",
+        "Pars Opercularis, Broca Area (BA44)",
+        "布洛卡区盖部 (BA44)",
+        "BA 44",
+        "Brodmann area 44",
+        "Brodmann 44",
+        "Broca",
+        "Broca area",
+        "布洛卡区"
+      ],
+      "related_terms": [
+        "frontal",
+        "IFG",
+        "语言区",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 76,
+      "source_id": 137,
+      "source_name": "R_BA45",
+      "layer": "atlas",
+      "name_en": "Right Pars Triangularis, Broca Area (BA45)",
+      "name_zh": "右侧布洛卡区三角部 (BA45)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA45",
+        "ctx-rh-BA45",
+        "R_BA45",
+        "Pars Triangularis, Broca Area (BA45)",
+        "布洛卡区三角部 (BA45)",
+        "BA 45",
+        "Brodmann area 45",
+        "Brodmann 45",
+        "Broca",
+        "Broca area",
+        "布洛卡区"
+      ],
+      "related_terms": [
+        "frontal",
+        "IFG",
+        "语言区",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 77,
+      "source_id": 138,
+      "source_name": "R_BA46",
+      "layer": "atlas",
+      "name_en": "Right Middle Frontal Area (BA46)",
+      "name_zh": "右侧额中回前额叶 (BA46)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA46",
+        "ctx-rh-BA46",
+        "R_BA46",
+        "Middle Frontal Area (BA46)",
+        "额中回前额叶 (BA46)",
+        "BA 46",
+        "Brodmann area 46",
+        "Brodmann 46"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "dlPFC",
+        "前额叶",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    },
+    {
+      "id": 78,
+      "source_id": 139,
+      "source_name": "R_BA47",
+      "layer": "atlas",
+      "name_en": "Right Pars Orbitalis, Inferior Frontal (BA47)",
+      "name_zh": "右侧额下回眶部 (BA47)",
+      "hemisphere": "right",
+      "group": "cortex",
+      "aliases": [
+        "BA47",
+        "ctx-rh-BA47",
+        "R_BA47",
+        "Pars Orbitalis, Inferior Frontal (BA47)",
+        "额下回眶部 (BA47)",
+        "BA 47",
+        "Brodmann area 47",
+        "Brodmann 47"
+      ],
+      "related_terms": [
+        "prefrontal",
+        "IFG",
+        "额下回",
+        "Brodmann"
+      ],
+      "color": "#6d8fb3"
+    }
+  ]
+}

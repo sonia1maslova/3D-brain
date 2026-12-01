@@ -17,6 +17,7 @@ const ATLASES = [
   'aal3',
   'brainnetome246',
   'glasser360',
+  'brodmann',
   'schaefer100',
   'schaefer200',
   'desikan-killiany',
@@ -211,8 +212,9 @@ test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm impor
   ]) {
     assert.ok(names.includes(required), `Missing ${required} in XPI`);
   }
+  assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'brodmann'));
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
-  assert.equal(manifest.version, '1.0.5');
+  assert.equal(manifest.version, '1.0.6');
   assert.equal(manifest.applications.zotero.id, '3d-brain@3d-brain.pages.dev');
   assert.equal(manifest.applications.zotero.update_url, 'https://3d-brain.pages.dev/downloads/zotero-updates.json');
   assert.equal(manifest.applications.zotero.strict_min_version, '7.0');

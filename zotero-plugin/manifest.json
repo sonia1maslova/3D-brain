@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "3D_brain for Zotero",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Highlight MNI152 coordinates or brain region names in Zotero PDFs to inspect them in interactive 3D (8 MNI152 atlases, Yeo 7/17 networks & NeuroStore decoding) and save notes.",
   "author": "3D_brain",
   "homepage_url": "https://3d-brain.pages.dev/",
