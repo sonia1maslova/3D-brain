@@ -1,7 +1,10 @@
+import { isStandaloneMode } from './pwa.js';
+
 export const VISITS_API_ENDPOINT = '/api/visits';
+const SEEN_DAY_KEY = '3d-brain-seen-day-v1';
 const SESSION_KEY = '3d-brain-visit-day-v1';
 
-function beijingDayKey(now = new Date()) {
+export function beijingDayKey(now = new Date()) {
   const bj = new Date(now.getTime() + 8 * 60 * 60 * 1000);
   return bj.toISOString().slice(0, 10);
 }
@@ -31,6 +34,7 @@ export function initVisitCounter({
   window = globalThis,
   fetchImpl = globalThis.fetch,
   storage = null,
+  localStorage = null,
   endpoint = VISITS_API_ENDPOINT,
   now = () => new Date(),
   getLanguage = () => 'zh',
@@ -46,9 +50,25 @@ export function initVisitCounter({
     return { state: { total: null, today: null }, ready: Promise.resolve(null), setLanguage() {} };
   }
 
-  const store = storage || (() => { try { return window.sessionStorage; } catch { return null; } })();
+  function browserStorage(name) {
+    try {
+      return window?.[name];
+    } catch {
+      return null;
+    }
+  }
+  const store = storage || browserStorage('sessionStorage');
+  const history = localStorage || browserStorage('localStorage');
   const day = beijingDayKey(now());
   const alreadyCounted = safeGet(store, SESSION_KEY) === day;
+  const seenDay = safeGet(history, SEEN_DAY_KEY);
+  const validSeenDay = /^\d{4}-\d{2}-\d{2}$/.test(seenDay);
+  const returning = validSeenDay && seenDay < day;
+  if (!validSeenDay) safeSet(history, SEEN_DAY_KEY, day);
+  const embedded = new URLSearchParams(window?.location?.search || '').get('embed') === '1';
+  let source = 'web';
+  if (embedded) source = 'zotero';
+  else if (isStandaloneMode(window)) source = 'pwa';
   const state = { total: null, today: null };
 
   const ready = alreadyCounted
@@ -57,7 +77,8 @@ export function initVisitCounter({
         try {
           const response = await fetchImpl(endpoint, {
             method: 'POST',
-            headers: { Accept: 'application/json' },
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source, returning }),
           });
           if (!response?.ok) return null;
           const data = await response.json();

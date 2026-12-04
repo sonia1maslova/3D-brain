@@ -54,6 +54,16 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
 });
 
+async function interceptDownloads(page) {
+  const events = [];
+  await page.route('**/api/downloads', async route => {
+    const request = route.request();
+    events.push({ method: request.method(), payload: request.postDataJSON() });
+    await route.fulfill({ json: { ok: true, recorded: true } });
+  });
+  return events;
+}
+
 async function assertMenuInViewport(page) {
   await page.waitForFunction(() => {
     const menu = document.getElementById('downloadsMenu');
@@ -70,6 +80,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
+  const downloadEvents = await interceptDownloads(page);
   let visitPostCount = 0;
   let starCount = 12;
   let starPostCount = 0;
@@ -122,12 +133,16 @@ try {
   assert.equal((await downloadsButton.textContent()).trim(), '下载');
   await downloadsButton.click();
   await assertMenuInViewport(page);
-  await page.locator('#downloadClientAction').click();
+  const guideButton = page.locator('#downloadClientAction');
+  await Promise.all([page.waitForResponse('**/api/downloads'), guideButton.click()]);
+  await guideButton.click();
+  await guideButton.click();
   const guide = page.locator('#downloadClientGuide');
   assert.equal(await guide.isVisible(), true);
   assert.ok((await guide.textContent()).trim());
   await assertMenuInViewport(page);
 
+  assert.deepEqual(downloadEvents, [{ method: 'POST', payload: { event: 'pwa_guide' } }]);
   const filename = '3d-brain-zotero.xpi';
   const downloadPath = './downloads/' + filename;
   const pluginLink = page.locator('#downloadZoteroAction');
@@ -481,6 +496,7 @@ try {
   const enPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   enPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   enPage.on('pageerror', e => errors.push(e.message));
+  await interceptDownloads(enPage);
   await enPage.route('**/api/visits', async route => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
   });
@@ -565,6 +581,7 @@ try {
   const deepPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   deepPage.on('pageerror', e => errors.push(e.message));
   deepPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await interceptDownloads(deepPage);
   await deepPage.route('**/api/visits', async route => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
   });
@@ -612,13 +629,18 @@ try {
   const embedPage = await browser.newPage({ serviceWorkers:'block', viewport: { width: 960, height: 700 } });
   embedPage.on('pageerror', e => errors.push(e.message));
   embedPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await interceptDownloads(embedPage);
   await embedPage.route('**/api/visits', async route => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
   });
   await embedPage.route('**/api/stars', async route => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: 14, incremented: false }) });
   });
+  const visitRequest = embedPage.waitForRequest('**/api/visits');
   await embedPage.goto(`${url}?embed=1&atlas=aal3&mni=-42,18,24`);
+  const embedVisit = await visitRequest;
+  assert.equal(embedVisit.method(), 'POST');
+  assert.equal(embedVisit.postDataJSON().source, 'zotero');
   await embedPage.waitForFunction(() => {
     const st = window.brainDebug?.state;
     return st && document.body.dataset.ready === 'true' && st.embedded === true && st.coordinate;

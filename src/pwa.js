@@ -22,12 +22,21 @@ export function initPwa({
   onToast = () => {},
   onOpenFiles = async () => {},
   onCloseMenu = () => {},
+  onTrackDownload = () => {},
 } = {}) {
   let deferredPrompt = null;
   let installed = isStandaloneMode(win);
   let swRegistered = false;
 
   let guideOpen = false;
+  let guideReported = false;
+  let installReported = false;
+
+  function reportInstallOnce() {
+    if (installReported) return;
+    installReported = true;
+    onTrackDownload('pwa_install');
+  }
 
   const downloadsMenu = doc?.getElementById('downloadsMenu');
   const clientAction = doc?.getElementById('downloadClientAction');
@@ -95,6 +104,7 @@ export function initPwa({
       const choice = await promptEvent.userChoice;
       if (choice?.outcome === 'accepted') {
         installed = true;
+        reportInstallOnce();
         syncUi();
         onToast(getLanguage() === 'en'
           ? 'Installed 3D_brain as a desktop app! Use the browser prompt (or window menu ⋮ / ···) to create a Desktop shortcut if needed.'
@@ -116,6 +126,10 @@ export function initPwa({
     const mode = getClientMode();
     if (mode === 'guide') {
       guideOpen = !guideOpen;
+      if (guideOpen && !guideReported) {
+        guideReported = true;
+        onTrackDownload('pwa_guide');
+      }
       syncUi();
       return;
     }
@@ -139,6 +153,7 @@ export function initPwa({
       syncUi();
     });
     win.addEventListener('appinstalled', () => {
+      reportInstallOnce();
       deferredPrompt = null;
       guideOpen = false;
       installed = true;

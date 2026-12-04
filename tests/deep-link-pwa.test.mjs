@@ -148,6 +148,7 @@ test('PWA helpers detect standalone mode, SW origin eligibility, and handle befo
   let launchConsumer = null;
   const openedFiles = [];
   const toasts = [];
+  const downloads = [];
   let closedMenus = 0;
   const elements = {
     downloadsMenu: {
@@ -191,6 +192,7 @@ test('PWA helpers detect standalone mode, SW origin eligibility, and handle befo
     document: fakeDocument,
     getLanguage: () => 'zh',
     onToast: msg => toasts.push(msg),
+    onTrackDownload: event => downloads.push(event),
     onCloseMenu: () => {
       closedMenus += 1;
     },
@@ -245,6 +247,9 @@ test('PWA helpers detect standalone mode, SW origin eligibility, and handle befo
   assert.equal(controller.state.installed, true);
   assert.equal(elements.installAppButton.hidden, true);
   assert.equal(toasts.length, 1);
+  assert.deepEqual(downloads, ['pwa_guide', 'pwa_install']);
+  listeners.get('appinstalled')();
+  assert.deepEqual(downloads, ['pwa_guide', 'pwa_install']);
 
   assertMode('installed', dict.downloadClientBadgeInstalled, dict.downloadClientDescInstalled);
   await downloadClientAction.click();

@@ -25,7 +25,7 @@ import { normalizeSmoothVox } from './geometry.js';
 import { ANATOMICAL_ATLAS, SCHAEFER_ATLAS, createAtlasLibrary } from './atlas-library.js';
 import { createSoundEngine } from './sound-engine.js';
 import { initFeedbackDialog } from './feedback.js';
-import { initVisitCounter } from './visit-counter.js';
+import { beijingDayKey, initVisitCounter } from './visit-counter.js';
 import { initStarBadge } from './star-badge.js';
 import { chooseInitialAtlasId, persistLastAtlasId, buildShareUrl } from './deep-link.js';
 import { initPwa } from './pwa.js';
@@ -1353,7 +1353,30 @@ $('downloadZoteroAction').addEventListener('click', () => {
   toast(t().downloadZoteroToast);
 });
 syncZoteroDownloadUi();
+function reportDownloadEvent(eventName) {
+  if (location.protocol === 'file:') return;
+  if (eventName === 'pwa_guide') {
+    const day = beijingDayKey();
+    const key = '3d-brain-dl-guide-day-v1';
+    try {
+      const safeSessionStorage = window.sessionStorage;
+      if (safeSessionStorage.getItem(key) === day) return;
+      safeSessionStorage.setItem(key, day);
+    } catch {
+      // Restricted storage still permits one report per page.
+    }
+  }
+  const body = JSON.stringify({ event: eventName });
+  fetch('/api/downloads', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    keepalive: true,
+  }).catch(() => {});
+}
+
 pwa = initPwa({
+  onTrackDownload: reportDownloadEvent,
   window,
   document,
   getLanguage: () => uiLanguage,

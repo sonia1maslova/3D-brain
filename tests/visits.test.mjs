@@ -3,6 +3,62 @@ import assert from 'node:assert/strict';
 import { handleVisitsRequest, beijingDateKey } from '../functions/api/visits.js';
 import { formatVisitBadge, initVisitCounter } from '../src/visit-counter.js';
 
+test('legacy totals survive breakdown tracking across Beijing dates', async () => {
+  const endpoint = 'https://example.org/api/visits';
+  const env = { VISITS_KV: makeKV({ total: 10, days: { '2026-12-04': 3 } }) };
+  async function visit(body, time, detail = false) {
+    const options = body === null ? {} : { method: 'POST', body };
+    const request = new Request(endpoint + (detail ? '?detail=1' : ''), options);
+    const response = await handleVisitsRequest(request, env, undefined, new Date(time));
+    return response.json();
+  }
+  const first = '2026-12-04T15:59:00Z';
+  const next = '2026-12-04T16:00:00Z';
+  await visit(JSON.stringify({ source: 'zotero', returning: true }), first);
+  await visit(JSON.stringify({ source: 'pwa', returning: false }), next);
+  await visit('malformed', next);
+  assert.deepEqual(await visit(null, next), { ok: true, total: 13, today: 2 });
+  assert.deepEqual(await visit(null, next, true), {
+    ok: true, total: 13, today: 2,
+    sources: { web: 1, zotero: 1, pwa: 1 },
+    todaySources: { web: 1, zotero: 0, pwa: 1 },
+    returningTotal: 1, todayReturning: 0,
+  });
+  assert.equal((await visit(null, first, true)).todayReturning, 1);
+});
+
+test('visit reporting distinguishes embed, standalone and an earlier first visit', async () => {
+  const data = new Map();
+  const localStorage = {
+    getItem: key => data.get(key),
+    setItem: (key, value) => data.set(key, value),
+  };
+  const payloads = [];
+  const badge = { hidden: false };
+  const label = { textContent: 'old' };
+  const document = { getElementById: id => id === 'visitBadge' ? badge : label };
+  for (const [search, date] of [['?embed=1', '2026-12-04'], ['', '2026-12-05']]) {
+    const counter = initVisitCounter({
+      document, localStorage,
+      window: { location: { search }, navigator: { standalone: true } },
+      now: () => new Date(date),
+      fetchImpl: async (url, options) => {
+        assert.equal(options.headers['Content-Type'], 'application/json');
+        payloads.push(JSON.parse(options.body));
+        return Response.json({ ok: true, total: 1, today: 1 });
+      },
+    });
+    await counter.ready;
+    assert.equal(badge.hidden, true);
+    assert.equal(label.textContent, '');
+    assert.equal(data.get('3d-brain-seen-day-v1'), '2026-12-04');
+  }
+  assert.deepEqual(payloads, [
+    { source: 'zotero', returning: false },
+    { source: 'pwa', returning: true },
+  ]);
+});
+
 function makeKV(initial = null) {
   let store = initial ? JSON.stringify(initial) : null;
   return {

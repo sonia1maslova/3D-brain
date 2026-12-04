@@ -25,7 +25,7 @@ export function createSoundEngine({ window: win = globalThis.window, storage } =
   }
   let enabled = readSavedEnabled(storage);
   let ctx = null;
-  let lastPlayed = 0;
+  let lastPlayed = -Infinity;
 
   function ensureContext() {
     if (!enabled) return null;
