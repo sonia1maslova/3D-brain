@@ -2,11 +2,13 @@ import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
 import { createReadStream, statSync, existsSync } from 'node:fs';
 import { resolve, extname, sep } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 const root = resolve('docs');
 const shotDir = process.argv[2] ? resolve(process.argv[2]) : null;
 const types = {
+  '.xpi': 'application/x-xpinstall',
   '.html': 'text/html;charset=utf-8',
   '.css': 'text/css;charset=utf-8',
   '.js': 'text/javascript;charset=utf-8',
@@ -52,6 +54,16 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
 });
 
+async function assertMenuInViewport(page) {
+  await page.waitForFunction(() => {
+    const menu = document.getElementById('downloadsMenu');
+    const bounds = menu.getBoundingClientRect();
+    return menu.matches(':popover-open') && bounds.width > 0 && bounds.height > 0
+      && bounds.left >= 0 && bounds.top >= 0
+      && bounds.right <= innerWidth && bounds.bottom <= innerHeight;
+  });
+}
+
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
@@ -77,6 +89,13 @@ try {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: starCount, incremented: false, alreadyStarred: false }) });
     }
   });
+  // Simulate a browser without a native install prompt for the manual guide check.
+  await page.addInitScript(() => {
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, { capture: true });
+  });
   await page.goto(`${url}?lang=zh`);
   await page.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
   await page.waitForSelector('#starBadge:not([hidden])', { timeout: 10000 });
@@ -96,6 +115,34 @@ try {
   assert.equal(await page.locator('#uiLangToggle').isVisible(), true);
   assert.equal(await page.locator('#uiLangToggle').textContent(), 'EN');
   assert.equal(await page.locator('#displaySettings #openInspector[type="checkbox"]').count(), 1, '#openInspector should live inside #displaySettings');
+
+  const downloadsButton = page.locator('#downloadsButton');
+  assert.equal(await page.locator('#installAppButton').count(), 0);
+  assert.equal(await downloadsButton.isVisible(), true);
+  assert.equal((await downloadsButton.textContent()).trim(), '下载');
+  await downloadsButton.click();
+  await assertMenuInViewport(page);
+  await page.locator('#downloadClientAction').click();
+  const guide = page.locator('#downloadClientGuide');
+  assert.equal(await guide.isVisible(), true);
+  assert.ok((await guide.textContent()).trim());
+  await assertMenuInViewport(page);
+
+  const filename = '3d-brain-zotero.xpi';
+  const downloadPath = './downloads/' + filename;
+  const pluginLink = page.locator('#downloadZoteroAction');
+  assert.equal(await pluginLink.getAttribute('href'), downloadPath);
+  assert.equal(await pluginLink.getAttribute('download'), filename);
+  assert.match(await pluginLink.innerText(), /v1\.0\.6 · Zotero 7–11/);
+  const archive = await page.evaluate(async path => {
+    const response = await fetch(path);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return { status: response.status, signature: Array.from(bytes.slice(0, 4)) };
+  }, downloadPath);
+  assert.equal(archive.status, 200);
+  assert.deepEqual(archive.signature, [0x50, 0x4b, 0x03, 0x04]);
+  await page.keyboard.press('Escape');
+  console.log('Desktop download menu, install guide and Zotero XPI verified.');
 
   // Verify Help dialog is concise (4 items) and links cleanly to Atlas Info
   await page.locator('#helpButton').click();
@@ -139,6 +186,8 @@ try {
   assert.equal(await page.locator('#uiLangToggle').textContent(), '中文');
   assert.equal(await page.locator('#settingsButton span').textContent(), 'Display');
   assert.equal(await page.locator('#helpButton').textContent(), 'Help');
+  assert.equal(await downloadsButton.isVisible(), true);
+  assert.equal((await downloadsButton.textContent()).trim(), 'Download');
   assert.equal(await page.locator('#lensRegion span').textContent(), 'Regions');
   assert.equal(await page.locator('#visitBadge').isVisible(), false);
   await page.locator('#starBadge').click();
@@ -459,6 +508,11 @@ try {
       assert.ok(clickable,id+' at '+width+'px');
     }
   }
+  assert.ok(await enPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await enPage.locator('#downloadsButton').click();
+  await assertMenuInViewport(enPage);
+  await enPage.keyboard.press('Escape');
+  console.log('390x844 download menu fits inside the viewport.');
   await enPage.keyboard.press('Control+k');
   assert.equal(await enPage.locator('#globalSearchInput').evaluate(el=>el===document.activeElement),true);
   await enPage.locator('#globalSearchResults').getByRole('button',{name:'retrosplenial cortex',exact:true}).click();
@@ -546,6 +600,9 @@ try {
   assert.ok(Array.isArray(manifestRes.json.file_handlers) && manifestRes.json.file_handlers.length >= 1);
   assert.equal(swRes.ok, true);
   assert.ok(!swRes.text.includes('__CACHE_VERSION__'), 'sw.js cache version should be stamped');
+  assert.ok(swRes.text.includes("if (url.pathname.includes('/downloads/')) return;"));
+  const headers = await readFile(resolve(root, '_headers'), 'utf8');
+  assert.match(headers, /\/downloads\/\*\r?\n  Cache-Control: public, max-age=300/);
   assert.equal(osRes.ok, true);
   assert.match(osRes.text, /\?q=\{searchTerms\}/);
   await deepPage.close();
@@ -568,6 +625,7 @@ try {
   }, {}, { timeout: 60000 });
   assert.equal(await embedPage.evaluate(() => document.documentElement.dataset.embed), 'true');
   assert.equal(await embedPage.locator('#feedbackButton').isVisible(), false);
+  assert.equal(await embedPage.locator('#downloadsButton').isVisible(), false);
   assert.equal(await embedPage.locator('#helpButton').isVisible(), false);
   await embedPage.locator('#globalSearchButton').click();
   await embedPage.keyboard.press('Escape');

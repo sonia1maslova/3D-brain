@@ -1,5 +1,5 @@
 /* 3D_brain Offline-First Service Worker */
-const SHELL_CACHE = '3d-brain-shell-5cfe3e0f-b2100603';
+const SHELL_CACHE = '3d-brain-shell-86634969-e8439f25';
 const DATA_CACHE = '3d-brain-data-v1';
 const CORE_SHELL_URLS = [
   './',
@@ -9,8 +9,8 @@ const CORE_SHELL_URLS = [
   './icons/icon-512.png?v=2',
   './icons/favicon-64.png?v=2',
   './fonts/plex-sans.ttf',
-  './assets/app.5cfe3e0f.css',
-  './assets/app.b2100603.js',
+  './assets/app.86634969.css',
+  './assets/app.e8439f25.js',
 ];
 
 self.addEventListener('install', event => {
@@ -51,6 +51,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
   if (url.pathname.endsWith('/sw.js')) return;
+  if (url.pathname.includes('/downloads/')) return;
 
   // Navigation requests (including deep links like /?atlas=aal3&mni=-42,18,24):
   // Network-first so online users immediately see updates; offline falls back to cached index.html.

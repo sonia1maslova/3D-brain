@@ -51,6 +51,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
   if (url.pathname.endsWith('/sw.js')) return;
+  if (url.pathname.includes('/downloads/')) return;
 
   // Navigation requests (including deep links like /?atlas=aal3&mni=-42,18,24):
   // Network-first so online users immediately see updates; offline falls back to cached index.html.

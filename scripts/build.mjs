@@ -3,6 +3,12 @@ import { readFile,writeFile,mkdir,cp,readdir,rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 const root=resolve(import.meta.dirname,'..');process.chdir(root);await mkdir('dist',{recursive:true});
+const zoteroManifest = JSON.parse(await readFile('zotero-plugin/manifest.json', 'utf8'));
+const zoteroPluginMeta = {
+  version: String(zoteroManifest.version || '1.0.6'),
+  minVersion: String(zoteroManifest.applications?.zotero?.strict_min_version || '7.0'),
+  maxVersion: String(zoteroManifest.applications?.zotero?.strict_max_version || '11.*'),
+};
 const worker=await build({absWorkingDir:root,entryPoints:[resolve(root,'src/mesh-worker.js')],tsconfigRaw:{},bundle:true,write:false,format:'iife',target:'es2020',minify:true});
 const analysisWorker=await build({absWorkingDir:root,entryPoints:[resolve(root,'src/analysis-worker.js')],tsconfigRaw:{},bundle:true,write:false,format:'iife',target:'es2020',minify:true});
 const demo=await readFile('public/demo/Schaefer100_2mm.nii.gz'),labels=await readFile('public/demo/Schaefer100_labels.txt','utf8');
@@ -56,6 +62,7 @@ async function bundleApp(catalog = []) {
     __SURFACE_ASSETS__:offline?surfaceAssetsOffline:surfaceAssetsLazy,
     __BUILTIN_FUNCTIONAL__:offline?functionalData:null,
     __BUILTIN_NETWORKS__:offline?networkData:null,
+    __ZOTERO_PLUGIN_META__: zoteroPluginMeta,
     __ATLAS_CATALOG__:catalog,
   }).map(([name,value])=>[name,JSON.stringify(value)]));
   const app=await build({absWorkingDir:root,entryPoints:[resolve(root,'src/main.js')],tsconfigRaw:{},bundle:true,write:false,format:'iife',target:'es2020',minify:true,legalComments:'eof',define});
@@ -151,6 +158,9 @@ async function writeDocsWebBundle(appJs) {
     '/nomenclature/*.json',
     '  Cache-Control: public, max-age=300',
     '',
+    '/downloads/*',
+    '  Cache-Control: public, max-age=300',
+    '',
   ].join('\n'));
   const docsHtml=template
     .replace('<!--__WEB_HEAD__-->',()=>WEB_HEAD_TAGS)
@@ -234,6 +244,7 @@ async function readAtlasCatalog() {
 }
 
 const html=await renderPage();
+await cp('docs/downloads', 'dist/downloads', { recursive: true });
 await writeFile('dist/THIRD_PARTY_LICENSES.txt',licenseText);await cp('README.md','dist/README.md');
 await writeFile('dist/index.html',html);await writeFile('index.html',html);await cp('public/demo','dist/demo',{recursive:true});console.log(`Built runnable index.html and dist/index.html (${(Buffer.byteLength(html)/1024/1024).toFixed(2)} MiB each), worker and real atlas embedded.`);
 await cp('public/surface','dist/surface',{recursive:true});

@@ -1,3 +1,5 @@
+import { UI_STRINGS } from './i18n.js';
+
 export function isStandaloneMode(win = globalThis.window) {
   if (!win) return false;
   try {
@@ -13,19 +15,57 @@ export function isSwSupportedOrigin(loc = globalThis.location) {
   return loc.protocol === 'https:' || loc.hostname === 'localhost' || loc.hostname === '127.0.0.1';
 }
 
-export function initPwa({ window: win = globalThis.window, document: doc = globalThis.document, getLanguage = () => 'zh', onToast = () => {}, onOpenFiles = async () => {} } = {}) {
+export function initPwa({
+  window: win = globalThis.window,
+  document: doc = globalThis.document,
+  getLanguage = () => 'zh',
+  onToast = () => {},
+  onOpenFiles = async () => {},
+  onCloseMenu = () => {},
+} = {}) {
   let deferredPrompt = null;
   let installed = isStandaloneMode(win);
   let swRegistered = false;
 
+  let guideOpen = false;
+
+  const downloadsMenu = doc?.getElementById('downloadsMenu');
+  const clientAction = doc?.getElementById('downloadClientAction');
+  const clientBadge = doc?.getElementById('downloadClientBadge');
+  const clientDesc = doc?.getElementById('downloadClientDesc');
+  const clientGuide = doc?.getElementById('downloadClientGuide');
   const hudBtn = doc?.getElementById('installAppButton') || null;
   const helpBtn = doc?.getElementById('helpInstallButton') || null;
   const helpHint = doc?.getElementById('helpInstallHint') || null;
   const dropOverlay = doc?.getElementById('fileDropOverlay') || null;
 
+  function getClientMode() {
+    if (installed) return 'installed';
+    return deferredPrompt ? 'ready' : 'guide';
+  }
+
   function syncUi() {
     const en = getLanguage() === 'en';
-    const canPrompt = Boolean(deferredPrompt) && !installed;
+    const dict = en ? UI_STRINGS.en : UI_STRINGS.zh;
+    const mode = getClientMode();
+    const canPrompt = mode === 'ready';
+    const expanded = mode === 'guide' && guideOpen;
+    const labels = {
+      guide: [dict.downloadClientBadgeGuide, dict.downloadClientDescGuide],
+      ready: [dict.downloadClientBadgeReady, dict.downloadClientDescReady],
+      installed: [dict.downloadClientBadgeInstalled, dict.downloadClientDescInstalled],
+    };
+    const [badge, description] = labels[mode];
+    if (clientBadge) {
+      clientBadge.textContent = badge;
+      clientBadge.dataset.state = mode;
+    }
+    if (clientDesc) clientDesc.textContent = description;
+    if (clientGuide) {
+      clientGuide.textContent = dict.downloadClientGuideText;
+      clientGuide.hidden = !expanded;
+    }
+    clientAction?.setAttribute('aria-expanded', String(expanded));
     if (hudBtn) hudBtn.hidden = !canPrompt;
     if (helpBtn) helpBtn.hidden = !canPrompt;
     if (helpHint) {
@@ -66,17 +106,41 @@ export function initPwa({ window: win = globalThis.window, document: doc = globa
     return false;
   }
 
+  downloadsMenu?.addEventListener('toggle', event => {
+    if (event.newState !== 'closed') return;
+    guideOpen = false;
+    syncUi();
+  });
+
+  clientAction?.addEventListener('click', async () => {
+    const mode = getClientMode();
+    if (mode === 'guide') {
+      guideOpen = !guideOpen;
+      syncUi();
+      return;
+    }
+    onCloseMenu();
+    if (mode === 'ready') {
+      await promptInstall();
+      return;
+    }
+    const dict = getLanguage() === 'en' ? UI_STRINGS.en : UI_STRINGS.zh;
+    onToast(dict.downloadClientInstalledToast);
+  });
+
   if (hudBtn) hudBtn.addEventListener('click', promptInstall);
   if (helpBtn) helpBtn.addEventListener('click', promptInstall);
 
   if (win) {
     win.addEventListener('beforeinstallprompt', event => {
       event.preventDefault();
+      guideOpen = false;
       deferredPrompt = event;
       syncUi();
     });
     win.addEventListener('appinstalled', () => {
       deferredPrompt = null;
+      guideOpen = false;
       installed = true;
       syncUi();
     });
@@ -142,7 +206,8 @@ export function initPwa({ window: win = globalThis.window, document: doc = globa
   syncUi();
   return {
     get state() {
-      return { installed, canPrompt: Boolean(deferredPrompt) && !installed, swRegistered };
+      const mode = getClientMode();
+      return { installed, canPrompt: mode === 'ready', mode, guideOpen, swRegistered };
     },
     setLanguage: syncUi,
     promptInstall,

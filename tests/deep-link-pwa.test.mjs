@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { UI_STRINGS } from '../src/i18n.js';
 import { resolve } from 'node:path';
 import {
   LAST_ATLAS_STORAGE_KEY,
@@ -146,7 +148,24 @@ test('PWA helpers detect standalone mode, SW origin eligibility, and handle befo
   let launchConsumer = null;
   const openedFiles = [];
   const toasts = [];
+  let closedMenus = 0;
   const elements = {
+    downloadsMenu: {
+      addEventListener(event, listener) {
+        this[event] = listener;
+      },
+    },
+    downloadClientAction: {
+      addEventListener(event, listener) {
+        this[event] = listener;
+      },
+      setAttribute(name, value) {
+        this[name] = value;
+      },
+    },
+    downloadClientBadge: { dataset: {} },
+    downloadClientDesc: {},
+    downloadClientGuide: {},
     installAppButton: { hidden: true, addEventListener(evt, fn) { this.onclick = fn; } },
     helpInstallButton: { hidden: true, addEventListener(evt, fn) { this.onclick = fn; } },
     helpInstallHint: { textContent: '' },
@@ -172,11 +191,42 @@ test('PWA helpers detect standalone mode, SW origin eligibility, and handle befo
     document: fakeDocument,
     getLanguage: () => 'zh',
     onToast: msg => toasts.push(msg),
+    onCloseMenu: () => {
+      closedMenus += 1;
+    },
     onOpenFiles: async files => openedFiles.push(...files),
   });
 
   assert.equal(swUrl, './sw.js');
   assert.equal(elements.installAppButton.hidden, true);
+
+  const { downloadClientAction, downloadClientBadge, downloadClientGuide } = elements;
+  const dict = UI_STRINGS.zh;
+
+  function assertMode(mode, badge, description, expanded = false) {
+    assert.equal(controller.state.mode, mode);
+    assert.equal(controller.state.guideOpen, expanded);
+    assert.equal(downloadClientBadge.dataset.state, mode);
+    assert.equal(downloadClientBadge.textContent, badge);
+    assert.equal(elements.downloadClientDesc.textContent, description);
+    assert.equal(downloadClientAction['aria-expanded'], String(expanded));
+    assert.equal(downloadClientGuide.hidden, !expanded);
+    assert.equal(downloadClientGuide.textContent, dict.downloadClientGuideText);
+  }
+
+  const assertGuide = expanded => {
+    assertMode('guide', dict.downloadClientBadgeGuide, dict.downloadClientDescGuide, expanded);
+  };
+  assertGuide(false);
+  await downloadClientAction.click();
+  assertGuide(true);
+  await downloadClientAction.click();
+  assertGuide(false);
+  await downloadClientAction.click();
+  elements.downloadsMenu.toggle({ newState: 'closed' });
+  assertGuide(false);
+  await downloadClientAction.click();
+  assert.equal(closedMenus, 0);
 
   let prompted = false;
   listeners.get('beforeinstallprompt')({
@@ -188,12 +238,19 @@ test('PWA helpers detect standalone mode, SW origin eligibility, and handle befo
   assert.equal(elements.helpInstallButton.hidden, false);
   assert.equal(controller.state.canPrompt, true);
 
-  const accepted = await controller.promptInstall();
-  assert.equal(accepted, true);
+  assertMode('ready', dict.downloadClientBadgeReady, dict.downloadClientDescReady);
+  await downloadClientAction.click();
+  assert.equal(closedMenus, 1);
   assert.equal(prompted, true);
   assert.equal(controller.state.installed, true);
   assert.equal(elements.installAppButton.hidden, true);
   assert.equal(toasts.length, 1);
+
+  assertMode('installed', dict.downloadClientBadgeInstalled, dict.downloadClientDescInstalled);
+  await downloadClientAction.click();
+  assert.equal(closedMenus, 2);
+  assert.equal(toasts.at(-1), dict.downloadClientInstalledToast);
+  assert.equal(controller.state.swRegistered, true);
 
   assert.equal(typeof launchConsumer, 'function');
   await launchConsumer({
@@ -217,5 +274,24 @@ test('PWA manifest uses standalone display without window-controls-overlay so ti
   for (const name of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-64.png', 'brand-mark-96.png']) {
     const bytes = await readFile(resolve('public/icons', name));
     assert.ok(bytes.subarray(0, 8).equals(pngMagic), `Expected valid PNG header for ${name}`);
+  }
+});
+
+test('download requests bypass the service worker even on direct navigation', async () => {
+  const source = await readFile(resolve('public/sw.js'), 'utf8');
+  const listeners = new Map();
+  const origin = 'https://3d-brain.pages.dev';
+  const self = {
+    location: { origin },
+    addEventListener: (event, handler) => listeners.set(event, handler),
+  };
+  runInNewContext(source, { self, URL });
+  for (const mode of ['navigate', 'cors']) {
+    for (const file of ['3d-brain-zotero.xpi', 'zotero-updates.json']) {
+      listeners.get('fetch')({
+        request: { url: origin + '/downloads/' + file, method: 'GET', mode },
+        respondWith: () => assert.fail('Service worker intercepted a download'),
+      });
+    }
   }
 });

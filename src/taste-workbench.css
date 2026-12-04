@@ -618,10 +618,123 @@ input[type=file]::file-selector-button {padding:7px 12px;margin-right:12px;font:
 }
 
 /* Instant Accessibility: Desktop Install Button, Card Share Link, Help App Box, Drop Overlay */
-.top-actions .hud-install {display:inline-flex;align-items:center;gap:5px;color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-ring);font-weight:600}
-.top-actions .hud-install:hover {background:var(--accent);color:#fff;border-color:var(--accent)}
-html[data-canvas-tone=dark] .top-actions .hud-install {color:var(--accent-dark-ink);background:var(--accent-dark-soft)}
-html[data-canvas-tone=dark] .top-actions .hud-install:hover {background:var(--accent);color:#fff}
+.top-actions .hud-downloads {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-color: var(--accent-ring);
+  font-weight: 600;
+}
+
+html[data-canvas-tone=dark] .top-actions .hud-downloads {
+  color: var(--accent-dark-ink);
+  background: var(--accent-dark-soft);
+}
+
+.top-actions .hud-downloads:is(:hover, [aria-expanded=true]),
+html[data-canvas-tone=dark] .top-actions .hud-downloads:is(:hover, [aria-expanded=true]) {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.downloads-popover {
+  width: min(380px, calc(100vw - 24px));
+  overflow-y: auto;
+}
+
+.download-menu-list,
+.download-menu-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.download-menu-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+  text-align: left;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.download-menu-item:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+  border-color: var(--accent-ring);
+}
+
+.download-menu-icon {
+  display: grid;
+  place-items: center;
+  color: var(--accent-ink);
+}
+
+.download-menu-row,
+.help-app-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.download-menu-row {
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.download-menu-badge {
+  padding: 2px 7px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.download-menu-badge[data-state=ready],
+.download-menu-badge[data-state=installed] {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.download-menu-desc,
+.download-client-guide,
+.download-menu-footnote {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.download-client-guide {
+  padding: 9px 12px;
+  border-left: 2px solid var(--accent-ring);
+  color: var(--text);
+}
+
+.download-menu-footnote {
+  margin: 10px 0 0;
+}
+
+.help-zotero-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font-size: 12px;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+
 
 .card-share-btn {height:26px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:550;color:var(--accent-ink);background:var(--accent-soft);white-space:nowrap}
 .card-share-btn:hover {background:var(--accent);color:#fff}
@@ -644,15 +757,25 @@ html[data-canvas-tone=dark] .help-app-box {background:rgba(255,255,255,.05)}
 .file-drop-card span {font-size:12.5px;color:var(--muted);line-height:1.5}
 html[data-canvas-tone=dark] .file-drop-card strong {color:#eef2f4}
 html[data-canvas-tone=dark] .file-drop-card span {color:#b0bbc3}
-@media (max-width:760px) {
-  .top-actions .hud-install span {display:none}
-  .top-actions .hud-install {width:28px;padding:0;justify-content:center}
+@media (max-width: 960px) {
+  .top-actions .hud-downloads span,
+  .top-actions .hud-downloads .hud-chevron,
+  .top-actions #feedbackButton span {
+    display: none;
+  }
+
+  .top-actions .hud-downloads,
+  .top-actions #feedbackButton {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
 }
 
 /* Compact Embedded Mode (?embed=1 for Zotero 7/8 & Browser Side Panels) */
 html[data-embed=true] #feedbackButton,
 html[data-embed=true] #helpButton,
-html[data-embed=true] #installAppButton,
+html[data-embed=true] #downloadsButton,
 html[data-embed=true] .bottom-left-badges,
 html[data-embed=true] .brand strong,
 html[data-embed=true] .hud-sep {display:none!important}

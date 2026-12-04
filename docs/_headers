@@ -36,3 +36,6 @@
 
 /nomenclature/*.json
   Cache-Control: public, max-age=300
+
+/downloads/*
+  Cache-Control: public, max-age=300
