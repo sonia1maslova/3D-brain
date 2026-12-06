@@ -15,7 +15,7 @@ test('RSC uses hemisphere-specific Glasser centroids for aliases, English and Ch
     assert.deepEqual(rows.map(r => [r.id, r.sourceName]), [[14,'L_RSC'], [194,'R_RSC']]);
     const auto = resolveBestAutoLocate(result, { currentAtlasId });
     assert.equal(auto.kind, 'cross-atlas-pin');
-    assert.deepEqual(auto.mni, [-6,-34,26]);
+    assert.deepEqual(auto.mni, [-4, -34, 24]);
     const concept = result.conceptMatches.find(c => c.zh === '压后皮层');
     assert.equal(concept.mniSource, 'atlas-match');
     assert.deepEqual(concept.bestMni, auto.mni);
@@ -23,7 +23,7 @@ test('RSC uses hemisphere-specific Glasser centroids for aliases, English and Ch
   for (const result of [search('压后皮层', { hemisphere:'right' }), search('右侧ＲＳＣ'), search('RSC (rh)')]) {
     const auto = resolveBestAutoLocate(result, { currentAtlasId });
     assert.equal(auto.targetRegionId, 194);
-    assert.deepEqual(auto.mni, [4,-38,24]);
+    assert.deepEqual(auto.mni, [6, -36, 24]);
     assert.deepEqual(result.conceptMatches[0].bestMni, auto.mni);
   }
 });

@@ -9,18 +9,18 @@ import sys
 
 import numpy as np
 
-from atlas_data_io import ROOT, PUBLIC, extra, cached
+from atlas_data_io import (
+    PUBLIC,
+    ROOT,
+    WARP_PROVENANCE,
+    cached,
+    extra,
+    load_2009c_to_nlin6_transform,
+)
 
 RAW = ROOT / ".cache/raw_atlases/brodmann"
 ATLAS_URL = "https://afni.nimh.nih.gov/pub/dist/atlases/afni_atlases_dist/Brodmann_pijn_afni.nii.gz"
 ATLAS_SHA = "afe8baa582bf082cf1b22537cb7f0bbd0880ce6ef874e82ad7e30a55d41fc258"
-WARP_URL = (
-    "https://templateflow.s3.amazonaws.com/tpl-MNI152NLin6Asym/"
-    "tpl-MNI152NLin6Asym_from-MNI152NLin2009cAsym_mode-image_xfm.h5"
-)
-WARP_SHA = "2a19853bc99ebd1d711d230ea4a4dc4db3b9a60f8b50b9181f93b44036dfbd0f"
-WARP_PATH = ROOT / ".cache/raw_atlases/glasser360/warp.h5"
-
 # (en_name, zh_name, lobe_group_index, extra_aliases, related_terms)
 BA_META = {
     "BA1_3": ("Primary Somatosensory Cortex (BA1/BA3)", "初级躯体感觉皮层 (BA1/3)", 1, ["BA1", "BA3", "BA3a", "BA3b", "S1"], ["somatosensory", "postcentral gyrus", "中央后回"]),
@@ -78,7 +78,6 @@ def main():
     import SimpleITK as sitk
 
     image_path = cached(RAW / "Brodmann_pijn_afni.nii.gz", ATLAS_URL, ATLAS_SHA)
-    warp_path = cached(WARP_PATH, WARP_URL, WARP_SHA)
     codes = parse_dtable(image_path.read_bytes())
     assert set(codes) == {*range(1, 40), *range(101, 140)}, f"Unexpected codes: {len(codes)}"
 
@@ -86,7 +85,7 @@ def main():
     aligned = sitk.Resample(
         sitk.ReadImage(str(image_path)),
         ref,
-        sitk.ReadTransform(str(warp_path)),
+        load_2009c_to_nlin6_transform(),
         sitk.sitkNearestNeighbor,
         0,
         sitk.sitkUInt16,
@@ -96,7 +95,10 @@ def main():
     aff = extra["FSL_2MM_AFFINE"]
 
     assert data.shape == extra["FSL_2MM_SHAPE"]
-    assert np.array_equal(np.unique(data), np.arange(79)), f"Missing labels: {set(range(79)) - set(np.unique(data))}"
+    expected = {label if label <= 39 else label - 61: name for label, name in codes.items()}
+    missing = {label: expected[label] for label in expected.keys() - set(np.unique(data))}
+    assert not missing, f"Missing Brodmann labels: {missing}"
+    assert np.array_equal(np.unique(data), np.arange(79))
 
     labels = []
     for i in range(1, 79):
@@ -111,7 +113,7 @@ def main():
         xs, ys, _ = np.where(data == i)
         mean_x = 90.0 - 2.0 * xs.mean()
         mean_y = -126.0 + 2.0 * ys.mean()
-        assert (mean_x < 0) == left, f"Hemisphere mismatch {raw_name}: mean_x={mean_x:.1f}"
+        assert (mean_x < 0 if left else mean_x > 0), f"{raw_name}: mean_x={mean_x:.1f}"
         if code == "BA10":
             assert mean_y > 40, f"BA10 expected anterior frontal y > 40, got {mean_y:.1f}"
         if code == "BA17":
@@ -161,10 +163,10 @@ NeuroImage, 239, 118274. https://doi.org/10.1016/j.neuroimage.2021.118274
 Volumetric MNI 2009c asymmetric distribution (`Brodmann_pijn_afni.nii.gz`, 78 bilateral labels) sourced from AFNI:
 https://afni.nimh.nih.gov/pub/dist/atlases/afni_atlases_dist/Brodmann_pijn_afni.nii.gz
 
-Resampled onto the FSL 2 mm MNI152NLin6Asym grid using the TemplateFlow 2009cAsym-to-NLin6Asym image transform
-(nearest-neighbour label sampling; left IDs 1–39 unchanged, right IDs 101–139 remapped to 40–78).
+Left IDs 1–39 are unchanged. Right IDs 101–139 are remapped to 40–78.
 Bilingual Chinese display labels and searchable neuroanatomical aliases are project annotations.
 """
+    sources += "\n" + WARP_PROVENANCE + "\n"
     license_txt = """Brodmann Atlas Reconstruction (Pijnenburg et al., 2021)
 
 Original histological maps by Korbinian Brodmann (1909) are in the public domain.

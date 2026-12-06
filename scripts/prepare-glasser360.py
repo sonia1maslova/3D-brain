@@ -8,13 +8,18 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
-from atlas_data_io import ROOT, PUBLIC, extra, cached
+from atlas_data_io import (
+    PUBLIC,
+    ROOT,
+    WARP_PROVENANCE,
+    cached,
+    extra,
+    load_2009c_to_nlin6_transform,
+)
 
 RAW = ROOT / ".cache/raw_atlases/glasser360"
 BASE = "https://raw.githubusercontent.com/mbedini/The-HCP-MMP1.0-atlas-in-FSL/8706d2d38cbe31ed6165630b70e3ff0467d4bec3/"
 LIST_URL = "https://raw.githubusercontent.com/mikbuch/mmp-distances/master/HCP-MMP1_UniqueRegionList.csv"
-WARP_URL = ("https://templateflow.s3.amazonaws.com/tpl-MNI152NLin6Asym/"
-            "tpl-MNI152NLin6Asym_from-MNI152NLin2009cAsym_mode-image_xfm.h5")
 SECTIONS = ("初级视觉皮层 早期视觉皮层 背侧视觉通路 腹侧视觉通路 MT+复合体及邻近视觉区 "
             "躯体感觉与运动皮层 中央旁小叶与中扣带皮层 运动前皮层 后岛盖皮层 早期听觉皮层 "
             "听觉联合皮层 岛叶与额岛盖皮层 内侧颞叶 外侧颞叶 颞顶枕交界区 顶上小叶 "
@@ -63,7 +68,6 @@ def main():
     license_text = source("LICENSE.md","3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986").read_text(encoding="utf8")
     source("README.md","5c080f7a709e91d2d08b80a3aa694ad1cd1fc3d558e7722a78b28a12a909af08")
     table = cached(RAW/"list.csv", LIST_URL, "a3d10c41c34a78cb9dc22be5d2f6ef6b509f6e1c529b5e434cb09668792f533e")
-    warp = cached(RAW/"warp.h5", WARP_URL, "2a19853bc99ebd1d711d230ea4a4dc4db3b9a60f8b50b9181f93b44036dfbd0f")
     source, affine, _ = extra["load_nii_bytes"](image.read_bytes())
     assert np.array_equal(affine, [[-1,0,0,128],[0,1,0,-146],[0,0,1,-108],[0,0,0,1]])
     codes = {int(n.get("index")):n.text for n in ET.parse(xml).findall(".//label")}
@@ -73,12 +77,18 @@ def main():
     assert ref.GetSize()==(91,109,91) and ref.GetSpacing()==(2,2,2)
     assert np.allclose(ref.GetOrigin(),[-90,126,-72])
     assert np.allclose(np.reshape(ref.GetDirection(),(3,3)),np.diag([1,-1,1]))
-    aligned = sitk.Resample(sitk.ReadImage(str(image)), ref, sitk.ReadTransform(str(warp)),
-                            sitk.sitkNearestNeighbor, 0, sitk.sitkUInt16)
+    aligned = sitk.Resample(
+        sitk.ReadImage(str(image)), ref, load_2009c_to_nlin6_transform(),
+        sitk.sitkNearestNeighbor, 0, sitk.sitkUInt16,
+    )
     data = sitk.GetArrayFromImage(aligned).T.copy()
     data[data>1000] -= 820
     aff = extra["FSL_2MM_AFFINE"]
-    assert data.shape == extra["FSL_2MM_SHAPE"] and np.array_equal(np.unique(data), np.arange(361))
+    assert data.shape == extra["FSL_2MM_SHAPE"]
+    expected = {label if label <= 180 else label - 820: name for label, name in codes.items()}
+    missing = {label: expected[label] for label in expected.keys() - set(np.unique(data))}
+    assert not missing, f"Missing Glasser labels: {missing}"
+    assert np.array_equal(np.unique(data), np.arange(361))
     metadata = list(csv.DictReader(table.read_text().splitlines()))[:180]
     labels = []
     for i in range(1,361):
@@ -88,7 +98,8 @@ def main():
         code = name[2:]
         row = metadata[(i-1)%180]
         assert code.lower() == row["region"].lower() and name.startswith("L_" if left else "R_")
-        assert (90 - 2*np.where(data==i)[0].mean() < 0) == left
+        mean_x = 90 - 2 * np.where(data == i)[0].mean()
+        assert (mean_x < 0 if left else mean_x > 0), f"{name}: mean_x={mean_x}"
         section = int(row["Cortex_ID"])
         en = row["regionLongName"][:-2].replace("_"," ").replace("RetroSplenial","Retrosplenial").replace("Pirform","Piriform")
         for raw,clean in {"PreSubiculum":"Presubiculum","IntraParietal":"Intraparietal",
@@ -117,8 +128,7 @@ Glasser et al. (2016), Nature. https://doi.org/10.1038/nature18933
 The FSL adaptation of the AFNI volume and its XML are from
 https://github.com/mbedini/The-HCP-MMP1.0-atlas-in-FSL .
 The source README identifies the likely template as ICBM 2009c asymmetric.
-We applied the TemplateFlow 2009cAsym-to-NLin6Asym image transform and sampled
-labels by nearest neighbour on the FSL 2 mm grid. Left IDs are unchanged;
+Left IDs are unchanged;
 right IDs 1001–1180 become 181–360. Both grids have LAS voxel order in RAS world coordinates.
 
 Long names and 22 sections follow Dianne Patterson's HCP-MMP1 UniqueRegionList.
@@ -128,7 +138,7 @@ surface based. Projection into a volume introduces localization uncertainty,
 especially across neighbouring banks of a sulcus. Coalson et al. (2018), PNAS.
 https://doi.org/10.1073/pnas.1801582115
 
-""" + LIST_URL + "\n\n" + WARP_URL + "\n"
+""" + LIST_URL + "\n\n" + WARP_PROVENANCE + "\n"
     extra["write_atlas_bundle"]("glasser360","Glasser 360","Glasser 360","HCP-MMP1.0 · FSL 2 mm",
         "GPL-3.0 (FSL adaptation)",BASE+"LICENSE.md","glasser360.nii.gz",
         extra["encode_nii_gz"](data,aff,"HCP-MMP1.0 FSL 2mm"),data,aff,labels,sources,license_text,refs,*yeo)

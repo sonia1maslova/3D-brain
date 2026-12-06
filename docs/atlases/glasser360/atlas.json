@@ -49,7 +49,7 @@
     {
       "id": "atlas",
       "file": "glasser360.nii.gz",
-      "sha256": "390b36b6d66d613d546daaba2488c4f1aa0711114b2bf25b87b972ca837d8d88",
+      "sha256": "a880a0d28222a60dc8bf7fc8fbe644ced1b123d670b050f6afa8dd4d968cb240",
       "label_ids": [
         1,
         2,

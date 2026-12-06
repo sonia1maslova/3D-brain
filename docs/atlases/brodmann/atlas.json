@@ -49,7 +49,7 @@
     {
       "id": "atlas",
       "file": "brodmann.nii.gz",
-      "sha256": "27f966d222565a708abc9d40d150d7dc12a6c252831c26b362e93068f28029ba",
+      "sha256": "4b33ee2579f705f0c5397c89b4a7488a210797acff004ecce2c9cbc62134dabf",
       "label_ids": [
         1,
         2,
