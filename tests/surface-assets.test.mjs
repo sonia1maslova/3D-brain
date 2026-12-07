@@ -31,7 +31,7 @@ test('createSurfaceAssetStore lazily fetches, SHA-256 verifies, caches, and reje
   const fetches = [];
   const fetcher = async url => {
     fetches.push(url);
-    const filename = url.split('/').pop();
+    const filename = new URL(url).pathname.split('/').pop();
     const bytes = await readFile(resolve(SURFACE_DIR, filename));
     return new Response(bytes, { status: 200 });
   };
@@ -47,20 +47,21 @@ test('createSurfaceAssetStore lazily fetches, SHA-256 verifies, caches, and reje
   assert.equal(tpl.hemispheres.left.positions.length / 3, 10242);
   assert.equal(tpl.hemispheres.right.positions.length / 3, 10242);
   assert.equal(fetches.length, 2);
+  for (const url of fetches) assert.match(url, /\?v=[0-9a-f]{12}$/);
 
   // Cached: second call makes no network requests
   await store.template('fsaverage5');
   assert.equal(fetches.length, 2);
 
   // Tampered asset must fail SHA-256 verification and not be cached
-  let tamperCalls = 0;
+  const tamperCalls = [];
   const tamperedStore = createSurfaceAssetStore(
     { manifest, baseUrl: './surface/', files: null },
     {
       location: new URL('https://3d-brain.pages.dev/'),
-      fetcher: async url => {
-        tamperCalls += 1;
-        const filename = url.split('/').pop();
+      fetcher: async (url, init) => {
+        tamperCalls.push(init?.cache);
+        const filename = new URL(url).pathname.split('/').pop();
         const bytes = new Uint8Array(await readFile(resolve(SURFACE_DIR, filename)));
         bytes[bytes.length - 1] ^= 0xff;
         return new Response(bytes, { status: 200 });
@@ -68,5 +69,21 @@ test('createSurfaceAssetStore lazily fetches, SHA-256 verifies, caches, and reje
     }
   );
   await assert.rejects(() => tamperedStore.bytes('fsaverage5-left.bin.gz'), /校验失败/);
-  assert.equal(tamperCalls, 1);
+  assert.deepEqual(tamperCalls, [undefined, 'reload']);
+});
+
+test('surface assets recover when a reload returns the declared bytes', async () => {
+  const manifest = JSON.parse(await readFile(resolve(SURFACE_DIR, 'manifest.json'), 'utf8'));
+  const filename = 'fsaverage5-left.bin.gz';
+  const bytes = await readFile(resolve(SURFACE_DIR, filename));
+  const modes = [];
+  const store = createSurfaceAssetStore({ manifest }, {
+    location: new URL('https://example.org/'),
+    fetcher: async (url, init) => {
+      modes.push(init?.cache);
+      return new Response(modes.length === 1 ? 'stale' : bytes);
+    },
+  });
+  assert.deepEqual(await store.bytes(filename), new Uint8Array(bytes));
+  assert.deepEqual(modes, [undefined, 'reload']);
 });

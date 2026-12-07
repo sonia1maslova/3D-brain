@@ -685,11 +685,15 @@ try {
   // Hold the first atlas request while a newer postMessage arrives during boot.
   let releaseAtlas;
   const gate=new Promise(resolve=>{releaseAtlas=resolve;});
-  await embedPage.route('**/atlases/aal3/atlas.json',async route=>{
+  const isAal3Manifest = url => url.pathname.endsWith('/atlases/aal3/atlas.json');
+  await embedPage.route(isAal3Manifest, async route => {
     await gate;
     await route.continue();
   });
-  const atlasRequested=embedPage.waitForRequest('**/atlases/aal3/atlas.json',{timeout:30000});
+  const atlasRequested = embedPage.waitForRequest(
+    request => isAal3Manifest(new URL(request.url())),
+    { timeout: 30000 }
+  );
   await embedPage.goto(url+'?embed=1&atlas=aal3&mni=12,13,14#q=hippocampus',{waitUntil:'domcontentloaded'});
   await atlasRequested;
   await embedPage.evaluate(()=>window.postMessage({type:'3d-brain:query',query:'retrosplenial cortex (RSC)'},location.origin));

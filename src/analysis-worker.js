@@ -1,4 +1,5 @@
 import { gunzipSync } from 'fflate';
+import { buildVersionedAssetUrl, fetchVerifiedAssetBytes } from './verified-fetch.js';
 import {
   parseNeurostoreIndex,
   parseNeurostoreBib,
@@ -31,19 +32,16 @@ async function gunzipBytes(bytes) {
   return gunzipSync(bytes);
 }
 
-async function fetchVerifiedBytes(url, expectedSha256) {
-  const response = await fetch(url, { credentials: 'omit' });
-  if (!response.ok) {
-    throw new Error(`无法获取云端分析索引（HTTP ${response.status}）：${url}`);
-  }
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (expectedSha256) {
-    const actual = await sha256Hex(bytes);
-    if (actual && actual !== expectedSha256) {
-      throw new Error(`云端分析索引校验失败：${url}`);
-    }
-  }
-  return bytes;
+async function fetchVerifiedBytes(rawUrl, expectedSha256) {
+  const versionedUrl = buildVersionedAssetUrl(rawUrl, undefined, expectedSha256);
+  return fetchVerifiedAssetBytes({
+    url: versionedUrl,
+    expectedSha256,
+    computeSha256: sha256Hex,
+    fetchInit: { credentials: 'omit' },
+    formatHttpError: status => `无法获取云端分析索引（HTTP ${status}）：${rawUrl}`,
+    formatHashError: () => `云端分析索引校验失败：${rawUrl}`,
+  });
 }
 
 async function loadManifest(baseUrl) {

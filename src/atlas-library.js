@@ -1,12 +1,16 @@
 import { composeLayeredVolume, parseLabels, parseNifti } from './volume.js';
 import { sha256Bytes } from './custom-analysis.js';
 import { sampleCoordinateLabels } from './coordinate-search.js';
+import { buildVersionedAssetUrl, fetchVerifiedAssetBytes } from './verified-fetch.js';
 
 export const REFERENCE_SPACE = 'MNI152NLin6Asym';
 export const ANATOMICAL_ATLAS = 'anatomical-mni152';
 export const SCHAEFER_ATLAS = 'schaefer100';
 
-export function createAtlasLibrary(entries) {
+export function createAtlasLibrary(
+  entries,
+  { fetcher = globalThis.fetch, location = globalThis.location } = {}
+) {
   const definitions = new Map(entries.map(entry => [entry.id, entry]));
   const volumes = new Map(), results = new Map();
 
@@ -17,11 +21,15 @@ export function createAtlasLibrary(entries) {
   };
 
   async function readBytes(asset) {
-    const response = await fetch(new URL(asset.file, location.href));
-    if (!response.ok) throw Error(`无法读取 ${asset.file}（${response.status}）`);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (await sha256Bytes(bytes) !== asset.sha256) throw Error(`图谱文件校验失败：${asset.file}`);
-    return bytes;
+    const url = buildVersionedAssetUrl(asset.file, location?.href, asset.sha256);
+    return fetchVerifiedAssetBytes({
+      url,
+      expectedSha256: asset.sha256,
+      computeSha256: sha256Bytes,
+      fetcher,
+      formatHttpError: status => `无法读取 ${asset.file}（${status}）`,
+      formatHashError: () => `图谱文件校验失败：${asset.file}`,
+    });
   }
   const decodeText = bytes => new TextDecoder().decode(bytes);
   const readJSON = async asset => JSON.parse(decodeText(await readBytes(asset)));

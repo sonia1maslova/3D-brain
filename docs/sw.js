@@ -1,6 +1,6 @@
 /* 3D_brain Offline-First Service Worker */
-const SHELL_CACHE = '3d-brain-shell-86634969-630fe1f4';
-const DATA_CACHE = '3d-brain-data-v1';
+const SHELL_CACHE = '3d-brain-shell-86634969-4a037543';
+const DATA_CACHE = '3d-brain-data-v2';
 const CORE_SHELL_URLS = [
   './',
   './index.html',
@@ -10,7 +10,7 @@ const CORE_SHELL_URLS = [
   './icons/favicon-64.png?v=2',
   './fonts/plex-sans.ttf',
   './assets/app.86634969.css',
-  './assets/app.630fe1f4.js',
+  './assets/app.4a037543.js',
 ];
 
 self.addEventListener('install', event => {
@@ -24,24 +24,78 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.map(key => {
-      if (key.startsWith('3d-brain-shell-') && key !== SHELL_CACHE) return caches.delete(key);
-      return Promise.resolve();
-    }));
+    const staleKeys = keys.filter(key =>
+      (key.startsWith('3d-brain-shell-') && key !== SHELL_CACHE) ||
+      (key.startsWith('3d-brain-data-') && key !== DATA_CACHE)
+    );
+    await Promise.all(staleKeys.map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
 
-function isImmutableDataPath(pathname) {
+function isShellAssetPath(pathname) {
   return (
     pathname.includes('/assets/') ||
     pathname.includes('/fonts/') ||
-    pathname.includes('/icons/') ||
+    pathname.includes('/icons/')
+  );
+}
+
+function isNeuroDataPath(pathname) {
+  return (
     pathname.includes('/atlases/') ||
     pathname.includes('/surface/') ||
     pathname.includes('/demo/') ||
     (pathname.includes('/analysis/') && !pathname.endsWith('/manifest.json'))
   );
+}
+
+function shouldBypassCache(request) {
+  return ['reload', 'no-cache', 'no-store'].includes(request.cache);
+}
+
+async function pruneSupersededDataEntries(cache, pathname, keepUrl) {
+  let entries;
+  try {
+    entries = await cache.keys();
+  } catch {
+    return;
+  }
+  const superseded = entries.filter(entry =>
+    new URL(entry.url).pathname === pathname && entry.url !== keepUrl
+  );
+  await Promise.all(superseded.map(entry => cache.delete(entry)));
+}
+
+async function fetchAndCache(request, cache, versionedDataPath) {
+  const response = await fetch(request);
+  if (response?.ok && response.type === 'basic') {
+    try {
+      await cache.put(request, response.clone());
+      if (versionedDataPath) {
+        await pruneSupersededDataEntries(cache, versionedDataPath, request.url);
+      }
+    } catch {
+      // A cache write or cleanup failure must still allow the online response through.
+    }
+  }
+  return response;
+}
+
+async function readAsset(request, cacheName, versionedDataPath) {
+  const cache = await caches.open(cacheName);
+  if (cacheName === DATA_CACHE && !versionedDataPath) {
+    try {
+      return await fetchAndCache(request, cache);
+    } catch {
+      return (await cache.match(request)) || Response.error();
+    }
+  }
+  if (!shouldBypassCache(request)) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  }
+  return fetchAndCache(request, cache, versionedDataPath);
 }
 
 self.addEventListener('fetch', event => {
@@ -72,21 +126,14 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Immutable static & neuroimaging assets: Cache-First so returning visits & offline use open in 0ms.
-  if (isImmutableDataPath(url.pathname)) {
-    const targetCache = url.pathname.includes('/assets/') || url.pathname.includes('/fonts/') || url.pathname.includes('/icons/')
-      ? SHELL_CACHE
-      : DATA_CACHE;
-    event.respondWith((async () => {
-      const cache = await caches.open(targetCache);
-      const cached = await cache.match(request);
-      if (cached) return cached;
-      const response = await fetch(request);
-      if (response && response.ok && response.type === 'basic') {
-        cache.put(request, response.clone()).catch(() => {});
-      }
-      return response;
-    })());
+  if (isShellAssetPath(url.pathname)) {
+    event.respondWith(readAsset(request, SHELL_CACHE));
+    return;
+  }
+
+  if (isNeuroDataPath(url.pathname)) {
+    const versionedDataPath = url.searchParams.has('v') ? url.pathname : undefined;
+    event.respondWith(readAsset(request, DATA_CACHE, versionedDataPath));
     return;
   }
 

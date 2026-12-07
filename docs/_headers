@@ -17,19 +17,19 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /surface/*.bin.gz
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 /surface/*.nii
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 /surface/*.gii
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 /atlases/*/*.nii.gz
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 /analysis/decoder/*.gz
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 /analysis/decoder/manifest.json
   Cache-Control: public, max-age=300

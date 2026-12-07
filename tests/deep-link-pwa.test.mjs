@@ -300,3 +300,99 @@ test('download requests bypass the service worker even on direct navigation', as
     }
   }
 });
+
+const atlasUrl = 'https://3d-brain.pages.dev/atlases/brodmann/atlas.json';
+const currentDataCache = '3d-brain-data-v2';
+
+function basicResponse(body) {
+  const response = new Response(body);
+  Object.defineProperty(response, 'type', { value: 'basic' });
+  return response;
+}
+
+async function createWorkerFixture(fetch) {
+  const stores = new Map();
+  const listeners = new Map();
+  const caches = {
+    keys: async () => [...stores.keys()],
+    delete: async name => stores.delete(name),
+    async open(name) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const entries = stores.get(name);
+      return {
+        keys: async () => [...entries.keys()].map(url => new Request(url)),
+        delete: async request => entries.delete(request.url),
+        match: async request => entries.get(request.url)?.clone(),
+        put: async (request, response) => entries.set(request.url, response),
+      };
+    },
+  };
+  const self = {
+    location: new URL(atlasUrl),
+    clients: { claim: async () => {} },
+    addEventListener: (type, handler) => listeners.set(type, handler),
+  };
+  const source = await readFile(resolve('public/sw.js'), 'utf8');
+  runInNewContext(source, { self, caches, fetch, URL, Response });
+  return {
+    caches,
+    activate() {
+      let activation;
+      listeners.get('activate')({ waitUntil(promise) { activation = promise; } });
+      return activation;
+    },
+    request(url, cache = 'default') {
+      let result;
+      listeners.get('fetch')({
+        request: new Request(url, { cache }),
+        respondWith(promise) { result = promise; },
+      });
+      return result;
+    },
+  };
+}
+
+test('activation removes previous data and shell caches', async () => {
+  const worker = await createWorkerFixture();
+  const currentShell = '3d-brain-shell-__CACHE_VERSION__';
+  const retained = [currentDataCache, currentShell, 'other-app'];
+  for (const name of [...retained, '3d-brain-data-v1', '3d-brain-shell-old']) {
+    await worker.caches.open(name);
+  }
+  await worker.activate();
+  assert.deepEqual(await worker.caches.keys(), retained);
+});
+
+test('versioned atlas caches by URL, prunes old versions and honors reload', async () => {
+  let calls = 0;
+  const worker = await createWorkerFixture(async () => {
+    calls += 1;
+    if (calls > 2) throw Error('offline');
+    return basicResponse('network-' + calls);
+  });
+  const cache = await worker.caches.open(currentDataCache);
+  const previous = new Request(atlasUrl + '?v=000000000000');
+  const current = atlasUrl + '?v=43e660a40179';
+  await cache.put(previous, basicResponse('old'));
+
+  assert.equal(await (await worker.request(current)).text(), 'network-1');
+  assert.equal(await cache.match(previous), undefined);
+  assert.equal(await (await worker.request(current)).text(), 'network-1');
+  assert.equal(calls, 1);
+  assert.equal(await (await worker.request(current, 'reload')).text(), 'network-2');
+  assert.equal(await (await cache.match(new Request(current))).text(), 'network-2');
+  await assert.rejects(worker.request(current, 'reload'), /offline/);
+});
+
+test('unversioned atlas refreshes online and reads the saved response offline', async () => {
+  let online = true;
+  const worker = await createWorkerFixture(async () => {
+    if (!online) throw Error('offline');
+    return basicResponse('fresh');
+  });
+  const cache = await worker.caches.open(currentDataCache);
+  await cache.put(new Request(atlasUrl), basicResponse('old'));
+  assert.equal(await (await worker.request(atlasUrl)).text(), 'fresh');
+  online = false;
+  assert.equal(await (await worker.request(atlasUrl)).text(), 'fresh');
+});

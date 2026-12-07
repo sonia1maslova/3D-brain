@@ -1,5 +1,6 @@
 import { decodeSurfaceTemplate } from './surface-data.js';
 import { sha256Bytes } from './custom-analysis.js';
+import { buildVersionedAssetUrl, fetchVerifiedAssetBytes } from './verified-fetch.js';
 
 function collectDeclaredHashes(manifest) {
   const hashes = new Map();
@@ -42,20 +43,16 @@ export function createSurfaceAssetStore(
       throw Error('未找到内置表面资源：' + name);
     }
     const base = location?.href ? new URL(basePath, location.href) : new URL(basePath);
-    const url = new URL(name, base);
-    const response = await fetcher(url.href);
-    if (!response.ok) {
-      throw Error(`无法读取表面资源 ${name}（HTTP ${response.status}）`);
-    }
-    const raw = new Uint8Array(await response.arrayBuffer());
     const expected = declaredHashes.get(name);
-    if (expected && globalThis.crypto?.subtle) {
-      const actual = await sha256Bytes(raw);
-      if (actual !== expected) {
-        throw Error(`表面资源校验失败：${name}`);
-      }
-    }
-    return raw;
+    const url = buildVersionedAssetUrl(name, base.href, expected);
+    return fetchVerifiedAssetBytes({
+      url,
+      expectedSha256: expected,
+      computeSha256: globalThis.crypto?.subtle ? sha256Bytes : async () => null,
+      fetcher,
+      formatHttpError: status => `无法读取表面资源 ${name}（HTTP ${status}）`,
+      formatHashError: () => `表面资源校验失败：${name}`,
+    });
   }
 
   function bytes(name) {
