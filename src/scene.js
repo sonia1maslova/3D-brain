@@ -8,12 +8,17 @@ import { normalizeSmoothingLevel, smoothPositions } from './smoothing.js';
 import { createAtlasSmoothingData } from './atlas-smoothing.js';
 import { normalizeMeshRetention, simplifyAtlasMeshes } from './mesh-simplify.js';
 import { NativeSurfaceLayer } from './native-surface.js';
+import {
+  DEFAULT_TRACT_RADIUS_MM,
+  normalizeTractRadius,
+  TractStreamlineLayer,
+} from './tract-layer.js';
 import { normalizeHemisphereDisplay, hemisphereOffset, hemisphereVisible } from './hemisphere-layout.js';
 import { normalizeExplodeFactor, computeExplodeAnchors, explodeOffset } from './explode-layout.js';
 import { meshConcavity } from './mesh-concavity.js';
 import {
   DEFAULT_COLOR_STYLE, DEPTH_OPACITY, attachConcavityShading, getSelectionColor, networkCoverageColor,
-  normalizeColorStyle, paintFaceColors, regionDisplayColor, setConcavityStyle, setSelectionColor
+  normalizeColorStyle, paintFaceColors, regionDisplayColor, setConcavityStyle, setSelectionColor,
 } from './mesh-style.js';
 import { VIEW_AXES } from './orientation-gizmo.js';
 
@@ -33,16 +38,22 @@ export class BrainScene {
     this.hovered = null;
     this.networkRegions = new Set();
     this.networkColors = null;
+    this.networkDimOthers = false;
     this.functionColors = null;
     this.coordinate = null;
     this.coordinateMarker = null;
+    this.referenceShell = null;
+    this.referenceShellOptions = { visible: false, opacity: 0.18 };
+    this._referenceShellBounds = null;
+    this._hemiClipLeft = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+    this._hemiClipRight = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
     this.hemisphereDisplay = normalizeHemisphereDisplay();
     this.regionHemispheres = new Map();
     this.explode = 0;
     this._explodeTarget = 0;
     this._explodeMotion = null;
     this._explodeAnchors = null;
-    this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, isolate: false, wireframe: false, clip: 1, smoothing: 2, smoothVox: 3, meshRetention: 1, flipFaces:false,
+    this.options = { opacity: 1, depthOpacity: DEPTH_OPACITY, tractRadius: DEFAULT_TRACT_RADIUS_MM, isolate: false, wireframe: false, clip: 1, smoothing: 2, smoothVox: 3, meshRetention: 1, flipFaces:false,
       colorStyle: DEFAULT_COLOR_STYLE, depthReveal: false, searchFocusReveal: false };
     this._meshStats = { originalTriangles: 0, simplifiedTriangles: 0 };
     this._smoothingRequest = 0;
@@ -53,6 +64,8 @@ export class BrainScene {
     this.surfaceVisible = false;
     this.nativeLayer = null;
     this.nativeVisible = false;
+    this.tractLayer = null;
+    this.tractVisible = false;
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.scene = new THREE.Scene();
@@ -138,6 +151,7 @@ export class BrainScene {
   }
 
   setVolume(volume) {
+    this._removeTractLayer();
     this.volume = volume;
     this.regionHemispheres = new Map();
     this.affine = new THREE.Matrix4().set(...volume.affine);
@@ -156,6 +170,47 @@ export class BrainScene {
     this._removeSurface();
     this._updateClipping();
     this.resetView();
+  }
+
+  /** Load a real 3D white-matter streamline tractography atlas (e.g., HCP-1065). */
+  setTractDataset(volume, labels) {
+    this.clearRegions();
+    this._removeTractLayer();
+    this.volume = volume;
+    this.affine = null;
+    this.inverseAffine = null;
+    this.regionHemispheres = new Map();
+    const layer = new TractStreamlineLayer({
+      bundles: volume.streamlines.bundles,
+      bundleAo: volume.streamlines.bundleAo || null,
+      labels,
+      regions: volume.regions,
+      clipPlane: this.clipPlane,
+      hemiClipLeft: this._hemiClipLeft,
+      hemiClipRight: this._hemiClipRight,
+    });
+    layer.setViewport(this.renderer.domElement.height, this.camera.fov);
+    this.tractLayer = layer;
+    this.tractVisible = true;
+    this.scene.add(layer.group);
+    this.bounds.copy(layer.bounds);
+    this.volumeBounds = this.bounds.clone();
+    this._explodeAnchors = layer._explodeAnchors;
+    this._explodeMotion = null;
+    this.explode = this._explodeTarget;
+    layer.setHemisphereDisplay(this.hemisphereDisplay || normalizeHemisphereDisplay());
+    layer.setExplode(this._effectiveExplode());
+    this._updateClipping();
+    this._updateAppearance();
+    this.resetView();
+  }
+
+  _removeTractLayer() {
+    if (this.tractLayer) {
+      this.tractLayer.dispose();
+    }
+    this.tractLayer = null;
+    this.tractVisible = false;
   }
 
   addRegion({ id, positions, indices, smoothVox = 0 }, color) {
@@ -228,6 +283,7 @@ export class BrainScene {
     }
     this.networkRegions?.clear();
     this.networkColors = null;
+    this.networkDimOthers = false;
     this.functionColors = null;
     this.setCoordinateMarker(null);
     this._removeSurface();
@@ -257,11 +313,19 @@ export class BrainScene {
     if (id !== this.selected) this.suppressDeepReveal = false;
     this.selected = id === null || id === undefined ? null : Number(id);
     this.nativeLayer?.select(this.nativeVisible?this.selected:null);
+    this.tractLayer?.select(this.tractVisible && !this.nativeVisible ? this.selected : null);
     this._updateAppearance();
   }
 
   setNetworkRegions(ids, meta = null) {
     const next = new Set(ids);
+    if (meta?.dimOthers && next.size) {
+      this.networkRegions = next;
+      this.networkColors = null;
+      this.networkDimOthers = true;
+      this._updateAppearance();
+      return;
+    }
     if (meta?.weights && meta?.color && next.size) {
       const map = new Map();
       for (const id of next) {
@@ -270,12 +334,15 @@ export class BrainScene {
       }
       this.networkRegions = next;
       this.networkColors = map;
+      this.networkDimOthers = false;
       this._updateAppearance();
       return;
     }
-    if (!this.networkColors && next.size === this.networkRegions?.size && [...next].every(id => this.networkRegions.has(id))) return;
+    const hadDim = this.networkDimOthers;
+    if (!hadDim && !this.networkColors && next.size === this.networkRegions?.size && [...next].every(id => this.networkRegions.has(id))) return;
     this.networkRegions = next;
     this.networkColors = null;
+    this.networkDimOthers = false;
     this._updateAppearance();
   }
 
@@ -350,10 +417,13 @@ export class BrainScene {
     const previous = this.hovered;
     this.hovered = next;
     if (this.nativeVisible) this.nativeLayer?.setHovered(next);
+    else if (this.tractVisible) this.tractLayer?.setHovered(next);
     else if (this.surfaceVisible && this.surface) this._paintExternalColors(new Set([previous, next]));
-    else for (const regionId of [previous, next]) {
-      const mesh = this.regions.get(regionId);
-      if (mesh) this._setRegionColorStyle(mesh);
+    else {
+      for (const regionId of [previous, next]) {
+        const mesh = this.regions.get(regionId);
+        if (mesh) this._setRegionColorStyle(mesh);
+      }
     }
     this.needsRender = true;
     this.onHover?.(next);
@@ -369,6 +439,7 @@ export class BrainScene {
   setNativeVisible(visible){
     this.setHovered(null);
     this.nativeVisible=Boolean(visible&&this.nativeLayer);this.nativeLayer?.setVisible(this.nativeVisible);
+    this.tractLayer?.setVisible(this.tractVisible && !this.nativeVisible);
     if(this.nativeVisible)this.bounds.copy(this.nativeLayer.bounds);
     else if(this.volumeBounds)this.bounds.copy(this.volumeBounds);
     this.nativeLayer?.setHemisphereDisplay?.(this.hemisphereDisplay || normalizeHemisphereDisplay());
@@ -385,6 +456,7 @@ export class BrainScene {
   setHemisphereDisplay(value) {
     this.hemisphereDisplay = normalizeHemisphereDisplay({ ...(this.hemisphereDisplay || {}), ...value });
     this.nativeLayer?.setHemisphereDisplay?.(this.hemisphereDisplay);
+    this.tractLayer?.setHemisphereDisplay?.(this.hemisphereDisplay);
     this._updateAppearance();
     this._refitHemisphereView();
     return this.hemisphereState;
@@ -399,6 +471,10 @@ export class BrainScene {
       // not keep a previous single-side preference hiding the imported labels.
       const sides = new Set(this.nativeLayer.parts.filter(part => part.vertexLabels.some(id => id !== 0)).map(part => part.hemisphere));
       for (const side of ['left', 'right']) counts[side] = sides.has(side) ? 1 : 0;
+    } else if (this.tractVisible && this.tractLayer) {
+      for (const id of this.tractLayer.meshes.keys()) {
+        counts[this.tractLayer.hemispheres.get(id) || 'unknown']++;
+      }
     } else for (const id of ids) counts[this.regionHemispheres?.get(Number(id)) || 'unknown']++;
     const external = this.surfaceVisible && !this.nativeVisible;
     const supported = !external && counts.left + counts.right > 0;
@@ -409,6 +485,7 @@ export class BrainScene {
 
   _effectiveHemisphereDisplay() {
     if(this.nativeVisible)return this.hemisphereDisplay||normalizeHemisphereDisplay();
+    if(this.tractVisible)return this.hemisphereDisplay||normalizeHemisphereDisplay();
     if(this.surfaceVisible)return normalizeHemisphereDisplay();
     const ids=this.volume?.regions?.map(r=>r.id)||[...(this.regions?.keys()||[])];
     const known=ids.some(id=>this.regionHemispheres?.has(Number(id)));
@@ -492,12 +569,17 @@ export class BrainScene {
         mesh.material.clippingPlanes = this.options.clip < 1 ? [this.clipPlane] : [];
       }
     }
+    if (this.tractVisible && this.tractLayer) {
+      this.tractLayer.setExplode(this._effectiveExplode());
+    }
+    this._updateReferenceShell();
     this._updateCoordinateMarker();
     this.needsRender = true;
   }
 
   getDisplayPoint(id, worldPoint) {
     if (this.nativeVisible && this.nativeLayer?.getDisplayPoint) return this.nativeLayer.getDisplayPoint(id, worldPoint);
+    if (this.tractVisible && this.tractLayer?.getDisplayPoint) return this.tractLayer.getDisplayPoint(id, worldPoint);
     const [ox, oy, oz] = this._regionDisplayOffset(id);
     return [worldPoint[0] + ox, worldPoint[1] + oy, worldPoint[2] + oz];
   }
@@ -505,6 +587,17 @@ export class BrainScene {
   get displayBounds() {
     const nativeBounds=this.nativeVisible?this.nativeLayer?.displayBounds:null;
     if (nativeBounds) return nativeBounds.clone();
+    if (this.tractVisible && this.tractLayer) {
+      const bounds = this.tractLayer.displayBounds.clone();
+      if (this.referenceShell?.visible && this._referenceShellBounds) {
+        const shellBounds = this._referenceShellBounds.clone();
+        const hemispheres = this._effectiveHemisphereDisplay();
+        if (hemispheres.mode === 'left') shellBounds.max.x = Math.min(shellBounds.max.x, 0);
+        else if (hemispheres.mode === 'right') shellBounds.min.x = Math.max(shellBounds.min.x, 0);
+        bounds.union(shellBounds);
+      }
+      return bounds;
+    }
     if (this.surfaceVisible) return this.bounds.clone();
     const bounds = new THREE.Box3();
     for (const mesh of this.regions?.values() || []) {
@@ -525,6 +618,13 @@ export class BrainScene {
           point.set(x,y,z).applyMatrix4(this.affine);point.x+=ox;point.y+=oy;point.z+=oz;bounds.expandByPoint(point);
         }
       }
+    }
+    if (this.referenceShell?.visible && this._referenceShellBounds) {
+      const shellBounds = this._referenceShellBounds.clone();
+      const hemispheres = this._effectiveHemisphereDisplay();
+      if (hemispheres.mode === 'left') shellBounds.max.x = Math.min(shellBounds.max.x, 0);
+      else if (hemispheres.mode === 'right') shellBounds.min.x = Math.max(shellBounds.min.x, 0);
+      bounds.union(shellBounds);
     }
     return bounds;
   }
@@ -673,6 +773,12 @@ export class BrainScene {
     this.scene.background = this.background.clone();
     this.container?.ownerDocument?.documentElement?.style?.setProperty('--canvas', value.toLowerCase());
     this._updateSurfaceAppearance();
+    this._updateReferenceShell();
+    if (this.tractLayer) {
+      const hsl = {};
+      (this.background || BACKGROUND).getHSL(hsl);
+      this.tractLayer.setBackgroundTone(hsl.l < 0.42);
+    }
     this.nativeLayer?.setBackground(this.background);
     this.needsRender = true;
   }
@@ -689,6 +795,9 @@ export class BrainScene {
       const nextDepth = Number(this.options.depthOpacity);
       this.options.depthOpacity = Number.isFinite(nextDepth) ? THREE.MathUtils.clamp(nextDepth, 0.05, 0.5) : DEPTH_OPACITY;
     }
+    if (this.options.tractRadius !== undefined) {
+      this.options.tractRadius = normalizeTractRadius(this.options.tractRadius);
+    }
     this.options.clip = THREE.MathUtils.clamp(Number(this.options.clip), 0, 1);
     this._updateClipping();
     this._updateAppearance();
@@ -698,18 +807,182 @@ export class BrainScene {
     // Positive signed distance is retained: x <= clip boundary.
     // At 100% the plane is unused by both materials and picking. Display
     // smoothing or an imported surface may extend beyond the source ROI box.
-    this.clipPlane.constant = this.bounds.min.x + (this.bounds.max.x - this.bounds.min.x) * this.options.clip + 0.001;
+    const rangeBounds = this.referenceShell?.visible && this._referenceShellBounds
+      ? this.bounds.clone().union(this._referenceShellBounds)
+      : this.bounds;
+    this.clipPlane.constant = rangeBounds.min.x + (rangeBounds.max.x - rangeBounds.min.x) * this.options.clip + 0.001;
   }
 
   _updateAppearance() {
     for (const mesh of this.regions.values()) this._updateRegionAppearance(mesh);
     this._updateSurfaceAppearance();
+    if (this.tractVisible && this.tractLayer && !this.nativeVisible) {
+      const hsl = {};
+      (this.background || BACKGROUND).getHSL(hsl);
+      this.tractLayer.setVisible(true);
+      this.tractLayer.setBackgroundTone(hsl.l < 0.42);
+      this.tractLayer.setViewport(this.renderer.domElement.height, this.camera.fov);
+      this.tractLayer.setNetworkRegions(this.networkRegions, this.networkDimOthers);
+      this.tractLayer.setOptions({
+        ...this.options,
+        suppressAutoFade: Boolean(this.suppressDeepReveal),
+      });
+    } else if (this.tractLayer) {
+      this.tractLayer.setVisible(false);
+    }
+    this._updateReferenceShell();
     if (this.nativeVisible) this.nativeLayer?.setOptions({...this.options,networkRegions:this.networkRegions,networkColors:this.networkColors,functionColors:this.functionColors,
       clipPlane:this.clipPlane,clippingEnabled:this.options.clip<1,boundaries:this.options.boundaries!==false});
     this.needsRender=true;
   }
 
+  /** Attach or clear the non-pickable MNI152 gyral Fresnel glass-brain reference shell. */
+  setReferenceShell(meshData) {
+    this._removeReferenceShell();
+    if (!meshData?.positions?.length || !meshData?.indices?.length) {
+      this.needsRender = true;
+      return;
+    }
+    const geometry = new THREE.BufferGeometry();
+    const positions = meshData.positions instanceof Float32Array
+      ? meshData.positions
+      : new Float32Array(meshData.positions);
+    const indices = meshData.indices instanceof Uint32Array
+      ? meshData.indices
+      : new Uint32Array(meshData.indices);
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    geometry.computeVertexNormals();
+    const concavity = meshConcavity(positions, indices);
+    geometry.setAttribute('concavity', new THREE.BufferAttribute(concavity, 1, true));
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    this._referenceShellBounds = geometry.boundingBox.clone();
+
+    const opacityUniform = { value: this.referenceShellOptions.opacity };
+    const isDarkUniform = { value: 0 };
+    const material = new THREE.MeshStandardMaterial({
+      color: '#738291',
+      roughness: 0.44,
+      metalness: 0.02,
+      transparent: true,
+      opacity: this.referenceShellOptions.opacity,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.uShellOpacity = opacityUniform;
+      shader.uniforms.uShellIsDark = isDarkUniform;
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute float concavity;\nvarying float vShellConcavity;',
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShellConcavity = concavity;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          [
+            '#include <common>',
+            'uniform float uShellOpacity;',
+            'uniform float uShellIsDark;',
+            'varying float vShellConcavity;',
+          ].join('\n'),
+        )
+        .replace(
+          '#include <color_fragment>',
+          [
+            '#include <color_fragment>',
+            'float shellSulcus = smoothstep(0.06, 0.54, vShellConcavity);',
+            'diffuseColor.rgb *= mix(1.0, uShellIsDark > 0.5 ? 1.16 : 0.76, shellSulcus * 0.62);',
+          ].join('\n'),
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          [
+            'float fresnelDot = abs(dot(normalize(normal), normalize(vViewPosition)));',
+            'float fresnelRim = pow(clamp(1.0 - fresnelDot, 0.0, 1.0), 2.2);',
+            'float sulcalLine = smoothstep(0.06, 0.54, vShellConcavity);',
+            'gl_FragColor.a = clamp(uShellOpacity * (0.12 + 1.38 * fresnelRim + 0.42 * sulcalLine), 0.0, 0.56);',
+            '#include <dithering_fragment>',
+          ].join('\n'),
+        );
+    };
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'mni152-glass-brain';
+    mesh.renderOrder = 2;
+    mesh.userData.opacityUniform = opacityUniform;
+    mesh.userData.isDarkUniform = isDarkUniform;
+    this.referenceShell = mesh;
+    this.scene.add(mesh);
+    this._updateReferenceShell();
+    this._updateClipping();
+    this.needsRender = true;
+  }
+
+  setReferenceShellOptions(options = {}) {
+    if (Object.prototype.hasOwnProperty.call(options, 'visible')) {
+      this.referenceShellOptions.visible = Boolean(options.visible);
+    }
+    if (Object.prototype.hasOwnProperty.call(options, 'opacity')) {
+      const value = Number(options.opacity);
+      if (Number.isFinite(value)) {
+        this.referenceShellOptions.opacity = THREE.MathUtils.clamp(value, 0, 0.45);
+      }
+    }
+    this._updateReferenceShell();
+    this._updateClipping();
+    this.needsRender = true;
+  }
+
+  _updateReferenceShell() {
+    const shell = this.referenceShell;
+    if (!shell) return;
+    const hemispheres = this._effectiveHemisphereDisplay();
+    const separated = hemispheres.gap > 0 || this._effectiveExplode() > 0;
+    const active = Boolean(
+      this.referenceShellOptions.visible &&
+      !this.nativeVisible &&
+      !this.surfaceVisible &&
+      !separated
+    );
+    shell.visible = active;
+    if (!active) return;
+
+    const hsl = {};
+    (this.background || BACKGROUND).getHSL(hsl);
+    const isDark = hsl.l < 0.42;
+    shell.material.color.set(isDark ? '#c4d6e8' : '#738291');
+    const opacity = this.referenceShellOptions.opacity;
+    shell.material.opacity = opacity;
+    if (shell.userData.opacityUniform) {
+      shell.userData.opacityUniform.value = opacity;
+    }
+    if (shell.userData.isDarkUniform) {
+      shell.userData.isDarkUniform.value = isDark ? 1 : 0;
+    }
+    const planes = [];
+    if (this.options.clip < 1) planes.push(this.clipPlane);
+    if (hemispheres.mode === 'left') planes.push(this._hemiClipLeft);
+    else if (hemispheres.mode === 'right') planes.push(this._hemiClipRight);
+    shell.material.clippingPlanes = planes;
+    shell.material.needsUpdate = true;
+  }
+
+  _removeReferenceShell() {
+    if (this.referenceShell) {
+      this.scene.remove(this.referenceShell);
+      this.referenceShell.geometry.dispose();
+      this.referenceShell.material.dispose();
+    }
+    this.referenceShell = null;
+    this._referenceShellBounds = null;
+  }
+
   isDepthRevealed() {
+    if (this.tractVisible && !this.nativeVisible && this.selected !== null && !this.suppressDeepReveal) {
+      return true;
+    }
     return Boolean(this.options.depthReveal || this.options.searchFocusReveal ||
       (!this.suppressDeepReveal && this.volume?.deepRegionIds?.has(this.selected)));
   }
@@ -719,19 +992,23 @@ export class BrainScene {
     const selected = this.selected === id;
     const hasSelection = this.selected !== null;
     const heatmap = this.options.colorStyle === 'function';
-    const hemispheres=this._effectiveHemisphereDisplay(),side=this.regionHemispheres?.get(id);
+    const hemispheres = this._effectiveHemisphereDisplay();
+    const side = this.regionHemispheres?.get(id);
     const [ox, oy, oz] = this._regionDisplayOffset(id);
     mesh.position.set(ox, oy, oz);
-    mesh.visible = !this.nativeVisible && !this.surfaceVisible && hemisphereVisible(side,hemispheres) && (heatmap || !this.options.isolate || !hasSelection || selected);
+    mesh.visible = !this.nativeVisible && !this.surfaceVisible && hemisphereVisible(side, hemispheres) && (heatmap || !this.options.isolate || !hasSelection || selected);
     const material = mesh.material;
     this._setRegionColorStyle(mesh);
     const revealDepth = this.isDepthRevealed();
-    const faded = (!heatmap || this.options.searchFocusReveal) && revealDepth && hasSelection && !selected;
+    const depthFaded = (!heatmap || this.options.searchFocusReveal) && revealDepth && hasSelection && !selected;
+    const familyFaded = !heatmap && this.networkDimOthers && !this.networkRegions.has(id) && !selected;
+    const faded = depthFaded || familyFaded;
     const depthTarget = Number.isFinite(this.options.depthOpacity) ? this.options.depthOpacity : DEPTH_OPACITY;
-    material.opacity = faded ? Math.min(this.options.opacity, depthTarget) : this.options.opacity;
+    const fadeOpacity = familyFaded ? Math.min(depthTarget, 0.11) : depthTarget;
+    material.opacity = faded ? Math.min(this.options.opacity, fadeOpacity) : this.options.opacity;
     material.roughness = faded ? 0.46 : 0.74;
     const style = normalizeColorStyle(this.options.colorStyle);
-    const flatLit = !heatmap && (selected || (!this.networkColors && this.networkRegions?.has(id))) && (style === 'ivory' || style === 'soft');
+    const flatLit = !heatmap && (selected || (!this.networkColors && !this.networkDimOthers && this.networkRegions?.has(id))) && (style === 'ivory' || style === 'soft');
     if (material.emissive) {
       material.emissive.set(flatLit ? getSelectionColor() : 0x000000);
       material.emissiveIntensity = flatLit ? (revealDepth && selected ? 0.16 : 0.07) : 0;
@@ -739,12 +1016,15 @@ export class BrainScene {
     material.transparent = material.opacity < 1;
     material.depthWrite = !material.transparent;
     material.wireframe = Boolean(this.options.wireframe);
-    if(this.options.clip<1&&(ox||oy||oz)){
-      const plane=mesh.userData.hemisphereClipPlane||(mesh.userData.hemisphereClipPlane=this.clipPlane.clone());
-      plane.copy(this.clipPlane);plane.constant-=plane.normal.x*ox+plane.normal.y*oy+plane.normal.z*oz;
-      material.clippingPlanes=[plane];
-    }else material.clippingPlanes = this.options.clip < 1 ? [this.clipPlane] : [];
-    mesh.renderOrder = selected ? 2 : 0;
+    if (this.options.clip < 1 && (ox || oy || oz)) {
+      const plane = mesh.userData.hemisphereClipPlane || (mesh.userData.hemisphereClipPlane = this.clipPlane.clone());
+      plane.copy(this.clipPlane);
+      plane.constant -= plane.normal.x * ox + plane.normal.y * oy + plane.normal.z * oz;
+      material.clippingPlanes = [plane];
+    } else {
+      material.clippingPlanes = this.options.clip < 1 ? [this.clipPlane] : [];
+    }
+    mesh.renderOrder = selected ? 2 : (this.networkDimOthers && this.networkRegions.has(id) ? 2 : 0);
     material.needsUpdate = true;
   }
 
@@ -753,7 +1033,7 @@ export class BrainScene {
     const style = normalizeColorStyle(this.options.colorStyle);
     const isSelected = this.selected === id;
     regionDisplayColor(material.color, this.colors.get(id), style, {
-      selected: isSelected || (!this.networkColors && this.networkRegions?.has(id)),
+      selected: isSelected || (!this.networkColors && !this.networkDimOthers && this.networkRegions?.has(id)),
       networkColor: isSelected ? null : this.networkColors?.get(id) || null,
       hovered: this.hovered === id,
       heat: this.functionColors?.get(id)
@@ -865,6 +1145,7 @@ export class BrainScene {
     }
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    this.tractLayer?.setViewport(this.renderer.domElement.height, this.camera.fov);
     this.needsRender=true;
   }
 
@@ -874,6 +1155,7 @@ export class BrainScene {
     this.pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
     if(this.nativeVisible&&this.nativeLayer)return this.nativeLayer.pick(this.raycaster);
+    if(this.tractVisible&&this.tractLayer)return this.tractLayer.pick(this.raycaster);
     this.roiGroup?.updateMatrixWorld(true);this.surface?.updateMatrixWorld(true);
     const meshes = this.surfaceVisible && this.surface ? [this.surface] : [...this.regions.values()].filter(mesh => mesh.visible);
     const hits = this.raycaster.intersectObjects(meshes, false);
@@ -1044,6 +1326,7 @@ export class BrainScene {
 
   exportSelected() {
     if(this.nativeVisible)return this.nativeLayer?.exportSelected()||'';
+    if(this.tractVisible)return this.tractLayer?.exportSelected()||'';
     const mesh = this.regions.get(this.selected);
     if (!mesh) return '';
     const position = mesh.geometry.getAttribute('position');
@@ -1067,6 +1350,8 @@ export class BrainScene {
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.clearRegions();
+    this._removeTractLayer();
+    this._removeReferenceShell();
     if (this.coordinateMarker) {
       for (const mesh of this.coordinateMarker.children) { mesh.geometry.dispose(); mesh.material.dispose(); }
       this.coordinateMarker.removeFromParent();

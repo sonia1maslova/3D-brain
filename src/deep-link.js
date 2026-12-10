@@ -38,6 +38,13 @@ export const ATLAS_ALIASES = Object.freeze({
   dk: 'desikan-killiany',
   destrieux: 'destrieux2009',
   destrieux2009: 'destrieux2009',
+  hcp1065: 'hcp1065-tracts',
+  'hcp-1065': 'hcp1065-tracts',
+  'hcp1065-tracts': 'hcp1065-tracts',
+  tracts: 'hcp1065-tracts',
+  streamlines: 'hcp1065-tracts',
+  wm: 'hcp1065-tracts',
+  'white-matter': 'hcp1065-tracts',
 });
 
 export function resolveAtlasId(raw, availableAtlasIds = []) {

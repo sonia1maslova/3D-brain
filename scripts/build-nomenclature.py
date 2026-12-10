@@ -20,8 +20,18 @@ MODEL = CACHE/"neuroquery_model"
 BASE = "https://raw.githubusercontent.com/neuroquery/neuroquery_data/4580f86267fb7c14ac1f601e298cbed898d79f2d/"
 RELEASE = "https://github.com/obophenotype/uberon/releases/download/v2026-11-05/nervous-minimal.json"
 WHEEL = "neuroquery-1.0.4-py3-none-any.whl"
-ATLAS_IDS = ("anatomical-mni152","aal3","brainnetome246","glasser360","brodmann","schaefer100",
-             "schaefer200","desikan-killiany","destrieux2009")
+ATLAS_IDS = (
+    "anatomical-mni152",
+    "aal3",
+    "brainnetome246",
+    "glasser360",
+    "brodmann",
+    "schaefer100",
+    "schaefer200",
+    "desikan-killiany",
+    "destrieux2009",
+    "hcp1065-tracts",
+)
 
 
 def fetch_sources():
@@ -68,11 +78,14 @@ def atlas_index():
             directory = PUBLIC/"demo"
         else:
             manifest = json.loads((directory/"atlas.json").read_bytes())
-            labels, layers = manifest["labels"], manifest["layers"]
+            labels, layers = manifest["labels"], manifest.get("layers", [])
         rows = {r["id"]:{k:r[k] for k in ("id","source_name","name_zh","name_en","aliases","hemisphere")} for r in labels}
         for r in rows.values():
             if not r["hemisphere"] and (r["name_en"]=="Brainstem" or r["name_en"].startswith("Cerebellar Vermis ")):
                 r["hemisphere"] = "midline"
+        if atlas != "schaefer100" and manifest.get("format") == "streamlines":
+            for r in labels:
+                rows[r["id"]]["mni"] = [round(float(v), 1) for v in r["mni"]]
         for layer in layers:
             data, aff, _ = extra["load_nii_bytes"]((directory/layer["file"]).read_bytes())
             boxes = find_objects(data)

@@ -215,12 +215,16 @@ try {
   assert.equal(await page.locator('#visitBadge').isVisible(), false);
   console.log('Full bilingual UI switch (ZH <-> EN) verified.');
 
-  // 1. Check all 9 built-in atlases are present in #atlasChoice
+  // 1. Check all 10 built-in atlases are present in #atlasChoice under 2 optgroups,
+  // and verify the topbar hides the redundant [Volume | Surface] switch in normal volume mode.
+  assert.equal(await page.locator('#dataModeSwitch').isVisible(), false, 'Topbar surface switch should stay hidden in volume mode');
+  const optgroups = await page.locator('#atlasChoice optgroup').evaluateAll(els => els.map(e => e.label));
+  assert.equal(optgroups.length, 2, 'Expected gray-matter and white-matter optgroups');
   const options = await page.locator('#atlasChoice option').evaluateAll(els => els.map(e => ({ v: e.value, t: e.textContent })).filter(o => o.v));
   console.log('Atlases in dropdown:', options.map(o => `${o.v}(${o.t})`).join(', '));
   assert.deepEqual(
     options.map(o => o.v),
-    ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'brodmann', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009']
+    ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'brodmann', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009', 'hcp1065-tracts']
   );
 
   // 2. Test hover preview on the 3D canvas
@@ -703,6 +707,64 @@ try {
   assert.equal(await embedPage.evaluate(()=>window.brainDebug.state.coordinate),null);
   await embedPage.close();
   console.log('?embed=1 compact mode and zero-reload #hash coordinate jump verified.');
+
+  // 14. White-matter atlas (HCP-1065 3D streamlines + gyral MNI152 glass brain + pure-anatomy card)
+  await page.selectOption('#atlasChoice', 'hcp1065-tracts');
+  await page.waitForFunction(() => window.brainAtlasDebug?.()?.id === 'hcp1065-tracts' && document.body.dataset.ready === 'true', {}, { timeout: 60000 });
+  await page.waitForFunction(() => window.brainDebug?.state?.glassBrain?.loaded === true && window.brainDebug?.state?.glassBrain?.visible === true, {}, { timeout: 15000 });
+  assert.equal(await page.evaluate(() => window.brainDebug.state.format), 'streamlines');
+  assert.equal(await page.evaluate(() => window.brainDebug.state.tissue), 'white-matter');
+  assert.equal(await page.evaluate(() => window.brainDebug.state.regions), 46);
+  assert.equal(await page.evaluate(() => window.brainDebug.state.meshes), 46);
+  assert.equal(await page.locator('#lensFunction').isVisible(), false, 'Function lens must stay hidden on white-matter atlases');
+  assert.equal(await page.locator('#lensRegion span').textContent(), '从纤维束开始');
+  assert.equal(await page.locator('#lensNetwork span').textContent(), '按纤维分类');
+
+  // Verify HCP-1065 fiber-family pills (All + 4 families) and hidden Yeo controls
+  await page.locator('#lensNetwork').click();
+  await page.waitForTimeout(120);
+  assert.equal(await page.locator('#networkScheme').isVisible(), false);
+  assert.equal(await page.locator('#networkFilterBtn').isVisible(), false);
+  assert.equal(await page.locator('#networkPills .network-pill').count(), 5);
+  await page.locator('#networkPills .network-pill[data-tract-family="commissural"]').click();
+  await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(() => window.brainDebug.scene.networkDimOthers), true);
+  assert.equal(await page.locator('#networkLegend').isVisible(), false);
+
+  // Test gyral glass brain toggle & tract radius slider in Display Settings
+  await page.locator('#settingsButton').click();
+  await page.waitForTimeout(120);
+  assert.equal(await page.locator('#glassBrainSetting').isVisible(), true);
+  assert.equal(await page.locator('#tractRadiusSetting').isVisible(), true);
+  await page.locator('#glassBrainVisible').uncheck();
+  await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(() => window.brainDebug.state.glassBrain.visible), false);
+  await page.locator('#glassBrainVisible').check();
+  await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(() => window.brainDebug.state.glassBrain.visible), true);
+  await page.keyboard.press('Escape');
+
+  // Test white-matter global search ("钩束") & pure-anatomy card
+  await page.locator('#globalSearchButton').click();
+  await page.locator('#globalSearchInput').fill('钩束');
+  const ufPick = page.locator('#globalSearchResults .hemi-pick-btn[data-atlas="hcp1065-tracts"]').first();
+  await ufPick.waitFor({ timeout: 20000 });
+  await ufPick.click();
+  await page.waitForFunction(() => window.brainDebug.state.selected !== null && document.getElementById('regionSummary').textContent.includes('解剖走行与连通结构'), {}, { timeout: 10000 });
+  const wmCardText = await page.locator('#regionSummary').textContent();
+  assert.match(wmCardText, /联络纤维/);
+  assert.doesNotMatch(wmCardText, /关联功能/);
+  assert.doesNotMatch(wmCardText, /Yeo 7 覆盖/);
+
+  // Switch back to gray matter and confirm glass brain disappears & function/Yeo restore
+  await page.selectOption('#atlasChoice', 'anatomical-mni152');
+  await page.waitForFunction(() => window.brainAtlasDebug?.()?.id === 'anatomical-mni152' && document.body.dataset.ready === 'true', {}, { timeout: 60000 });
+  assert.equal(await page.evaluate(() => window.brainDebug.state.tissue), 'gray-matter');
+  assert.equal(await page.evaluate(() => window.brainDebug.state.glassBrain.visible), false);
+  assert.equal(await page.locator('#lensFunction').isVisible(), true);
+  assert.equal(await page.locator('#lensRegion span').textContent(), '从脑区开始');
+  assert.equal(await page.locator('#lensNetwork span').textContent(), '从网络开始');
+  console.log('White-matter atlas (HCP-1065 streamlines), gyral glass brain shell, fiber-family pills & pure-anatomy cards verified.');
 
   assert.deepEqual(errors, [], 'Page errors should be empty');
   console.log('Page and console errors: '+errors.length);

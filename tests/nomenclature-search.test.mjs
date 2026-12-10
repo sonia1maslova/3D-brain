@@ -87,7 +87,7 @@ test('store skips file URLs, shares requests and retries a failed HTTP fetch', a
 
 test('global ranking includes every atlas independently of active atlas and sidebar limits', () => {
   const ids=Object.keys(data.atlases);
-  assert.equal(ids.length,9);
+  assert.equal(ids.length,10);
   for(const atlasId of ids){
     const parcel=data.atlases[atlasId][0];
     for(const currentAtlasId of [atlasId,'']){
@@ -96,5 +96,23 @@ test('global ranking includes every atlas independently of active atlas and side
       assert.equal(hit.isCurrentAtlas,atlasId===currentAtlasId);
       assert.deepEqual(rows.map(r=>[r.atlasId,r.id]),search(parcel.source_name).allAtlasMatches.map(r=>[r.atlasId,r.id]));
     }
+  }
+});
+
+test('white-matter bilingual terms and DTI abbreviations match HCP-1065 globally', () => {
+  for (const [query, expectedAtlas] of [
+    ['SLF', 'hcp1065-tracts'],
+    ['弓状束', 'hcp1065-tracts'],
+    ['视辐射', 'hcp1065-tracts'],
+    ['钩束', 'hcp1065-tracts'],
+    ['IFOF', 'hcp1065-tracts'],
+    ['胼胝体', 'hcp1065-tracts'],
+    ['CST', 'hcp1065-tracts'],
+  ]) {
+    const result = search(query);
+    assert.ok(
+      result.allAtlasMatches.some(row => row.atlasId === expectedAtlas),
+      `Expected query "${query}" to match ${expectedAtlas}`,
+    );
   }
 });

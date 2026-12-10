@@ -16,7 +16,13 @@ export function getRegionAnalysis(context, functionalData, networkData) {
   const network = networkAtlas?.regions?.[key] || null;
   const candidate = network?.center || context?.fallbackCenter;
   const center = Array.isArray(candidate) && candidate.length === 3 && candidate.every(Number.isFinite) ? [...candidate] : null;
+  const tissue = context?.tissue || 'gray-matter';
+  const tractMeta = context?.tractMeta || null;
+  const tractFamilies = Array.isArray(context?.tractFamilies) ? context.tractFamilies : null;
   return { builtin, custom: Boolean(custom), functional, network, networkAtlas, center,
+    tissue, tractMeta, tractFamilies,
+    atlasId: context?.atlasId || null,
+    atlasName: context?.atlasName || '',
     analysis: functions?.analysis || {}, profile: custom?.profile,
     analysisStatus: context?.analysisStatus, analysisMessage: context?.analysisMessage, analysisSpace: context?.analysisSpace,
     centerLabel: context?.mode === 'surface' ? '模板中心 mm' : builtin || custom ? 'MNI中心 mm' : '图谱中心 mm',
@@ -64,8 +70,18 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
   const summary = byId('regionSummary'), schemeSelect = byId('networkScheme');
   const filters = byId('networkFilters'), detail = byId('regionAnalysis'), highlight = byId('highlightNetwork');
   const pillsHost = byId('networkPills');
+  const schemeWrap = schemeSelect?.closest?.('.network-reference') || null;
+  const filterBtn = byId('networkFilterBtn');
   const selectedNetworks = { yeo7: null, yeo17: null };
   const highlightedNetworks = { yeo7: '', yeo17: '' };
+  let highlightedTractFamily = '';
+  const isWhiteMatterContext = (context) => context?.mode === 'volume' && context?.tissue === 'white-matter';
+  const familyName = (family, lang) => lang === 'en'
+    ? (family.name_en || family.id)
+    : (family.name_zh || family.name_en || family.id);
+  const familyDesc = (family, lang) => lang === 'en'
+    ? (family.desc_en || '')
+    : (family.desc_zh || family.desc_en || '');
   const scheme = () => schemeSelect.value;
   const reference = () => {
     const context = getContext(null);
@@ -198,6 +214,175 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     else evidence.append(make('p', 'analysis-empty', en() ? 'No supporting citations attached.' : '这份结果未附支持文献题录。'));
   }
 
+  function conciseTractAliases(tractMeta) {
+    const raw = Array.isArray(tractMeta?.aliases) ? tractMeta.aliases : [];
+    const seenNormalized = new Set();
+    const acronyms = [];
+    const sideAcronyms = [];
+    const zhAliases = [];
+    const otherAliases = [];
+    const skip = new Set([
+      String(tractMeta?.nameZh || '').trim().toLowerCase(),
+      String(tractMeta?.nameEn || '').trim().toLowerCase(),
+    ]);
+    for (const item of raw) {
+      const clean = String(item || '').trim();
+      const lower = clean.toLowerCase();
+      const normalizedKey = lower.replace(/[\s_-]+/g, '');
+      if (!clean || skip.has(lower) || seenNormalized.has(normalizedKey)) continue;
+      if (/^(?:left|right|左侧|右侧)\s*[A-Z]{2,6}/i.test(clean)) continue;
+      seenNormalized.add(normalizedKey);
+      if (/^[A-Z0-9]{2,6}(?:[-/][A-Za-z0-9]{1,3})?$/.test(clean)) acronyms.push(clean);
+      else if (/^[LR][-\s_][A-Z0-9]{2,6}(?:[-/][A-Za-z0-9]{1,3})?$/.test(clean)) {
+        sideAcronyms.push(clean.replace(/[\s_]+/g, '-'));
+      } else if (/[\u4e00-\u9fff]/.test(clean) && clean.length <= 12) zhAliases.push(clean);
+      else if (clean.length <= 28) otherAliases.push(clean);
+    }
+    return [...acronyms, ...sideAcronyms.slice(0, 1), ...zhAliases, ...otherAliases].slice(0, 5);
+  }
+
+  function renderWhiteMatterSummary(model, more) {
+    const lang = getLanguage();
+    const meta = model.tractMeta || {};
+    const family = meta.family || (model.tractFamilies || []).find((row) => row.id === meta.group) || null;
+    if (family) {
+      const familySec = section(summary, en() ? 'Tract Family' : '纤维分类');
+      const badge = make('div', 'wm-family-badge');
+      const dot = make('i', 'analysis-network-swatch');
+      dot.style.backgroundColor = color(family.color);
+      dot.setAttribute('aria-hidden', 'true');
+      badge.append(dot, make('strong', '', familyName(family, lang)));
+      familySec.append(badge);
+      const desc = familyDesc(family, lang);
+      if (desc) familySec.append(make('p', 'control-note', desc));
+    }
+    const course = lang === 'en' ? (meta.pathwayEn || meta.pathwayZh) : (meta.pathwayZh || meta.pathwayEn);
+    if (course) {
+      const pathwaySec = section(summary, en() ? 'Anatomical Course' : '解剖走行与连通结构');
+      pathwaySec.append(make('p', 'wm-pathway-text', course));
+    }
+    const aliasChips = conciseTractAliases(meta);
+    if (aliasChips.length) {
+      const aliasSec = section(more, en() ? 'Abbreviations & Aliases' : '常用缩写与别名');
+      const list = make('ul', 'wm-alias-list');
+      for (const alias of aliasChips) {
+        list.append(make('li', '', alias));
+      }
+      aliasSec.append(list);
+    }
+    if (meta.isStreamlines) {
+      const decRow = make('div', 'wm-dec-legend');
+      for (const [hex, label] of (en()
+        ? [['#e83d45', 'L–R'], ['#29b86b', 'A–P'], ['#3875eb', 'S–I']]
+        : [['#e83d45', '红 · 左右'], ['#29b86b', '绿 · 前后'], ['#3875eb', '蓝 · 上下']])) {
+        const chip = make('span', 'wm-dec-chip');
+        const dot = make('i', 'analysis-network-swatch');
+        dot.style.backgroundColor = hex;
+        dot.setAttribute('aria-hidden', 'true');
+        chip.append(dot, document.createTextNode(label));
+        decRow.append(chip);
+      }
+      more.append(decRow);
+    }
+    more.append(
+      make(
+        'p',
+        'control-note wm-scope-note',
+        en()
+          ? 'White-matter tract atlases present pure structural anatomy and do not apply cortical Yeo spatial overlap or gray-matter fMRI peak decoding.'
+          : '白质纤维束图谱仅呈现纯结构解剖信息，不套用皮层 Yeo 空间重叠或灰质 fMRI 峰值解码。',
+      ),
+    );
+  }
+
+  function renderWhiteMatterDetails(model) {
+    const lang = getLanguage();
+    const meta = model.tractMeta || {};
+    const family = meta.family || (model.tractFamilies || []).find((row) => row.id === meta.group) || null;
+
+    if (family) {
+      const familySec = section(detail, en() ? 'Tract Family' : '纤维分类');
+      const badge = make('div', 'wm-family-badge');
+      const dot = make('i', 'analysis-network-swatch');
+      dot.style.backgroundColor = color(family.color);
+      dot.setAttribute('aria-hidden', 'true');
+      badge.append(dot, make('strong', '', familyName(family, lang)));
+      familySec.append(badge);
+      const desc = familyDesc(family, lang);
+      if (desc) familySec.append(make('p', 'control-note', desc));
+    }
+
+    const course = lang === 'en' ? (meta.pathwayEn || meta.pathwayZh) : (meta.pathwayZh || meta.pathwayEn);
+    if (course) {
+      const pathwaySec = section(detail, en() ? 'Anatomical Course' : '解剖走行与连通结构');
+      pathwaySec.append(make('p', 'wm-pathway-text', course));
+    }
+
+    const atlasNoteSec = section(detail, en() ? 'Atlas & Tract Notes' : '图谱与数据说明');
+    if (meta.isStreamlines) {
+      atlasNoteSec.append(
+        make(
+          'p',
+          'control-note',
+          en()
+            ? `HCP-1065 bundle: ${meta.sourceName || model.canonicalName || '—'} · ${meta.streamlineCount || '—'} representative MNI152NLin6Asym streamlines (median bundle length ${meta.meanLengthMm || '—'} mm).`
+            : `HCP-1065 纤维束标识：${meta.sourceName || model.canonicalName || '—'} · ${meta.streamlineCount || '—'} 条 MNI152NLin6Asym 代表性流线（中位束长 ${meta.meanLengthMm || '—'} mm）。`,
+        ),
+      );
+      atlasNoteSec.append(
+        make(
+          'p',
+          'control-note',
+          en()
+            ? 'Streamlines were transformed from ICBM152 2009a Nonlinear Asymmetric to MNI152NLin6Asym via the verified TemplateFlow nonlinear composite transform and shaded as 3D micro-tubes with DTI direction-encoded RGB (Red = L–R, Green = A–P, Blue = S–I).'
+            : '真实群体平均纤维流线由 ICBM152 2009a 经官方 TemplateFlow 非线性变换映射至 MNI152NLin6Asym 标准空间，默认采用 DTI 方向着色（红 = 左右、绿 = 前后、蓝 = 上下）。',
+        ),
+      );
+    } else {
+      atlasNoteSec.append(
+        make(
+          'p',
+          'control-note',
+          en()
+            ? `White-matter anatomical label: ${meta.sourceName || model.canonicalName || '—'}.`
+            : `白质解剖标签：${meta.sourceName || model.canonicalName || '—'}。`,
+        ),
+      );
+    }
+
+    const methods = make('details');
+    methods.append(make('summary', '', en() ? 'Scope & HCP-1065 References' : '适用范围与 HCP-1065 参考文献'));
+    methods.append(
+      make(
+        'p',
+        'control-note',
+        en()
+          ? 'Cortical Yeo 7/17 spatial overlap and NeuroStore gray-matter fMRI peak decoding are intentionally omitted for white-matter tracts.'
+          : '白质传导束不参与皮层 Yeo 7/17 空间覆盖或灰质 NeuroStore fMRI 峰值功能解码。',
+      ),
+    );
+    const refs = make('ul', 'wm-ref-list');
+    const citations = [
+      'Yeh, F.-C. (2022). Population-based tract-to-region connectome of the human brain and its hierarchical topology. Nature Communications, 13, 4933.',
+      'Yeh, F.-C. et al. (2018). Population-averaged atlas of the macroscale human structural connectome and its network topology. NeuroImage, 178, 57–68.',
+      'Human Connectome Project, WU-Minn Consortium (PIs: David Van Essen and Kamil Ugurbil; 1U54MH091657).',
+    ];
+    for (const citation of citations) {
+      refs.append(make('li', '', citation));
+    }
+    methods.append(refs);
+    const sourceLink = make(
+      'a',
+      '',
+      en() ? 'HCP-1065 Tractography Atlas (CC BY-SA 4.0)' : 'HCP-1065 白质流线图谱官方说明（CC BY-SA 4.0）',
+    );
+    sourceLink.href = 'https://brain.labsolver.org/hcp_trk_atlas.html';
+    sourceLink.target = '_blank';
+    sourceLink.rel = 'noreferrer noopener';
+    methods.append(sourceLink);
+    detail.append(methods);
+  }
+
   function renderSummary(overrideId) {
     const id = overrideId !== undefined ? overrideId : getSelected();
     const evidenceOpen = summary.querySelector('.analysis-evidence')?.open;
@@ -210,6 +395,11 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     center.append(make('span', '', centerCaption(model)), make('span', '', coordinateText(model.center)));
     summary.append(center);
     const more = make('div', 'profile-extra');
+    if (model.tissue === 'white-matter') {
+      renderWhiteMatterSummary(model, more);
+      summary.append(more);
+      return;
+    }
     const focus = getActiveConcept();
     if (focus) renderFocusedTerm(summary, more, model, focus);
     else {
@@ -233,6 +423,10 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     detail.replaceChildren(); if (id === null || id === undefined) return;
     const model = modelFor(id), ref = reference(), analysis = model.analysis, alpha = alphaFor(model);
     const summary = section(detail, en() ? 'Center Coordinate' : '中心坐标'); summary.append(make('p', '', `${centerCaption(model)}: ${coordinateText(model.center)}`));
+    if (model.tissue === 'white-matter') {
+      renderWhiteMatterDetails(model);
+      return;
+    }
     const focus = getActiveConcept();
     if (focus) renderFocusedTerm(detail, detail, model, focus);
     const functions = section(detail, model.surface ? (en() ? 'Associated Functions · Paired MNI Volume ROI' : '关联功能 · 配套MNI体积ROI') : (en() ? 'Associated Functions' : '关联功能')); renderFunctions(functions, model);
@@ -333,6 +527,36 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
   }
 
   function applyHighlight() {
+    const context = getContext(null);
+    if (isWhiteMatterContext(context)) {
+      const familyId = highlight.value;
+      const families = Array.isArray(context.tractFamilies) ? context.tractFamilies : [];
+      const matchingIds = [];
+      if (familyId) {
+        for (const region of getRegions()) {
+          const regionCtx = getContext(region.id, region);
+          if (regionCtx?.tractMeta?.group === familyId) {
+            matchingIds.push(region.id);
+          }
+        }
+      }
+      const activeFamily = familyId ? families.find((row) => row.id === familyId) : null;
+      renderNetworkLegend(null);
+      onHighlight(
+        matchingIds,
+        activeFamily && matchingIds.length
+          ? {
+              id: familyId,
+              name: familyName(activeFamily, getLanguage()),
+              color: color(activeFamily.color),
+              dimOthers: true,
+              family: true,
+            }
+          : null,
+      );
+      return;
+    }
+
     const id = highlight.value, ref = reference();
     const weights = new Map();
     if (id) {
@@ -354,7 +578,55 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     onHighlight([...weights.keys()], meta);
   }
 
+  function renderTractFamilyPills(families) {
+    if (!pillsHost) return;
+    pillsHost.replaceChildren();
+    if (!families.length || !getRegions().length) {
+      pillsHost.append(make('span', 'network-pills-empty', en() ? 'No tract family categories available' : '当前图谱暂无纤维分类'));
+      return;
+    }
+    const activeId = highlight.value;
+    const clearBtn = make('button', 'network-pill' + (!activeId ? ' active' : ''), en() ? 'All Tracts' : '全部纤维束');
+    clearBtn.type = 'button';
+    clearBtn.setAttribute('aria-pressed', String(!activeId));
+    clearBtn.onclick = () => {
+      highlightedTractFamily = '';
+      highlight.value = '';
+      applyHighlight();
+      renderTractFamilyPills(families);
+      onNetworkSelect(null, -1);
+    };
+    pillsHost.append(clearBtn);
+
+    families.forEach((family, index) => {
+      const idStr = String(family.id);
+      const active = activeId === idStr;
+      const btn = make('button', 'network-pill' + (active ? ' active' : ''));
+      btn.type = 'button';
+      btn.dataset.tractFamily = idStr;
+      btn.setAttribute('aria-pressed', String(active));
+      const dot = make('i', 'analysis-network-swatch');
+      dot.style.backgroundColor = color(family.color);
+      dot.setAttribute('aria-hidden', 'true');
+      btn.append(dot, document.createTextNode(familyName(family, getLanguage())));
+      btn.onclick = () => {
+        const next = active ? '' : idStr;
+        highlightedTractFamily = next;
+        highlight.value = next;
+        applyHighlight();
+        renderTractFamilyPills(families);
+        onNetworkSelect(next || null, index);
+      };
+      pillsHost.append(btn);
+    });
+  }
+
   function renderNetworkPills(available) {
+    const context = getContext(null);
+    if (isWhiteMatterContext(context)) {
+      renderTractFamilyPills(Array.isArray(context.tractFamilies) ? context.tractFamilies : []);
+      return;
+    }
     if (!pillsHost) return;
     pillsHost.replaceChildren();
     if (!available || !getRegions().length) {
@@ -400,6 +672,32 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
 
   function updateHighlightOptions() {
     const context = getContext(null);
+    const whiteMatter = isWhiteMatterContext(context);
+    if (schemeWrap) schemeWrap.hidden = whiteMatter;
+    if (filterBtn) filterBtn.hidden = whiteMatter;
+
+    if (whiteMatter) {
+      const families = Array.isArray(context.tractFamilies) ? context.tractFamilies : [];
+      const unlit = make('option', '', en() ? 'All' : '全部');
+      unlit.value = '';
+      highlight.replaceChildren(unlit);
+      highlight.disabled = !families.length || !getRegions().length;
+      if (!highlight.disabled) {
+        for (const family of families) {
+          const option = make('option', '', familyName(family, getLanguage()));
+          option.value = String(family.id);
+          highlight.append(option);
+        }
+      }
+      highlight.value = [...highlight.options].some((option) => option.value === highlightedTractFamily)
+        ? highlightedTractFamily
+        : '';
+      highlightedTractFamily = highlight.value;
+      renderTractFamilyPills(families);
+      applyHighlight();
+      return;
+    }
+
     const atlas = context?.mode === 'surface' ? context?.templateId : 'volume';
     const available = (context?.source === 'demo' || context?.source === 'atlas')
       ? (context.atlasResults?.network || (context.source === 'demo' ? networkData : null))?.atlases?.[atlas]
@@ -419,13 +717,18 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     applyHighlight();
   }
 
-  highlight.onchange = () => { highlightedNetworks[scheme()] = highlight.value; applyHighlight(); };
+  highlight.onchange = () => {
+    if (isWhiteMatterContext(getContext(null))) highlightedTractFamily = highlight.value;
+    else highlightedNetworks[scheme()] = highlight.value;
+    applyHighlight();
+  };
   schemeSelect.onchange = () => { renderFilters(); updateHighlightOptions(); refresh(); };
   renderFilters();
   updateHighlightOptions();
   return { refresh, renderDetails, updateHighlightOptions,
     clearHighlight() {
-      highlightedNetworks[scheme()] = '';
+      if (isWhiteMatterContext(getContext(null))) highlightedTractFamily = '';
+      else highlightedNetworks[scheme()] = '';
       highlight.value = '';
       applyHighlight();
       renderNetworkPills(!highlight.disabled);

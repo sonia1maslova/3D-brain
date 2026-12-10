@@ -9,7 +9,7 @@
 
 - **全屏空间画布与悬浮毛玻璃 HUD**：默认全屏沉浸式浏览三维大脑，支持「暖石浅灰 / 纯白画廊 / 曜石深色 / 自定义」画布，深浅画布自动适配毛玻璃皮肤与体素切片亮度。
 - **四个平级探索入口（底部空间 Dock）**：
-  - **从脑区开始**：浏览与检索解剖 / 功能分区（内置 9 套标准体积图谱，包括 Harvard–Oxford 皮层 + 皮层下 + 小脑组合图谱、AAL3 166 区、Brainnetome 246 脑网络组、Glasser 360（HCP-MMP1.0）、Brodmann 78 区（Pijnenburg 2021）、Schaefer 2018 100/200 分区、Desikan–Killiany 83 区、Destrieux 2009 148 区，以及 `fs_LR 32k` / `fsaverage5` 原生皮层表面）；支持鼠标悬停即时预览脑区档案、点击固定，再次点击已选中脑区或点击卡片关闭按钮均可取消选中。
+  - **从脑区开始**：浏览与检索解剖 / 功能分区（内置 10 套标准图谱，含 9 套灰质体积图谱：Harvard–Oxford 139 区、AAL3 166 区、Brainnetome 246 脑网络组、Glasser 360、Brodmann 78 区、Schaefer 2018 100/200 分区、Desikan–Killiany 83 区、Destrieux 2009 148 区，以及 1 套高保真白质流线图谱：HCP-1065 群体平均白质纤维束 46 束，配带脑沟回细节的半透明 MNI152 皮层玻璃脑）；支持鼠标悬停聚光预览档案、点击固定与按纤维分类点亮。
   - **从网络开始**：一键切换 Yeo 7 / Yeo 17 脑网络胶囊并实时点亮三维脑区。
   - **从坐标点开始**：精密单点坐标探针（十字准星），点击三维脑区或切片任意点落下坐标针，自动展开跨图谱同点对照，并明确标注「所属脑区功能参考（非单点局部解码）」。
   - **从功能开始**：基于预计算文献统计关联（signed z + BH 双校正）反向绘制整脑功能热图与排名抽屉。
@@ -25,7 +25,7 @@
 
 ## 内置图谱来源、标准空间与配准说明
 
-内置 9 套体积图谱统一以 **`MNI152NLin6Asym`（FSL 2 mm，`91 × 109 × 91`）** 为跨图谱对照基准（`Destrieux 2009` 保留其原始 `76 × 93 × 76` 2 mm 紧凑仿射网格）。所有原始下载文件均在构建脚本与各自 `SOURCES.md` 中固定 **SHA-256** 校验值与上游提交号。
+内置 10 套标准图谱（9 套灰质体积 + 1 套 HCP-1065 真实 3D 纤维流线）统一以 **`MNI152NLin6Asym`** 为跨图谱对照基准（`Destrieux 2009` 保留其原始 `76 × 93 × 76` 2 mm 紧凑仿射网格）。所有原始下载文件均在构建脚本与各自 `SOURCES.md` 中固定 **SHA-256** 校验值与上游提交号。
 
 ### 1. 图谱来源与处理总表
 
@@ -40,12 +40,13 @@
 | **AAL3 (v1)** | 166 | [OXCNS 官方 SPM12 发布包](https://www.oxcns.org/AAL3v1_for_SPM12.zip) | 原作者一手源 | `Colin27` 单人脑（SPM12 2 mm 网格） | **无空间变换**；保留原始 2 mm 体素与仿射矩阵，仅规范头信息 | [SOURCES.md](./public/atlases/aal3/SOURCES.md) |
 | **Destrieux 2009**（a2009s） | 148 | [NITRC / Nilearn 官方包](https://www.nitrc.org/frs/download.php/11942/destrieux2009.tgz) | 主流工具包官方源 | 广义 `MNI152`（2 mm，原版为 `fsaverage` 表面） | **无空间变换**；保留原始 `76×93×76` 2 mm 体素与仿射矩阵 | [SOURCES.md](./public/atlases/destrieux2009/SOURCES.md) |
 | **Desikan–Killiany**（aparc+aseg） | 83 | [`abagen` 官方 GitHub](https://github.com/rmarkello/abagen/blob/main/abagen/data/atlas-desikankilliany.nii.gz)（Markello et al., 2021） | 主流工具包随附源 | 未显式标注子版本的 `MNI152`（1 mm，实测特征偏 `2009cAsym`） | **仅仿射最近邻降采样**（1 mm → 2 mm，无非线性形变） | [SOURCES.md](./public/atlases/desikan-killiany/SOURCES.md) |
+| **HCP-1065 白质纤维束（流线 · 46 束）** | 46 | [Fiber Data Hub / GitHub Release](https://brain.labsolver.org/hcp_trk_atlas.html)（Yeh, 2022, *Nat. Commun.*，`hcp1065_avg_tracts_tt.zip`） | 原作者一手源 | `ICBM152 2009a Nonlinear Asymmetric`（3D 纤维流线） | **TemplateFlow 非线性复合变换逐点映射**至 `MNI152NLin6Asym`，无偏确定性均匀抽样 + 零平滑纯弧长重采样（9,844 条细丝流线 + Pajevic–Pierpaoli 标准 DEC + 离线 Fiber AO + 带脑沟回皮层玻璃脑外壳） | [SOURCES.md](./public/atlases/hcp1065-tracts/SOURCES.md) |
 
 > \*HCP-MMP1.0（Glasser et al., 2016）原作者仅发布 `fs_LR 32k` 皮层表面版，未发布官方体积版；将表面图谱投影到任何三维体积网格在脑沟两侧都会引入固有定位不确定性（Coalson et al., 2018, *PNAS*）。另外，`AAL3`、`Destrieux 2009`、`Desikan–Killiany` 在构建时未执行跨模板非线性形变（其中 `AAL3` 为学界通用的 `Colin27` 单人脑 SPM12 网格）。
 
 ### 2. 跨模板非线性空间变换方法（Glasser 360 & Brodmann）
 
-在 9 套内置图谱中，**仅对上游明确位于 `MNI152NLin2009cAsym` 的 `Glasser 360` 和 `Brodmann` 执行了跨模板非线性空间变换**（使用 TemplateFlow 预计算的复合变换，而非从零重跑配准优化）。
+在 10 套内置图谱中，对上游明确位于 `MNI152NLin2009cAsym` / `ICBM152 2009a` 的 `Glasser 360`、`Brodmann`（体素图谱）与 `HCP-1065`（3D 纤维流线）执行了跨模板非线性空间变换（使用 TemplateFlow 预计算的复合变换，而非从零重跑配准优化）。
 
 - **为何未直接使用 `6Asym_from-2009c` 文件**：TemplateFlow 上游 S3 当前分发的 `tpl-MNI152NLin6Asym_from-MNI152NLin2009cAsym_mode-image_xfm.h5`（MD5 `b7130989291ddb85642e19940aaec4c1`）存在已知方向反转问题（见 [`templateflow/tpl-MNI152NLin6Asym#9`](https://github.com/templateflow/tpl-MNI152NLin6Asym/issues/9)），其内部实际编码的是 `NLin6Asym → 2009cAsym` 变换，直接套用会使对齐精度低于恒等重采样。
 - **实际求逆与重采样步骤**（实现见 [`scripts/atlas_data_io.py`](./scripts/atlas_data_io.py)，基于 `SimpleITK 2.4.1`）：
@@ -79,6 +80,8 @@
 | [`scripts/prepare-brodmann.py`](./scripts/prepare-brodmann.py) | 重建 `Brodmann 78` 2 mm 体积图谱、双语清单、Yeo 7/17 覆盖、`SOURCES.md`，并触发功能解码 |
 | [`scripts/verify-2009c-warp.py`](./scripts/verify-2009c-warp.py) | 执行 T1w 相关性、Jacobian/往返误差、图谱对齐三步验证，并输出五切面叠加 QC 图 |
 | [`scripts/prepare-extra-atlases.py`](./scripts/prepare-extra-atlases.py) | 构建 `AAL3`、`Brainnetome 246`、`Schaefer 200`、`Desikan–Killiany`、`Destrieux 2009` 及 Yeo 覆盖计算 |
+| [`scripts/prepare-hcp1065-tracts.py`](./scripts/prepare-hcp1065-tracts.py) | 从官方 HCP-1065（Yeh 2022）无偏均匀抽样 46 束 3D 纤维流线（零平滑纯弧长重采样），经 TemplateFlow 非线性变换至 `MNI152NLin6Asym` 并烘焙 3D 纤维 AO 编码为 `BRNTRK02` |
+| [`scripts/build-glass-brain.mjs`](./scripts/build-glass-brain.mjs) / [`scripts/extract-gyral-glass-brain.py`](./scripts/extract-gyral-glass-brain.py) | 从 TemplateFlow `tpl-MNI152NLin2009cAsym` T1w 脑实质提取带脑沟回与小脑/脑干的封闭皮层表面，经官方非线性形变严格对齐至 `MNI152NLin6Asym` 并 QEM 简化封装为 `public/surface/mni152-glass-brain.bin.gz` |
 | [`scripts/glasser-functional.mjs`](./scripts/glasser-functional.mjs) | 调用浏览器解码核心与 [`scripts/compute-functional-associations.py`](./scripts/compute-functional-associations.py)（SciPy Fisher 精确检验）生成 `functional-associations.json` |
 | [`scripts/build-nomenclature.py`](./scripts/build-nomenclature.py) | 重建跨图谱双语解剖术语与坐标检索库 `public/nomenclature/brain-nomenclature.json` |
 

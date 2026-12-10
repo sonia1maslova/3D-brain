@@ -22,6 +22,7 @@ const ATLASES = [
   'schaefer200',
   'desikan-killiany',
   'destrieux2009',
+  'hcp1065-tracts',
 ];
 
 test('embed bridge detects ?embed=1 and parses live hashchange + postMessage commands', () => {
@@ -213,6 +214,7 @@ test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm impor
     assert.ok(names.includes(required), `Missing ${required} in XPI`);
   }
   assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'brodmann'));
+  assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'hcp1065-tracts'));
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
   assert.equal(manifest.version, '1.0.6');
   assert.equal(manifest.applications.zotero.id, '3d-brain@3d-brain.pages.dev');

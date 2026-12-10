@@ -1,0 +1,31 @@
+3D_brain HCP-1065 White-Matter Tractography Atlas License and Attribution
+
+This atlas adaptation is licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Source data: HCP-1065 Population-Averaged Tractography Atlas (Yeh, 2022)
+https://brain.labsolver.org/hcp_trk_atlas.html
+https://github.com/data-others/atlas/releases/download/hcp1065/hcp1065_avg_tracts_tt.zip
+
+Required citation:
+- Yeh, F.-C. (2022). Population-based tract-to-region connectome of the human brain
+  and its hierarchical topology. Nature Communications, 13, 4933.
+  https://doi.org/10.1038/s41467-022-32595-4
+- Yeh, F.-C. et al. (2018). Population-averaged atlas of the macroscale human
+  structural connectome and its network topology. NeuroImage, 178, 57-68.
+  https://doi.org/10.1016/j.neuroimage.2018.05.027
+
+Human Connectome Project Acknowledgment:
+Data were provided in part by the Human Connectome Project, WU-Minn Consortium
+(Principal Investigators: David Van Essen and Kamil Ugurbil; 1U54MH091657) funded
+by the 16 NIH Institutes and Centers that support the NIH Blueprint for Neuroscience
+Research; and by the McDonnell Center for Systems Neuroscience at Washington University.
+
+Modifications by 3D_brain: Selected 46 major canonical bundles, applied unbiased
+deterministic uniform subsampling and pure arc-length resampling (no geometric smoothing or
+outlier clipping), transformed streamline coordinates from ICBM 2009a Nonlinear Asymmetric
+to MNI152NLin6Asym using the official TemplateFlow composite transform (tpl-MNI152NLin2009cAsym_from-MNI152NLin6Asym_mode-image_xfm.h5), baked
+volumetric 3D fiber ambient occlusion for shading only into BRNTRK02 binary format, and
+added bilingual anatomical names, abbreviations, fiber families, and course descriptions.

@@ -45,11 +45,22 @@ for(const path of surfaceManifest.licenses||[])licenses.push('public/surface/'+p
 if(surfaceManifest.combinedLicense)licenses.push(await readFile('public/surface/'+surfaceManifest.combinedLicense,'utf8'));
 for(const path of ['public/analysis/YEO-CBIG-LICENSE.txt','public/analysis/YEO-SOURCES.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
 licenses.push('public/nomenclature/LICENSE.txt\n'+await readFile('public/nomenclature/LICENSE.txt','utf8'));
-for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','brodmann','schaefer200','desikan-killiany','destrieux2009']){
+for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','brodmann','schaefer200','desikan-killiany','destrieux2009','hcp1065-tracts']){
   const licPath=`public/atlases/${atlasId}/LICENSE.txt`;
   const text=await readFile(licPath,'utf8').catch(()=>null);
   if(text)licenses.push(licPath+'\n'+text);
 }
+const glassBrainPath = 'surface/mni152-glass-brain.bin.gz';
+const glassBrainBytes = await readFile('public/' + glassBrainPath);
+const glassBrainAsset = {
+  file: glassBrainPath,
+  sha256: hash(glassBrainBytes),
+};
+licenses.push(
+  'public/surface/mni152-glass-brain.bin.gz\n' +
+  'Gyral cortical + cerebellar + brainstem surface derived from TemplateFlow tpl-MNI152NLin2009cAsym_res-01_T1w.nii.gz and brain mask, nonlinearly warped to MNI152NLin6Asym via TemplateFlow tpl-MNI152NLin2009cAsym_from-MNI152NLin6Asym_mode-image_xfm.h5 (CC0 1.0 Public Domain Dedication).\n' +
+  'https://www.templateflow.org/'
+);
 const licenseText=licenses.join('\n\n');
 
 async function bundleApp(catalog = []) {
@@ -60,6 +71,7 @@ async function bundleApp(catalog = []) {
     __DEMO_NIFTI__:offline?demo.toString('base64'):'',
     __DEMO_LABELS__:offline?labels:'',
     __SURFACE_ASSETS__:offline?surfaceAssetsOffline:surfaceAssetsLazy,
+    __GLASS_BRAIN_ASSET__:offline?null:glassBrainAsset,
     __BUILTIN_FUNCTIONAL__:offline?functionalData:null,
     __BUILTIN_NETWORKS__:offline?networkData:null,
     __ZOTERO_PLUGIN_META__: zoteroPluginMeta,
@@ -113,9 +125,11 @@ async function writeDocsWebBundle(appJs) {
   await writeFile('docs/sw.js',swSource);
   await mkdir('docs/surface',{recursive:true});
   for(const name of surfaceFiles) await cp('public/surface/'+name,'docs/surface/'+name);
+  await cp('public/' + glassBrainPath, 'docs/' + glassBrainPath);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
   await cp('public/atlases/glasser360','docs/atlases/glasser360',{recursive:true});
   await cp('public/atlases/brodmann','docs/atlases/brodmann',{recursive:true});
+  await cp('public/atlases/hcp1065-tracts','docs/atlases/hcp1065-tracts',{recursive:true});
   await cp('public/nomenclature','docs/nomenclature',{recursive:true});
   await writeFile('docs/THIRD_PARTY_LICENSES.txt',licenseText);
   await writeFile('docs/_headers',[
@@ -193,12 +207,25 @@ async function readAtlasDirectory(id) {
   const manifestBytes = await readPublicOrDist(directory + 'atlas.json').catch(error => { if (error.code === 'ENOENT') return null; throw error; });
   if (!manifestBytes) return null;
   const anatomy = JSON.parse(manifestBytes);
-  if (anatomy.id !== id || anatomy.space !== 'MNI152NLin6Asym' || !anatomy.version || !Array.isArray(anatomy.layers) || !anatomy.layers.length) {
+  const isStreamlines = anatomy.format === 'streamlines';
+  if (
+    anatomy.id !== id ||
+    anatomy.space !== 'MNI152NLin6Asym' ||
+    !anatomy.version ||
+    (!isStreamlines && (!Array.isArray(anatomy.layers) || !anatomy.layers.length))
+  ) {
     throw Error(`Atlas manifest is invalid: ${id}`);
   }
-  for (const layer of anatomy.layers) {
-    if (!/^[a-z0-9-]+\.nii\.gz$/.test(layer.file) || !isHash(layer.sha256)) throw Error(`Atlas layer manifest is invalid: ${id}/${layer.file}`);
-    await pinned(directory + layer.file, layer.sha256);
+  if (isStreamlines) {
+    if (!/^[a-z0-9-]+\.bin\.gz$/.test(anatomy.streamlines?.file || '') || !isHash(anatomy.streamlines?.sha256)) {
+      throw Error(`Streamline atlas binary manifest is invalid: ${id}`);
+    }
+    await pinned(directory + anatomy.streamlines.file, anatomy.streamlines.sha256);
+  } else {
+    for (const layer of anatomy.layers) {
+      if (!/^[a-z0-9-]+\.nii\.gz$/.test(layer.file) || !isHash(layer.sha256)) throw Error(`Atlas layer manifest is invalid: ${id}/${layer.file}`);
+      await pinned(directory + layer.file, layer.sha256);
+    }
   }
   const derivedBytes = await readPublicOrDist(directory + 'analysis-manifest.json').catch(error => { if (error.code === 'ENOENT') return null; throw error; });
   let results;
@@ -215,7 +242,16 @@ async function readAtlasDirectory(id) {
     };
   }
   return {
-    id: anatomy.id, title: anatomy.name, version: anatomy.version, space: anatomy.space, directory, results,
+    id: anatomy.id,
+    title: anatomy.name,
+    nameEn: anatomy.name_en || null,
+    format: anatomy.format || 'volume',
+    tissue: anatomy.tissue || 'gray-matter',
+    tractFamilies: Array.isArray(anatomy.tract_families) ? anatomy.tract_families : null,
+    version: anatomy.version,
+    space: anatomy.space,
+    directory,
+    results,
     manifest: { file: directory + 'atlas.json', sha256: hash(manifestBytes) },
     sources: await pinned(directory + 'SOURCES.md'),
     license: await pinned(directory + 'LICENSE.txt'),
@@ -223,13 +259,29 @@ async function readAtlasDirectory(id) {
 }
 
 async function readAtlasCatalog() {
-  const orderedIds = ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'brodmann', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009'];
+  const orderedIds = [
+    'anatomical-mni152',
+    'aal3',
+    'brainnetome246',
+    'glasser360',
+    'brodmann',
+    'schaefer100',
+    'schaefer200',
+    'desikan-killiany',
+    'destrieux2009',
+    'hcp1065-tracts',
+  ];
   const entries = [];
   for (const id of orderedIds) {
     if (id === 'schaefer100') {
       entries.push({
-        id: 'schaefer100', title: 'Schaefer 100', version: '2018 · 7 网络 · FSL 2 mm', space: 'MNI152NLin6Asym',
-        grid: await pinned('demo/Schaefer100_2mm.nii.gz', demoHash), labels: await pinned('demo/Schaefer100_labels.txt'),
+        id: 'schaefer100',
+        title: 'Schaefer 100',
+        tissue: 'gray-matter',
+        version: '2018 · 7 网络 · FSL 2 mm',
+        space: 'MNI152NLin6Asym',
+        grid: await pinned('demo/Schaefer100_2mm.nii.gz', demoHash),
+        labels: await pinned('demo/Schaefer100_labels.txt'),
         results: {
           functional: await pinned('analysis/functional-associations.json', precomputeManifest.functional_sha256),
           network: await pinned('analysis/network-overlap.json', precomputeManifest.network_sha256),

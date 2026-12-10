@@ -11,7 +11,8 @@ const dbFile = 'public/nomenclature/brain-nomenclature.json';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = async file => JSON.parse(await readFile(file));
 const counts = {'anatomical-mni152':139,aal3:166,brainnetome246:246,glasser360:360,
-  brodmann:78,schaefer100:100,schaefer200:200,'desikan-killiany':83,destrieux2009:148};
+  brodmann:78,schaefer100:100,schaefer200:200,'desikan-killiany':83,destrieux2009:148,
+  'hcp1065-tracts':46};
 
 test('Glasser atlas, geometry and derived data refer to the same 360 cortical parcels',async () => {
   const atlasBytes = await readFile(root+'atlas.json');
@@ -71,12 +72,20 @@ test('all atlas coordinates and NeuroQuery peak memberships agree with the origi
   for (const [atlas,count] of Object.entries(counts)) {
     const demo = atlas==='schaefer100';
     const dir = demo?'public/demo/':'public/atlases/'+atlas+'/';
-    const layers = demo?[{file:'Schaefer100_2mm.nii.gz'}]:(await read(dir+'atlas.json')).layers;
-    const volumes = await Promise.all(layers.map(async l=>parseNifti(await readFile(dir+l.file))));
-    const sample = point => volumes.flatMap(v=>sampleCoordinateLabels(v,point)?.id || []);
+    const manifest = demo?null:(await read(dir+'atlas.json'));
     const rows = db.atlases[atlas];
     assert.equal(rows.length,count);
     assert.equal(new Set(rows.map(r=>r.id)).size,count);
+    if (manifest?.format === 'streamlines') {
+      for (const r of rows) {
+        assert.equal(r.mni.length, 3);
+        assert.ok(r.mni.every(Number.isFinite));
+      }
+      continue;
+    }
+    const layers = demo?[{file:'Schaefer100_2mm.nii.gz'}]:manifest.layers;
+    const volumes = await Promise.all(layers.map(async l=>parseNifti(await readFile(dir+l.file))));
+    const sample = point => volumes.flatMap(v=>sampleCoordinateLabels(v,point)?.id || []);
     for (const r of rows) assert.ok(sample(r.mni).includes(r.id),atlas+'/'+r.id+' centroid');
     for (const q of db.neuroquery) for (const p of q.peaks||[]) {
       assert.ok(p.z>=3);

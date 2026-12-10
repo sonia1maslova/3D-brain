@@ -14,6 +14,7 @@
     { id: 'schaefer200', zh: 'Schaefer 200', en: 'Schaefer 200' },
     { id: 'desikan-killiany', zh: 'Desikan–Killiany (83区)', en: 'Desikan–Killiany (83)' },
     { id: 'destrieux2009', zh: 'Destrieux 2009 (148区)', en: 'Destrieux 2009 (148)' },
+    { id: 'hcp1065-tracts', zh: 'HCP-1065 白质纤维束 · 流线 (46束)', en: 'HCP-1065 WM Tractography (46)' },
   ];
 
   const NUM = '[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)';

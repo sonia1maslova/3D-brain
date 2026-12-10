@@ -2,6 +2,7 @@ import { composeLayeredVolume, parseLabels, parseNifti } from './volume.js';
 import { sha256Bytes } from './custom-analysis.js';
 import { sampleCoordinateLabels } from './coordinate-search.js';
 import { buildVersionedAssetUrl, fetchVerifiedAssetBytes } from './verified-fetch.js';
+import { decodeTractBinary, sampleStreamlineBundles } from './tract-layer.js';
 
 export const REFERENCE_SPACE = 'MNI152NLin6Asym';
 export const ANATOMICAL_ATLAS = 'anatomical-mni152';
@@ -46,6 +47,54 @@ export function createAtlasLibrary(
     const manifest = JSON.parse(decodeText(manifestBytes));
     if (manifest.id !== entry.id || manifest.space !== entry.space || manifest.version !== entry.version) throw Error('图谱版本与目录不一致。');
     const originalFiles = { 'atlas.json': manifestBytes, 'SOURCES.md': sources, 'LICENSE.txt': license };
+    const tissue = manifest.tissue || entry.tissue || 'gray-matter';
+    const labels = new Map(manifest.labels.map((row) => [row.id, {
+      name: row.source_name,
+      sourceId: row.source_id,
+      nameZh: row.name_zh,
+      nameEn: row.name_en,
+      aliases: row.aliases,
+      hemisphere: row.hemisphere,
+      group: row.group,
+      pathwayZh: row.pathway_zh,
+      pathwayEn: row.pathway_en,
+      relatedTerms: row.related_terms,
+      color: row.color,
+      streamlineCount: row.streamline_count ?? null,
+      meanLengthMm: row.mean_length_mm ?? null,
+    }]));
+
+    if (manifest.format === 'streamlines') {
+      const trkMeta = manifest.streamlines;
+      if (!trkMeta?.file || !trkMeta?.sha256) throw Error('纤维流线图谱清单缺少二进制文件描述。');
+      const trkBytes = await readBytes({ file: entry.directory + trkMeta.file, sha256: trkMeta.sha256 });
+      originalFiles[trkMeta.file] = trkBytes;
+      const decoded = decodeTractBinary(trkBytes);
+      const regions = manifest.labels.map((row) => ({
+        id: row.id,
+        count: row.streamline_count || decoded.bundles.get(row.id)?.length || 0,
+        meanLengthMm: row.mean_length_mm || 0,
+        center: Array.isArray(row.mni) ? [...row.mni] : [0, 0, 0],
+        worldCenter: Array.isArray(row.mni) ? [...row.mni] : [0, 0, 0],
+      }));
+      const volume = {
+        name: entry.title,
+        format: 'streamlines',
+        tissue,
+        tractFamilies: Array.isArray(manifest.tract_families) ? manifest.tract_families : null,
+        streamlines: decoded,
+        regions,
+        dims: [0, 0, 0],
+        spacing: [1, 1, 1],
+        voxelVolume: 0,
+        warnings: [],
+        deepRegionIds: new Set(),
+        hasSpatialTransform: true,
+        hasDeclaredCoordinates: true,
+      };
+      return { entry, volume, labels, originalFiles };
+    }
+
     const loadedLayers = await Promise.all(manifest.layers.map(async layer => {
       const bytes = await readBytes({ ...layer, file: entry.directory + layer.file });
       const parsed = await parseNifti(bytes, layer.file);
@@ -58,12 +107,12 @@ export function createAtlasLibrary(
       return item.parsed;
     });
     const volume = composeLayeredVolume(entry.title, layers);
-    const labels = new Map(manifest.labels.map(row => [row.id, {
-      name: row.source_name, nameZh: row.name_zh, nameEn: row.name_en, aliases: row.aliases,
-      hemisphere: row.hemisphere, relatedTerms: row.related_terms, color: row.color,
-    }]));
+    volume.tissue = tissue;
+    volume.tractFamilies = Array.isArray(manifest.tract_families) ? manifest.tract_families : null;
     if (labels.size !== volume.regions.length || !volume.regions.every(region => labels.has(region.id))) throw Error('标签名称与体素编号不一致。');
-    volume.deepRegionIds = new Set(manifest.labels.filter(row => ['subcortex', 'subcortical', 'brainstem'].includes(row.group)).map(row => row.id));
+    volume.deepRegionIds = tissue === 'white-matter'
+      ? new Set()
+      : new Set(manifest.labels.filter(row => ['subcortex', 'subcortical', 'brainstem'].includes(row.group)).map(row => row.id));
     return { entry, volume, labels, originalFiles };
   }
 
@@ -82,6 +131,10 @@ export function createAtlasLibrary(
     return Promise.all(entries.filter(entry => entry.space === space).map(async entry => {
       try {
         const { volume, labels } = await getVolume(entry.id);
+        if (volume.format === 'streamlines') {
+          const sampled = sampleStreamlineBundles(volume.streamlines.bundles, point);
+          return { entry, inside: true, ids: sampled?.ids || [], labels };
+        }
         const located = sampleCoordinateLabels(volume, point);
         return { entry, inside: located !== null, ids: located?.ids || [], labels };
       } catch {

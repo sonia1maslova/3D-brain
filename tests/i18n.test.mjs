@@ -42,8 +42,12 @@ test('UI_STRINGS.zh and UI_STRINGS.en have exact key parity and matching types',
   );
 });
 
-test('atlasTitleForLanguage translates all 9 built-in atlases cleanly', () => {
-  const expectedIds = ['anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'brodmann', 'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009'];
+test('atlasTitleForLanguage translates all 10 built-in atlases cleanly', () => {
+  const expectedIds = [
+    'anatomical-mni152', 'aal3', 'brainnetome246', 'glasser360', 'brodmann',
+    'schaefer100', 'schaefer200', 'desikan-killiany', 'destrieux2009',
+    'hcp1065-tracts',
+  ];
   for (const id of expectedIds) {
     assert.ok(ATLAS_TITLES_EN[id], `Missing English atlas title for ${id}`);
     assert.equal(atlasTitleForLanguage({ id, title: '中文名' }, 'en'), ATLAS_TITLES_EN[id]);
@@ -52,6 +56,10 @@ test('atlasTitleForLanguage translates all 9 built-in atlases cleanly', () => {
   assert.equal(atlasVersionForLanguage({ version: 'v1 · 166 区 · 2 mm' }, 'en'), 'v1 · 166 regions · 2 mm');
   assert.equal(atlasVersionForLanguage({ version: '2018 · 7 网络 · FSL 2 mm' }, 'en'), '2018 · 7 networks · FSL 2 mm');
   assert.equal(atlasVersionForLanguage({ version: 'FSL 0710b98b · 2 mm · 应用侧化' }, 'en'), 'FSL 0710b98b · 2 mm · lateralized');
+  assert.equal(
+    atlasVersionForLanguage({ version: 'FSL 0710b98b · prob≥25% · 3 层保重叠 · 2 mm' }, 'en'),
+    'FSL 0710b98b · prob≥25% · 3 non-overlapping layers · 2 mm',
+  );
 });
 
 test('search, atlas directory and focus actions have distinct bilingual labels', () => {
