@@ -904,20 +904,68 @@ html[data-canvas-tone=dark] .file-drop-card span {color:#b0bbc3}
   }
 }
 
-/* Compact Embedded Mode (?embed=1 for Zotero 7/8 & Browser Side Panels) */
+/* Compact Embedded Mode (?embed=1 / companion / mini for Zotero 7–11 & Side Panels) */
+html[data-embed=true],
+html[data-embed=true] body {min-width:0}
 html[data-embed=true] #feedbackButton,
 html[data-embed=true] #helpButton,
 html[data-embed=true] #downloadsButton,
 html[data-embed=true] #editionSwitch,
 html[data-embed=true] .bottom-left-badges,
-html[data-embed=true] .brand strong,
+html[data-embed=true] .brand,
 html[data-embed=true] .hud-sep {display:none!important}
 html[data-embed=true] .topbar {top:8px;left:8px;right:8px;gap:6px}
 html[data-embed=true] .hud-cluster {padding:3px 5px;gap:4px}
-html[data-embed=true] .atlas-control select {max-width:132px;font-size:12px}
-html[data-embed=true] .floating-card {left:8px;top:54px;width:min(286px,calc(100vw - 16px));max-height:calc(100dvh - 118px)}
+html[data-embed=true] .atlas-control {max-width:168px}
+html[data-embed=true]:not([data-embed-mode=companion]):not([data-embed-mode=mini]) .atlas-control:not([hidden]) {display:inline-flex}
+html[data-embed=true] .floating-card {left:8px;top:54px;bottom:auto;width:min(286px,calc(100vw - 16px));max-height:calc(100dvh - 118px)}
 html[data-embed=true] .spatial-dock-stack {bottom:8px;max-width:calc(100vw - 16px)}
 html[data-embed=true] .orientation-gizmo {right:8px;bottom:56px;width:68px;height:68px}
+
+@media (max-width:760px) {
+  html[data-embed=true] .floating-card {left:8px;right:8px;top:auto;bottom:58px;width:auto;max-width:none;max-height:38dvh}
+  html[data-embed=true] .floating-card[data-expanded=true] {max-height:66dvh}
+  html[data-embed=true] .spatial-app:has(.floating-card:not([hidden])) .orientation-gizmo {top:96px;bottom:auto}
+}
+
+/* Zotero Companion Window (?embed=companion): Zotero toolbar owns Atlas, Search & Notes */
+html[data-embed-mode=companion] #atlasControl,
+html[data-embed-mode=companion] #globalSearchButton,
+html[data-embed-mode=companion] #uiLangToggle,
+html[data-embed-mode=companion] #importButton,
+html[data-embed-mode=companion] #exportButton,
+html[data-embed-mode=companion] #soundToggle,
+html[data-embed-mode=companion] #probeDockHint {display:none!important}
+html[data-embed-mode=companion] .topbar.spatial-hud-top {grid-template-columns:auto auto;justify-content:space-between;top:8px;left:10px;right:10px}
+html[data-embed-mode=companion] .floating-card {top:50px;bottom:auto;left:10px;width:min(290px,calc(100vw - 20px));max-height:calc(100dvh - 110px)}
+html[data-embed-mode=companion] .reopen-card-chip {top:50px;left:10px;height:32px;font-size:12px}
+html[data-embed-mode=companion] .spatial-dock {padding:4px;gap:3px}
+html[data-embed-mode=companion] .dock-btn {height:32px;padding:0 11px;font-size:12px;gap:5px}
+
+/* Zotero Item Pane Inline Preview (?embed=mini): Pure 3D viewport with compact bottom sheet */
+html[data-embed-mode=mini] .hud-left,
+html[data-embed-mode=mini] #globalSearchButton,
+html[data-embed-mode=mini] #soundToggle,
+html[data-embed-mode=mini] #uiLangToggle,
+html[data-embed-mode=mini] #settingsButton,
+html[data-embed-mode=mini] #exportButton,
+html[data-embed-mode=mini] #importButton,
+html[data-embed-mode=mini] .spatial-dock-stack,
+html[data-embed-mode=mini] .orientation-gizmo {display:none!important}
+html[data-embed-mode=mini] .topbar.spatial-hud-top {grid-template-columns:1fr;justify-items:end;top:6px;left:6px;right:6px}
+html[data-embed-mode=mini] .hud-right {padding:2px}
+html[data-embed-mode=mini] .floating-card {left:6px;right:6px;top:auto;bottom:6px;width:auto;max-width:none;max-height:46%;border-radius:13px}
+html[data-embed-mode=mini] .floating-card[data-expanded=true] {max-height:78%}
+html[data-embed-mode=mini] .floating-card[data-expanded=false] .profile-actions,
+html[data-embed-mode=mini] .floating-card[data-expanded=false] .cross-atlas-profile,
+html[data-embed-mode=mini] .floating-card[data-expanded=false] .coordinate-nearby,
+html[data-embed-mode=mini] #copyShareLink {display:none}
+html[data-embed-mode=mini] .floating-card-bar {padding:6px 6px 5px 10px;gap:6px}
+html[data-embed-mode=mini] .floating-card-kicker {font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html[data-embed-mode=mini] .floating-card-body {padding:8px 10px 9px}
+html[data-embed-mode=mini] .reopen-card-chip {left:6px;top:auto;bottom:6px;height:30px;font-size:11.5px;max-width:calc(100vw - 12px)}
+html[data-embed-mode=mini] .spatial-app:has(.floating-card[data-expanded=false]:not([hidden])) #scene {bottom:0}
+html[data-embed-mode=mini] #toast {bottom:10px;font-size:11.5px;padding:6px 10px}
 
 .name-section-title { margin:16px 4px 6px; font-size:13px; color:var(--text); }
 .name-result, .nomenclature-notice { display:block; padding:10px 12px; border:1px solid var(--hud-stroke); border-radius:10px; background:var(--hud-glass); color:var(--text); text-align:left; overflow-wrap:anywhere; }
@@ -2113,4 +2161,221 @@ html[data-canvas-tone=dark] input[type=range]::-webkit-slider-thumb {
 }
 html[data-canvas-tone=dark] input[type=range]::-moz-range-thumb {
   border-color: #1f2730;
+}
+
+/* ==========================================================================
+   9. Porcelain Ceramic+ In-DOM Atlas Picker & Compact Segmented Controls
+   ========================================================================== */
+.atlas-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 29px;
+  max-width: 236px;
+  min-width: 0;
+  padding: 0 9px 0 10px;
+  border-radius: 9px;
+  background-color: var(--tactile-bg-color);
+  background-image: var(--tactile-bg);
+  border: 1px solid var(--tactile-border);
+  box-shadow: var(--tactile-shadow);
+  color: var(--tactile-text);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 110ms var(--feedback-ease), box-shadow 130ms ease, border-color 130ms ease, background 130ms ease;
+}
+.atlas-picker-trigger:hover {
+  transform: translateY(-0.5px);
+  background-image: var(--tactile-bg-hover);
+  border-color: var(--tactile-border-hover);
+  box-shadow: var(--tactile-shadow-hover);
+}
+.atlas-picker-trigger:active,
+.atlas-picker-trigger[aria-expanded=true] {
+  transform: translateY(1px);
+  background-color: color-mix(in srgb, var(--accent) 14%, var(--tactile-recessed-surface-top));
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) var(--tactile-recessed-top-mix), var(--tactile-recessed-surface-top)) 0%,
+    color-mix(in srgb, var(--accent) var(--tactile-recessed-bot-mix), var(--tactile-recessed-surface-bot)) 100%
+  );
+  border-color: color-mix(in srgb, var(--accent) 46%, transparent);
+  color: color-mix(in srgb, var(--accent) var(--tactile-recessed-text-mix), var(--tactile-recessed-ink-base));
+  box-shadow: var(--tactile-recessed-shadow);
+}
+html[data-embed=true] .atlas-picker-trigger {
+  height: 27px;
+  max-width: 156px;
+  padding: 0 7px 0 8px;
+  font-size: 11.5px;
+}
+.atlas-picker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+.atlas-picker-trigger[data-tissue=white-matter] .atlas-picker-dot {
+  background: #179b73;
+}
+html[data-canvas-tone=dark] .atlas-picker-trigger[data-tissue=white-matter] .atlas-picker-dot {
+  background: #34d399;
+}
+.atlas-picker-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.atlas-picker-chevron-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  opacity: 0.72;
+}
+.atlas-picker-chevron {
+  transition: transform 160ms var(--feedback-ease);
+}
+.atlas-picker-trigger[aria-expanded=true] .atlas-picker-chevron {
+  transform: rotate(180deg);
+}
+
+.atlas-picker-panel {
+  position: fixed;
+  z-index: 35;
+  width: min(312px, calc(100vw - 16px));
+  max-height: min(440px, calc(100dvh - 64px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 6px;
+  border-radius: 15px;
+  background: var(--hud-glass-strong);
+  backdrop-filter: blur(26px) saturate(175%);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  border: 1px solid var(--hud-border);
+  box-shadow: var(--hud-shadow), inset 0 0 0 0.5px var(--hud-stroke);
+  color: var(--tactile-text);
+  outline: none;
+}
+.atlas-picker-panel[hidden] {
+  display: none;
+}
+html[data-embed=true] .atlas-picker-panel {
+  width: min(284px, calc(100vw - 16px));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-picker-panel[data-open=true] {
+    animation: atlasPickerReveal 140ms var(--feedback-ease);
+  }
+}
+@keyframes atlasPickerReveal {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.atlas-picker-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tactile-muted);
+}
+.atlas-picker-group-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.atlas-picker-divider {
+  height: 1px;
+  margin: 5px 8px;
+  background: var(--tactile-card-border);
+}
+.atlas-picker-option {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--tactile-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
+}
+.atlas-picker-option[data-highlighted=true] {
+  background: rgba(15, 23, 42, 0.055);
+}
+html[data-canvas-tone=dark] .atlas-picker-option[data-highlighted=true] {
+  background: rgba(255, 255, 255, 0.085);
+}
+.atlas-picker-option[aria-selected=true] {
+  background: var(--accent-soft);
+  border-color: var(--accent-ring);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+html[data-canvas-tone=dark] .atlas-picker-option[aria-selected=true] {
+  background: rgba(99, 144, 255, 0.22);
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  color: var(--accent-dark-ink, #9ec0ff);
+}
+.atlas-picker-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+html[data-canvas-tone=dark] .atlas-picker-check {
+  color: #9ec0ff;
+}
+.atlas-picker-title {
+  font-size: 12.5px;
+  font-weight: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.atlas-picker-count {
+  font-size: 11px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--tactile-muted);
+  white-space: nowrap;
+}
+.atlas-picker-count.is-wm {
+  color: #156e4d;
+}
+html[data-canvas-tone=dark] .atlas-picker-count.is-wm {
+  color: #6ee7b7;
+}
+
+/* Compact Segmented Controls in Network Strip & Sidebar */
+.network-reference .network-scheme-segmented {
+  padding: 2px;
+  border-radius: 999px;
+}
+.network-reference .tactile-seg-btn {
+  min-height: 24px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+}
+.hemisphere-filter-host {
+  width: 100%;
+}
+.hemisphere-filter-host[hidden] {
+  display: none;
 }

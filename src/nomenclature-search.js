@@ -100,8 +100,11 @@ export function parseNomenclatureQuery(query) {
     .replace(/^([lr])(?:[_.-]\s*|(?=[A-Z]{2}))/u, (_, prefix) => {
       side = prefix === 'l' ? 'left' : 'right';
       return '';
-    }).replace(/^([LR])[_.-]\s*/u, (_, prefix) => {
+    }).replace(/^([LR])(?:[_.-]\s*|\s+(?=\S))/u, (_, prefix) => {
       side = prefix === 'L' ? 'left' : 'right';
+      return '';
+    }).replace(/\s*\(\s*([LR])\s*\)\s*$/u, (_, suffix) => {
+      side = suffix === 'L' ? 'left' : 'right';
       return '';
     }).replace(/\bbilateral\b|双侧/giu, ' ').replace(/\bb\.a\.\s*(\d+)/gi, 'BA$1');
   const parts = [raw.replace(/\(([^()]*)\)/g, ' '), ...Array.from(raw.matchAll(/\(([^()]*)\)/g), m => m[1])];

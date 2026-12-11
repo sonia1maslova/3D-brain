@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "3D_brain for Zotero",
-  "version": "1.0.7",
-  "description": "Highlight MNI152 coordinates or brain region names in Zotero PDFs to inspect them in interactive 3D (10 MNI152 atlases including HCP-1065 white-matter tractography, Yeo 7/17 networks & NeuroStore decoding) and save notes.",
+  "version": "1.1.0",
+  "description": "Highlight MNI152/stereotaxic coordinates, fMRI tables, or brain regions in Zotero PDFs to inspect them in interactive 3D (10 human gray/white-matter atlases + Mouse Allen CCFv3 & Macaque NMT v2.1), sync live region/Yeo 7 notes with PDF page links, and follow Zotero Light/Dark themes.",
   "author": "3D_brain",
   "homepage_url": "https://3d-brain.pages.dev/",
   "icons": {

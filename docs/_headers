@@ -37,5 +37,11 @@
 /nomenclature/*.json
   Cache-Control: public, max-age=300
 
+/downloads/zotero-updates.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/downloads/*.xpi
+  Cache-Control: public, max-age=0, must-revalidate
+
 /downloads/*
   Cache-Control: public, max-age=300

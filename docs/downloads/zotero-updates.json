@@ -3,9 +3,9 @@
     "3d-brain@3d-brain.pages.dev": {
       "updates": [
         {
-          "version": "1.0.7",
-          "update_link": "https://3d-brain.pages.dev/downloads/3d-brain-zotero.xpi",
-          "update_hash": "sha256:0459f44e22b5bdf8cb8880ffd711ef7c50570bec07f6068c2951d3891f354afe",
+          "version": "1.1.0",
+          "update_link": "https://3d-brain.pages.dev/downloads/3d-brain-zotero.xpi?v=1.1.0",
+          "update_hash": "sha256:87ed9585fa2e096cf8fd080c4cd07f1149e04c492a17ad8c120d22954042a921",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",

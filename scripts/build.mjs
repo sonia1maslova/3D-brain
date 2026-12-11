@@ -208,6 +208,12 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
     '/nomenclature/*.json',
     '  Cache-Control: public, max-age=300',
     '',
+    '/downloads/zotero-updates.json',
+    '  Cache-Control: public, max-age=0, must-revalidate',
+    '',
+    '/downloads/*.xpi',
+    '  Cache-Control: public, max-age=0, must-revalidate',
+    '',
     '/downloads/*',
     '  Cache-Control: public, max-age=300',
     '',
@@ -293,10 +299,12 @@ async function readAtlasDirectory(id, { allowedSpaces = ['MNI152NLin6Asym'] } = 
       network: await pinned(directory + 'network-overlap.json', derived.network_sha256),
     };
   }
+  const regionCount = Array.isArray(anatomy.labels) ? anatomy.labels.length : null;
   return {
     id: anatomy.id,
     title: anatomy.name,
     nameEn: anatomy.name_en || null,
+    regionCount,
     species: anatomy.species || 'human',
     anatomyOnly: Boolean(anatomy.anatomy_only || anatomy.tissue === 'white-matter'),
     spaceLabelZh: anatomy.space_label_zh || null,
@@ -344,6 +352,7 @@ async function readAtlasCatalog() {
       entries.push({
         id: 'schaefer100',
         title: 'Schaefer 100',
+        regionCount: 100,
         tissue: 'gray-matter',
         version: '2018 · 7 网络 · FSL 2 mm',
         space: 'MNI152NLin6Asym',

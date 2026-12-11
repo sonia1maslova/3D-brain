@@ -13,7 +13,7 @@ export function backgroundPreference(value) {
 }
 
 /** A browser preference only: no atlas, mesh or analysis cache is changed. */
-export function initViewerBackground({ document, scene, storage, onChange = () => {} }) {
+export function initViewerBackground({ document, scene, storage, initialTheme = null, onChange = () => {} }) {
   const presetControl = document.getElementById('backgroundPreset');
   const colorControl = document.getElementById('backgroundColor');
   const customRow = document.getElementById('backgroundCustomSetting');
@@ -27,7 +27,10 @@ export function initViewerBackground({ document, scene, storage, onChange = () =
     const record = JSON.parse(storage?.getItem(BACKGROUND_STORAGE_KEY) || 'null');
     if (record?.version === 1) saved = record;
   } catch { /* Browser storage may be disabled for local HTML. */ }
-  let state = backgroundPreference(saved);
+  const initialSource = initialTheme === 'dark' || initialTheme === 'light'
+    ? { preset: initialTheme }
+    : saved;
+  let state = backgroundPreference(initialSource);
   function apply(persist) {
     presetControl.value = state.preset;
     colorControl.value = state.color;
@@ -50,5 +53,10 @@ export function initViewerBackground({ document, scene, storage, onChange = () =
     state = { preset: 'custom', color }; apply(true);
   });
   apply(false);
-  return { get state() { return { ...state }; } };
+  function setPreset(preset, { persist = false } = {}) {
+    if (!Object.hasOwn(BACKGROUND_PRESETS, preset)) return;
+    state = backgroundPreference({ preset });
+    apply(persist);
+  }
+  return { get state() { return { ...state }; }, setPreset };
 }

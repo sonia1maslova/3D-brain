@@ -152,7 +152,7 @@ try {
   const pluginLink = page.locator('#downloadZoteroAction');
   assert.equal(await pluginLink.getAttribute('href'), downloadPath);
   assert.equal(await pluginLink.getAttribute('download'), filename);
-  assert.match(await pluginLink.innerText(), /v1\.0\.7 · Zotero 7–11/);
+  assert.match(await pluginLink.innerText(), /v1\.1\.0 · Zotero 7–11/);
   const archive = await page.evaluate(async path => {
     const response = await fetch(path);
     const bytes = new Uint8Array(await response.arrayBuffer());

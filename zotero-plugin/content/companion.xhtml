@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="chrome://global/skin/global.css" type="text/css"?>
 <window id="three-d-brain-companion-window"
   xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
   xmlns:html="http://www.w3.org/1999/xhtml"
@@ -7,112 +8,471 @@
   height="740"
   persist="screenX screenY width height sizemode">
   <html:style>
+    :root {
+      color-scheme: light dark;
+      --tdb-bg: #f0f2f2;
+      --tdb-surface: #fafbfc;
+      --tdb-subbar: #f4f6f8;
+      --tdb-input: #ffffff;
+      --tdb-popover: rgba(255, 255, 255, 0.98);
+      --tdb-text: #151a1d;
+      --tdb-muted: #5a6670;
+      --tdb-border: rgba(15, 23, 42, 0.13);
+      --tdb-border-subtle: rgba(15, 23, 42, 0.08);
+      --tdb-accent: #3b6cf6;
+      --tdb-accent-hover: #2958e0;
+      --tdb-accent-soft: rgba(59, 108, 246, 0.11);
+      --tdb-accent-ring: rgba(59, 108, 246, 0.30);
+      --tdb-accent-ink: #244dc7;
+      --tdb-jade: #179b73;
+      --tdb-jade-soft: rgba(34, 154, 111, 0.11);
+      --tdb-jade-border: rgba(34, 154, 111, 0.34);
+      --tdb-jade-ink: #156e4d;
+      --tdb-amber: #c77d1a;
+      --tdb-warn-bg: rgba(217, 119, 6, 0.12);
+      --tdb-warn-ink: #92400e;
+      --tdb-danger-ink: #c92a2a;
+      --tdb-key-bg: linear-gradient(180deg, #ffffff 0%, #f2f5f8 100%);
+      --tdb-key-bg-hover: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+      --tdb-key-shadow: inset 0 1px 0.5px #ffffff, 0 1px 0 rgba(15, 23, 42, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.09);
+      --tdb-key-active: inset 0 1.5px 3.5px rgba(15, 23, 42, 0.16), 0 1px 0 rgba(255, 255, 255, 0.9);
+      --tdb-primary-bg: linear-gradient(180deg, #527df7 0%, #2958e0 100%);
+      --tdb-primary-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.32), 0 1px 0 #1b3fa8, 0 3px 8px -3px rgba(59, 108, 246, 0.42);
+      --tdb-popover-shadow: 0 2px 10px rgba(16, 24, 28, 0.09), 0 20px 44px -14px rgba(16, 24, 28, 0.24);
+      --tdb-hover-row: rgba(15, 23, 42, 0.055);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --tdb-bg: #151a1f;
+        --tdb-surface: #1b2128;
+        --tdb-subbar: #171d24;
+        --tdb-input: #12171d;
+        --tdb-popover: rgba(24, 30, 36, 0.98);
+        --tdb-text: #eef3f7;
+        --tdb-muted: #9aa8b4;
+        --tdb-border: rgba(255, 255, 255, 0.13);
+        --tdb-border-subtle: rgba(255, 255, 255, 0.085);
+        --tdb-accent-soft: rgba(99, 144, 255, 0.22);
+        --tdb-accent-ring: rgba(99, 144, 255, 0.44);
+        --tdb-accent-ink: #9ec0ff;
+        --tdb-jade: #34d399;
+        --tdb-jade-soft: rgba(54, 194, 142, 0.18);
+        --tdb-jade-border: rgba(52, 211, 153, 0.36);
+        --tdb-jade-ink: #6ee7b7;
+        --tdb-amber: #fbbf24;
+        --tdb-warn-bg: rgba(251, 191, 36, 0.16);
+        --tdb-warn-ink: #fcd34d;
+        --tdb-danger-ink: #ff9494;
+        --tdb-key-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.055) 100%);
+        --tdb-key-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.085) 100%);
+        --tdb-key-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.16), 0 1px 0 rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.32);
+        --tdb-key-active: inset 0 2px 4px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.08);
+        --tdb-popover-shadow: 0 4px 16px rgba(0, 0, 0, 0.44), 0 24px 52px -14px rgba(0, 0, 0, 0.66);
+        --tdb-hover-row: rgba(255, 255, 255, 0.085);
+      }
+    }
+    :root[data-theme="dark"] {
+      --tdb-bg: #151a1f;
+      --tdb-surface: #1b2128;
+      --tdb-subbar: #171d24;
+      --tdb-input: #12171d;
+      --tdb-popover: rgba(24, 30, 36, 0.98);
+      --tdb-text: #eef3f7;
+      --tdb-muted: #9aa8b4;
+      --tdb-border: rgba(255, 255, 255, 0.13);
+      --tdb-border-subtle: rgba(255, 255, 255, 0.085);
+      --tdb-accent-soft: rgba(99, 144, 255, 0.22);
+      --tdb-accent-ring: rgba(99, 144, 255, 0.44);
+      --tdb-accent-ink: #9ec0ff;
+      --tdb-jade: #34d399;
+      --tdb-jade-soft: rgba(54, 194, 142, 0.18);
+      --tdb-jade-border: rgba(52, 211, 153, 0.36);
+      --tdb-jade-ink: #6ee7b7;
+      --tdb-amber: #fbbf24;
+      --tdb-warn-bg: rgba(251, 191, 36, 0.16);
+      --tdb-warn-ink: #fcd34d;
+      --tdb-danger-ink: #ff9494;
+      --tdb-key-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.055) 100%);
+      --tdb-key-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.085) 100%);
+      --tdb-key-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.16), 0 1px 0 rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.32);
+      --tdb-key-active: inset 0 2px 4px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.08);
+      --tdb-popover-shadow: 0 4px 16px rgba(0, 0, 0, 0.44), 0 24px 52px -14px rgba(0, 0, 0, 0.66);
+      --tdb-hover-row: rgba(255, 255, 255, 0.085);
+    }
+
     * { box-sizing: border-box; }
-    window, #root {
+    window {
+      margin: 0;
+      padding: 0;
+      background: var(--tdb-bg);
+      color: var(--tdb-text);
+    }
+    #root {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      background: #f0f2f2;
-      color: #161b1e;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--tdb-bg);
+      color: var(--tdb-text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
       font-size: 12.5px;
     }
     .toolbar {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 10px;
-      background: #ffffff;
-      border-bottom: 1px solid rgba(20, 26, 29, 0.12);
-      flex-wrap: wrap;
+      padding: 6px 10px;
+      min-height: 41px;
+      background: var(--tdb-surface);
+      border-bottom: 1px solid var(--tdb-border-subtle);
+      flex-wrap: nowrap;
+      flex-shrink: 0;
     }
-    .brand {
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: -0.01em;
-      margin-right: 4px;
-      white-space: nowrap;
+    .atlas-host {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
     }
-    select, input {
-      height: 28px;
-      border: 1px solid rgba(20, 26, 29, 0.18);
-      border-radius: 7px;
-      padding: 0 8px;
-      font-size: 12px;
-      background: #fff;
-      color: #161b1e;
+    .sr-select {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
     }
-    #queryInput {
-      flex: 1 1 170px;
-      min-width: 140px;
-    }
-    #memoInput {
-      width: 150px;
-    }
-    button {
+    .tdb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
       height: 28px;
       padding: 0 10px;
-      border-radius: 7px;
-      border: 1px solid rgba(20, 26, 29, 0.16);
-      background: #f4f6f7;
-      color: #161b1e;
+      border-radius: 8px;
+      border: 1px solid var(--tdb-border);
+      background-image: var(--tdb-key-bg);
+      background-color: var(--tdb-input);
+      box-shadow: var(--tdb-key-shadow);
+      color: var(--tdb-text);
       font-size: 12px;
+      font-weight: 550;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 110ms ease, box-shadow 120ms ease, border-color 120ms ease, background 120ms ease;
     }
-    button:hover { background: #e8edf0; }
-    button.primary {
-      background: #2b6cb0;
-      border-color: #2b6cb0;
+    .tdb-btn:hover {
+      background-image: var(--tdb-key-bg-hover);
+      border-color: var(--tdb-accent-ring);
+    }
+    .tdb-btn:active,
+    .tdb-btn[aria-expanded="true"] {
+      transform: translateY(1px);
+      box-shadow: var(--tdb-key-active);
+    }
+    .tdb-btn:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--tdb-accent);
+      outline-offset: 1px;
+    }
+    .atlas-trigger {
+      max-width: 218px;
+      padding: 0 8px 0 9px;
+      gap: 6px;
+    }
+    .atlas-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--tdb-accent);
+    }
+    .atlas-trigger[data-tissue="white-matter"] .atlas-dot { background: var(--tdb-jade); }
+    .atlas-trigger[data-tissue="animal"] .atlas-dot { background: var(--tdb-amber); }
+    .atlas-trigger-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .atlas-chevron {
+      opacity: 0.7;
+      flex-shrink: 0;
+      transition: transform 150ms ease;
+    }
+    .atlas-trigger[aria-expanded="true"] .atlas-chevron {
+      transform: rotate(180deg);
+    }
+    #queryInput {
+      flex: 1 1 180px;
+      min-width: 120px;
+      height: 28px;
+      border: 1px solid var(--tdb-border);
+      border-radius: 8px;
+      padding: 0 9px;
+      font-size: 12px;
+      background: var(--tdb-input);
+      color: var(--tdb-text);
+    }
+    #queryInput::placeholder,
+    #memoInput::placeholder {
+      color: var(--tdb-muted);
+      opacity: 0.85;
+    }
+    .tdb-btn.primary {
+      background-image: var(--tdb-primary-bg);
+      background-color: var(--tdb-accent);
+      border-color: var(--tdb-accent-hover);
+      box-shadow: var(--tdb-primary-shadow);
       color: #ffffff;
       font-weight: 600;
     }
-    button.primary:hover { background: #235993; }
-    button.note-btn {
-      background: #eef6f4;
-      border-color: rgba(36, 158, 118, 0.35);
-      color: #126b50;
+    .tdb-btn.primary:hover {
+      filter: brightness(1.04);
+      border-color: var(--tdb-accent-hover);
+    }
+    .tdb-btn.note-btn {
+      background-image: none;
+      background-color: var(--tdb-jade-soft);
+      border-color: var(--tdb-jade-border);
+      box-shadow: none;
+      color: var(--tdb-jade-ink);
       font-weight: 600;
     }
-    button.note-btn:hover { background: #ddf0eb; }
+    .tdb-btn.note-btn:hover {
+      filter: brightness(0.97);
+      border-color: var(--tdb-jade);
+    }
+    .tdb-btn.icon-quiet {
+      width: 28px;
+      padding: 0;
+      background-image: none;
+      background-color: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--tdb-muted);
+    }
+    .tdb-btn.icon-quiet:hover {
+      background-color: var(--tdb-hover-row);
+      border-color: var(--tdb-border-subtle);
+      color: var(--tdb-text);
+    }
+    .status-pill {
+      font-size: 11.5px;
+      font-weight: 550;
+      color: var(--tdb-jade-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+    .status-pill[data-tone="error"] { color: var(--tdb-danger-ink); }
+    .status-pill[data-tone="warn"] { color: var(--tdb-warn-ink); }
+    .status-pill:empty { display: none; }
+
     .chips-bar {
       display: flex;
       align-items: center;
       gap: 6px;
       padding: 5px 10px;
-      background: #f7f9fa;
-      border-bottom: 1px solid rgba(20, 26, 29, 0.08);
+      background: var(--tdb-subbar);
+      border-bottom: 1px solid var(--tdb-border-subtle);
       overflow-x: auto;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .chips-bar[hidden] { display: none; }
     .chips-label {
-      font-size: 11.5px;
-      color: #5b6770;
+      font-size: 11px;
+      color: var(--tdb-muted);
       font-weight: 600;
+      flex-shrink: 0;
+    }
+    .warn-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--tdb-warn-bg);
+      color: var(--tdb-warn-ink);
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .warn-badge[hidden] { display: none; }
+    #chipsList {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
     .coord-chip {
-      height: 24px;
+      height: 23px;
       padding: 0 9px;
       border-radius: 999px;
-      font-size: 11.5px;
+      border: 1px solid var(--tdb-border);
+      background: var(--tdb-input);
+      color: var(--tdb-text);
+      font-size: 11px;
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      background: #ffffff;
-    }
-    .coord-chip.active {
-      background: #2b6cb0;
-      border-color: #2b6cb0;
-      color: #ffffff;
-    }
-    .status-pill {
-      font-size: 11.5px;
-      color: #126b50;
-      margin-left: auto;
+      cursor: pointer;
       white-space: nowrap;
     }
+    .coord-chip:hover { border-color: var(--tdb-accent-ring); }
+    .coord-chip.active {
+      background: var(--tdb-accent);
+      border-color: var(--tdb-accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .batch-note-btn {
+      margin-left: auto;
+      height: 23px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--tdb-jade-border);
+      background: var(--tdb-jade-soft);
+      color: var(--tdb-jade-ink);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .batch-note-btn[hidden] { display: none; }
+
+    /* Floating In-DOM Popovers (Atlas Picker & Note Composer) */
+    .tdb-popover {
+      position: fixed;
+      z-index: 40;
+      padding: 6px;
+      border-radius: 13px;
+      background: var(--tdb-popover);
+      border: 1px solid var(--tdb-border);
+      box-shadow: var(--tdb-popover-shadow);
+      color: var(--tdb-text);
+      outline: none;
+    }
+    .tdb-popover[hidden] { display: none; }
+    #atlasPickerPanel {
+      width: 296px;
+      max-height: min(420px, calc(100vh - 64px));
+      overflow-y: auto;
+    }
+    .picker-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 9px 3px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--tdb-muted);
+    }
+    .picker-divider {
+      height: 1px;
+      margin: 4px 8px;
+      background: var(--tdb-border-subtle);
+    }
+    .picker-opt {
+      display: grid;
+      grid-template-columns: 15px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 31px;
+      padding: 4px 9px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--tdb-text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .picker-opt:hover { background: var(--tdb-hover-row); }
+    .picker-opt[aria-selected="true"] {
+      background: var(--tdb-accent-soft);
+      border-color: var(--tdb-accent-ring);
+      color: var(--tdb-accent-ink);
+      font-weight: 600;
+    }
+    .picker-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      color: var(--tdb-accent-ink);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .picker-title {
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .picker-count {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--tdb-muted);
+      white-space: nowrap;
+    }
+    .picker-count.is-wm { color: var(--tdb-jade-ink); }
+    .picker-count.is-animal { color: var(--tdb-amber); }
+
+    #notePopover {
+      width: 316px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #notePopover[hidden] { display: none; }
+    .note-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .note-pop-target {
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--tdb-muted);
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--tdb-subbar);
+      border: 1px solid var(--tdb-border-subtle);
+      word-break: break-word;
+    }
+    .note-pop-target strong {
+      display: block;
+      color: var(--tdb-text);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+    #memoInput {
+      width: 100%;
+      height: 29px;
+      border: 1px solid var(--tdb-border);
+      border-radius: 8px;
+      padding: 0 9px;
+      font-size: 12px;
+      background: var(--tdb-input);
+      color: var(--tdb-text);
+    }
+    .note-pop-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
     #browserHost {
       flex: 1 1 auto;
       min-height: 0;
@@ -127,23 +487,49 @@
     }
   </html:style>
 
+  <!-- Native Gecko select popup host for remote <browser type="content" remote="true"> -->
+  <popupset id="mainPopupSet">
+    <menulist popuponly="true" id="ContentSelectDropdown" hidden="true">
+      <menupopup rolluponmousewheel="true" activateontab="true" position="after_start" level="parent"/>
+    </menulist>
+  </popupset>
+
   <html:div id="root">
     <html:div class="toolbar">
-      <html:span class="brand">3D_brain</html:span>
-      <html:select id="atlasSelect" aria-label="Atlas"></html:select>
+      <html:div class="atlas-host">
+        <html:select id="atlasSelect" class="sr-select" aria-label="Atlas" tabindex="-1"></html:select>
+        <html:button id="atlasPickerBtn" class="tdb-btn atlas-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"></html:button>
+      </html:div>
       <html:input id="queryInput" type="text" placeholder="-42, 18, 24 或脑区名" />
-      <html:button id="locateBtn" class="primary">定位</html:button>
-      <html:input id="memoInput" type="text" placeholder="笔记备注（可选）" />
-      <html:button id="saveNoteBtn" class="note-btn">记入文献笔记</html:button>
-      <html:button id="minimizeBtn" title="最小化窗口（保持 3D 视图驻留，下次点击瞬间恢复）">最小化</html:button>
-      <html:button id="openBrowserBtn">浏览器打开 ↗</html:button>
+      <html:button id="locateBtn" class="tdb-btn primary" type="button">定位</html:button>
+      <html:button id="saveNoteBtn" class="tdb-btn note-btn" type="button" aria-haspopup="dialog" aria-expanded="false">记入笔记</html:button>
       <html:span id="statusText" class="status-pill"></html:span>
+      <html:button id="minimizeBtn" class="tdb-btn icon-quiet" type="button" title="最小化（保持 3D 视图驻留）" aria-label="最小化">—</html:button>
+      <html:button id="openBrowserBtn" class="tdb-btn icon-quiet" type="button" title="在外部浏览器打开" aria-label="浏览器打开">↗</html:button>
     </html:div>
+
     <html:div id="chipsBar" class="chips-bar" hidden="hidden">
+      <html:span id="spaceWarnBadge" class="warn-badge" hidden="hidden"></html:span>
       <html:span id="chipsLabel" class="chips-label"></html:span>
       <html:span id="chipsList"></html:span>
+      <html:button id="saveAllNotesBtn" class="batch-note-btn" type="button" hidden="hidden"></html:button>
     </html:div>
+
     <html:div id="browserHost"></html:div>
+  </html:div>
+
+  <html:div id="atlasPickerPanel" class="tdb-popover" role="listbox" tabindex="-1" hidden="hidden"></html:div>
+  <html:div id="notePopover" class="tdb-popover" role="dialog" hidden="hidden">
+    <html:div class="note-pop-head">
+      <html:span id="notePopTitle">记入文献笔记</html:span>
+      <html:button id="closeNotePopBtn" class="tdb-btn icon-quiet" type="button" aria-label="关闭">×</html:button>
+    </html:div>
+    <html:div id="notePopTarget" class="note-pop-target"></html:div>
+    <html:input id="memoInput" type="text" placeholder="笔记备注（可选，按 Enter 保存）" />
+    <html:div class="note-pop-actions">
+      <html:button id="cancelNoteBtn" class="tdb-btn" type="button">取消</html:button>
+      <html:button id="confirmSaveNoteBtn" class="tdb-btn primary" type="button">确认写入</html:button>
+    </html:div>
   </html:div>
 
   <script type="application/javascript"><![CDATA[
@@ -151,26 +537,49 @@
       const args = (window.arguments && window.arguments[0]) || {};
       const Zotero = args.Zotero || (window.opener && window.opener.Zotero);
       const BrainQuery = args.BrainQuery;
+      const PLUGIN_VERSION = args.pluginVersion || '1.1.0';
       const getLang = typeof args.getLang === 'function' ? args.getLang : () => 'zh';
+      const getTheme = typeof args.getTheme === 'function' ? args.getTheme : null;
+      const getActivePaper = typeof args.getActivePaper === 'function' ? args.getActivePaper : null;
       const onSaveNote = typeof args.onSaveNote === 'function' ? args.onSaveNote : null;
       const onAtlasChanged = typeof args.onAtlasChanged === 'function' ? args.onAtlasChanged : null;
+      const onClose = typeof args.onClose === 'function' ? args.onClose : null;
 
       let currentState = {
         atlasId: 'anatomical-mni152',
+        edition: 'human',
         coordinate: null,
         coordinates: [],
+        coordinateItems: [],
+        space: 'MNI152',
         query: '',
         parentItemID: null,
+        parentTitle: '',
         pageLabel: '',
+        pdfOpenUrl: '',
       };
+      let liveWebState = {
+        atlasId: '',
+        edition: 'human',
+        coordinate: null,
+        regionIds: [],
+        regionName: '',
+        yeo7: '',
+      };
+
       let browserEl = null;
       let baseLoadedUrl = '';
+      let baseLoadedKey = '';
+      let currentEdition = 'human';
       let browserLoaded = false;
       let pendingPayload = args.payload || {};
+      let pendingHashOpts = null;
       let controlsReady = false;
-      let progressListener;
-      let navSeq = 0;
+      let progressListener = null;
+      let cmdSeq = 0;
       let statusTimer = null;
+      let pickerOpen = false;
+      let notePopOpen = false;
 
       const $ = id => document.getElementById(id);
 
@@ -178,12 +587,45 @@
         return getLang() === 'en';
       }
 
-      function showStatus(msg) {
+      function resolveTheme() {
+        try {
+          const explicit = getTheme?.();
+          if (explicit === 'dark' || explicit === 'light') return explicit;
+          if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+        } catch { /* ignore */ }
+        return 'light';
+      }
+
+      function applyTheme() {
+        const theme = resolveTheme();
+        if (document.documentElement?.dataset) {
+          document.documentElement.dataset.theme = theme;
+        }
+        return theme;
+      }
+
+      function normalizeBaseKey(url) {
+        try {
+          const parsed = new URL(url);
+          const cleanPath = parsed.pathname.replace(/\/index\.html$/i, '/');
+          const normPath = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
+          return `${parsed.origin}${normPath}`;
+        } catch {
+          return String(url || '').split('#')[0].split('?')[0];
+        }
+      }
+
+      function showStatus(msg, tone = 'ok') {
         const el = $('statusText');
         if (!el) return;
         clearTimeout(statusTimer);
         el.textContent = msg || '';
-        if (msg) statusTimer = setTimeout(() => { el.textContent = ''; }, 3000);
+        if (el.dataset) el.dataset.tone = tone;
+        if (msg) {
+          statusTimer = setTimeout(() => {
+            el.textContent = '';
+          }, 3200);
+        }
       }
 
       function applyLabels() {
@@ -191,14 +633,35 @@
         document.title = en ? '3D_brain — Zotero 3D Brain Atlas' : '3D_brain — Zotero 三维脑图谱';
         $('queryInput').placeholder = en ? '-42, 18, 24 or region name' : '-42, 18, 24 或脑区名';
         $('locateBtn').textContent = en ? 'Locate' : '定位';
-        $('memoInput').placeholder = en ? 'Note memo (optional)' : '笔记备注（可选）';
-        $('saveNoteBtn').textContent = en ? 'Save to Note' : '记入文献笔记';
-        $('minimizeBtn').textContent = en ? 'Minimize' : '最小化';
+        $('saveNoteBtn').textContent = en ? 'Save Note' : '记入笔记';
         $('minimizeBtn').title = en
           ? 'Minimize window (keeps 3D viewer warm for instant next lookup)'
-          : '最小化窗口（保持 3D 视图驻留，下次点选瞬间恢复无需重启）';
-        $('openBrowserBtn').textContent = en ? 'Browser ↗' : '浏览器打开 ↗';
-        $('chipsLabel').textContent = en ? 'Extracted MNI coordinates:' : '划选提取的 MNI 坐标：';
+          : '最小化窗口（保持 3D 视图驻留，下次点选瞬间恢复）';
+        $('openBrowserBtn').title = en ? 'Open in external browser' : '在外部浏览器打开';
+        $('chipsLabel').textContent = en ? 'Coordinates:' : '提取坐标：';
+        $('notePopTitle').textContent = en ? 'Save to Zotero Note' : '记入文献笔记';
+        $('memoInput').placeholder = en ? 'Optional memo (Enter to save)' : '笔记备注（可选，按 Enter 保存）';
+        $('cancelNoteBtn').textContent = en ? 'Cancel' : '取消';
+        $('confirmSaveNoteBtn').textContent = en ? 'Save' : '确认写入';
+      }
+
+      function renderAtlasTrigger() {
+        const btn = $('atlasPickerBtn');
+        if (!btn) return;
+        const meta = BrainQuery.getAtlasMeta(currentState.atlasId);
+        const en = isEn();
+        const title = en ? meta.en : meta.zh;
+        btn.setAttribute('data-tissue', meta.tissue || 'gray-matter');
+        btn.title = title;
+        const dot = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+        dot.className = 'atlas-dot';
+        const label = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+        label.className = 'atlas-trigger-label';
+        label.textContent = title;
+        const chev = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+        chev.className = 'atlas-chevron';
+        chev.textContent = '▾';
+        btn.replaceChildren(dot, label, chev);
       }
 
       function populateAtlases() {
@@ -211,25 +674,213 @@
           o.textContent = en ? opt.en : opt.zh;
           sel.appendChild(o);
         }
+        sel.value = currentState.atlasId;
+        renderAtlasTrigger();
+      }
+
+      function closePopovers() {
+        const atlasPanel = $('atlasPickerPanel');
+        const notePop = $('notePopover');
+        if (pickerOpen && atlasPanel) {
+          pickerOpen = false;
+          atlasPanel.setAttribute('hidden', 'hidden');
+          $('atlasPickerBtn')?.setAttribute('aria-expanded', 'false');
+        }
+        if (notePopOpen && notePop) {
+          notePopOpen = false;
+          notePop.setAttribute('hidden', 'hidden');
+          $('saveNoteBtn')?.setAttribute('aria-expanded', 'false');
+        }
+      }
+
+      function renderAtlasPanel() {
+        const panel = $('atlasPickerPanel');
+        if (!panel) return;
+        const en = isEn();
+        panel.replaceChildren();
+        const groups = [
+          {
+            key: 'gray-matter',
+            label: en ? 'Gray-Matter Atlases' : '灰质图谱',
+            items: BrainQuery.ATLAS_OPTIONS.filter(o => o.tissue === 'gray-matter'),
+          },
+          {
+            key: 'white-matter',
+            label: en ? 'White-Matter Tractography' : '白质纤维束',
+            items: BrainQuery.ATLAS_OPTIONS.filter(o => o.tissue === 'white-matter'),
+          },
+          {
+            key: 'animal',
+            label: en ? 'Animal Brain (/animal/)' : '动物脑图谱 (/animal/)',
+            items: BrainQuery.ATLAS_OPTIONS.filter(o => o.tissue === 'animal'),
+          },
+        ];
+
+        groups.forEach((group, gIdx) => {
+          if (!group.items.length) return;
+          if (gIdx > 0) {
+            const div = document.createElementNS('http://www.w3.org/1999/xhtml', 'div');
+            div.className = 'picker-divider';
+            panel.appendChild(div);
+          }
+          const head = document.createElementNS('http://www.w3.org/1999/xhtml', 'div');
+          head.className = 'picker-group-head';
+          const titleEl = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+          titleEl.textContent = group.label;
+          const cntEl = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+          cntEl.textContent = String(group.items.length);
+          head.appendChild(titleEl);
+          head.appendChild(cntEl);
+          panel.appendChild(head);
+
+          for (const opt of group.items) {
+            const btn = document.createElementNS('http://www.w3.org/1999/xhtml', 'button');
+            btn.type = 'button';
+            btn.className = 'picker-opt';
+            const selected = currentState.atlasId === opt.id;
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('aria-selected', String(selected));
+            const check = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+            check.className = 'picker-check';
+            check.textContent = selected ? '✓' : '';
+            const title = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+            title.className = 'picker-title';
+            title.textContent = en ? opt.en : opt.zh;
+            const count = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+            count.className = 'picker-count' + (opt.tissue === 'white-matter' ? ' is-wm' : opt.tissue === 'animal' ? ' is-animal' : '');
+            if (opt.count) {
+              count.textContent = opt.tissue === 'white-matter'
+                ? (en ? `${opt.count} tracts` : `${opt.count} 束`)
+                : (en ? `${opt.count}` : `${opt.count} 区`);
+            }
+            btn.appendChild(check);
+            btn.appendChild(title);
+            btn.appendChild(count);
+            btn.addEventListener('click', e => {
+              e.preventDefault();
+              e.stopPropagation();
+              closePopovers();
+              selectAtlas(opt.id);
+            });
+            panel.appendChild(btn);
+          }
+        });
+      }
+
+      function toggleAtlasPanel() {
+        const panel = $('atlasPickerPanel');
+        const btn = $('atlasPickerBtn');
+        if (!panel || !btn) return;
+        if (pickerOpen) {
+          closePopovers();
+          return;
+        }
+        closePopovers();
+        renderAtlasPanel();
+        pickerOpen = true;
+        panel.removeAttribute('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+        const rect = btn.getBoundingClientRect ? btn.getBoundingClientRect() : { left: 10, bottom: 38 };
+        const viewW = window.innerWidth || 1040;
+        const left = Math.max(8, Math.min(rect.left, viewW - 304));
+        panel.style.left = `${Math.round(left)}px`;
+        panel.style.top = `${Math.round((rect.bottom || 38) + 6)}px`;
+      }
+
+      function selectAtlas(atlasId) {
+        if (!atlasId || currentState.atlasId === atlasId) return;
+        const meta = BrainQuery.getAtlasMeta(atlasId);
+        const prevEdition = currentState.edition;
+        currentState.atlasId = meta.id;
+        currentState.edition = meta.edition || 'human';
+        $('atlasSelect').value = meta.id;
+        renderAtlasTrigger();
+        if (onAtlasChanged) onAtlasChanged(meta.id);
+        // Switching atlas keeps an active coordinate within the same edition, never re-pops a stale text query.
+        const keepCoord = prevEdition === currentState.edition ? currentState.coordinate : null;
+        if (prevEdition !== currentState.edition) {
+          currentState.coordinate = null;
+          currentState.coordinates = [];
+          currentState.coordinateItems = [];
+          currentState.query = '';
+          liveWebState = { atlasId: meta.id, edition: currentState.edition, coordinate: null, regionIds: [], regionName: '', yeo7: '' };
+          renderChips();
+        }
+        syncBrowser({ forceFull: prevEdition !== currentState.edition, atlasOnly: !keepCoord });
       }
 
       function navigateBrowser(url) {
         if (!browserEl) return;
         try {
-          if (typeof browserEl.loadURI === 'function' && typeof Services !== 'undefined' && Services.io) {
-            const uri = Services.io.newURI(url);
-            browserEl.loadURI(uri, {
-              triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-            });
-            return;
+          if (typeof Services !== 'undefined' && Services.scriptSecurityManager) {
+            const principal = Services.scriptSecurityManager.createNullPrincipal
+              ? Services.scriptSecurityManager.createNullPrincipal({})
+              : Services.scriptSecurityManager.getSystemPrincipal();
+            if (typeof browserEl.fixupAndLoadURIString === 'function') {
+              browserEl.fixupAndLoadURIString(url, { triggeringPrincipal: principal });
+              return;
+            }
+            if (typeof browserEl.loadURI === 'function' && Services.io) {
+              browserEl.loadURI(Services.io.newURI(url), { triggeringPrincipal: principal });
+              return;
+            }
           }
         } catch (err) {
-          Zotero?.debug?.('3D_brain loadURI fallback: ' + err);
+          Zotero?.debug?.('3D_brain navigate fallback: ' + err);
         }
         browserEl.setAttribute('src', url);
       }
 
-      function ensureBrowser(initialUrl) {
+      function handleBridgeStateFromUrl(spec) {
+        const parsed = BrainQuery.parseBridgeStateHash(spec);
+        if (!parsed) return;
+        if (parsed.ack < cmdSeq) return;
+        liveWebState = {
+          atlasId: parsed.atlasId || liveWebState.atlasId,
+          edition: parsed.edition || currentState.edition,
+          coordinate: parsed.coordinate,
+          regionIds: parsed.regionIds || [],
+          regionName: parsed.regionName || '',
+          yeo7: parsed.yeo7 || '',
+        };
+        if (parsed.atlasId && parsed.atlasId !== currentState.atlasId) {
+          const meta = BrainQuery.ATLAS_OPTIONS.find(a => a.id === parsed.atlasId);
+          if (meta) {
+            currentState.atlasId = meta.id;
+            currentState.edition = meta.edition || 'human';
+            $('atlasSelect').value = meta.id;
+            renderAtlasTrigger();
+            if (onAtlasChanged) onAtlasChanged(meta.id);
+          }
+        }
+      }
+
+      function flushPendingHash() {
+        if (!pendingHashOpts || !browserLoaded) return;
+        const opts = pendingHashOpts;
+        pendingHashOpts = null;
+        sendHashCommand(opts);
+      }
+
+      function sendHashCommand({ atlasOnly = false, clear = false } = {}) {
+        const meta = BrainQuery.getAtlasMeta(currentState.atlasId);
+        const hash = BrainQuery.buildAppUrl({
+          edition: meta.edition,
+          atlasId: currentState.atlasId,
+          coordinate: clear ? null : currentState.coordinate,
+          query: (clear || atlasOnly) ? '' : currentState.query,
+          lang: getLang(),
+          theme: resolveTheme(),
+          asHash: true,
+          bridgeKind: 'cmd',
+          seq: ++cmdSeq,
+          clear,
+          auto: Boolean(!clear && !atlasOnly && !currentState.coordinate && currentState.query),
+        });
+        navigateBrowser(`${baseLoadedUrl}${hash}`);
+      }
+
+      function ensureBrowser(initialUrl, edition) {
         if (browserEl) return;
         const host = $('browserHost');
         browserEl = document.createXULElement('browser');
@@ -238,92 +889,178 @@
         browserEl.setAttribute('remote', 'true');
         browserEl.setAttribute('maychangeremoteness', 'true');
         browserEl.setAttribute('disableglobalhistory', 'true');
+        browserEl.setAttribute('selectmenulist', 'ContentSelectDropdown');
         browserEl.setAttribute('flex', '1');
         baseLoadedUrl = initialUrl.split('#')[0];
+        baseLoadedKey = normalizeBaseKey(baseLoadedUrl);
+        currentEdition = edition || 'human';
+
         const markLoaded = url => {
-          if (url && url.split('#')[0] === baseLoadedUrl) browserLoaded = true;
+          if (!url) return;
+          if (normalizeBaseKey(url) === baseLoadedKey) {
+            baseLoadedUrl = url.split('#')[0];
+            browserLoaded = true;
+            flushPendingHash();
+          }
         };
-        browserEl.addEventListener('load', event => markLoaded(event.originalTarget?.documentURI), true);
-        browserEl.setAttribute('src', initialUrl);
+
+        // Mount into DOM and attach progress listener BEFORE initiating navigation.
         host.appendChild(browserEl);
+        browserEl.addEventListener('load', event => markLoaded(event.originalTarget?.documentURI), true);
+
         if (browserEl.webProgress && browserEl.addProgressListener && typeof ChromeUtils !== 'undefined') {
           progressListener = {
             QueryInterface: ChromeUtils.generateQI(['nsIWebProgressListener', 'nsISupportsWeakReference']),
             onStateChange(progress, request, flags, status) {
               if (progress.isTopLevel && Components.isSuccessCode(status) &&
                   (flags & Ci.nsIWebProgressListener.STATE_STOP) && (flags & Ci.nsIWebProgressListener.STATE_IS_DOCUMENT)) {
-                markLoaded(browserEl.browsingContext?.currentWindowGlobal?.documentURI?.spec);
+                const spec = browserEl?.currentURI?.spec || browserEl?.browsingContext?.currentWindowGlobal?.documentURI?.spec;
+                markLoaded(spec);
               }
             },
-            onLocationChange() {}, onProgressChange() {}, onSecurityChange() {}, onStatusChange() {},
+            onLocationChange(progress, request, locationURI) {
+              if (!progress?.isTopLevel) return;
+              const spec = locationURI?.spec || '';
+              if (!spec) return;
+              if (normalizeBaseKey(spec) === baseLoadedKey) {
+                baseLoadedUrl = spec.split('#')[0];
+                if (!browserLoaded) {
+                  browserLoaded = true;
+                  flushPendingHash();
+                }
+              }
+              if (spec.includes('#')) {
+                handleBridgeStateFromUrl(spec);
+              }
+            },
+            onProgressChange() {},
+            onSecurityChange() {},
+            onStatusChange() {},
           };
-          browserEl.addProgressListener(progressListener, Ci.nsIWebProgress.NOTIFY_STATE_DOCUMENT);
+          const mask = Ci.nsIWebProgress.NOTIFY_STATE_DOCUMENT | Ci.nsIWebProgress.NOTIFY_LOCATION;
+          browserEl.addProgressListener(progressListener, mask);
         }
+
+        navigateBrowser(initialUrl);
       }
 
       function renderChips() {
         const bar = $('chipsBar');
         const list = $('chipsList');
-        const coords = currentState.coordinates || [];
-        if (coords.length <= 1) {
+        const warn = $('spaceWarnBadge');
+        const batchBtn = $('saveAllNotesBtn');
+        const en = isEn();
+        const items = currentState.coordinateItems.length
+          ? currentState.coordinateItems
+          : (currentState.coordinates || []).map(point => ({ point, label: '' }));
+        const isTal = currentState.space === 'talairach';
+        const hasMulti = items.length > 1;
+
+        if (warn) {
+          if (isTal) {
+            warn.textContent = en ? '⚠ Talairach detected (viewer uses MNI152)' : '⚠ 检测到 Talairach 坐标（当前为 MNI152 空间）';
+            warn.removeAttribute('hidden');
+          } else {
+            warn.textContent = '';
+            warn.setAttribute('hidden', 'hidden');
+          }
+        }
+
+        if (!hasMulti && !isTal) {
           bar.setAttribute('hidden', 'hidden');
           list.replaceChildren();
+          batchBtn?.setAttribute('hidden', 'hidden');
           return;
         }
         bar.removeAttribute('hidden');
         list.replaceChildren();
-        const activeKey = currentState.coordinate ? BrainQuery.formatCoordCompact(currentState.coordinate) : '';
-        for (const pt of coords) {
-          const btn = document.createElementNS('http://www.w3.org/1999/xhtml', 'button');
-          const key = BrainQuery.formatCoordCompact(pt);
-          btn.className = 'coord-chip' + (key === activeKey ? ' active' : '');
-          btn.textContent = BrainQuery.formatCoord(pt);
-          btn.addEventListener('click', () => {
-            currentState.coordinate = pt;
-            currentState.query = '';
-            $('queryInput').value = BrainQuery.formatCoord(pt);
-            renderChips();
-            syncBrowser(false);
-          });
-          list.appendChild(btn);
+
+        if (hasMulti) {
+          const activeKey = currentState.coordinate ? BrainQuery.formatCoordCompact(currentState.coordinate) : '';
+          for (const item of items) {
+            const btn = document.createElementNS('http://www.w3.org/1999/xhtml', 'button');
+            btn.type = 'button';
+            const key = BrainQuery.formatCoordCompact(item.point);
+            btn.className = 'coord-chip' + (key === activeKey ? ' active' : '');
+            const coordStr = BrainQuery.formatCoord(item.point);
+            btn.textContent = item.label ? `${item.label} · ${coordStr}` : coordStr;
+            btn.addEventListener('click', () => {
+              currentState.coordinate = item.point;
+              currentState.query = '';
+              $('queryInput').value = coordStr;
+              renderChips();
+              syncBrowser();
+            });
+            list.appendChild(btn);
+          }
+          if (batchBtn) {
+            batchBtn.textContent = en ? `Save all (${items.length})` : `全部记入笔记 (${items.length})`;
+            batchBtn.removeAttribute('hidden');
+          }
+        } else if (batchBtn) {
+          batchBtn.setAttribute('hidden', 'hidden');
         }
       }
 
-      function syncBrowser(forceFull = false) {
+      function syncBrowser({ forceFull = false, atlasOnly = false, clear = false } = {}) {
         const lang = getLang();
+        const theme = applyTheme();
+        const meta = BrainQuery.getAtlasMeta(currentState.atlasId);
+        const edition = meta.edition || 'human';
+        const editionChanged = Boolean(browserEl && edition !== currentEdition);
+
         if (!browserLoaded && browserEl?.webProgress?.isLoadingDocument === false) {
-          const documentUrl = browserEl.browsingContext?.currentWindowGlobal?.documentURI?.spec;
-          browserLoaded = Boolean(documentUrl && documentUrl.split('#')[0] === baseLoadedUrl);
+          const documentUrl = browserEl.currentURI?.spec || browserEl.browsingContext?.currentWindowGlobal?.documentURI?.spec;
+          if (documentUrl && normalizeBaseKey(documentUrl) === baseLoadedKey) {
+            baseLoadedUrl = documentUrl.split('#')[0];
+            browserLoaded = true;
+          }
         }
-        if (!browserEl || !browserLoaded || forceFull) {
-          const url = BrainQuery.buildAppUrl({
-            atlasId: currentState.atlasId,
-            coordinate: currentState.coordinate,
-            query: currentState.query,
+
+        if (!browserEl || forceFull || editionChanged) {
+          const cleanBase = BrainQuery.buildAppUrl({
+            edition,
             lang,
-            embed: true,
+            embed: 'companion',
+            host: 'zotero',
+            theme,
+            pluginVersion: PLUGIN_VERSION,
             asHash: false,
           });
+          const initialHash = BrainQuery.buildAppUrl({
+            edition,
+            atlasId: currentState.atlasId,
+            coordinate: clear ? null : currentState.coordinate,
+            query: (clear || atlasOnly) ? '' : currentState.query,
+            lang,
+            theme,
+            asHash: true,
+            bridgeKind: 'cmd',
+            seq: ++cmdSeq,
+            clear,
+            auto: Boolean(!clear && !atlasOnly && !currentState.coordinate && currentState.query),
+          });
+          const fullUrl = `${cleanBase}${initialHash}`;
+          pendingHashOpts = null;
           if (!browserEl) {
-            ensureBrowser(url);
+            ensureBrowser(fullUrl, edition);
           } else {
             browserLoaded = false;
-            baseLoadedUrl = url.split('#')[0];
-            navigateBrowser(url);
+            currentEdition = edition;
+            baseLoadedUrl = cleanBase;
+            baseLoadedKey = normalizeBaseKey(cleanBase);
+            navigateBrowser(fullUrl);
           }
           return;
         }
-        // Hash-only navigation triggers instant hashchange inside 3D_brain with zero WebGL reload.
-        const hash = BrainQuery.buildAppUrl({
-          atlasId: currentState.atlasId,
-          coordinate: currentState.coordinate,
-          query: currentState.query,
-          lang,
-          embed: true,
-          asHash: true,
-        });
-        const sep = hash ? '&' : '#';
-        navigateBrowser(`${baseLoadedUrl}${hash || ''}${sep}_=${++navSeq}`);
+
+        if (!browserLoaded) {
+          // Queue latest command instead of aborting & reloading an in-flight WebGL boot.
+          pendingHashOpts = { atlasOnly, clear };
+          return;
+        }
+
+        sendHashCommand({ atlasOnly, clear });
       }
 
       function runManualInput() {
@@ -331,23 +1068,177 @@
         if (!raw) {
           currentState.coordinate = null;
           currentState.coordinates = [];
+          currentState.coordinateItems = [];
+          currentState.space = 'MNI152';
           currentState.query = '';
           renderChips();
-          syncBrowser(false);
+          syncBrowser({ clear: true });
           return;
         }
-        const parsed = BrainQuery.extractBrainQueryFromSelection(raw);
+        const parsed = BrainQuery.extractBrainQueryFromSelection(raw, { mode: 'manual' });
         if (parsed && parsed.kind === 'coordinate') {
           currentState.coordinate = parsed.coordinate;
           currentState.coordinates = parsed.coordinates;
+          currentState.coordinateItems = parsed.coordinateItems || parsed.coordinates.map(point => ({ point, label: '' }));
+          currentState.space = parsed.space || 'MNI152';
           currentState.query = '';
+          if (parsed.suggestedAtlasId && parsed.suggestedAtlasId !== currentState.atlasId) {
+            const meta = BrainQuery.getAtlasMeta(parsed.suggestedAtlasId);
+            currentState.atlasId = meta.id;
+            currentState.edition = meta.edition;
+            $('atlasSelect').value = meta.id;
+            renderAtlasTrigger();
+          }
         } else {
           currentState.coordinate = null;
           currentState.coordinates = [];
-          currentState.query = raw;
+          currentState.coordinateItems = [];
+          currentState.space = 'MNI152';
+          currentState.query = parsed?.query || raw;
+          if (parsed?.suggestedAtlasId && parsed.suggestedAtlasId !== currentState.atlasId) {
+            const meta = BrainQuery.getAtlasMeta(parsed.suggestedAtlasId);
+            currentState.atlasId = meta.id;
+            currentState.edition = meta.edition;
+            $('atlasSelect').value = meta.id;
+            renderAtlasTrigger();
+          }
         }
         renderChips();
-        syncBrowser(false);
+        syncBrowser();
+      }
+
+      function resolveEffectiveNoteData() {
+        const activePaper = getActivePaper?.();
+        const parentItemID = currentState.parentItemID || activePaper?.parentItemID || null;
+        const parentTitle = currentState.parentTitle || activePaper?.title || '';
+        const atlasId = liveWebState.atlasId || currentState.atlasId;
+        const coordinate = liveWebState.coordinate || currentState.coordinate;
+        const regionIds = liveWebState.regionIds?.length ? liveWebState.regionIds : null;
+        const regionName = liveWebState.regionName || '';
+        const yeo7 = liveWebState.yeo7 || '';
+        const query = currentState.query || '';
+        return {
+          parentItemID,
+          parentTitle,
+          atlasId,
+          coordinate,
+          regionIds,
+          regionName,
+          yeo7,
+          query,
+          space: currentState.space,
+          pageLabel: currentState.pageLabel,
+          pdfOpenUrl: currentState.pdfOpenUrl,
+        };
+      }
+
+      function openNotePopover() {
+        const pop = $('notePopover');
+        const btn = $('saveNoteBtn');
+        const targetEl = $('notePopTarget');
+        if (!pop || !btn || !targetEl) return;
+        if (notePopOpen) {
+          closePopovers();
+          return;
+        }
+        closePopovers();
+        const data = resolveEffectiveNoteData();
+        const en = isEn();
+        if (!data.coordinate && !data.regionName && !data.query) {
+          showStatus(en ? 'Select a region or coordinate first' : '请先点击脑区或定位坐标', 'warn');
+          return;
+        }
+        const meta = BrainQuery.getAtlasMeta(data.atlasId);
+        const heading = document.createElementNS('http://www.w3.org/1999/xhtml', 'strong');
+        const coordLabel = data.coordinate ? `(${BrainQuery.formatCoord(data.coordinate)})` : '';
+        heading.textContent = [data.regionName, coordLabel, !data.regionName && !coordLabel ? data.query : '']
+          .filter(Boolean)
+          .join(' · ');
+        const sub = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+        const detailParts = [en ? meta.en : meta.zh];
+        if (data.yeo7) detailParts.push(`Yeo 7: ${data.yeo7}`);
+        if (data.parentTitle) detailParts.push(data.parentTitle);
+        else detailParts.push(en ? 'Standalone library note' : '写入当前文献库独立笔记');
+        sub.textContent = detailParts.join(' · ');
+        targetEl.replaceChildren(heading, sub);
+
+        notePopOpen = true;
+        pop.removeAttribute('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+        const rect = btn.getBoundingClientRect ? btn.getBoundingClientRect() : { right: 420, bottom: 38 };
+        const viewW = window.innerWidth || 1040;
+        const left = Math.max(8, Math.min((rect.right || 420) - 316, viewW - 324));
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round((rect.bottom || 38) + 6)}px`;
+        $('memoInput')?.focus?.();
+      }
+
+      async function commitSingleNote() {
+        if (!onSaveNote) return;
+        const data = resolveEffectiveNoteData();
+        const en = isEn();
+        if (!data.coordinate && !data.regionName && !data.query) {
+          showStatus(en ? 'Select a region or coordinate first' : '请先点击脑区或定位坐标', 'warn');
+          return;
+        }
+        try {
+          const result = await onSaveNote({
+            ...data,
+            memo: ($('memoInput')?.value || '').trim(),
+          });
+          closePopovers();
+          if (result && result.saved) {
+            if ($('memoInput')) $('memoInput').value = '';
+            showStatus(
+              result.duplicate
+                ? (en ? 'Already in note' : '笔记中已有相同记录')
+                : (en ? 'Saved to Zotero note ✓' : '已写入文献笔记 ✓'),
+              'ok',
+            );
+          } else if (result && result.readOnly) {
+            showStatus(en ? 'Library is read-only' : '当前文献库为只读权限', 'error');
+          } else {
+            showStatus(en ? 'Select a paper in Zotero first' : '请先选中一篇文献', 'warn');
+          }
+        } catch (err) {
+          Zotero?.logError?.(err);
+          showStatus(en ? 'Failed to save note' : '保存笔记失败', 'error');
+        }
+      }
+
+      async function commitBatchNotes() {
+        if (!onSaveNote) return;
+        const items = currentState.coordinateItems.length
+          ? currentState.coordinateItems
+          : (currentState.coordinates || []).map(point => ({ point, label: '' }));
+        if (!items.length) return;
+        const en = isEn();
+        const base = resolveEffectiveNoteData();
+        try {
+          const entries = items.map(item => ({
+            atlasId: base.atlasId,
+            coordinate: item.point,
+            regionName: item.label || '',
+            space: currentState.space,
+            pageLabel: currentState.pageLabel,
+            pdfOpenUrl: currentState.pdfOpenUrl,
+          }));
+          const result = await onSaveNote({
+            parentItemID: base.parentItemID,
+            entries,
+          });
+          if (result && result.saved) {
+            showStatus(
+              en ? `Saved ${result.addedCount || entries.length} coords ✓` : `已批量写入 ${result.addedCount || entries.length} 个坐标 ✓`,
+              'ok',
+            );
+          } else if (result && result.readOnly) {
+            showStatus(en ? 'Library is read-only' : '当前文献库为只读权限', 'error');
+          }
+        } catch (err) {
+          Zotero?.logError?.(err);
+          showStatus(en ? 'Batch save failed' : '批量写入失败', 'error');
+        }
       }
 
       window.updateBrainQuery = function (payload = {}) {
@@ -355,41 +1246,77 @@
           pendingPayload = payload;
           return;
         }
-        if (payload.atlasId) currentState.atlasId = payload.atlasId;
+        if (payload.focusOnly && browserEl) {
+          applyTheme();
+          return;
+        }
+        if (payload.atlasId) {
+          const meta = BrainQuery.getAtlasMeta(payload.atlasId);
+          currentState.atlasId = meta.id;
+          currentState.edition = meta.edition || 'human';
+        }
         if (payload.parentItemID !== undefined) currentState.parentItemID = payload.parentItemID;
+        if (payload.parentTitle !== undefined) currentState.parentTitle = payload.parentTitle || '';
         if (payload.pageLabel !== undefined) currentState.pageLabel = payload.pageLabel || '';
+        if (payload.pdfOpenUrl !== undefined) currentState.pdfOpenUrl = payload.pdfOpenUrl || '';
+        if (payload.space !== undefined) currentState.space = payload.space || 'MNI152';
+
         if (payload.coordinate) {
           currentState.coordinate = payload.coordinate;
           currentState.coordinates = Array.isArray(payload.coordinates) && payload.coordinates.length
             ? payload.coordinates
             : [payload.coordinate];
+          currentState.coordinateItems = Array.isArray(payload.coordinateItems) && payload.coordinateItems.length
+            ? payload.coordinateItems
+            : currentState.coordinates.map(point => ({ point, label: '' }));
           currentState.query = '';
           $('queryInput').value = BrainQuery.formatCoord(payload.coordinate);
         } else if (payload.query !== undefined) {
           currentState.coordinate = null;
           currentState.coordinates = [];
+          currentState.coordinateItems = [];
           currentState.query = payload.query || '';
           $('queryInput').value = currentState.query;
         }
         $('atlasSelect').value = currentState.atlasId;
+        renderAtlasTrigger();
         renderChips();
-        syncBrowser(false);
+        syncBrowser();
       };
 
       window.addEventListener('DOMContentLoaded', () => {
+        applyTheme();
         applyLabels();
         populateAtlases();
 
+        $('atlasPickerBtn').addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleAtlasPanel();
+        });
+
         $('atlasSelect').addEventListener('change', () => {
-          currentState.atlasId = $('atlasSelect').value;
-          if (onAtlasChanged) onAtlasChanged(currentState.atlasId);
-          syncBrowser(false);
+          selectAtlas($('atlasSelect').value);
         });
 
         $('locateBtn').addEventListener('click', runManualInput);
         $('queryInput').addEventListener('keydown', e => {
           if (e.key === 'Enter') runManualInput();
         });
+
+        $('saveNoteBtn').addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          openNotePopover();
+        });
+        $('closeNotePopBtn').addEventListener('click', closePopovers);
+        $('cancelNoteBtn').addEventListener('click', closePopovers);
+        $('confirmSaveNoteBtn').addEventListener('click', commitSingleNote);
+        $('memoInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter') commitSingleNote();
+          else if (e.key === 'Escape') closePopovers();
+        });
+        $('saveAllNotesBtn').addEventListener('click', commitBatchNotes);
 
         $('minimizeBtn').addEventListener('click', () => {
           try {
@@ -400,45 +1327,71 @@
         });
 
         $('openBrowserBtn').addEventListener('click', () => {
+          const data = resolveEffectiveNoteData();
+          const meta = BrainQuery.getAtlasMeta(data.atlasId);
           const url = BrainQuery.buildAppUrl({
-            atlasId: currentState.atlasId,
-            coordinate: currentState.coordinate,
-            query: currentState.query,
+            edition: meta.edition,
+            atlasId: data.atlasId,
+            coordinate: data.coordinate,
+            regionIds: data.coordinate ? null : data.regionIds,
+            query: data.coordinate || data.regionIds?.length ? '' : data.query,
             lang: getLang(),
             embed: false,
           });
           Zotero?.launchURL?.(url);
         });
 
-        $('saveNoteBtn').addEventListener('click', async () => {
-          if (!onSaveNote) return;
-          if (!currentState.coordinate && !currentState.query) {
-            showStatus(isEn() ? 'Enter a coordinate or region first' : '请先定位一个坐标或脑区');
+        document.addEventListener('pointerdown', e => {
+          if (!pickerOpen && !notePopOpen) return;
+          const target = e.target;
+          if ($('atlasPickerPanel')?.contains?.(target) || $('atlasPickerBtn')?.contains?.(target)) return;
+          if ($('notePopover')?.contains?.(target) || $('saveNoteBtn')?.contains?.(target)) return;
+          closePopovers();
+        }, true);
+
+        window.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            if (pickerOpen || notePopOpen) {
+              e.preventDefault();
+              closePopovers();
+            }
             return;
           }
-          try {
-            const saved = await onSaveNote({
-              parentItemID: currentState.parentItemID,
-              atlasId: currentState.atlasId,
-              coordinate: currentState.coordinate,
-              query: currentState.query,
-              memo: $('memoInput').value.trim(),
-              pageLabel: currentState.pageLabel,
-            });
-            if (saved) {
-              $('memoInput').value = '';
-              showStatus(isEn() ? 'Saved to Zotero note ✓' : '已写入文献笔记 ✓');
-            } else {
-              showStatus(isEn() ? 'Select a paper in Zotero first' : '请先选中一篇文献');
-            }
-          } catch (err) {
-            Zotero?.logError?.(err);
-            showStatus(isEn() ? 'Failed to save note' : '保存笔记失败');
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            if (notePopOpen) commitSingleNote();
+            else openNotePopover();
+            return;
+          }
+          if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && currentState.coordinates.length > 1) {
+            e.preventDefault();
+            const curKey = currentState.coordinate ? BrainQuery.formatCoordCompact(currentState.coordinate) : '';
+            const idx = Math.max(0, currentState.coordinates.findIndex(pt => BrainQuery.formatCoordCompact(pt) === curKey));
+            const step = e.key === 'ArrowRight' ? 1 : -1;
+            const nextPt = currentState.coordinates[(idx + step + currentState.coordinates.length) % currentState.coordinates.length];
+            currentState.coordinate = nextPt;
+            currentState.query = '';
+            $('queryInput').value = BrainQuery.formatCoord(nextPt);
+            renderChips();
+            syncBrowser();
           }
         });
 
         controlsReady = true;
         window.updateBrainQuery(pendingPayload);
+      }, { once: true });
+
+      window.addEventListener('unload', () => {
+        clearTimeout(statusTimer);
+        try {
+          if (browserEl && progressListener && typeof browserEl.removeProgressListener === 'function') {
+            browserEl.removeProgressListener(progressListener);
+          }
+        } catch { /* ignore */ }
+        try { browserEl?.destroy?.(); } catch { /* ignore */ }
+        browserEl = null;
+        progressListener = null;
+        try { onClose?.(); } catch { /* ignore */ }
       }, { once: true });
     })();
   ]]></script>

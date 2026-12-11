@@ -11,6 +11,11 @@ function compactOptionLabel(selectId, option, strings) {
     if (val === 'left') return strings.hemiOnlyLeftShort || option.textContent;
     if (val === 'right') return strings.hemiOnlyRightShort || option.textContent;
   }
+  if (selectId === 'hemisphere') {
+    if (val === 'all') return strings.hemiAll || option.textContent;
+    if (val === 'left') return strings.hemiLeft || option.textContent;
+    if (val === 'right') return strings.hemiRight || option.textContent;
+  }
   if (selectId === 'meshRetention') {
     if (val === '1') return '100%';
     if (val === '0.75') return '75%';
@@ -45,12 +50,20 @@ export function createTactileSettingsController({
     { selectId: 'colorStyle', hostId: 'colorStyleSegmented' },
     { selectId: 'smoothing', hostId: 'smoothingSegmented' },
     { selectId: 'meshRetention', hostId: 'meshRetentionSegmented' },
+    { selectId: 'networkScheme', hostId: 'networkSchemeSegmented' },
+    { selectId: 'hemisphere', hostId: 'hemisphereFilterSegmented', wrapId: 'hemisphereFilterHost' },
   ];
 
-  function renderSegmented(selectId, hostId) {
+  function renderSegmented(selectId, hostId, wrapId) {
     const select = byId(selectId);
     const host = byId(hostId);
     if (!select || !host) return;
+    if (wrapId) {
+      const wrap = byId(wrapId);
+      if (wrap) wrap.hidden = Boolean(select.hidden);
+    } else {
+      host.hidden = Boolean(select.hidden);
+    }
     const strings = getTranslations();
     const frag = document.createDocumentFragment();
     for (const option of select.options) {
@@ -182,7 +195,7 @@ export function createTactileSettingsController({
 
   function syncAll({ isRevealed = false } = {}) {
     for (const binding of segmentedBindings) {
-      renderSegmented(binding.selectId, binding.hostId);
+      renderSegmented(binding.selectId, binding.hostId, binding.wrapId);
     }
     renderBackgroundTiles();
     syncDepthOpacityGroup(isRevealed);
@@ -194,7 +207,7 @@ export function createTactileSettingsController({
   for (const binding of segmentedBindings) {
     const select = byId(binding.selectId);
     select?.addEventListener('change', () => {
-      renderSegmented(binding.selectId, binding.hostId);
+      renderSegmented(binding.selectId, binding.hostId, binding.wrapId);
       syncBadges();
     });
   }
@@ -220,7 +233,7 @@ export function createTactileSettingsController({
   return {
     syncAll,
     syncSegmented: () => {
-      for (const binding of segmentedBindings) renderSegmented(binding.selectId, binding.hostId);
+      for (const binding of segmentedBindings) renderSegmented(binding.selectId, binding.hostId, binding.wrapId);
     },
     syncBackgroundTiles: renderBackgroundTiles,
     syncDepthOpacityGroup,

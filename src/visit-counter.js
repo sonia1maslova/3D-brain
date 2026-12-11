@@ -65,7 +65,8 @@ export function initVisitCounter({
   const validSeenDay = /^\d{4}-\d{2}-\d{2}$/.test(seenDay);
   const returning = validSeenDay && seenDay < day;
   if (!validSeenDay) safeSet(history, SEEN_DAY_KEY, day);
-  const embedded = new URLSearchParams(window?.location?.search || '').get('embed') === '1';
+  const embedVal = String(new URLSearchParams(window?.location?.search || '').get('embed') || '').trim().toLowerCase();
+  const embedded = ['1', 'true', 'yes', 'companion', 'mini'].includes(embedVal);
   let source = 'web';
   if (embedded) source = 'zotero';
   else if (isStandaloneMode(window)) source = 'pwa';

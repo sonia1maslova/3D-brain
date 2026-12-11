@@ -51,9 +51,11 @@ await mkdir(resolve(root, 'dist'), { recursive: true });
 await mkdir(resolve(root, 'docs/downloads'), { recursive: true });
 // Keep the update hash stable across rebuilds with identical input.
 const xpiBytes = zipSync(archive, { level: 9, mtime: new Date(2000, 0, 1) });
+const updateLinkUrl = new URL('3d-brain-zotero.xpi', zot.update_url);
+updateLinkUrl.searchParams.set('v', manifest.version);
 const update = {
   version: manifest.version,
-  update_link: new URL('3d-brain-zotero.xpi', zot.update_url).href,
+  update_link: updateLinkUrl.href,
   update_hash: 'sha256:' + createHash('sha256').update(xpiBytes).digest('hex'),
   applications: {
     zotero: { strict_min_version: zot.strict_min_version, strict_max_version: zot.strict_max_version },
