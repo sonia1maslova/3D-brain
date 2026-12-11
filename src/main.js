@@ -316,10 +316,14 @@ function syncRevealButton(){
   button.setAttribute('aria-pressed',String(on));
   tactileSettings?.syncDepthOpacityGroup(on);
 }
+function isMobileViewport(){
+  return (window.innerWidth||document.documentElement?.clientWidth||1280)<=760;
+}
 function syncLensUI(){
   syncRevealButton();
   const wm=isWhiteMatterVolume();
   const pureAnatomy=isPureAnatomyVolume();
+  const compact=isMobileViewport();
   const s=t();
   document.body.dataset.lens=activeLens;
   document.body.dataset.tissue=wm?'white-matter':'gray-matter';
@@ -327,11 +331,17 @@ function syncLensUI(){
   $('functionMode').hidden=pureAnatomy;
   if($('downloadsButton'))$('downloadsButton').hidden=isAnimalEdition;
   const regionSpan=$('lensRegion')?.querySelector('span');
-  if(regionSpan)regionSpan.textContent=wm?s.lensTract:s.lensRegion;
+  if(regionSpan)regionSpan.textContent=compact?(wm?s.lensTractShort:s.lensRegionShort):(wm?s.lensTract:s.lensRegion);
   const networkSpan=$('lensNetwork')?.querySelector('span');
-  if(networkSpan)networkSpan.textContent=wm?s.lensTractFamily:pureAnatomy?s.lensDivision:s.lensNetwork;
-  const probeSpan=$('probeDockHint')?.querySelector('span:last-child');
-  if(probeSpan)probeSpan.textContent=wm?s.probeHintWhiteMatter:isAnimalEdition?s.probeHintAnimal:s.probeHint;
+  if(networkSpan)networkSpan.textContent=compact
+    ?(wm?s.lensTractFamilyShort:pureAnatomy?s.lensDivisionShort:s.lensNetworkShort)
+    :(wm?s.lensTractFamily:pureAnatomy?s.lensDivision:s.lensNetwork);
+  const probeSpan=$('lensProbe')?.querySelector('span');
+  if(probeSpan)probeSpan.textContent=compact?s.lensProbeShort:s.lensProbe;
+  const funcSpan=$('lensFunction')?.querySelector('span');
+  if(funcSpan)funcSpan.textContent=compact?s.lensFunctionShort:s.lensFunction;
+  const probeHintSpan=$('probeDockHint')?.querySelector('span:last-child');
+  if(probeHintSpan)probeHintSpan.textContent=wm?s.probeHintWhiteMatter:isAnimalEdition?s.probeHintAnimal:s.probeHint;
   for(const [lens,btnId] of Object.entries(LENS_BUTTONS)){
     const btn=$(btnId);if(!btn)continue;
     const on=activeLens===lens;btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(on));
@@ -350,6 +360,7 @@ function setLens(next,{silent=false,openPicker=true}={}){
   if(activeLens==='network'){
     clearCoordinate();
     if(!isPureAnatomyVolume()&&mode==='volume'&&selected!==null&&volume?.deepRegionIds?.has(selected))selectRegion(null);
+    if(isMobileViewport()&&inspector?.state?.cardOpen)inspector.minimizeCard();
   }
   syncLensUI();updateSelectedSwatch();analysisUI?.refresh();
   if(activeLens==='function'&&openPicker&&!functionExplorer?.active)openFunctionPicker();
@@ -457,11 +468,19 @@ atlasPicker=createAtlasPickerController({
   document,
   window,
   getEntries:()=>atlasLibrary?.entries||[],
+  getEditionLink:()=>{
+    if(embedBridge?.embedded||location.protocol==='file:'||!activeAtlasCatalog.length)return null;
+    const s=t();
+    return isAnimalEdition
+      ? {href:editionConfig?.humanUrl||'../',label:s.atlasSwitchToHuman,title:s.humanEditionTitle}
+      : {href:'./animal/',label:s.atlasSwitchToAnimal,title:s.animalEditionTitle};
+  },
   getLanguage:()=>uiLanguage,
   getTranslations:t,
   onTick:()=>sound.playLensSwitch(),
   onOpenChange:isOpen=>{if(isOpen){clearHoverPreview();hidePopovers({keepAtlas:true});}},
 });
+window.addEventListener('resize',()=>{syncLensUI();});
 slices=new SliceViews($('slices'),{onSelect:(id,point,opts)=>pickLocation(id,point,true,opts),colorFor,getTone:()=>document.documentElement.dataset.canvasTone||'light',getAccent:()=>getSelectionColor()});
 function regionContext(id,region=id===null?null:activeRegions().find(row=>row.id===id)){
   const tissue=mode==='volume'?(volume?.tissue||'gray-matter'):'gray-matter';
@@ -1634,8 +1653,96 @@ const anchoredPopovers = [
   ['networkFilterPopover', 'networkFilterBtn', true],
 ];
 
-function hidePopovers({keepAtlas=false}={}) {
+let mobileMoreOpen=false;
+function closeMobileMoreMenu(){
+  if(!mobileMoreOpen)return;
+  mobileMoreOpen=false;
+  const menu=$('mobileMoreMenu'),btn=$('mobileMoreButton');
+  if(menu){menu.hidden=true;delete menu.dataset.open;}
+  btn?.setAttribute('aria-expanded','false');
+}
+function renderMobileMoreMenu(){
+  const menu=$('mobileMoreMenu');
+  if(!menu)return;
+  const s=t();
+  const frag=document.createDocumentFragment();
+  const addDivider=()=>{const d=document.createElement('div');d.className='mobile-more-divider';d.setAttribute('role','separator');frag.append(d);};
+  const addAction=({id,label,meta,accent,href,onClick})=>{
+    const el=document.createElement(href?'a':'button');
+    if(!href)el.type='button';
+    else el.href=href;
+    if(id)el.id=id;
+    el.className=accent?'mobile-more-item is-accent':'mobile-more-item';
+    el.setAttribute('role','menuitem');
+    const lbl=document.createElement('span');lbl.textContent=label;
+    el.append(lbl);
+    if(meta){
+      const m=document.createElement('span');m.className='mobile-more-meta';m.textContent=meta;
+      el.append(m);
+    }
+    if(onClick){
+      el.addEventListener('click',e=>{e.preventDefault();closeMobileMoreMenu();onClick();});
+    }
+    frag.append(el);
+  };
+
+  if(!embedBridge?.embedded&&location.protocol!=='file:'&&activeAtlasCatalog.length){
+    addAction({
+      id:'mobileMoreEdition',
+      label:isAnimalEdition?s.moreHumanTitle:s.moreAnimalTitle,
+      meta:'↗',
+      accent:true,
+      href:isAnimalEdition?(editionConfig?.humanUrl||'../'):'./animal/',
+    });
+    addDivider();
+  }
+  addAction({id:'mobileMoreReset',label:s.resetViewTitle,onClick:()=>$('resetView')?.click()});
+  addAction({id:'mobileMoreSound',label:s.moreSoundLabel,meta:sound.enabled?s.moreSoundOn:s.moreSoundOff,onClick:()=>$('soundToggle')?.click()});
+  addAction({id:'mobileMoreLang',label:s.moreLangLabel,meta:s.langSwitchLabel,onClick:()=>$('uiLangToggle')?.click()});
+  addDivider();
+  addAction({id:'mobileMoreImport',label:mode==='surface'?s.importSurface:s.importVolume,onClick:()=>$('importButton')?.click()});
+  addAction({id:'mobileMoreExport',label:s.exportBtn,meta:'▾',onClick:()=>{const p=$('exportMenu');if(p&&!p.matches(':popover-open'))p.showPopover();}});
+  if(!isAnimalEdition&&!embedBridge?.embedded){
+    addAction({id:'mobileMoreDownloads',label:s.downloadsTitle,meta:'▾',onClick:()=>{const p=$('downloadsMenu');if(p&&!p.matches(':popover-open'))p.showPopover();}});
+  }
+  addDivider();
+  if(!embedBridge?.embedded){
+    addAction({id:'mobileMoreFeedback',label:s.feedbackBtn,onClick:()=>$('feedbackButton')?.click()});
+    addAction({id:'mobileMoreHelp',label:s.helpBtn,onClick:()=>$('helpButton')?.click()});
+    addAction({id:'mobileMoreStar',label:s.moreStarLabel,meta:starBadge?.state?.starred?'★':'☆',onClick:()=>$('starBadge')?.click()});
+  }
+  menu.replaceChildren(frag);
+}
+function toggleMobileMoreMenu(){
+  const menu=$('mobileMoreMenu'),btn=$('mobileMoreButton');
+  if(!menu||!btn)return;
+  if(mobileMoreOpen){closeMobileMoreMenu();return;}
+  clearHoverPreview();
+  hidePopovers({keepMore:true});
+  renderMobileMoreMenu();
+  mobileMoreOpen=true;
+  menu.hidden=false;
+  menu.dataset.open='true';
+  btn.setAttribute('aria-expanded','true');
+  const rect=btn.getBoundingClientRect();
+  const bounds=menu.getBoundingClientRect();
+  const left=Math.max(10,Math.min(rect.right-bounds.width,innerWidth-bounds.width-10));
+  const top=Math.max(10,Math.min(rect.bottom+8,innerHeight-bounds.height-12));
+  menu.style.left=`${Math.round(left)}px`;
+  menu.style.top=`${Math.round(top)}px`;
+}
+$('mobileMoreButton')?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleMobileMoreMenu();});
+document.addEventListener('pointerdown',e=>{
+  if(!mobileMoreOpen)return;
+  if($('mobileMoreMenu')?.contains(e.target)||$('mobileMoreButton')?.contains(e.target))return;
+  closeMobileMoreMenu();
+},true);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobileMoreOpen)closeMobileMoreMenu();});
+window.addEventListener('resize',()=>{if(mobileMoreOpen)closeMobileMoreMenu();});
+
+function hidePopovers({keepAtlas=false,keepMore=false}={}) {
   if(!keepAtlas)atlasPicker?.close();
+  if(!keepMore)closeMobileMoreMenu();
   for (const [popoverId] of anchoredPopovers) {
     const popover = $(popoverId);
     if (popover?.matches(':popover-open')) popover.hidePopover();
@@ -1651,7 +1758,7 @@ function openFunctionPicker(){setPickerMode('function');setSidebar(true);}
 for (const [id, anchorId, preferAbove] of anchoredPopovers) {
   const popover=$(id),anchor=$(anchorId);if(!popover||!anchor)continue;
   anchor.setAttribute('aria-expanded','false');
-  const position=()=>{const r=anchor.getBoundingClientRect(),bounds=popover.getBoundingClientRect();popover.style.left=`${Math.max(12,Math.min(r.right-bounds.width,innerWidth-bounds.width-12))}px`;const top=preferAbove?r.top-bounds.height-8:r.bottom+8;popover.style.top=`${Math.max(12,Math.min(top,innerHeight-bounds.height-12))}px`;};
+  const position=()=>{const rawRect=anchor.getBoundingClientRect(),r=rawRect.width>0?rawRect:($('mobileMoreButton')?.getBoundingClientRect()||rawRect),bounds=popover.getBoundingClientRect();popover.style.left=`${Math.max(12,Math.min(r.right-bounds.width,innerWidth-bounds.width-12))}px`;const top=preferAbove?r.top-bounds.height-8:r.bottom+8;popover.style.top=`${Math.max(12,Math.min(top,innerHeight-bounds.height-12))}px`;};
   popover.addEventListener('toggle',e=>{anchor.setAttribute('aria-expanded',String(e.newState==='open'));if(e.newState==='open'){clearHoverPreview();position();}});window.addEventListener('resize',()=>{if(popover.matches(':popover-open'))position();});
   // Expanding settings must keep the whole panel inside a short viewport.
   new ResizeObserver(()=>{if(popover.matches(':popover-open'))position();}).observe(popover);

@@ -158,14 +158,17 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
     };
   });
 
-  let drag = null, handledDrag = false;
-  expand.onpointerdown = event => {
+  const cardBar = floatingCard?.querySelector?.('.floating-card-bar') || null;
+  let drag = null;
+  let handledDrag = false;
+  const onDragStart = (target, event) => {
+    if (target === cardBar && event.target?.closest?.('button')) return;
     handledDrag = false;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    drag = { id: event.pointerId, y: event.clientY };
-    expand.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, y: event.clientY, target };
+    target.setPointerCapture?.(event.pointerId);
   };
-  expand.onpointerup = event => {
+  const onDragEnd = (event) => {
     if (drag?.id !== event.pointerId) return;
     const distance = drag.y - event.clientY;
     drag = null;
@@ -173,7 +176,17 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
     handledDrag = true;
     setExpanded(distance > 0);
   };
-  expand.onpointercancel = () => { drag = null; };
+  const onDragCancel = () => {
+    drag = null;
+  };
+  expand.onpointerdown = event => onDragStart(expand, event);
+  expand.onpointerup = onDragEnd;
+  expand.onpointercancel = onDragCancel;
+  if (cardBar && typeof cardBar.addEventListener === 'function') {
+    cardBar.addEventListener('pointerdown', event => onDragStart(cardBar, event));
+    cardBar.addEventListener('pointerup', onDragEnd);
+    cardBar.addEventListener('pointercancel', onDragCancel);
+  }
   expand.onclick = event => {
     if (event.detail === 0 || !handledDrag) setExpanded(!expanded);
     handledDrag = false;
@@ -247,6 +260,12 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
       if (!floatingCard.hidden && !isPreviewOnly()) profileBody.focus();
     },
     dismissCard,
+    minimizeCard() {
+      if (!hasPinnedContent()) return;
+      cardOpen = false;
+      expanded = false;
+      render();
+    },
     dismiss,
     get state() {
       const preview = isPreviewOnly();

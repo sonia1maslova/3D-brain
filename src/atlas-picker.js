@@ -35,6 +35,7 @@ export function createAtlasPickerController({
   document,
   window: win = document?.defaultView || globalThis.window,
   getEntries = () => [],
+  getEditionLink = () => null,
   getLanguage = () => 'zh',
   getTranslations = () => ({}),
   onTick = () => {},
@@ -186,6 +187,25 @@ export function createAtlasPickerController({
       frag.append(divider);
     }
     appendGroup(whiteEntries, strings.atlasGroupWhite || (language === 'en' ? 'White-Matter Atlases' : '白质图谱'));
+
+    const editionLink = getEditionLink?.();
+    if (editionLink?.href && editionLink?.label) {
+      const divider = document.createElement('div');
+      divider.className = 'atlas-picker-divider';
+      divider.setAttribute('role', 'separator');
+      const link = document.createElement('a');
+      link.className = 'atlas-picker-edition-link';
+      link.href = editionLink.href;
+      if (editionLink.title) link.title = editionLink.title;
+      const text = document.createElement('span');
+      text.textContent = editionLink.label;
+      const arrow = document.createElement('span');
+      arrow.className = 'atlas-picker-edition-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '↗';
+      link.append(text, arrow);
+      frag.append(divider, link);
+    }
 
     panel.replaceChildren(frag);
     const selectedIdx = optionNodes.findIndex(node => node.dataset.value === select.value);

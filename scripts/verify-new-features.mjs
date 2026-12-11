@@ -524,19 +524,25 @@ try {
   );
   for(const width of [320,820,390]){
     await enPage.setViewportSize({width,height:844});
-    for(const id of ['mobileList','globalSearchButton','settingsButton']){
+    for(const id of ['mobileList','atlasPickerBtn','globalSearchButton','settingsButton']){
       const clickable=await enPage.locator('#'+id).evaluate(el=>{
         const rect=el.getBoundingClientRect();
-        return rect.left>=0 && rect.right<=innerWidth && el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+        return rect.width>0 && rect.left>=0 && rect.right<=innerWidth && el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
       });
       assert.ok(clickable,id+' at '+width+'px');
     }
+    const dockFits=await enPage.locator('#lensDock').evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left>=0 && r.right<=innerWidth && el.scrollWidth<=el.clientWidth+1;
+    });
+    assert.ok(dockFits,'lensDock fits at '+width+'px');
   }
   assert.ok(await enPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await enPage.locator('#downloadsButton').click();
+  await enPage.locator('#mobileMoreButton').click();
+  await enPage.locator('#mobileMoreDownloads').click();
   await assertMenuInViewport(enPage);
   await enPage.keyboard.press('Escape');
-  console.log('390x844 download menu fits inside the viewport.');
+  console.log('320/390/820px mobile single-header, atlas picker, dock & download menu verified.');
   await enPage.keyboard.press('Control+k');
   assert.equal(await enPage.locator('#globalSearchInput').evaluate(el=>el===document.activeElement),true);
   await enPage.locator('#globalSearchResults').getByRole('button',{name:'retrosplenial cortex',exact:true}).click();
