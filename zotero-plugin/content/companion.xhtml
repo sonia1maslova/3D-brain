@@ -7,7 +7,7 @@
   width="1040"
   height="740"
   persist="screenX screenY width height sizemode">
-  <html:style>
+  <html:style><![CDATA[
     :root {
       color-scheme: light dark;
       --tdb-bg: #f0f2f2;
@@ -344,7 +344,7 @@
     }
     .batch-note-btn[hidden] { display: none; }
 
-    /* Floating In-DOM Popovers (Atlas Picker & Note Composer) */
+    /* Floating In-DOM Popovers (Atlas Picker and Note Composer) */
     .tdb-popover {
       position: fixed;
       z-index: 40;
@@ -485,7 +485,7 @@
       height: 100%;
       border: 0;
     }
-  </html:style>
+  ]]></html:style>
 
   <!-- Native Gecko select popup host for remote <browser type="content" remote="true"> -->
   <popupset id="mainPopupSet">
@@ -537,7 +537,7 @@
       const args = (window.arguments && window.arguments[0]) || {};
       const Zotero = args.Zotero || (window.opener && window.opener.Zotero);
       const BrainQuery = args.BrainQuery;
-      const PLUGIN_VERSION = args.pluginVersion || '1.1.0';
+      const PLUGIN_VERSION = args.pluginVersion || '1.1.1';
       const getLang = typeof args.getLang === 'function' ? args.getLang : () => 'zh';
       const getTheme = typeof args.getTheme === 'function' ? args.getTheme : null;
       const getActivePaper = typeof args.getActivePaper === 'function' ? args.getActivePaper : null;

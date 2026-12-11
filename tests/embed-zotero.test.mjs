@@ -334,7 +334,7 @@ test('companion queues pre-load commands without reload thrashing, sends #b=cmd 
     addEventListener: (type, fn) => handlers.set(type, fn),
     minimize() { minimizedCount += 1; },
   };
-  new Function('window', 'document', source.match(/<!\[CDATA\[([\s\S]+?)\]\]>/)[1])(window, document);
+  new Function('window', 'document', source.match(/<script[^>]*>\s*<!\[CDATA\[([\s\S]+?)\]\]>\s*<\/script>/)[1])(window, document);
 
   window.updateBrainQuery({ query: 'first' });
   handlers.get('DOMContentLoaded')();
@@ -397,7 +397,7 @@ test('built Zotero 7–11 XPI v1.1.0 package has valid manifest, cache-busted up
   assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'macaque-nmt2'));
 
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
-  assert.equal(manifest.version, '1.1.0');
+  assert.equal(manifest.version, '1.1.1');
   assert.equal(manifest.applications.zotero.id, '3d-brain@3d-brain.pages.dev');
   assert.equal(manifest.applications.zotero.update_url, 'https://3d-brain.pages.dev/downloads/zotero-updates.json');
   assert.equal(manifest.applications.zotero.strict_min_version, '7.0');
@@ -406,7 +406,7 @@ test('built Zotero 7–11 XPI v1.1.0 package has valid manifest, cache-busted up
   const feed = JSON.parse(await readFile(resolve('docs/downloads/zotero-updates.json'), 'utf8'));
   const [update] = feed.addons[manifest.applications.zotero.id].updates;
   assert.equal(update.version, manifest.version);
-  assert.equal(update.update_link, 'https://3d-brain.pages.dev/downloads/3d-brain-zotero.xpi?v=1.1.0');
+  assert.equal(update.update_link, 'https://3d-brain.pages.dev/downloads/3d-brain-zotero.xpi?v=1.1.1');
   assert.deepEqual(update.applications.zotero, { strict_min_version: '7.0', strict_max_version: '11.*' });
   assert.equal(update.update_hash, 'sha256:' + createHash('sha256').update(publishedXpi).digest('hex'));
 
@@ -439,6 +439,13 @@ test('built Zotero 7–11 XPI v1.1.0 package has valid manifest, cache-busted up
   assert.doesNotMatch(bootstrap, /[A-Z]:\\\\/i, 'bootstrap.js must not contain local absolute paths');
 
   const companion = new TextDecoder().decode(entries['content/companion.xhtml']);
+  // Strict XML well-formedness guard: no unescaped '&' outside CDATA/entities
+  const companionNoCdata = companion.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+  assert.doesNotMatch(
+    companionNoCdata,
+    /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/,
+    'companion.xhtml contains unescaped ampersand outside CDATA (breaks strict XHTML XML parsing)',
+  );
   assert.match(companion, /chrome:\/\/global\/skin\/global\.css/);
   assert.match(companion, /id="ContentSelectDropdown"/);
   assert.match(companion, /selectmenulist/);
