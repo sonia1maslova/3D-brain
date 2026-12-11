@@ -111,6 +111,7 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     ? (model.spaceLabelEn || (model.surface ? 'Template Center (mm)' : model.builtin || model.custom ? 'MNI Center (mm)' : 'Atlas Center (mm)'))
     : (model.spaceLabelZh || model.centerLabel);
   function functionsMessage(model) {
+    if (!model.functional && model.analysisStatus === 'loading-functional') return en() ? 'Loading functional associations…' : '正在载入文献功能关联…';
     if (!model.functional && ['preparing', 'queued', 'running'].includes(model.analysisStatus)) return en() ? 'Computing functional associations…' : '正在计算功能关联…';
     if (!model.functional && model.analysisStatus === 'space-required') return en() ? 'Declare MNI152 space to run analysis' : '声明MNI152空间后可自动分析';
     if (!model.functional && ['error', 'cancelled', 'unavailable'].includes(model.analysisStatus)) {

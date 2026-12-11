@@ -217,24 +217,36 @@ export class BrainScene {
     this.tractVisible = false;
   }
 
-  addRegion({ id, positions, indices, smoothVox = 0 }, color) {
+  addRegion({ id, positions, originalPositions: passedOriginal, indices, concavity: passedConcavity, smoothVox = 0, smoothingLevel = 0, welded = false }, color) {
     if (!positions?.length) return;
     id = Number(id);
     if (this.regions.has(id)) this._removeRegion(id);
     let geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions instanceof Float32Array ? positions : new Float32Array(positions), 3));
-    if (indices?.length) geometry.setIndex(new THREE.BufferAttribute(indices instanceof Uint32Array ? indices : new Uint32Array(indices), 1));
-    const welded = mergeVertices(geometry, 0.0001);
-    geometry.dispose();
-    geometry = welded;
-    // Keep extraction geometry while the worker is still adding labels. Smooth
-    // the complete atlas together once its shared boundaries are available.
-    const originalPositions = geometry.getAttribute('position').array.slice();
-    const originalIndices = geometry.index.array.slice();
+    const posArr = positions instanceof Float32Array ? positions : new Float32Array(positions);
+    geometry.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+    if (indices?.length) {
+      const idxArr = indices instanceof Uint32Array ? indices : new Uint32Array(indices);
+      geometry.setIndex(new THREE.BufferAttribute(idxArr, 1));
+    }
+    let originalPositions;
+    let originalIndices;
+    if (welded && geometry.index) {
+      originalPositions = passedOriginal instanceof Float32Array ? passedOriginal : posArr.slice();
+      originalIndices = geometry.index.array.slice();
+    } else {
+      const merged = mergeVertices(geometry, 0.0001);
+      geometry.dispose();
+      geometry = merged;
+      originalPositions = geometry.getAttribute('position').array.slice();
+      originalIndices = geometry.index.array.slice();
+    }
     this._atlasSmoothing = null;
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
-    geometry.setAttribute('concavity', new THREE.BufferAttribute(new Uint8Array(originalPositions.length / 3), 1, true));
+    const vertCount = originalPositions.length / 3;
+    const hasConcavity = passedConcavity instanceof Uint8Array && passedConcavity.length === vertCount;
+    const concavArr = hasConcavity ? passedConcavity : new Uint8Array(vertCount);
+    geometry.setAttribute('concavity', new THREE.BufferAttribute(concavArr, 1, true));
     const baseColor = new THREE.Color(color || this.colors.get(id) || PALETTE[Math.abs(id) % PALETTE.length]);
     this.colors.set(id, baseColor);
     const material = new THREE.MeshStandardMaterial({
@@ -252,14 +264,15 @@ export class BrainScene {
     mesh.userData.regionId = id;
     mesh.userData.originalPositions = originalPositions;
     mesh.userData.originalIndices = originalIndices;
-    mesh.userData.smoothingLevel = 0;
+    mesh.userData.smoothingLevel = hasConcavity ? smoothingLevel : 0;
+    mesh.userData.preShaded = hasConcavity;
     mesh.userData.voxelSmoothed = smoothVox > 0;
-    mesh.userData.flippedFaces=false;
-    this._setRegionFaceOrientation(mesh,this.options.flipFaces);
+    mesh.userData.flippedFaces = false;
+    this._setRegionFaceOrientation(mesh, this.options.flipFaces);
     this.regions.set(id, mesh);
     this.roiGroup.add(mesh);
     this._updateRegionAppearance(mesh);
-    this.needsRender=true;
+    this.needsRender = true;
   }
 
   resetRegionMeshes() {
@@ -705,6 +718,24 @@ export class BrainScene {
       // after the batch rather than on every ROI (expensive on software WebGL).
       await new Promise(resolve=>setTimeout(resolve,0));
       if(this.disposed||request!==this._smoothingRequest)return false;
+      // Fast path: when all regions were already pre-smoothed & shaded inside
+      // parallel workers (or restored from IndexedDB cache) at this exact target level.
+      if (retention === 1 && this.regions.size > 0) {
+        let allPreSmoothed = true;
+        let originalTriangles = 0;
+        for (const mesh of this.regions.values()) {
+          originalTriangles += mesh.userData.originalIndices.length / 3;
+          if (!mesh.userData.preShaded || mesh.userData.simplified || mesh.userData.smoothingLevel !== target) {
+            allPreSmoothed = false;
+            break;
+          }
+        }
+        if (allPreSmoothed) {
+          this._meshStats = { originalTriangles, simplifiedTriangles: originalTriangles };
+          return request === this._smoothingRequest;
+        }
+      }
+
       if((target||retention<1)&&!this._atlasSmoothing){
         const meshes=[...this.regions.values()].map(mesh=>({id:mesh.userData.regionId,positions:mesh.userData.originalPositions,indices:mesh.userData.originalIndices}));
         this._atlasSmoothing={...createAtlasSmoothingData(meshes,Math.min(...(this.volume?.spacing||[1]))),cache:new Map()};

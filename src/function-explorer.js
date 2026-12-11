@@ -1,6 +1,6 @@
 import { buildFunctionIndex, filterFunctionConcepts, heatColor } from './function-heatmap.js';
 
-export function createFunctionExplorer({ document, getRegions, modelFor, getLanguage, getName, getSelected, onHeatmap, onChoose, onSelect }) {
+export function createFunctionExplorer({ document, getRegions, modelFor, getLanguage, getName, getSelected, isPending = () => false, onHeatmap, onChoose, onSelect }) {
   const byId = id => document.getElementById(id);
   let index = buildFunctionIndex([], modelFor), active = null;
   function make(tag, className, text) {
@@ -89,7 +89,9 @@ export function createFunctionExplorer({ document, getRegions, modelFor, getLang
     if (!rows.length) fragment.append(make('p', 'candidate-empty',
       index.concepts.length
         ? (en() ? 'No matching cognitive concepts found.' : '没有找到匹配的认知概念。')
-        : (en() ? 'No precomputed functional associations for this atlas.' : '当前图谱暂无可用的功能统计。')));
+        : isPending()
+          ? (en() ? 'Loading functional associations…' : '正在载入文献功能关联索引…')
+          : (en() ? 'No precomputed functional associations for this atlas.' : '当前图谱暂无可用的功能统计。')));
     byId('regionList').replaceChildren(fragment);
     byId('listCount').textContent = counter(rows.length, '个概念', 'concepts');
   }

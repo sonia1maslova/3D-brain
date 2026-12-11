@@ -39,8 +39,22 @@ export function createSmoothingData(positions, indices, spacing = 1) {
   }
   let written = 0;
   for (let i = 0; i < count; i++) {
-    const start = offsets[i], end = offsets[i + 1];
-    adjacent.subarray(start, end).sort();
+    const start = offsets[i];
+    const end = offsets[i + 1];
+    const span = end - start;
+    if (span <= 32) {
+      for (let p = start + 1; p < end; p++) {
+        const key = adjacent[p];
+        let q = p - 1;
+        while (q >= start && adjacent[q] > key) {
+          adjacent[q + 1] = adjacent[q];
+          q--;
+        }
+        adjacent[q + 1] = key;
+      }
+    } else {
+      adjacent.subarray(start, end).sort();
+    }
     offsets[i] = written;
     let previous = -1;
     for (let p = start; p < end; p++) {
@@ -85,17 +99,45 @@ export function smoothPositions(data, level) {
   let current = original.slice(), next = new Float32Array(original.length);
   if (!setting.cycles) return current;
   const count = original.length / 3;
+  const invDegree = new Float32Array(count);
+  for (let vertex = 0; vertex < count; vertex++) {
+    const degree = offsets[vertex + 1] - offsets[vertex];
+    invDegree[vertex] = degree ? 1 / degree : 0;
+  }
+  const neighbors3 = new Uint32Array(neighbors.length);
+  for (let p = 0; p < neighbors.length; p++) neighbors3[p] = neighbors[p] * 3;
   const step = coefficient => {
+    const cur = current;
+    const nxt = next;
     for (let vertex = 0; vertex < count; vertex++) {
-      const start = offsets[vertex], end = offsets[vertex + 1], degree = end - start, at = vertex * 3;
-      if (!degree) { next[at] = current[at]; next[at + 1] = current[at + 1]; next[at + 2] = current[at + 2]; continue; }
-      let x = 0, y = 0, z = 0;
-      for (let p = start; p < end; p++) { const neighbor = neighbors[p] * 3; x += current[neighbor]; y += current[neighbor + 1]; z += current[neighbor + 2]; }
-      next[at] = current[at] + coefficient * (x / degree - current[at]);
-      next[at + 1] = current[at + 1] + coefficient * (y / degree - current[at + 1]);
-      next[at + 2] = current[at + 2] + coefficient * (z / degree - current[at + 2]);
+      const start = offsets[vertex];
+      const end = offsets[vertex + 1];
+      const at = vertex * 3;
+      const inv = invDegree[vertex];
+      if (inv === 0) {
+        nxt[at] = cur[at];
+        nxt[at + 1] = cur[at + 1];
+        nxt[at + 2] = cur[at + 2];
+        continue;
+      }
+      let x = 0;
+      let y = 0;
+      let z = 0;
+      for (let p = start; p < end; p++) {
+        const neighbor = neighbors3[p];
+        x += cur[neighbor];
+        y += cur[neighbor + 1];
+        z += cur[neighbor + 2];
+      }
+      const cx = cur[at];
+      const cy = cur[at + 1];
+      const cz = cur[at + 2];
+      nxt[at] = cx + coefficient * (x * inv - cx);
+      nxt[at + 1] = cy + coefficient * (y * inv - cy);
+      nxt[at + 2] = cz + coefficient * (z * inv - cz);
     }
-    [current, next] = [next, current];
+    current = nxt;
+    next = cur;
   };
   // Closely balanced steps remove low-scale ridges without the visible
   // contraction of repeated positive averaging or excessive pass-band growth.

@@ -13,7 +13,10 @@ export function createAtlasLibrary(
   { fetcher = globalThis.fetch, location = globalThis.location } = {}
 ) {
   const definitions = new Map(entries.map(entry => [entry.id, entry]));
-  const volumes = new Map(), results = new Map();
+  const volumes = new Map();
+  const networkResults = new Map();
+  const functionalResults = new Map();
+  const results = new Map();
 
   const fromCache = (cache, id, read) => {
     if (!definitions.has(id)) throw Error('找不到所选图谱。');
@@ -134,11 +137,19 @@ export function createAtlasLibrary(
   }
 
   const getVolume = id => fromCache(volumes, id, readVolume);
+  const getNetworkResults = id => fromCache(networkResults, id, async entry => {
+    if (!entry.results?.network) return null;
+    return readJSON(entry.results.network);
+  });
+  const getFunctionalResults = id => fromCache(functionalResults, id, async entry => {
+    if (!entry.results?.functional) return null;
+    return readJSON(entry.results.functional);
+  });
   const getResults = id => fromCache(results, id, async entry => {
     if (!entry.results) return null;
     const [functional, network] = await Promise.all([
-      entry.results.functional ? readJSON(entry.results.functional) : Promise.resolve(null),
-      entry.results.network ? readJSON(entry.results.network) : Promise.resolve(null),
+      getFunctionalResults(entry.id),
+      getNetworkResults(entry.id),
     ]);
     return { functional, network };
   });
@@ -161,5 +172,5 @@ export function createAtlasLibrary(
     }));
   }
 
-  return { entries, getVolume, getResults, compare };
+  return { entries, getVolume, getNetworkResults, getFunctionalResults, getResults, compare };
 }
