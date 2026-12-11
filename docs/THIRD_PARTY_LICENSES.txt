@@ -1599,6 +1599,22 @@ volumetric 3D fiber ambient occlusion for shading only into BRNTRK02 binary form
 added bilingual anatomical names, abbreviations, fiber families, and course descriptions.
 
 
+public/atlases/mouse-ccfv3/LICENSE.txt
+Allen Mouse Brain Common Coordinate Framework v3 (CCFv3)
+© Allen Institute for Brain Science.
+Distributed under the Allen Institute Terms of Use (free for non-commercial and academic research with attribution):
+https://alleninstitute.org/terms-of-use/
+Primary citation: Wang et al., Cell 181(4):936-953.e20 (2020).
+
+
+public/atlases/macaque-nmt2/LICENSE.txt
+NIMH Macaque Template (NMT v2.1), CHARM & SARM Atlases
+Produced by the National Institute of Mental Health (NIH / NIMH) and collaborating institutions.
+Publicly distributed for open scientific research with citation attribution:
+https://afni.nimh.nih.gov/pub/dist/atlases/macaque/nmt/README.md
+Citations: Jung et al., NeuroImage 235:117997 (2021); Hartig et al., NeuroImage 235:117996 (2021).
+
+
 public/surface/mni152-glass-brain.bin.gz
 Gyral cortical + cerebellar + brainstem surface derived from TemplateFlow tpl-MNI152NLin2009cAsym_res-01_T1w.nii.gz and brain mask, nonlinearly warped to MNI152NLin6Asym via TemplateFlow tpl-MNI152NLin2009cAsym_from-MNI152NLin6Asym_mode-image_xfm.h5 (CC0 1.0 Public Domain Dedication).
 https://www.templateflow.org/

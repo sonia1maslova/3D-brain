@@ -35,6 +35,7 @@ export class BrainScene {
     this.regions = new Map();
     this.colors = new Map();
     this.selected = null;
+    this.selectedIds = new Set();
     this.hovered = null;
     this.networkRegions = new Set();
     this.networkColors = null;
@@ -115,7 +116,10 @@ export class BrainScene {
       this._pointerDown = null;
       if (!down || down.id !== event.pointerId || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return;
       const hit = this._pick(event);
-      if (hit && hit.id !== 0) this.onSelect(hit.id, hit.point.toArray());
+      if (hit && hit.id !== 0) {
+        const additive = Boolean(event.shiftKey || event.ctrlKey || event.metaKey);
+        this.onSelect(hit.id, hit.point.toArray(), { additive });
+      }
     };
     this._onPointerMove = (event) => {
       if (event.pointerType === 'touch' || event.buttons || performance.now() - (this._lastHoverTime || 0) < 45) return;
@@ -277,6 +281,7 @@ export class BrainScene {
     this._explodeMotion = null;
     this._explodeAnchors = null;
     this.selected = null;
+    this.selectedIds = new Set();
     if (this.hovered !== null) {
       this.hovered = null;
       this.onHover?.(null);
@@ -309,11 +314,44 @@ export class BrainScene {
     this.needsRender=true;
   }
 
-  select(id) {
-    if (id !== this.selected) this.suppressDeepReveal = false;
-    this.selected = id === null || id === undefined ? null : Number(id);
-    this.nativeLayer?.select(this.nativeVisible?this.selected:null);
-    this.tractLayer?.select(this.tractVisible && !this.nativeVisible ? this.selected : null);
+  select(id, extraIds = null) {
+    const nextIds = new Set();
+    let nextPrimary = null;
+    if (id instanceof Set || Array.isArray(id)) {
+      for (const item of id) {
+        const num = Number(item);
+        if (Number.isFinite(num)) {
+          nextIds.add(num);
+          nextPrimary = num;
+        }
+      }
+    } else if (id !== null && id !== undefined && Number.isFinite(Number(id))) {
+      nextPrimary = Number(id);
+      nextIds.add(nextPrimary);
+    }
+    if (extraIds) {
+      for (const item of extraIds) {
+        const num = Number(item);
+        if (Number.isFinite(num)) {
+          nextIds.add(num);
+          if (nextPrimary === null) nextPrimary = num;
+        }
+      }
+    }
+    const prevSize = this.selectedIds ? this.selectedIds.size : (this.selected !== null && this.selected !== undefined ? 1 : 0);
+    if (nextPrimary !== this.selected || nextIds.size !== prevSize) {
+      this.suppressDeepReveal = false;
+    }
+    this.selected = nextPrimary;
+    this.selectedIds = nextIds;
+    this.nativeLayer?.select(
+      this.nativeVisible ? this.selected : null,
+      this.nativeVisible ? this.selectedIds : null,
+    );
+    this.tractLayer?.select(
+      this.tractVisible && !this.nativeVisible ? this.selected : null,
+      this.tractVisible && !this.nativeVisible ? this.selectedIds : null,
+    );
     this._updateAppearance();
   }
 
@@ -612,7 +650,8 @@ export class BrainScene {
       for(const region of this.volume?.regions||[]){
         if(this.regions?.has(region.id)||region.bounds?.length!==6)continue;
         const side=this.regionHemispheres?.get(region.id);
-        if(!hemisphereVisible(side,settings)||this.options.isolate&&this.options.colorStyle!=='function'&&this.selected!==null&&region.id!==this.selected)continue;
+        const activeIds=this._activeSelectedIds();
+        if(!hemisphereVisible(side,settings)||this.options.isolate&&this.options.colorStyle!=='function'&&activeIds.size>0&&!activeIds.has(region.id))continue;
         const [ox, oy, oz] = this._regionDisplayOffset(region.id), b = region.bounds;
         for(const x of [b[0]-.5,b[3]+.5])for(const y of [b[1]-.5,b[4]+.5])for(const z of [b[2]-.5,b[5]+.5]){
           point.set(x,y,z).applyMatrix4(this.affine);point.x+=ox;point.y+=oy;point.z+=oz;bounds.expandByPoint(point);
@@ -979,18 +1018,27 @@ export class BrainScene {
     this._referenceShellBounds = null;
   }
 
+  _activeSelectedIds() {
+    if (this.selectedIds && this.selectedIds.size > 0) return this.selectedIds;
+    if (this.selected !== null && this.selected !== undefined) return new Set([this.selected]);
+    return new Set();
+  }
+
   isDepthRevealed() {
-    if (this.tractVisible && !this.nativeVisible && this.selected !== null && !this.suppressDeepReveal) {
+    const activeIds = this._activeSelectedIds();
+    if (this.tractVisible && !this.nativeVisible && activeIds.size > 0 && !this.suppressDeepReveal) {
       return true;
     }
-    return Boolean(this.options.depthReveal || this.options.searchFocusReveal ||
-      (!this.suppressDeepReveal && this.volume?.deepRegionIds?.has(this.selected)));
+    const anyDeepSelected = !this.suppressDeepReveal &&
+      [...activeIds].some(sid => this.volume?.deepRegionIds?.has(sid));
+    return Boolean(this.options.depthReveal || this.options.searchFocusReveal || anyDeepSelected);
   }
 
   _updateRegionAppearance(mesh) {
     const id = mesh.userData.regionId;
-    const selected = this.selected === id;
-    const hasSelection = this.selected !== null;
+    const activeIds = this._activeSelectedIds();
+    const selected = activeIds.has(id);
+    const hasSelection = activeIds.size > 0;
     const heatmap = this.options.colorStyle === 'function';
     const hemispheres = this._effectiveHemisphereDisplay();
     const side = this.regionHemispheres?.get(id);
@@ -1031,7 +1079,7 @@ export class BrainScene {
   _setRegionColorStyle(mesh) {
     const id = mesh.userData.regionId, { material } = mesh;
     const style = normalizeColorStyle(this.options.colorStyle);
-    const isSelected = this.selected === id;
+    const isSelected = this._activeSelectedIds().has(id);
     regionDisplayColor(material.color, this.colors.get(id), style, {
       selected: isSelected || (!this.networkColors && !this.networkDimOthers && this.networkRegions?.has(id)),
       networkColor: isSelected ? null : this.networkColors?.get(id) || null,
@@ -1159,7 +1207,9 @@ export class BrainScene {
     this.roiGroup?.updateMatrixWorld(true);this.surface?.updateMatrixWorld(true);
     const meshes = this.surfaceVisible && this.surface ? [this.surface] : [...this.regions.values()].filter(mesh => mesh.visible);
     const hits = this.raycaster.intersectObjects(meshes, false);
-    const preferDeepSelection = !this.surfaceVisible && this.options.colorStyle !== 'function' && this.volume?.deepRegionIds?.has(this.selected);
+    const activeIds = this._activeSelectedIds();
+    const preferDeepSelection = !this.surfaceVisible && this.options.colorStyle !== 'function' &&
+      [...activeIds].some(sid => this.volume?.deepRegionIds?.has(sid));
     let outerHit = null;
     for (const hit of hits) {
       const point=hit.object===this.surface?hit.point.clone():hit.object.worldToLocal(hit.point.clone());
@@ -1167,7 +1217,7 @@ export class BrainScene {
       const id = hit.object === this.surface ? this.surface.userData.faceLabels[Math.floor(hit.face.a / 3)] : hit.object.userData.regionId;
       if (!id) continue;
       const result = { id, point, displayPoint:hit.point.clone() };
-      if (!preferDeepSelection || id === this.selected) return result;
+      if (!preferDeepSelection || activeIds.has(id)) return result;
       outerHit ??= result;
     }
     return outerHit;
@@ -1280,13 +1330,15 @@ export class BrainScene {
     const geometry = this.surface.geometry;
     const labels = this.surface.userData.faceLabels;
     this._paintExternalColors();
-    const isolate = this.options.isolate && this.selected !== null && this.options.colorStyle !== 'function';
-    const indexState = `${isolate ? this.selected : 'all'}|${this.options.flipFaces}`;
+    const activeIds = this._activeSelectedIds();
+    const isolate = this.options.isolate && activeIds.size > 0 && this.options.colorStyle !== 'function';
+    const selectedKey = isolate ? [...activeIds].sort((a, b) => a - b).join(',') : 'all';
+    const indexState = `${selectedKey}|${this.options.flipFaces}`;
     if (this.surface.userData.indexState !== indexState) {
       if (isolate || this.options.flipFaces) {
         const activeIndices = [];
         for (let face = 0; face < labels.length; face++) {
-          if (isolate && labels[face] !== this.selected) continue;
+          if (isolate && !activeIds.has(labels[face])) continue;
           activeIndices.push(face * 3, face * 3 + (this.options.flipFaces ? 2 : 1), face * 3 + (this.options.flipFaces ? 1 : 2));
         }
         geometry.setIndex(activeIndices);
@@ -1308,7 +1360,7 @@ export class BrainScene {
   _paintExternalColors(changedIds) {
     const style = normalizeColorStyle(this.options.colorStyle);
     paintFaceColors(this.surface.geometry.getAttribute('color'), this.surface.userData.faceLabels, this.colors, {
-      style, selected: this.selected, network: this.networkRegions, networkColors: this.networkColors,
+      style, selected: this.selected, selectedIds: this._activeSelectedIds(), network: this.networkRegions, networkColors: this.networkColors,
       hovered: this.hovered, background: this.background, functionColors: this.functionColors
     }, changedIds);
     setConcavityStyle(this.surface.material, style);
@@ -1325,16 +1377,37 @@ export class BrainScene {
   }
 
   exportSelected() {
-    if(this.nativeVisible)return this.nativeLayer?.exportSelected()||'';
-    if(this.tractVisible)return this.tractLayer?.exportSelected()||'';
-    const mesh = this.regions.get(this.selected);
-    if (!mesh) return '';
-    const position = mesh.geometry.getAttribute('position');
-    const index = mesh.geometry.index;
-    const lines = [`# 3D_brain region ${this.selected}; world RAS coordinates in mm`, `# Display smoothing level: ${mesh.userData.smoothingLevel ?? 0}; original voxel labels are unchanged`, `# Reversed triangle winding: ${mesh.userData.flippedFaces}; coordinates are not mirrored`, `o region_${this.selected}`];
-    for (let i = 0; i < position.count; i++) lines.push(`v ${position.getX(i)} ${position.getY(i)} ${position.getZ(i)}`);
-    if (index) for (let i = 0; i < index.count; i += 3) lines.push(`f ${index.getX(i) + 1} ${index.getX(i + 1) + 1} ${index.getX(i + 2) + 1}`);
-    else for (let i = 0; i < position.count; i += 3) lines.push(`f ${i + 1} ${i + 2} ${i + 3}`);
+    if (this.nativeVisible) return this.nativeLayer?.exportSelected() || '';
+    if (this.tractVisible) return this.tractLayer?.exportSelected() || '';
+    const ids = [...this._activeSelectedIds()];
+    const meshes = ids.map(id => [id, this.regions.get(id)]).filter(([, mesh]) => Boolean(mesh));
+    if (!meshes.length) return '';
+    const first = meshes[0][1];
+    const headerId = ids.join(',');
+    const lines = [
+      `# 3D_brain region ${headerId}; world RAS coordinates in mm`,
+      `# Display smoothing level: ${first.userData.smoothingLevel ?? 0}; original voxel labels are unchanged`,
+      `# Reversed triangle winding: ${first.userData.flippedFaces}; coordinates are not mirrored`,
+    ];
+    let vertexOffset = 1;
+    for (const [id, mesh] of meshes) {
+      const position = mesh.geometry.getAttribute('position');
+      const index = mesh.geometry.index;
+      lines.push(`o region_${id}`);
+      for (let i = 0; i < position.count; i++) {
+        lines.push(`v ${position.getX(i)} ${position.getY(i)} ${position.getZ(i)}`);
+      }
+      if (index) {
+        for (let i = 0; i < index.count; i += 3) {
+          lines.push(`f ${index.getX(i) + vertexOffset} ${index.getX(i + 1) + vertexOffset} ${index.getX(i + 2) + vertexOffset}`);
+        }
+      } else {
+        for (let i = 0; i < position.count; i += 3) {
+          lines.push(`f ${i + vertexOffset} ${i + 1 + vertexOffset} ${i + 2 + vertexOffset}`);
+        }
+      }
+      vertexOffset += position.count;
+    }
     return lines.join('\n') + '\n';
   }
 

@@ -92,14 +92,15 @@ export function setConcavityStyle(material, style, surface = false) {
 }
 
 /** For non-indexed faces whose source label never changes when recolored. */
-export function paintFaceColors(attribute, faceLabels, baseColors, { style, selected, network, networkColors, hovered, background, functionColors }, changedIds = null) {
+export function paintFaceColors(attribute, faceLabels, baseColors, { style, selected, selectedIds = null, network, networkColors, hovered, background, functionColors }, changedIds = null) {
   const cache = new Map();
+  const hasSelection = selectedIds?.size ? true : selected !== null;
   let first = faceLabels.length, end = 0;
   for (let face = 0; face < faceLabels.length; face++) {
     const id = faceLabels[face];
     if (changedIds && !changedIds.has(id)) continue;
     if (!cache.has(id)) {
-      const isSelected = id !== 0 && selected === id;
+      const isSelected = id !== 0 && (selectedIds?.size ? selectedIds.has(id) : selected === id);
       const flatNetwork = id !== 0 && !networkColors && network?.has(id);
       const netColor = id !== 0 && !isSelected ? networkColors?.get(id) || null : null;
       const lit = isSelected || flatNetwork || Boolean(netColor);
@@ -110,7 +111,7 @@ export function paintFaceColors(attribute, faceLabels, baseColors, { style, sele
         unassigned: id === 0,
         heat: functionColors?.get(id)
       });
-      if (style === 'atlas' && background && selected !== null && !lit) display.lerp(background, 0.22);
+      if (style === 'atlas' && background && hasSelection && !lit) display.lerp(background, 0.22);
       cache.set(id, display);
     }
     const color = cache.get(id);

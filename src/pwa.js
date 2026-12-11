@@ -23,6 +23,7 @@ export function initPwa({
   onOpenFiles = async () => {},
   onCloseMenu = () => {},
   onTrackDownload = () => {},
+  swUrl = './sw.js',
 } = {}) {
   let deferredPrompt = null;
   let installed = isStandaloneMode(win);
@@ -161,8 +162,8 @@ export function initPwa({
     });
 
     // Register Service Worker on HTTPS / localhost only (never on file:// offline bundles).
-    if (isSwSupportedOrigin(win.location) && win.navigator?.serviceWorker?.register) {
-      win.navigator.serviceWorker.register('./sw.js')
+    if (swUrl && isSwSupportedOrigin(win.location) && win.navigator?.serviceWorker?.register) {
+      win.navigator.serviceWorker.register(swUrl)
         .then(() => { swRegistered = true; })
         .catch(() => { /* ignore registration issues in restricted environments */ });
     }

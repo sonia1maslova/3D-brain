@@ -1,0 +1,5 @@
+NIMH Macaque Template (NMT v2.1), CHARM & SARM Atlases
+Produced by the National Institute of Mental Health (NIH / NIMH) and collaborating institutions.
+Publicly distributed for open scientific research with citation attribution:
+https://afni.nimh.nih.gov/pub/dist/atlases/macaque/nmt/README.md
+Citations: Jung et al., NeuroImage 235:117997 (2021); Hartig et al., NeuroImage 235:117996 (2021).

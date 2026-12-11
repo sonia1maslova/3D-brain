@@ -12,7 +12,7 @@ function hexToRgb(hex) {
 // World RAS planes with nearest-neighbour sampling: label IDs are never interpolated.
 export class SliceViews {
   constructor(root, { onSelect, colorFor, getTone = () => 'light', getAccent = () => '#3b6cf6' }) {
-    this.onSelect=onSelect; this.colorFor=colorFor; this.getTone=getTone; this.getAccent=getAccent; this.world=[0,0,0]; this.selected=null;
+    this.onSelect=onSelect; this.colorFor=colorFor; this.getTone=getTone; this.getAccent=getAccent; this.world=[0,0,0]; this.selected=null; this.selectedIds=new Set();
     this.planes=[
       {name:'轴向',nameEn:'Axial',axis:2,u:0,v:1,h:['L','R'],vLabel:['A','P']},
       {name:'冠状',axis:1,nameEn:'Coronal',u:0,v:2,h:['L','R'],vLabel:['S','I']},
@@ -27,7 +27,7 @@ export class SliceViews {
         if(!this.volume)return;
         const r=p.canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
         const point=[...this.world];point[p.u]=this.min[p.u]+x*(this.max[p.u]-this.min[p.u]);point[p.v]=this.max[p.v]-y*(this.max[p.v]-this.min[p.v]);
-        this.world=point;this.onSelect(this.sample(point)||null,point);this.render();
+        this.world=point;this.onSelect(this.sample(point)||null,point,{additive:Boolean(e.shiftKey||e.ctrlKey||e.metaKey)});this.render();
       });
       p.canvas.addEventListener('wheel',e=>{if(!this.volume)return;e.preventDefault();this.world[p.axis]=Math.max(this.min[p.axis],Math.min(this.max[p.axis],this.world[p.axis]+Math.sign(e.deltaY)*Math.min(...this.volume.spacing)));this.render();},{passive:false});
     });
@@ -43,7 +43,7 @@ export class SliceViews {
     });
   }
   setVolume(volume){
-    this.volume=volume;this.selected=null;this.min=[Infinity,Infinity,Infinity];this.max=[-Infinity,-Infinity,-Infinity];
+    this.volume=volume;this.selected=null;this.selectedIds.clear();this.min=[Infinity,Infinity,Infinity];this.max=[-Infinity,-Infinity,-Infinity];
     for(const x of [-.5,volume.dims[0]-.5])for(const y of [-.5,volume.dims[1]-.5])for(const z of [-.5,volume.dims[2]-.5])voxelToWorld(volume,[x,y,z]).forEach((v,i)=>{this.min[i]=Math.min(this.min[i],v);this.max[i]=Math.max(this.max[i],v);});
     this.world=this.min.map((v,i)=>(v+this.max[i])/2);
     this.planes.forEach(p=>{p.slider.min=this.min[p.axis];p.slider.max=this.max[p.axis];p.slider.step=Math.min(...volume.spacing);});this.render();
@@ -54,7 +54,14 @@ export class SliceViews {
     const index=x+nx*(y+ny*z);
     return preferred&&regionLabelData(this.volume,preferred)[index]===preferred?preferred:this.volume.data[index];
   }
-  select(id,point){this.selected=id;if(point)this.world=point.map((x,i)=>Math.max(this.min[i],Math.min(this.max[i],x)));this.render();}
+  select(id,point,extraIds=null){
+    this.selected=id;
+    this.selectedIds=new Set();
+    if(id!==null&&id!==undefined)this.selectedIds.add(Number(id));
+    if(extraIds){for(const item of extraIds){const n=Number(item);if(Number.isFinite(n))this.selectedIds.add(n);}}
+    if(point)this.world=point.map((x,i)=>Math.max(this.min[i],Math.min(this.max[i],x)));
+    this.render();
+  }
   render(){
     if(!this.volume)return;
     const dark = this.getTone() === 'dark';
@@ -69,7 +76,7 @@ export class SliceViews {
         point[p.u]=this.min[p.u]+(x+.5)/w*ru;point[p.v]=this.max[p.v]-(y+.5)/h*rv;
         const id=this.sample(point,this.selected);let rgb=bgRgb;
         if(id!==0){
-          if(this.selected!==null&&id===this.selected){
+          if(this.selectedIds.size>0&&this.selectedIds.has(id)){
             rgb=accentRgb;
           }else{
             if(!palette.has(id)){
@@ -80,7 +87,7 @@ export class SliceViews {
                 : raw.map(n=>Math.min(255,Math.round(n*0.64+80))));
             }
             rgb=palette.get(id);
-            if(this.selected!==null){
+            if(this.selectedIds.size>0){
               // Keep unselected brain context bright and clear instead of crushing to black.
               rgb=dark
                 ? rgb.map(n=>Math.round(n*0.36+46))

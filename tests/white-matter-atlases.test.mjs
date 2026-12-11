@@ -350,6 +350,18 @@ test('TractStreamlineLayer pseudotube shader handles hover spotlight, fading, ra
   assert.match(obj, /^v /m);
   assert.match(obj, /^f /m);
 
+  // Multi-selection keeps both bundles vivid opaque and exports both into one OBJ.
+  layer.select(1, [2]);
+  assert.equal(afMat.transparent, false);
+  assert.equal(afMat.uniforms.uOpacity.value, 1);
+  assert.equal(ccMat.transparent, false);
+  assert.equal(ccMat.uniforms.uOpacity.value, 1);
+  assert.equal(ccMat.uniforms.uUseVertexColor.value, 1);
+  const multiObj = layer.exportSelected();
+  assert.match(multiObj, /^o tract_1/m);
+  assert.match(multiObj, /^o tract_2/m);
+  layer.select(1);
+
   // Ray-segment picking hits bundle 1 cleanly even at ultra-fine 0.10 mm radius.
   const raycaster = new THREE.Raycaster(
     new THREE.Vector3(-32, 0, 80),

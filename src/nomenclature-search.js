@@ -172,7 +172,7 @@ export function searchBrainNomenclature(data, query, { currentAtlasId = '', hemi
 }
 
 function withoutHemisphere(text) {
-  return String(text || '').replace(/(^|[\s_.-])(?:left|right|lh|rh|l|r)(?=$|[\s_.-])/gi, '$1')
+  return String(text || '').replace(/(^|[\s_.-])(?:left|right|lh|rh|cl|cr|sl|sr|l|r)(?=$|[\s_.-])/gi, '$1')
     .replace(/^[左右](?:侧|半球)?\s*/u, '').replace(/^[\s_.·-]+|[\s_.·-]+$/g, '').replace(/_{2,}/g, '_').trim();
 }
 

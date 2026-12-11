@@ -26,6 +26,7 @@ import { normalizeSmoothVox } from './geometry.js';
 import { ANATOMICAL_ATLAS, SCHAEFER_ATLAS, createAtlasLibrary } from './atlas-library.js';
 import { DEFAULT_TRACT_RADIUS_MM, normalizeTractRadius } from './tract-layer.js';
 import { createSoundEngine } from './sound-engine.js';
+import { createTactileSettingsController } from './tactile-settings.js';
 import { initFeedbackDialog } from './feedback.js';
 import { beijingDayKey, initVisitCounter } from './visit-counter.js';
 import { initStarBadge } from './star-badge.js';
@@ -42,10 +43,19 @@ const safeLocalStorage=(()=>{try{return window.localStorage;}catch{return null;}
 let uiLanguage=detectInitialUiLanguage({search:location.search,storage:safeLocalStorage,navigatorLanguage:navigator.language});
 const t=()=>UI_STRINGS[uiLanguage==='en'?'en':'zh'];
 const localeCode=()=>uiLanguage==='en'?'en-US':'zh-CN';
-let volume,labels=new Map(),selected=null,hoveredPreviewId=null,suppressedHoverId=null,worker,ready=false,hasSurface=false,toastTimer,loadToken=0,language=uiLanguage,smoothingBusy=false,smoothingRequest=0,smoothVox=3;
+const editionConfig = (typeof window !== 'undefined' && window.__BRAIN_EDITION__) || null;
+const isAnimalEdition = editionConfig?.id === 'animal';
+const activeAtlasCatalog = Array.isArray(editionConfig?.catalog)
+  ? editionConfig.catalog
+  : __ATLAS_CATALOG__;
+const defaultAtlasId = editionConfig?.defaultAtlasId || ANATOMICAL_ATLAS;
+const atlasStorageKey = editionConfig?.storageKey || undefined;
+const nomenclatureUrl = editionConfig?.nomenclatureUrl || 'nomenclature/brain-nomenclature.json';
+document.body.dataset.edition = isAnimalEdition ? 'animal' : 'human';
+let volume,labels=new Map(),selected=null,selectedIds=new Set(),multiSelectMode=false,hoveredPreviewId=null,suppressedHoverId=null,worker,ready=false,hasSurface=false,toastTimer,loadToken=0,language=uiLanguage,smoothingBusy=false,smoothingRequest=0,smoothVox=isAnimalEdition?2:3;
 let catalog=[],pickerMode='search',nearbyCandidates=[],rawPickWorld=null,candidateIds=[];
 let coordinateFocus=null, baseColorStyle='ivory', activeLens='region';
-const tissueColorStyles={'gray-matter':'ivory','white-matter':'soft','white-matter-streamlines':'atlas'};
+const tissueColorStyles={'gray-matter':'ivory','animal-gray-matter':'ivory','white-matter':'ivory','white-matter-streamlines':'atlas'};
 let lastAppliedStyleKey='gray-matter';
 let crossAtlas=null, pwa=null, embedBridge=null, copyLinkTimer=null;
 let mode='volume',nativeSession=null,volumeSession=null,nativePending=[],nativeParseToken=0;
@@ -53,19 +63,207 @@ const glassBrainAsset=typeof __GLASS_BRAIN_ASSET__!=='undefined'?__GLASS_BRAIN_A
 let glassBrainPromise=null,glassBrainMesh=null,glassBrainVisible=true,glassBrainOpacity=0.18;
 let tractRadius=DEFAULT_TRACT_RADIUS_MM;
 const isWhiteMatterVolume=()=>mode==='volume'&&volume?.tissue==='white-matter';
+const isPureAnatomyVolume=()=>mode==='volume'&&Boolean(volume?.anatomyOnly||volume?.tissue==='white-matter'||isAnimalEdition);
 const isStreamlineVolume=()=>mode==='volume'&&volume?.format==='streamlines';
-const activeStyleKey=()=>isStreamlineVolume()?'white-matter-streamlines':isWhiteMatterVolume()?'white-matter':'gray-matter';
+const activeStyleKey=()=>isStreamlineVolume()?'white-matter-streamlines':isWhiteMatterVolume()?'white-matter':isAnimalEdition?'animal-gray-matter':'gray-matter';
 const sound=createSoundEngine({window});
 const surfaceAssets=createSurfaceAssetStore(__SURFACE_ASSETS__);
 const functionalAssociations=__BUILTIN_FUNCTIONAL__,networkOverlap=__BUILTIN_NETWORKS__;
-const atlasLibrary=__ATLAS_CATALOG__.length&&location.protocol!=='file:'?createAtlasLibrary(__ATLAS_CATALOG__):null;
-const nomenclatureStore=createNomenclatureStore();
+const atlasLibrary=activeAtlasCatalog.length&&location.protocol!=='file:'?createAtlasLibrary(activeAtlasCatalog):null;
+const nomenclatureStore=createNomenclatureStore({url:nomenclatureUrl});
 let namedReference=null;
 nomenclatureStore.load().then(data=>{if(data && $('search').value && $('sidebar').classList.contains('open'))renderList();});
 const state={generated:0,total:0,source:'demo'};
 const activeRegions=()=>mode==='surface'?(nativeSession?.dataset.regions||[]):(volume?.regions||[]);
 const activeName=()=>mode==='surface'?nativeSession?.dataset.name:volume?.name;
 const canExport=id=>mode==='surface'?Boolean(scene?.nativeLayer?.regionMap.has(id)):isStreamlineVolume()?Boolean(scene?.tractLayer?.meshes.has(id)):Boolean(scene?.regions.has(id));
+const canExportSelection=()=>[...selectedIds].some(id=>canExport(id));
+const regionHemisphere=id=>{
+  if(id===null||id===undefined)return null;
+  if(mode==='surface')return nativeSession?.dataset.regions.find(row=>row.id===id)?.hemisphere||null;
+  return inferHemisphere(labels.get(id));
+};
+function normalizeBaseRegionKey(text){
+  return String(text||'')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[（(]\s*(?:left|right|lh|rh|cl|cr|sl|sr|l|r|左|右|左侧|右侧|左半球|右半球)\s*[)）]/giu,' ')
+    .replace(/(^|[\s_.-])(?:left|right|lh|rh|cl|cr|sl|sr|l|r)(?=$|[\s_.-])/gi,'$1')
+    .replace(/[左右](?:侧|半球)?/gu,' ')
+    .replace(/[^\p{L}\p{N}]+/gu,' ')
+    .trim();
+}
+function findContralateralRegion(id){
+  if(id===null||id===undefined)return null;
+  const side=regionHemisphere(id);
+  if(side!=='left'&&side!=='right')return null;
+  const opposite=side==='left'?'right':'left';
+  const regions=activeRegions();
+  const currentRegion=regions.find(row=>row.id===id);
+  const currentLabel=labels.get(id);
+  const targetKeys=new Set([
+    currentLabel?.name,
+    currentLabel?.nameEn,
+    currentLabel?.nameZh,
+    currentRegion?.sourceName,
+  ].map(normalizeBaseRegionKey).filter(Boolean));
+  if(!targetKeys.size)return null;
+  for(const candidate of regions){
+    if(candidate.id===id||selectedIds.has(candidate.id))continue;
+    if(regionHemisphere(candidate.id)!==opposite)continue;
+    const candLabel=labels.get(candidate.id);
+    const candKeys=[
+      candLabel?.name,
+      candLabel?.nameEn,
+      candLabel?.nameZh,
+      candidate.sourceName,
+    ].map(normalizeBaseRegionKey).filter(Boolean);
+    if(candKeys.some(key=>targetKeys.has(key))){
+      return {id:candidate.id,side:opposite};
+    }
+  }
+  return null;
+}
+function ensureSelectedHemispheresVisible(ids){
+  let hasLeft=false;
+  let hasRight=false;
+  for(const id of ids){
+    const side=regionHemisphere(id);
+    if(side==='left')hasLeft=true;
+    else if(side==='right')hasRight=true;
+  }
+  if(hasLeft&&hasRight)hemisphereControls.ensureVisible('both');
+  else if(hasLeft)hemisphereControls.ensureVisible('left');
+  else if(hasRight)hemisphereControls.ensureVisible('right');
+}
+function resolveSelectionSet(id,validIds,{additive=false,ids=null,keepSelection=false}={}){
+  if(ids!==null&&ids!==undefined){
+    const incoming=[...ids].filter(rid=>validIds.has(rid));
+    const nextIds=additive
+      ? new Set([...selectedIds].filter(rid=>validIds.has(rid)))
+      : new Set();
+    for(const rid of incoming)nextIds.add(rid);
+    const nextPrimary=id!==null&&id!==undefined&&nextIds.has(id)
+      ? id
+      : (incoming.at(-1)??[...nextIds].at(-1)??null);
+    return {nextPrimary,nextIds};
+  }
+  if(id===null||id===undefined){
+    return {nextPrimary:null,nextIds:new Set()};
+  }
+  if(!validIds.has(id)){
+    if(additive||keepSelection){
+      const kept=new Set([...selectedIds].filter(rid=>validIds.has(rid)));
+      const nextPrimary=kept.has(selected)?selected:([...kept].at(-1)??null);
+      return {nextPrimary,nextIds:kept};
+    }
+    return {nextPrimary:null,nextIds:new Set()};
+  }
+  if(keepSelection){
+    const nextIds=new Set([...selectedIds].filter(rid=>validIds.has(rid)));
+    nextIds.add(id);
+    return {nextPrimary:id,nextIds};
+  }
+  if(additive){
+    const nextIds=new Set([...selectedIds].filter(rid=>validIds.has(rid)));
+    if(nextIds.has(id)){
+      nextIds.delete(id);
+      if(!nextIds.size)return {nextPrimary:null,nextIds};
+      const nextPrimary=selected===id?[...nextIds].at(-1):selected;
+      return {nextPrimary:nextIds.has(nextPrimary)?nextPrimary:[...nextIds].at(-1),nextIds};
+    }
+    nextIds.add(id);
+    return {nextPrimary:id,nextIds};
+  }
+  return {nextPrimary:id,nextIds:new Set([id])};
+}
+function syncMultiSelectUI(){
+  const s=t();
+  const toggleBtn=$('multiSelectToggle');
+  if(toggleBtn){
+    toggleBtn.classList.toggle('active',multiSelectMode);
+    toggleBtn.setAttribute('aria-pressed',String(multiSelectMode));
+    toggleBtn.title=s.multiSelectTitle;
+    toggleBtn.textContent=s.multiSelectToggle;
+  }
+  const clearBtn=$('clearSelection');
+  if(clearBtn){
+    clearBtn.textContent=selectedIds.size>1
+      ? s.clearAllSelection(selectedIds.size)
+      : s.clearSelection;
+  }
+  const contraBtn=$('addContralateralBtn');
+  if(contraBtn){
+    const twin=selected!==null?findContralateralRegion(selected):null;
+    if(twin){
+      contraBtn.hidden=false;
+      contraBtn.dataset.targetId=String(twin.id);
+      contraBtn.textContent=twin.side==='left'?s.addLeftHemisphere:s.addRightHemisphere;
+      contraBtn.title=displayName(twin.id);
+    }else{
+      contraBtn.hidden=true;
+      delete contraBtn.dataset.targetId;
+    }
+  }
+  const chipsContainer=$('selectedChips');
+  if(!chipsContainer)return;
+  if(selectedIds.size<=1){
+    chipsContainer.hidden=true;
+    chipsContainer.replaceChildren();
+    return;
+  }
+  chipsContainer.hidden=false;
+  const fragment=document.createDocumentFragment();
+  const header=document.createElement('div');
+  header.className='selected-chips-head';
+  const countLabel=document.createElement('span');
+  countLabel.textContent=s.selectedCount(selectedIds.size);
+  header.append(countLabel);
+  fragment.append(header);
+
+  const list=document.createElement('div');
+  list.className='selected-chips-list';
+  for(const chipId of selectedIds){
+    const isPrimary=chipId===selected;
+    const chip=document.createElement('div');
+    chip.className='selected-chip'+(isPrimary?' active':'');
+    chip.dataset.regionId=String(chipId);
+
+    const focusBtn=document.createElement('button');
+    focusBtn.type='button';
+    focusBtn.className='selected-chip-focus';
+    if(isPrimary)focusBtn.setAttribute('aria-current','true');
+    const dot=document.createElement('span');
+    dot.className='selected-chip-dot';
+    dot.style.background=isPrimary?getSelectionColor():colorFor(chipId);
+    const labelSpan=document.createElement('span');
+    labelSpan.className='selected-chip-name';
+    labelSpan.textContent=displayName(chipId);
+    focusBtn.title=displayName(chipId);
+    focusBtn.append(dot,labelSpan);
+    focusBtn.onclick=()=>{
+      playRegionSound(chipId);
+      selectRegion(chipId,undefined,true,{keepSelection:true});
+    };
+
+    const removeBtn=document.createElement('button');
+    removeBtn.type='button';
+    removeBtn.className='selected-chip-remove';
+    removeBtn.setAttribute('aria-label',s.removeRegionChip(displayName(chipId)));
+    removeBtn.title=s.removeRegionChip(displayName(chipId));
+    removeBtn.textContent='×';
+    removeBtn.onclick=event=>{
+      event.stopPropagation();
+      sound.playLensSwitch();
+      selectRegion(chipId,undefined,true,{additive:true});
+    };
+
+    chip.append(focusBtn,removeBtn);
+    list.append(chip);
+  }
+  fragment.append(list);
+  chipsContainer.replaceChildren(fragment);
+}
 const nameFor=id=>labels.get(id)?.name||(uiLanguage==='en'?`Region ${id}`:`脑区 ${id}`);
 const colorFor=id=>labels.get(id)?.color||palette[Math.abs(id)%palette.length];
 const displayName=id=>regionName(labels.get(id),id,language);
@@ -76,6 +274,7 @@ function labelsCSV(){const quote=s=>'"'+String(s).replaceAll('"','""')+'"';retur
 let scene,analysisUI,customAnalysis,functionExplorer,feedbackDialog,visitCounter,starBadge;
 function clearSelectionAndFocus(){
   hoveredPreviewId=null;
+  multiSelectMode=false;
   clearCoordinate();
   selectRegion(null);
   rawPickWorld=null;
@@ -111,23 +310,27 @@ function syncRevealButton(){
   const button=$('toggleFocusReveal');
   button.hidden=mode!=='volume'||selected===null;
   const on=Boolean(scene?.isDepthRevealed());
-  button.textContent=on?t().opaqueBrain:t().fadeOthers;
+  button.textContent=t().fadeOthers;
+  button.title=on?t().opaqueBrain:t().fadeOthers;
   button.setAttribute('aria-pressed',String(on));
+  tactileSettings?.syncDepthOpacityGroup(on);
 }
 function syncLensUI(){
   syncRevealButton();
   const wm=isWhiteMatterVolume();
+  const pureAnatomy=isPureAnatomyVolume();
   const s=t();
   document.body.dataset.lens=activeLens;
   document.body.dataset.tissue=wm?'white-matter':'gray-matter';
-  $('lensFunction').hidden=wm;
-  $('functionMode').hidden=wm;
+  $('lensFunction').hidden=pureAnatomy;
+  $('functionMode').hidden=pureAnatomy;
+  if($('downloadsButton'))$('downloadsButton').hidden=isAnimalEdition;
   const regionSpan=$('lensRegion')?.querySelector('span');
   if(regionSpan)regionSpan.textContent=wm?s.lensTract:s.lensRegion;
   const networkSpan=$('lensNetwork')?.querySelector('span');
-  if(networkSpan)networkSpan.textContent=wm?s.lensTractFamily:s.lensNetwork;
+  if(networkSpan)networkSpan.textContent=wm?s.lensTractFamily:pureAnatomy?s.lensDivision:s.lensNetwork;
   const probeSpan=$('probeDockHint')?.querySelector('span:last-child');
-  if(probeSpan)probeSpan.textContent=wm?s.probeHintWhiteMatter:s.probeHint;
+  if(probeSpan)probeSpan.textContent=wm?s.probeHintWhiteMatter:isAnimalEdition?s.probeHintAnimal:s.probeHint;
   for(const [lens,btnId] of Object.entries(LENS_BUTTONS)){
     const btn=$(btnId);if(!btn)continue;
     const on=activeLens===lens;btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',String(on));
@@ -138,14 +341,14 @@ function syncLensUI(){
 }
 function setLens(next,{silent=false,openPicker=true}={}){
   const requested=Object.hasOwn(LENS_BUTTONS,next)?next:'region';
-  const valid=requested==='function'&&isWhiteMatterVolume()?'region':requested;
+  const valid=requested==='function'&&isPureAnatomyVolume()?'region':requested;
   const changed=activeLens!==valid;
   activeLens=valid;
   if(activeLens!=='function'&&functionExplorer?.active)functionExplorer.clear();
   if(activeLens!=='network'&&analysisUI?.state.highlight)analysisUI.clearHighlight();
   if(activeLens==='network'){
     clearCoordinate();
-    if(mode==='volume'&&selected!==null&&volume?.deepRegionIds?.has(selected))selectRegion(null);
+    if(!isPureAnatomyVolume()&&mode==='volume'&&selected!==null&&volume?.deepRegionIds?.has(selected))selectRegion(null);
   }
   syncLensUI();updateSelectedSwatch();analysisUI?.refresh();
   if(activeLens==='function'&&openPicker&&!functionExplorer?.active)openFunctionPicker();
@@ -193,6 +396,7 @@ function syncGlassBrainUI(){
   const opacityOut=$('glassBrainOpacityValue');
   const canShow=wm&&!scene?.surfaceVisible&&Boolean(glassBrainAsset)&&location.protocol!=='file:';
   if(setting)setting.hidden=!canShow;
+  tactileSettings?.syncWhiteMatterCard();
   if(visibleInput)visibleInput.checked=glassBrainVisible;
   if(opacityInput){
     opacityInput.value=String(Math.round(glassBrainOpacity*100));
@@ -220,25 +424,43 @@ function syncGlassBrainUI(){
 }
 try{
   const gizmo=mountOrientationGizmo($('orientationGizmo'),view=>scene?.alignView(view));
-  scene=new BrainScene($('scene'),{onSelect:(id,point)=>{setSearchReveal(false);pickLocation(id,point,true);},onHover:id=>handleHoverPreview(id),onViewChange:q=>gizmo.update(q)});
+  scene=new BrainScene($('scene'),{onSelect:(id,point,opts)=>{setSearchReveal(false);pickLocation(id,point,true,opts);},onHover:id=>handleHoverPreview(id),onViewChange:q=>gizmo.update(q)});
   $('orientationGizmo').hidden=false;
 }
 catch(e){$('loading').hidden=true;errorAt('meshStatus',e);$('scene').textContent=e.message;}
-let slices,accentTheme;
-const viewerBackground=initViewerBackground({document,scene,onChange:()=>slices?.render()});
+let slices,accentTheme,tactileSettings;
+const viewerBackground=initViewerBackground({document,scene,onChange:()=>{slices?.render();tactileSettings?.syncBackgroundTiles();}});
 const hemisphereControls=initHemisphereControls({document,scene,getLanguage:()=>uiLanguage,onChange:()=>{
   const view=hemisphereControls.state.effectiveMode;
-  if(selected!==null&&view!=='both'){
-    const side=mode==='surface'?nativeSession?.dataset.regions.find(r=>r.id===selected)?.hemisphere:inferHemisphere(labels.get(selected));
-    if(side!==view){selectRegion(null);scene?.resetView(undefined,{preserveDirection:true});}
+  if(selectedIds.size>0&&view!=='both'){
+    const remaining=[...selectedIds].filter(id=>regionHemisphere(id)===view);
+    if(!remaining.length){
+      selectRegion(null);
+      scene?.resetView(undefined,{preserveDirection:true});
+    }else if(remaining.length!==selectedIds.size){
+      const nextPrimary=remaining.includes(selected)?selected:remaining.at(-1);
+      selectRegion(nextPrimary,undefined,false,{ids:remaining});
+    }
   }
+  tactileSettings?.syncSegmented();
 }});
-slices=new SliceViews($('slices'),{onSelect:(id,point)=>pickLocation(id,point,true),colorFor,getTone:()=>document.documentElement.dataset.canvasTone||'light',getAccent:()=>getSelectionColor()});
+tactileSettings=createTactileSettingsController({
+  document,
+  getLanguage:()=>uiLanguage,
+  getTranslations:t,
+  onTick:()=>sound.playLensSwitch(),
+  onDrawerToggle:opening=>sound.playDrawerToggle(opening),
+});
+slices=new SliceViews($('slices'),{onSelect:(id,point,opts)=>pickLocation(id,point,true,opts),colorFor,getTone:()=>document.documentElement.dataset.canvasTone||'light',getAccent:()=>getSelectionColor()});
 function regionContext(id,region=id===null?null:activeRegions().find(row=>row.id===id)){
   const tissue=mode==='volume'?(volume?.tissue||'gray-matter'):'gray-matter';
+  const anatomyOnly=isPureAnatomyVolume();
+  const species=mode==='volume'?(volume?.species||'human'):'human';
+  const spaceLabelZh=mode==='volume'?(volume?.spaceLabelZh||null):null;
+  const spaceLabelEn=mode==='volume'?(volume?.spaceLabelEn||null):null;
   const tractFamilies=mode==='volume'?(volume?.tractFamilies||null):null;
   let tractMeta=null;
-  if(tissue==='white-matter'&&id!==null&&id!==undefined){
+  if(anatomyOnly&&id!==null&&id!==undefined){
     const labelRow=labels.get(id);
     if(labelRow){
       const family=(tractFamilies||[]).find(row=>row.id===labelRow.group)||null;
@@ -259,7 +481,7 @@ function regionContext(id,region=id===null?null:activeRegions().find(row=>row.id
       };
     }
   }
-  return {mode,labelId:id,tissue,tractFamilies,tractMeta,
+  return {mode,labelId:id,tissue,anatomyOnly,species,spaceLabelZh,spaceLabelEn,tractFamilies,tractMeta,
     atlasId:activeAtlasId(),atlasName:activeName()||'',
     source:mode==='surface'?nativeSession?.source:state.source,
     templateId:mode==='surface'?nativeSession?.dataset.template.id:null,
@@ -317,11 +539,12 @@ function updateSelectedSwatch(){
     ?(color?'#'+color.getHexString():'#eceee9'):previewOnly?colorFor(activeId):getSelectionColor();
   $('selectedColor').style.background=bg;
   $('reopenCardColor').style.background=bg;
-  $('reopenCardName').textContent=selected!==null?displayName(selected):coordinateFocus?`${mode==='surface'?(en?'Surface':'表面'):'MNI'} ${formatPoint(coordinateFocus.point)}`:s.reopenCard;
+  $('reopenCardName').textContent=selected!==null?(selectedIds.size>1?`${displayName(selected)} +${selectedIds.size-1}`:displayName(selected)):coordinateFocus?`${mode==='surface'?(en?'Surface':'表面'):'MNI'} ${formatPoint(coordinateFocus.point)}`:s.reopenCard;
   const wm=isWhiteMatterVolume();
+  const pureAnatomy=isPureAnatomyVolume();
   $('floatingCardKicker').textContent=previewOnly
     ?(activeLens==='probe'?(en?'Preview · Coordinate Probe':'悬停预览 · 坐标探针'):mode==='surface'?(en?'Preview · Surface Parcel':'悬停预览 · 表面分区'):wm?(en?'Preview · White-Matter Tract':'悬停预览 · 白质纤维束'):(en?'Hover Preview':'悬停预览'))
-    :coordinateFocus?s.kickerProbe:mode==='surface'?(en?'Surface Parcel':'表面分区'):activeLens==='network'?(wm?s.kickerTractFamily:s.kickerNetwork):activeLens==='function'?s.kickerFunction:(wm?s.kickerTract:s.kickerRegion);
+    :coordinateFocus?s.kickerProbe:mode==='surface'?(en?'Surface Parcel':'表面分区'):activeLens==='network'?(wm?s.kickerTractFamily:pureAnatomy?s.kickerDivision:s.kickerNetwork):activeLens==='function'?s.kickerFunction:(wm?s.kickerTract:s.kickerRegion);
   const badge=$('floatingPreviewBadge');
   if(badge)badge.textContent=activeLens==='probe'?(en?'Click to drop pin':'点击落点'):s.clickToPin;
 }
@@ -351,7 +574,12 @@ function handleHoverPreview(id){
   inspector.setHoverPreview(id);
   analysisUI?.refresh(id);
 }
-accentTheme=initAccentTheme({document,scene,onChange:()=>{updateSelectedSwatch();slices?.render();}});
+let accentThemeReady=false;
+accentTheme=initAccentTheme({document,scene,onChange:()=>{
+  updateSelectedSwatch();syncMultiSelectUI();slices?.render();
+  if(accentThemeReady)sound.playLensSwitch();
+}});
+accentThemeReady=true;
 function renderCustomAnalysis(){
   const en=uiLanguage==='en';
   const current=customAnalysis?.state||{status:'none',hasResult:false},active=mode==='volume'&&state.source==='user'&&current.status!=='none';
@@ -376,13 +604,14 @@ async function saveCustomAnalysis(){
 function setPickerMode(value){
   const en=uiLanguage==='en',s=t();
   const requested=value==='position'||value==='function'?value:'search';
-  pickerMode=requested==='function'&&isWhiteMatterVolume()?'search':requested;
+  pickerMode=requested==='function'&&isPureAnatomyVolume()?'search':requested;
   $('searchMode').setAttribute('aria-pressed',String(pickerMode==='search'));
   $('functionMode').setAttribute('aria-pressed',String(pickerMode==='function'));
   $('positionMode').setAttribute('aria-pressed',String(pickerMode==='position'));
   $('nameSearchControls').hidden=pickerMode!=='search';$('positionContext').hidden=pickerMode!=='position';
   $('functionSearchControls').hidden=pickerMode!=='function';
-  $('positionContext').querySelector('span').textContent=coordinateFocus?(en?'MNI152 Coordinate':'MNI152 坐标'):mode==='surface'?(en?'Surface Coordinate':'模板表面坐标'):s.pickedPosition;
+  const spaceCoordLabel=isAnimalEdition?(en?(volume?.spaceLabelEn||s.coordTitleAnimal):(volume?.spaceLabelZh||s.coordTitleAnimal)):(en?'MNI152 Coordinate':'MNI152 坐标');
+  $('positionContext').querySelector('span').textContent=coordinateFocus?spaceCoordLabel:mode==='surface'?(en?'Surface Coordinate':'模板表面坐标'):s.pickedPosition;
   $('pickCoordinates').textContent=rawPickWorld?(coordinateFocus?formatPoint(rawPickWorld):rawPickWorld.map(value=>value.toFixed(1)).join(', '))+' mm':s.notPickedYet;
   renderList();
 }
@@ -392,18 +621,26 @@ function nativePositionCandidates(id){
   return [region,...region.neighborIds.map(id=>regions.find(r=>r.id===id)).filter(Boolean).slice(0,8)]
     .map((r,index)=>({id:r.id,relation:index?'surface-neighbor':'hit',point:[...r.anchor]}));
 }
-function selectNativeRegion(id,point,reveal=false){
+function selectNativeRegion(id,point,reveal=false,{additive=false,ids=null,keepSelection=false}={}){
   if(!nativeSession)return;
   const en=uiLanguage==='en',s=t(),loc=localeCode();
-  if(id!==null&&id!==undefined)hoveredPreviewId=null;
-  const r=nativeSession.dataset.regions.find(r=>r.id===id);if(r)hemisphereControls.ensureVisible(r.hemisphere);selected=r?id:null;
-  nativeSession.selected=selected;nativeSession.point=r?[...(point||r.anchor)]:null;scene?.select(selected);
+  const validIds=new Set(nativeSession.dataset.regions.map(row=>row.id));
+  const {nextPrimary,nextIds}=resolveSelectionSet(id,validIds,{additive,ids,keepSelection});
+  if(nextPrimary!==null)hoveredPreviewId=null;
+  const r=nextPrimary!==null?nativeSession.dataset.regions.find(row=>row.id===nextPrimary):null;
+  selected=r?nextPrimary:null;
+  selectedIds=r?nextIds:new Set();
+  if(selectedIds.size>0)ensureSelectedHemispheresVisible(selectedIds);
+  nativeSession.selected=selected;
+  nativeSession.selectedIds=new Set(selectedIds);
+  nativeSession.point=r?[...(point||r.anchor)]:null;
+  scene?.select(selected,selectedIds);
   if(r){
-    $('selectedId').textContent=`ID ${id}`;$('selectedName').textContent=displayName(id);$('detailName').textContent=displayName(id);$('detailId').textContent=id;
+    $('selectedId').textContent=`ID ${selected}`;$('selectedName').textContent=displayName(selected);$('detailName').textContent=displayName(selected);$('detailId').textContent=selected;
     $('selectionHint').textContent=en
       ?`Canonical name: ${r.sourceName}; source ID ${r.sourceLabelId}; ${r.hemisphere==='left'?'Left':'Right'} hemisphere.`
       :`原始名称：${r.sourceName}；源标签 ${r.sourceLabelId}；${r.hemisphere==='left'?'左':'右'}半球。`;
-    $('detailAliases').textContent=[...new Set([labels.get(id)?.nameZh,labels.get(id)?.nameEn,...(labels.get(id)?.aliases||[])].filter(Boolean))].join(' · ')||s.noAliases;
+    $('detailAliases').textContent=[...new Set([labels.get(selected)?.nameZh,labels.get(selected)?.nameEn,...(labels.get(selected)?.aliases||[])].filter(Boolean))].join(' · ')||s.noAliases;
     $('voxelCount').textContent=r.vertexCount.toLocaleString(loc);
     $('regionVolume').textContent=r.areaMM2.toLocaleString(loc,{maximumFractionDigits:1});$('worldCoord').textContent=nativeSession.point.map(n=>n.toFixed(1)).join(', ');
   }else{
@@ -411,9 +648,9 @@ function selectNativeRegion(id,point,reveal=false){
     for(const key of ['voxelCount','regionVolume','worldCoord'])$(key).textContent='—';$('selectedColor').style.background='var(--control)';
   }
   for(const key of ['clearSelection','regionDetails','relatedRegions'])$(key).disabled=!r;
-  $('exportMesh').disabled=!r||!canExport(id);
-  document.querySelectorAll('.region-row').forEach(b=>{const active=Number(b.dataset.id)===selected;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
-  updateSelectedSwatch();syncLensUI();inspector.select(selected,{reveal});analysisUI.refresh();functionExplorer.renderResults();syncShareLinkButton();
+  $('exportMesh').disabled=!r||!canExportSelection();
+  document.querySelectorAll('.region-row').forEach(b=>{const active=selectedIds.has(Number(b.dataset.id));b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
+  syncMultiSelectUI();updateSelectedSwatch();syncLensUI();inspector.select(selected,{reveal});analysisUI.refresh();functionExplorer.renderResults();syncShareLinkButton();
   return nativeSession.point;
 }
 function updateModeUI(){
@@ -449,6 +686,7 @@ function updateModeUI(){
   updateSmoothingStatus();
   updateSmoothVoxUI();
   updateMeshRetentionUI();
+  tactileSettings?.syncAll({isRevealed:Boolean(scene?.isDepthRevealed())});
 }
 function refreshDatasetInfo(){
   const en=uiLanguage==='en',s=t(),loc=localeCode();
@@ -486,16 +724,16 @@ function restoreView(view){
 }
 function resetPicker(){clearCoordinate();rawPickWorld=null;nearbyCandidates=[];$('search').value='';$('hemisphere').value='all';setPickerMode('search');}
 function rememberVolume(){
-  if(mode==='volume'&&volume)volumeSession={labels,selected,point:[...slices.world],source:state.source,ready,view:viewSnapshot()};
+  if(mode==='volume'&&volume)volumeSession={labels,selected,selectedIds:new Set(selectedIds),point:[...slices.world],source:state.source,ready,view:viewSnapshot()};
 }
 function showVolume(){
   if(mode==='volume')return;
   clearHoverPreview();
   ++loadToken;
-  nativeSession.labels=labels;nativeSession.view=viewSnapshot();mode='volume';scene.setNativeVisible(false);
+  nativeSession.labels=labels;nativeSession.selectedIds=new Set(selectedIds);nativeSession.view=viewSnapshot();mode='volume';scene.setNativeVisible(false);
   if(!volume){if(atlasLibrary)loadCatalogAtlas(ANATOMICAL_ATLAS);else loadDemo();return;}
-  const saved=volumeSession;labels=saved?.labels||new Map();selected=saved?.selected??null;ready=Boolean(saved?.ready);state.source=saved?.source||'demo';
-  if(saved?.view)restoreView(saved.view);updateModeUI();refreshDatasetInfo();resetPicker();updateLabels();selectRegion(selected,saved?.point);slices.render();document.body.dataset.ready=ready?'true':'partial';
+  const saved=volumeSession;labels=saved?.labels||new Map();selected=saved?.selected??null;selectedIds=new Set(saved?.selectedIds||[]);ready=Boolean(saved?.ready);state.source=saved?.source||'demo';
+  if(saved?.view)restoreView(saved.view);updateModeUI();refreshDatasetInfo();resetPicker();updateLabels();selectRegion(selected,saved?.point,false,{ids:selectedIds});slices.render();document.body.dataset.ready=ready?'true':'partial';
 }
 async function showNative(){
   if(mode==='surface')return;
@@ -505,8 +743,8 @@ async function showNative(){
   const token=++loadToken;
   while(worker||smoothingBusy){await new Promise(resolve=>setTimeout(resolve,25));if(token!==loadToken)return;}
   if(token!==loadToken)return;
-  rememberVolume();mode='surface';labels=nativeSession.labels||nativeSession.dataset.labels;selected=nativeSession.selected;ready=true;state.source=nativeSession.source;
-  scene.setNativeVisible(true);restoreView(nativeSession.view);updateModeUI();refreshDatasetInfo();resetPicker();updateLabels();selectNativeRegion(selected,nativeSession.point);document.body.dataset.ready='true';
+  rememberVolume();mode='surface';labels=nativeSession.labels||nativeSession.dataset.labels;selected=nativeSession.selected;selectedIds=new Set(nativeSession.selectedIds||[]);ready=true;state.source=nativeSession.source;
+  scene.setNativeVisible(true);restoreView(nativeSession.view);updateModeUI();refreshDatasetInfo();resetPicker();updateLabels();selectNativeRegion(selected,nativeSession.point,false,{ids:selectedIds});document.body.dataset.ready='true';
 }
 async function commitNative(dataset,source,token){
   if(!scene)throw Error('三维视图无法启动，不能显示表面标签。');
@@ -518,7 +756,7 @@ async function commitNative(dataset,source,token){
   // leave the current labels, geometry and selection available.
   const regions=scene.setNativeDataset(dataset);dataset.regions=regions.map(r=>({...r,...dataset.regionSources.get(r.id)}));
   const view={opacity:1,isolate:false,wireframe:false,flipFaces:false,clip:1,boundaries:true};
-  nativeSession={dataset,labels:dataset.labels,selected:null,point:null,view,source};mode='surface';labels=dataset.labels;selected=null;ready=true;state.source=source;
+  nativeSession={dataset,labels:dataset.labels,selected:null,selectedIds:new Set(),point:null,view,source};mode='surface';labels=dataset.labels;selected=null;selectedIds=new Set();multiSelectMode=false;ready=true;state.source=source;
   restoreView(view);updateModeUI();refreshDatasetInfo();resetPicker();updateLabels();selectNativeRegion(null);$('loading').hidden=true;document.body.dataset.ready='true';return true;
 }
 async function loadNativeDemo(){
@@ -593,9 +831,10 @@ async function importNativeFiles(){
     if(await commitNative(dataset,'user',token))$('nativeImportDialog').close();
   }catch(e){errorAt('nativeImportError',e);}finally{button.disabled=false;button.textContent='载入表面标签';}
 }
-function pickLocation(id,point,reveal=false){
+function pickLocation(id,point,reveal=false,{additive=false}={}){
   namedReference=null;renderNameNotice();
-  if(activeLens!=='probe'&&id!==null&&id!==undefined&&selected===id){
+  const isAdditive=Boolean(additive||multiSelectMode);
+  if(activeLens!=='probe'&&!isAdditive&&id!==null&&id!==undefined&&selectedIds.size===1&&selected===id){
     suppressedHoverId=id;
     sound.playLensSwitch();
     clearSelectionAndFocus();
@@ -654,15 +893,22 @@ function pickLocation(id,point,reveal=false){
   clearCoordinate();
   if(mode==='surface'){
     if(!nativeSession||!Array.isArray(point))return;
-    playRegionSound(id);
-    rawPickWorld=[...point];nearbyCandidates=nativePositionCandidates(id);selectRegion(id,point,reveal);setPickerMode('position');setSidebar(false);return;
+    const removing=isAdditive&&selectedIds.has(id);
+    if(removing)sound.playLensSwitch();else playRegionSound(id);
+    rawPickWorld=[...point];nearbyCandidates=nativePositionCandidates(id);
+    selectRegion(id,point,reveal,{additive:isAdditive});
+    if(removing&&selected===null)suppressedHoverId=id;
+    setPickerMode('position');setSidebar(false);return;
   }
   if(!volume||!Array.isArray(point))return;
-  playRegionSound(id);
+  const removing=isAdditive&&selectedIds.has(id);
+  if(removing)sound.playLensSwitch();else playRegionSound(id);
   rawPickWorld=[...point];
   nearbyCandidates=isStreamlineVolume()?(scene?.tractLayer?.lookupCoordinate(rawPickWorld)?.candidates||[]):locationCandidates(volume,rawPickWorld,{hitId:id});
-  compareAtPoint(point);
-  selectRegion(id,point,reveal||Boolean(crossAtlas));setPickerMode('position');setSidebar(false);
+  if(!removing)compareAtPoint(point);
+  selectRegion(id,point,reveal||Boolean(crossAtlas),{additive:isAdditive});
+  if(removing&&selected===null)suppressedHoverId=id;
+  setPickerMode('position');setSidebar(false);
 }
 function openPositionCandidates(){
   if(mode==='surface'){
@@ -692,31 +938,35 @@ function coordinateVolume(){
 
 function updateCoordinateInput(parsed){
   const s=t(),query=parsed.kind!=='name', allowed=query&&Boolean(coordinateVolume());
+  const activeSpaceTag=isAnimalEdition?(volume?.atlasEntry?.space||'Stereotaxic'):'MNI152';
   $('hemisphere').hidden=query;
   $('locateCoordinate').hidden=!query;
   $('locateCoordinate').disabled=!allowed||parsed.kind!=='coordinate';
   $('locateCoordinate').textContent=mode==='surface'?s.locateSwitchVolume:s.locate;
   $('search').setAttribute('aria-invalid',String(parsed.kind==='invalid'));
   $('coordinateHint').textContent=parsed.kind==='invalid'?s.coordHintInvalid
-    :!query?s.coordHintDefault
-    :allowed?`${formatPoint(parsed.point)} mm · MNI152`
+    :!query?(isAnimalEdition?s.coordHintAnimal:s.coordHintDefault)
+    :allowed?`${formatPoint(parsed.point)} mm · ${activeSpaceTag}`
     :s.coordHintNeedMni;
 }
 
 function currentShareUrl(){
   if(mode==='surface'){
     if(nativeSession?.source!=='demo'||selected===null)return null;
-    return buildShareUrl({locationHref:location.href,mode:'surface',regionId:selected,lang:uiLanguage});
+    return buildShareUrl({locationHref:location.href,mode:'surface',regionId:selected,regionIds:[...selectedIds],lang:uiLanguage});
   }
   if(!volume||(state.source!=='atlas'&&state.source!=='demo'))return null;
   if(!coordinateFocus&&selected===null)return null;
   const atlasId=volume?.atlasEntry?.id||(state.source==='demo'?SCHAEFER_ATLAS:null);
+  const coordParam=volume?.atlasEntry?.space&&volume.atlasEntry.space!=='MNI152NLin6Asym'?'coord':'mni';
   return buildShareUrl({
     locationHref:location.href,
     mode:'volume',
     atlasId,
     regionId:selected,
+    regionIds:[...selectedIds],
     coordinate:coordinateFocus?.point||null,
+    coordParam,
     lens:activeLens,
     lang:uiLanguage,
   });
@@ -730,6 +980,7 @@ function emitEmbedState(){
     atlasId:mode==='volume'?volume?.atlasEntry?.id||(state.source==='demo'?SCHAEFER_ATLAS:null):null,
     atlasTitle:mode==='volume'?(volume?.atlasEntry?atlasTitleForLanguage(volume.atlasEntry,uiLanguage):volume?.name||null):nativeSession?.dataset?.name||null,
     regionId:selected,
+    regionIds:[...selectedIds],
     regionName:selected!==null?displayName(selected):null,
     regionNameZh:label?.nameZh||null,
     regionNameEn:label?.nameEn||label?.name||null,
@@ -768,6 +1019,7 @@ async function copyCurrentShareLink(){
   }
   const btn=$('copyShareLink');
   if(copied){
+    sound.playLensSwitch();
     if(btn){
       clearTimeout(copyLinkTimer);
       btn.classList.add('copied');btn.textContent=t().copyLinkCopied;
@@ -817,7 +1069,8 @@ function renderCoordinateProfile(open=false){
   updateSelectedSwatch();syncLensUI();syncShareLinkButton();
   if(!coordinateFocus)return;
   const focus=coordinateFocus, nearby=focus.candidates.filter(candidate=>candidate.relation==='nearby'||candidate.relation==='surface-neighbor');
-  $('coordinateHeadingTitle').textContent=focus.surface||mode==='surface'?s.coordTitleSurface:s.coordTitle;
+  const animalCoordHeading=uiLanguage==='en'?(volume?.spaceLabelEn||s.coordTitleAnimal):(volume?.spaceLabelZh||s.coordTitleAnimal);
+  $('coordinateHeadingTitle').textContent=focus.surface||mode==='surface'?s.coordTitleSurface:isAnimalEdition?animalCoordHeading:s.coordTitle;
   $('coordinatePoint').textContent=formatPoint(focus.point)+' mm';
   $('coordinateHit').textContent=focus.id===null?s.noHitLabel:s.hitLabel(focus.ids.map(displayName).join(sep));
   $('coordinateNearbyLabel').textContent=s.nearbyCount(nearby.length);
@@ -850,10 +1103,11 @@ function clearCoordinate(){
 
 function renderCrossAtlas(){
   const s=t(),sep=uiLanguage==='en'?', ':'、';
-  const section=$('crossAtlasProfile'),list=$('crossAtlasRows');
+  const section=$('crossAtlasProfile'),list=$('crossAtlasRows'),meta=$('crossAtlasMeta');
   section.hidden=!crossAtlas;
   list.replaceChildren();
-  if(!crossAtlas)return;
+  if(!crossAtlas){if(meta)meta.textContent='';return;}
+  if(meta)meta.textContent=crossAtlas.rows?s.crossAtlasCount(crossAtlas.rows.length):'…';
   const coordinate=crossAtlas.point.map(n=>Number(n.toFixed(2))).join(', ');
   $('crossAtlasPoint').textContent=coordinateFocus?crossAtlas.space:`${coordinate} mm · ${crossAtlas.space}`;
   if(!crossAtlas.rows){list.textContent=s.searchingPoint;return;}
@@ -901,22 +1155,41 @@ function actionButton(text,action){
   button.onclick=action;
   return button;
 }
-function focusNamedRegion(id){
+function focusNamedRegion(id,{additive=false,ids=null}={}){
   clearCoordinate();
   setSearchReveal(true);
   setLens('region',{silent:true});
-  const point=selectRegion(id,undefined,true);
-  if(point)scene?.focusRegion(id,point);
+  const point=selectRegion(id,undefined,true,{additive,ids});
+  if(point&&selectedIds.size<=1)scene?.focusRegion(selected,point);
   setSidebar(false);
 }
-async function openNamedParcel(row){
-  if(activeAtlasId()!==row.atlasId){
+async function openNamedParcel(row,{additive=false}={}){
+  const sameAtlas=activeAtlasId()===row.atlasId;
+  if(!sameAtlas){
     $('atlasChoice').value=row.atlasId;
     await loadCatalogAtlas(row.atlasId);
   }
   if(activeAtlasId()!==row.atlasId)return false;
-  focusNamedRegion(row.id);
+  focusNamedRegion(row.id,{additive:sameAtlas&&additive});
   return true;
+}
+async function openNamedParcels(rows,{additive=false}={}){
+  const valid=(rows||[]).filter(Boolean);
+  if(!valid.length)return false;
+  const atlasId=valid[0].atlasId;
+  const sameAtlas=activeAtlasId()===atlasId;
+  if(!sameAtlas){
+    $('atlasChoice').value=atlasId;
+    await loadCatalogAtlas(atlasId);
+  }
+  if(activeAtlasId()!==atlasId)return false;
+  const ids=valid.map(row=>row.id);
+  focusNamedRegion(ids[0],{additive:sameAtlas&&additive,ids});
+  return true;
+}
+function isGlobalAdditivePick(event,atlasId){
+  if(atlasId!==activeAtlasId()||selectedIds.size===0)return false;
+  return Boolean(event?.shiftKey||event?.ctrlKey||event?.metaKey||$('globalAdditiveToggle')?.checked||multiSelectMode);
 }
 function bilingual(row){
   return [row.zh||row.nameZh,row.en||row.nameEn].filter(Boolean).join(' · ');
@@ -975,9 +1248,9 @@ async function globalCoordinateAction(locate){
   return located;
 }
 function pickCandidate(action){
-  return async()=>{
+  return async event=>{
     const picker={query:globalInput.value,side:globalSide,atlas:globalAtlas};
-    if(await action()){
+    if(await action(event)){
       namedReference={...namedReference,picker};
       renderNameNotice();
     }
@@ -1018,12 +1291,20 @@ function renderGlobalMatches(fragment,result){
       for(const [side,label] of [['left','L · '+s.hemiLeft],['right','R · '+s.hemiRight],['midline',s.locate]]){
         const parcel=row[side];
         if(!parcel)continue;
-        const button=actionButton(label,pickCandidate(()=>openNamedParcel(parcel)));
+        const button=actionButton(label,pickCandidate(event=>openNamedParcel(parcel,{additive:isGlobalAdditivePick(event,atlasId)})));
         button.className='hemi-pick-btn cross-result';
         button.dataset.atlas=atlasId;
         button.dataset.region=parcel.id;
         button.title=parcel.sourceName+' ('+parcel.id+')';
         buttons.append(button);
+      }
+      if(row.left&&row.right){
+        const bilateralBtn=actionButton(s.bilateralPick,pickCandidate(event=>openNamedParcels([row.left,row.right],{additive:isGlobalAdditivePick(event,atlasId)})));
+        bilateralBtn.className='hemi-pick-btn cross-result bilateral-pick-btn';
+        bilateralBtn.dataset.atlas=atlasId;
+        bilateralBtn.dataset.regions=`${row.left.id},${row.right.id}`;
+        bilateralBtn.title=`${row.left.sourceName} + ${row.right.sourceName}`;
+        buttons.append(bilateralBtn);
       }
       el.append(text,buttons);
       card.append(el);
@@ -1077,22 +1358,24 @@ function renderList(){
   }
   candidateIds=rows.map(row=>row.entry.id);
   const fragment=document.createDocumentFragment();
-  rows.forEach(row=>{const r=row.entry,b=document.createElement('button');b.className='region-row'+(selected===r.id?' selected':'');b.dataset.id=r.id;b.setAttribute('aria-pressed',String(selected===r.id));b.style.setProperty('--region-color',colorFor(r.id));
+  rows.forEach(row=>{const r=row.entry,b=document.createElement('button'),isSelected=selectedIds.has(r.id);b.className='region-row'+(isSelected?' selected':'');b.dataset.id=r.id;b.setAttribute('aria-pressed',String(isSelected));b.style.setProperty('--region-color',colorFor(r.id));
     const dot=document.createElement('span');dot.className='swatch';const label=document.createElement('span'),name=document.createElement('span');name.className='name';name.textContent=displayName(r.id);label.append(name);
     const explanation=row.location
       ?(row.location.relation==='hit'?(en?'Clicked parcel':'点击区域'):row.location.relation==='contains'?(en?'Containing voxel':'所在体素'):row.location.relation==='surface-neighbor'?(en?'Adjacent parcel':'相邻分区'):(en?'Nearby region':'附近脑区'))
       :!query?'':row.kind==='synonym'?s.synonym+' · '+row.matchedText:row.kind==='alias'?(en?`Alias: ${row.matchedText}`:`别名：${row.matchedText}`):row.matchScope==='network'?(en?'Network parcel':'网络相关分区'):row.matchScope==='component'?(en?'Component match':'名称片段相关'):row.matchScope==='anatomical-related'?(en?'Related anatomy':'相关解剖分区'):row.kind==='fuzzy'?(en?'Approximate match':'近似名称'):row.kind==='partial'?(en?'Partial match':'名称相关'):(en?'Name match':'名称匹配');
     if(explanation){const reason=document.createElement('span');reason.className='match-reason';reason.textContent=explanation;label.append(reason);}
     b.title=`${r.canonicalName} · ID ${r.id}${row.matchedText?(en?'\nMatched: ':'\n匹配词：')+row.matchedText:''}`;
-    const id=document.createElement('span');id.className='id';id.textContent=r.id;b.append(dot,label,id);b.onclick=()=>{
+    const id=document.createElement('span');id.className='id';id.textContent=r.id;b.append(dot,label,id);b.onclick=event=>{
+      const isAdditive=Boolean(event?.shiftKey||event?.ctrlKey||event?.metaKey||multiSelectMode);
       const point=coordinateFocus&&row.location?.relation==='contains'?coordinateFocus.point:row.location?.point;
       if(!row.location||row.location.relation!=='contains')clearCoordinate();
       if(!row.location){rawPickWorld=null;nearbyCandidates=[];}
-      playRegionSound(r.id);
+      const removing=isAdditive&&selectedIds.has(r.id);
+      if(removing)sound.playLensSwitch();else playRegionSound(r.id);
       if(pickerMode==='search')setSearchReveal(Boolean(query));
-      const chosen=selectRegion(r.id,point,true);
-      if(!row.location&&chosen)scene?.focusRegion(r.id,chosen);
-      setSidebar(false);
+      const chosen=selectRegion(r.id,point,true,{additive:isAdditive});
+      if(!row.location&&chosen&&!isAdditive)scene?.focusRegion(r.id,chosen);
+      if(!isAdditive)setSidebar(false);
     };fragment.append(b);
   });
 
@@ -1105,37 +1388,43 @@ function closestVoxel(region){
   for(let z=b[2];z<=b[5];z++)for(let y=b[1];y<=b[4];y++)for(let x=b[0];x<=b[3];x++)if(data[x+d[0]*(y+d[1]*z)]===region.id){const dist=(x-c[0])**2+(y-c[1])**2+(z-c[2])**2;if(dist<best){best=dist;result=[x,y,z];}}
   region.anchor=result;return result;
 }
-function selectRegion(id,point,reveal=false){
-  if(id==null)setSearchReveal(false);
-  if(mode==='surface')return selectNativeRegion(id,point,reveal);
+function selectRegion(id,point,reveal=false,{additive=false,ids=null,keepSelection=false}={}){
+  if(mode==='surface')return selectNativeRegion(id,point,reveal,{additive,ids,keepSelection});
   if(!volume)return;
-  if(id!==null&&id!==undefined)hoveredPreviewId=null;
-  const r=volume.regions.find(r=>r.id===id);if(r)hemisphereControls.ensureVisible(inferHemisphere(labels.get(id)));selected=r?id:null;scene?.select(selected);
+  const validIds=new Set(volume.regions.map(row=>row.id));
+  const {nextPrimary,nextIds}=resolveSelectionSet(id,validIds,{additive,ids,keepSelection});
+  if(nextPrimary===null)setSearchReveal(false);
+  else hoveredPreviewId=null;
+  const r=nextPrimary!==null?volume.regions.find(row=>row.id===nextPrimary):null;
+  selected=r?nextPrimary:null;
+  selectedIds=r?nextIds:new Set();
+  if(selectedIds.size>0)ensureSelectedHemispheresVisible(selectedIds);
+  scene?.select(selected,selectedIds);
   if(r){
     const s=t(),loc=localeCode();
     if(isStreamlineVolume()){
       point=point||[...r.center];
-      $('selectedId').textContent=`ID ${id}`;$('selectedName').textContent=displayName(id);$('detailName').textContent=displayName(id);$('detailId').textContent=id;$('selectionHint').textContent=labels.has(id)?s.originalNamePrefix(nameFor(id)):s.noLabelHint;$('detailAliases').textContent=[...new Set([labels.get(id)?.nameZh,labels.get(id)?.nameEn,...(labels.get(id)?.aliases||[])].filter(Boolean))].join(' · ')||s.noAliases;
+      $('selectedId').textContent=`ID ${selected}`;$('selectedName').textContent=displayName(selected);$('detailName').textContent=displayName(selected);$('detailId').textContent=selected;$('selectionHint').textContent=labels.has(selected)?s.originalNamePrefix(nameFor(selected)):s.noLabelHint;$('detailAliases').textContent=[...new Set([labels.get(selected)?.nameZh,labels.get(selected)?.nameEn,...(labels.get(selected)?.aliases||[])].filter(Boolean))].join(' · ')||s.noAliases;
       $('voxelCount').textContent=(r.count||0).toLocaleString(loc);
       $('regionVolume').textContent=Number.isFinite(r.meanLengthMm)?`${r.meanLengthMm.toFixed(1)} mm`:'—';
       $('worldCoord').textContent=point.map(n=>n.toFixed(1)).join(', ');
     }else{
-      if(point&&slices.sample(point,id)!==id){
-        const ijk=worldToVoxel(volume,point).map(Math.round),d=volume.dims,data=regionLabelData(volume,id);let best=Infinity,inside;
+      if(point&&slices.sample(point,selected)!==selected){
+        const ijk=worldToVoxel(volume,point).map(Math.round),d=volume.dims,data=regionLabelData(volume,selected);let best=Infinity,inside;
         for(let z=ijk[2]-2;z<=ijk[2]+2;z++)for(let y=ijk[1]-2;y<=ijk[1]+2;y++)for(let x=ijk[0]-2;x<=ijk[0]+2;x++){
-          if(x<0||y<0||z<0||x>=d[0]||y>=d[1]||z>=d[2]||data[x+d[0]*(y+d[1]*z)]!==id)continue;
+          if(x<0||y<0||z<0||x>=d[0]||y>=d[1]||z>=d[2]||data[x+d[0]*(y+d[1]*z)]!==selected)continue;
           const candidate=voxelToWorld(volume,[x,y,z]),dist=candidate.reduce((sum,n,axis)=>sum+(n-point[axis])**2,0);if(dist<best){best=dist;inside=candidate;}
         }
         point=inside||voxelToWorld(volume,closestVoxel(r));
       }
-      point=point||voxelToWorld(volume,closestVoxel(r));$('selectedId').textContent=`ID ${id}`;$('selectedName').textContent=displayName(id);$('detailName').textContent=displayName(id);$('detailId').textContent=id;$('selectionHint').textContent=labels.has(id)?s.originalNamePrefix(nameFor(id)):s.noLabelHint;$('detailAliases').textContent=[...new Set([labels.get(id)?.nameZh,labels.get(id)?.nameEn,...(labels.get(id)?.aliases||[])].filter(Boolean))].join(' · ')||s.noAliases;$('voxelCount').textContent=r.count.toLocaleString(loc);$('regionVolume').textContent=(r.count*volume.voxelVolume).toLocaleString(loc,{maximumFractionDigits:1});$('worldCoord').textContent=point.map(n=>n.toFixed(1)).join(', ');
+      point=point||voxelToWorld(volume,closestVoxel(r));$('selectedId').textContent=`ID ${selected}`;$('selectedName').textContent=displayName(selected);$('detailName').textContent=displayName(selected);$('detailId').textContent=selected;$('selectionHint').textContent=labels.has(selected)?s.originalNamePrefix(nameFor(selected)):s.noLabelHint;$('detailAliases').textContent=[...new Set([labels.get(selected)?.nameZh,labels.get(selected)?.nameEn,...(labels.get(selected)?.aliases||[])].filter(Boolean))].join(' · ')||s.noAliases;$('voxelCount').textContent=r.count.toLocaleString(loc);$('regionVolume').textContent=(r.count*volume.voxelVolume).toLocaleString(loc,{maximumFractionDigits:1});$('worldCoord').textContent=point.map(n=>n.toFixed(1)).join(', ');
     }
   }else{const s=t();$('selectedId').textContent=s.unselected;$('selectedName').textContent=s.selectARegion;$('detailName').textContent='—';$('detailId').textContent='—';$('selectionHint').textContent='—';for(const key of ['voxelCount','regionVolume','worldCoord'])$(key).textContent='—';$('selectedColor').style.background='var(--control)';}
   $('clearSelection').disabled=!r;$('regionDetails').disabled=!r;$('relatedRegions').disabled=!r;
-  if(!isStreamlineVolume())slices.select(selected,point);
-  $('exportMesh').disabled=!r||!canExport(id)||smoothingBusy;
-  document.querySelectorAll('.region-row').forEach(b=>{const active=Number(b.dataset.id)===selected;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
-  updateSelectedSwatch();syncLensUI();inspector.select(selected,{reveal});analysisUI.refresh();functionExplorer.renderResults();syncShareLinkButton();
+  if(!isStreamlineVolume())slices.select(selected,point,selectedIds);
+  $('exportMesh').disabled=!r||!canExportSelection()||smoothingBusy;
+  document.querySelectorAll('.region-row').forEach(b=>{const active=selectedIds.has(Number(b.dataset.id));b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
+  syncMultiSelectUI();updateSelectedSwatch();syncLensUI();inspector.select(selected,{reveal});analysisUI.refresh();functionExplorer.renderResults();syncShareLinkButton();
   return point;
 }
 function updateLabels(){
@@ -1147,7 +1436,7 @@ function updateLabels(){
   else if(!isStreamlineVolume()){regions.forEach(r=>scene?.setRegionColor(r.id,colorFor(r.id)));slices.render();}
   const matched=regions.filter(r=>labels.has(r.id)).length,extra=[...labels.keys()].filter(id=>id!==0&&!regions.some(r=>r.id===id)).length;
   $('labelMatch').textContent=`${matched}/${regions.length}`;
-  if(selected!==null)selectRegion(selected,mode==='surface'?nativeSession.point:isStreamlineVolume()?undefined:slices.world);
+  if(selected!==null)selectRegion(selected,mode==='surface'?nativeSession.point:isStreamlineVolume()?undefined:slices.world,false,{keepSelection:true});
   analysisUI?.updateHighlightOptions();
   functionExplorer.refresh();renderList();renderCoordinateProfile();
   if(matched<regions.length||extra)toast(`名称表匹配 ${matched}/${regions.length} 个脑区${extra?`；另有 ${extra} 个编号未出现在图谱中`:''}。`);
@@ -1174,10 +1463,13 @@ function syncExplodeUI(){
   if(openBtn)openBtn.disabled=!st.supported;
   if(closeBtn)closeBtn.disabled=!st.supported||pct===0;
   if(note){
+    note.hidden=st.supported;
     note.textContent=st.supported
       ?s.explodeNote
       :st.reason==='native-surface'?s.explodeNoteSurface:s.explodeNoteExternal;
   }
+  const explodeBlock=$('explodeControlBlock');
+  if(explodeBlock)explodeBlock.title=st.supported?s.explodeNote:'';
 }
 function applyExplode(factor,{animate=false,playSound=false}={}){
   if(!scene)return;
@@ -1203,14 +1495,14 @@ function buildVolumeMeshes(v,{preserveState=false}={}){
   const currentWorker=worker,buildSmoothVox=smoothVox;
   worker.onmessage=async({data:m})=>{
     if(worker!==currentWorker)return;
-    if(m.type==='mesh'){scene.addRegion(m,colorFor(m.id));if(selected===m.id)$('exportMesh').disabled=false;}
+    if(m.type==='mesh'){scene.addRegion(m,colorFor(m.id));if(selectedIds.has(m.id))$('exportMesh').disabled=false;}
     if(m.type==='progress'){const cur=t(),curPrefix=buildSmoothVox>0?cur.buildingSmoothPrefix(buildSmoothVox):cur.buildingMeshes;state.generated=m.done;$('loadingText').textContent=`${curPrefix} ${m.done} / ${m.total}`;$('meshStatus').textContent=`${m.done} / ${cur.regionsUnit(m.total)}`;$('progress').value=m.done/m.total*100;}
     if(m.type==='done'){
       worker.terminate();worker=null;$('cancelBuild').disabled=true;$('loadingText').textContent=t().smoothingRegions;
       const smoothed=await applySmoothingLevel();
       if(volume!==v||smoothVox!==buildSmoothVox)return;
       ready=Boolean(smoothed);$('loading').hidden=true;$('cancelBuild').disabled=false;$('smoothing').disabled=Boolean(scene?.surfaceVisible);updateSmoothVoxUI();updateMeshRetentionUI();
-      $('exportMesh').disabled=selected===null||!canExport(selected);
+      $('exportMesh').disabled=selected===null||!canExportSelection();
       $('meshStatus').textContent=`${t().regionsUnit(v.regions.length)}${ready?'':(uiLanguage==='en'?' · Smoothing incomplete':' · 平滑未完成')}`;document.body.dataset.ready=ready?'true':'partial';
     }
     if(m.type==='error'){stopWorker();$('meshStatus').textContent=`${uiLanguage==='en'?'Interrupted':'生成中断'} · ${state.generated}/${state.total}`;toast(m.message);$('notice').textContent=m.message+(uiLanguage==='en'?' Completed meshes remain viewable; slices keep the full atlas.':' 已完成的脑区网格仍可查看，切片保留完整图谱。');document.body.dataset.ready='partial';}
@@ -1224,8 +1516,8 @@ async function loadVolume(v,newLabels,source='user'){
   clearCoordinate();
   customAnalysis?.reset();
   mode='volume';scene?.setNativeVisible(false);
-  stopWorker();volume=v;labels=newLabels||new Map();selected=null;hasSurface=false;state.source=source;state.generated=0;state.total=v.regions.length;
-  const nextStyleKey=v.format==='streamlines'?'white-matter-streamlines':v.tissue==='white-matter'?'white-matter':'gray-matter';
+  stopWorker();volume=v;labels=newLabels||new Map();selected=null;selectedIds=new Set();multiSelectMode=false;hasSurface=false;state.source=source;state.generated=0;state.total=v.regions.length;
+  const nextStyleKey=v.format==='streamlines'?'white-matter-streamlines':v.tissue==='white-matter'?'white-matter':isAnimalEdition?'animal-gray-matter':'gray-matter';
   if(nextStyleKey!==lastAppliedStyleKey){
     baseColorStyle=tissueColorStyles[nextStyleKey]||'ivory';
     $('colorStyle').value=baseColorStyle;
@@ -1233,7 +1525,7 @@ async function loadVolume(v,newLabels,source='user'){
     scene?.setOptions({colorStyle:baseColorStyle});
     lastAppliedStyleKey=nextStyleKey;
   }
-  if(v.tissue==='white-matter'&&activeLens==='function')setLens('region',{silent:true});
+  if((v.tissue==='white-matter'||v.anatomyOnly||isAnimalEdition)&&activeLens==='function')setLens('region',{silent:true});
   updateModeUI();
   // Capture the frozen demo's original keys before users replace its name table.
   v.analysisNames=source==='demo'||source==='atlas'?new Map([...labels].map(([id,label])=>[id,label.name])):null;
@@ -1336,6 +1628,7 @@ function updateSmoothVoxUI(){
   input.disabled=hidden||smoothingBusy||Boolean(worker);
   input.value=String(smoothVox);
   if(val)val.textContent=smoothVox>0?`${smoothVox} vox`:t().smoothVoxOff;
+  tactileSettings?.syncBadges();
 }
 function updateMeshRetentionUI(){
   const en=uiLanguage==='en',s=t(),loc=localeCode();
@@ -1354,6 +1647,8 @@ function updateMeshRetentionUI(){
   }else{
     $('meshRetentionStats').textContent=s.meshRetentionDefault;
   }
+  tactileSettings?.syncSegmented();
+  tactileSettings?.syncBadges();
 }
 async function applySmoothingLevel(){
   if(mode!=='volume')return false;
@@ -1366,7 +1661,7 @@ async function applySmoothingLevel(){
   finally{
     if(request===smoothingRequest){
       smoothingBusy=false;updateSmoothingStatus();updateSmoothVoxUI();updateMeshRetentionUI();
-      $('exportMesh').disabled=selected===null||!canExport(selected);
+      $('exportMesh').disabled=selected===null||!canExportSelection();
     }
   }
 }
@@ -1429,11 +1724,42 @@ function populateAtlasChoice(){
   }
   if(currentValue)select.value=currentValue;
 }
+function syncEditionUi(){
+  const s=t();
+  const brandTitle=document.querySelector('.brand strong');
+  if(brandTitle){
+    brandTitle.textContent=isAnimalEdition?(uiLanguage==='en'?'3D_brain Animal':'3D_brain 动物脑'):'3D_brain';
+  }
+  const editionLink=$('editionSwitch');
+  if(editionLink){
+    if(isAnimalEdition){
+      editionLink.hidden=false;
+      editionLink.href=editionConfig?.humanUrl||'../';
+      editionLink.textContent=s.humanEditionLink;
+      editionLink.title=s.humanEditionTitle;
+    }else if(location.protocol!=='file:'&&activeAtlasCatalog.length){
+      editionLink.hidden=false;
+      editionLink.href='./animal/';
+      editionLink.textContent=s.animalEditionLink;
+      editionLink.title=s.animalEditionTitle;
+    }else{
+      editionLink.hidden=true;
+    }
+  }
+  if(isAnimalEdition){
+    document.title=s.animalPageTitle;
+    if($('globalSearchInput'))$('globalSearchInput').placeholder=s.globalPlaceholderAnimal;
+    if($('coordinateHint')&&!$('search')?.value.trim())$('coordinateHint').textContent=s.coordHintAnimal;
+    if($('desktopAppBox'))$('desktopAppBox').hidden=true;
+    if($('downloadsButton'))$('downloadsButton').hidden=true;
+  }
+}
 function applyUiLanguage(next,{persist=true}={}){
   uiLanguage=next==='en'?'en':'zh';
   language=uiLanguage;
   if(persist){try{safeLocalStorage?.setItem(UI_LANG_STORAGE_KEY,uiLanguage);}catch{/* ignore */}}
   applyStaticI18n(document,uiLanguage);
+  syncEditionUi();
   syncRegionLanguageButtons();
   populateAtlasChoice();
   syncSoundToggle();
@@ -1442,6 +1768,7 @@ function applyUiLanguage(next,{persist=true}={}){
   slices?.setLanguage(uiLanguage);
   inspector.setLanguage();
   hemisphereControls.refresh();
+  tactileSettings?.syncAll({isRevealed:Boolean(scene?.isDepthRevealed())});
   analysisUI?.languageChanged();
   functionExplorer?.refresh();
   feedbackDialog?.setLanguage();
@@ -1455,16 +1782,17 @@ function applyUiLanguage(next,{persist=true}={}){
   renderCoordinateProfile();
   renderCrossAtlas();
   updateSelectedSwatch();
-  if(selected!==null)selectRegion(selected,mode==='surface'?nativeSession?.point:slices.volume?slices.world:undefined);
+  syncMultiSelectUI();
+  if(selected!==null)selectRegion(selected,mode==='surface'?nativeSession?.point:slices.volume?slices.world:undefined,false,{keepSelection:true});
   if(hoveredPreviewId!==null)handleHoverPreview(hoveredPreviewId);
 }
 if($('uiLangToggle'))$('uiLangToggle').onclick=()=>applyUiLanguage(uiLanguage==='en'?'zh':'en',{persist:true});
-document.querySelectorAll('[data-language]').forEach(button=>button.onclick=()=>{language=button.dataset.language;syncRegionLanguageButtons();renderList();selectRegion(selected,mode==='surface'?nativeSession.point:slices.volume?slices.world:undefined);analysisUI.languageChanged();renderCoordinateProfile();renderCrossAtlas();if(hoveredPreviewId!==null)handleHoverPreview(hoveredPreviewId);});
+document.querySelectorAll('[data-language]').forEach(button=>button.onclick=()=>{language=button.dataset.language;syncRegionLanguageButtons();renderList();selectRegion(selected,mode==='surface'?nativeSession.point:slices.volume?slices.world:undefined,false,{keepSelection:true});analysisUI.languageChanged();renderCoordinateProfile();renderCrossAtlas();if(hoveredPreviewId!==null)handleHoverPreview(hoveredPreviewId);});
 feedbackDialog=initFeedbackDialog({document,window,onToast:toast,getLanguage:()=>uiLanguage,getContext:()=>({
   mode,
   atlasName:activeName()||(mode==='volume'?atlasTitleForLanguage(volume?.atlasEntry,uiLanguage):'—'),
   lens:activeLens,
-  selectedRegion:selected!==null?`${displayName(selected)} (ID ${selected})`:t().unselected,
+  selectedRegion:selected!==null?(selectedIds.size>1?`${displayName(selected)} (ID ${selected}, +${selectedIds.size-1})`:`${displayName(selected)} (ID ${selected})`):t().unselected,
   coordinate:coordinateFocus?`${formatPoint(coordinateFocus.point)} mm`:(uiLanguage==='en'?'None':'无'),
   language,
   viewport:`${window.innerWidth} × ${window.innerHeight}`,
@@ -1538,7 +1866,7 @@ async function openLocalFiles(rawFiles){
 }
 const zoteroMeta = typeof __ZOTERO_PLUGIN_META__ !== 'undefined'
   ? __ZOTERO_PLUGIN_META__
-  : { version: '1.0.6', minVersion: '7.0', maxVersion: '11.*' };
+  : { version: '1.0.7', minVersion: '7.0', maxVersion: '11.*' };
 
 function syncZoteroDownloadUi() {
   const versions = [zoteroMeta.minVersion, zoteroMeta.maxVersion];
@@ -1595,6 +1923,7 @@ pwa = initPwa({
   onToast: toast,
   onOpenFiles: openLocalFiles,
   onCloseMenu: hidePopovers,
+  swUrl: isAnimalEdition ? '../sw.js' : './sw.js',
 });
 $('importButton').onclick=()=>openDialog(mode==='surface'?'nativeImportDialog':'importDialog');$('helpButton').onclick=()=>openDialog('helpDialog');$('infoButton').onclick=()=>openDialog('infoDialog');if($('moreInfo'))$('moreInfo').onclick=()=>openDialog('infoDialog');$('regionDetails').onclick=()=>openDialog('regionDialog');$('labelsButton').onclick=()=>{setSidebar(false);$('labelOnlyFile').click();};$('mobileList').onclick=()=>{if($('sidebar').classList.contains('open'))setSidebar(false);else{setPickerMode('search');setSidebar(true);}};$('closeList').onclick=$('sidebarBackdrop').onclick=()=>setSidebar(false);
 $('searchMode').onclick=()=>{setPickerMode('search');$('search').focus();};$('positionMode').onclick=openPositionCandidates;$('relatedRegions').onclick=openPositionCandidates;$('matchingInfo').onclick=()=>openDialog('matchingDialog');
@@ -1604,6 +1933,18 @@ $('exitFunctionHeatmap').onclick=()=>{functionExplorer.clear();$('lensRegion')?.
 $('nameSearchControls').onsubmit=event=>{event.preventDefault();locateFromSearch();};
 $('clearCoordinate').onclick=()=>{clearCoordinate();if(pickerMode==='position')setPickerMode('position');};
 $('search').oninput=renderList;$('hemisphere').onchange=renderList;$('clearSelection').onclick=clearSelectionAndFocus;$('demoButton').onclick=()=>{$('importDialog').close();loadDemo();};
+if($('multiSelectToggle'))$('multiSelectToggle').onclick=()=>{
+  multiSelectMode=!multiSelectMode;
+  syncMultiSelectUI();
+  sound.playLensSwitch();
+  if(multiSelectMode)toast(t().multiSelectEnabledToast);
+};
+if($('addContralateralBtn'))$('addContralateralBtn').onclick=()=>{
+  const targetId=Number($('addContralateralBtn').dataset.targetId);
+  if(!Number.isFinite(targetId))return;
+  playRegionSound(targetId);
+  selectRegion(targetId,undefined,true,{additive:true});
+};
 $('cancelBuild').onclick=()=>{stopWorker();$('meshStatus').textContent=`已停止 · ${state.generated}/${state.total}`;$('notice').textContent='网格生成已停止。切片仍使用完整图谱，可重新导入或载入演示后继续。';document.body.dataset.ready='partial';applySmoothingLevel();};
 $('loadFiles').onclick=async()=>{
   const button=$('loadFiles'),file=$('atlasFile').files[0],labelFile=$('labelsFile').files[0];$('importError').hidden=true;
@@ -1633,19 +1974,29 @@ $('loadSurface').onclick=async()=>{
   const button=$('loadSurface');button.disabled=true;button.textContent='正在映射标签…';
   try{if(file.size>128*1024*1024)throw Error('表面文件超过 128 MiB，请先减少三角形数量。');await new Promise(r=>setTimeout(r,40));const stats=await scene.setSurface(file,volume);hasSurface=true;surfaceMode(true);$('surfaceNote').textContent=`模板：${file.name}；${(stats.coverage*100).toFixed(1)}% 的三角面采样到标签。灰色区域未匹配。`;$('surfaceDialog').close();}catch(e){errorAt('surfaceError',e);}finally{button.disabled=false;button.textContent='载入并映射标签';}
 };
-['opacity','isolate','wireframe','clip'].forEach(id=>$(id).oninput=()=>{$('opacityValue').textContent=$('opacity').value+'%';scene?.setOptions({opacity:$('opacity').value/100,isolate:$('isolate').checked,wireframe:$('wireframe').checked,clip:$('clip').value/100});});
+['opacity','clip'].forEach(id=>$(id).oninput=()=>{
+  $('opacityValue').textContent=$('opacity').value+'%';
+  scene?.setOptions({opacity:$('opacity').value/100,isolate:$('isolate').checked,wireframe:$('wireframe').checked,clip:$('clip').value/100});
+  tactileSettings?.syncBadges();
+});
+['isolate','wireframe'].forEach(id=>$(id).onchange=()=>{
+  sound.playLensSwitch();
+  scene?.setOptions({opacity:$('opacity').value/100,isolate:$('isolate').checked,wireframe:$('wireframe').checked,clip:$('clip').value/100});
+  tactileSettings?.syncBadges();
+});
 $('depthOpacity').oninput=()=>{const pct=Number($('depthOpacity').value);$('depthOpacityValue').textContent=`${pct}%`;scene?.setOptions({depthOpacity:pct/100});};
 if($('explodeFactor'))$('explodeFactor').oninput=()=>applyExplode(Number($('explodeFactor').value)/100,{animate:false});
 if($('explodeOpenBtn'))$('explodeOpenBtn').onclick=()=>applyExplode(EXPLODE_PRESET,{animate:true,playSound:true});
 if($('explodeCloseBtn'))$('explodeCloseBtn').onclick=()=>applyExplode(0,{animate:true,playSound:true});
 if($('explodeToggle'))$('explodeToggle').onclick=()=>applyExplode((scene?.explodeState.factor||0)>0?0:EXPLODE_PRESET,{animate:true,playSound:true});
 syncExplodeUI();
-$('flipFaces').onchange=()=>scene?.setFaceOrientation($('flipFaces').checked);
+$('flipFaces').onchange=()=>{sound.playLensSwitch();scene?.setFaceOrientation($('flipFaces').checked);tactileSettings?.syncBadges();};
 $('colorStyle').onchange=()=>{
   baseColorStyle=normalizeColorStyle($('colorStyle').value);
   tissueColorStyles[activeStyleKey()]=baseColorStyle;
   if(functionExplorer.active)functionExplorer.clear();
   else scene?.setOptions({colorStyle:baseColorStyle});
+  tactileSettings?.syncSegmented();
 };
 if($('tractRadius')){
   $('tractRadius').oninput=()=>{
@@ -1657,6 +2008,7 @@ if($('tractRadius')){
 if($('glassBrainVisible')){
   $('glassBrainVisible').onchange=()=>{
     glassBrainVisible=$('glassBrainVisible').checked;
+    sound.playLensSwitch();
     syncGlassBrainUI();
   };
 }
@@ -1669,6 +2021,7 @@ if($('glassBrainOpacity')){
 }
 $('depthReveal').onchange=()=>{
   if(scene)scene.suppressDeepReveal=false;
+  sound.playLensSwitch();
   scene?.setOptions({depthReveal:$('depthReveal').checked});
   syncRevealButton();
 };
@@ -1677,11 +2030,12 @@ $('toggleFocusReveal').onclick=()=>{
   const enable=!scene.isDepthRevealed();
   scene.suppressDeepReveal=!enable;
   if(!enable)$('depthReveal').checked=false;
+  sound.playLensSwitch();
   scene.setOptions({searchFocusReveal:enable,depthReveal:$('depthReveal').checked});
   syncRevealButton();
 };
 $('resetView').onclick=()=>scene?.resetView();
-$('screenshot').onclick=()=>{if(scene)download(scene.screenshot(),'3D_brain.png');hidePopovers();};$('exportMesh').onclick=()=>{const obj=scene?.exportSelected();if(obj)download(obj,`region_${selected}.obj`);hidePopovers();};$('exportLabels').onclick=()=>{if(activeRegions().length)download(labelsCSV(),'brain_labels.csv','text/csv;charset=utf-8');hidePopovers();};$('downloadAtlas').onclick=()=>{
+$('screenshot').onclick=()=>{if(scene)download(scene.screenshot(),'3D_brain.png');hidePopovers();};$('exportMesh').onclick=()=>{const obj=scene?.exportSelected();if(obj){const ids=[...selectedIds];download(obj,ids.length>1?`regions_${ids.join('_')}.obj`:`region_${selected}.obj`);}hidePopovers();};$('exportLabels').onclick=()=>{if(activeRegions().length)download(labelsCSV(),'brain_labels.csv','text/csv;charset=utf-8');hidePopovers();};$('downloadAtlas').onclick=()=>{
   if(mode==='surface'){
     const files=nativeSession.dataset.sourceFiles;if(files.length===1)download(files[0].bytes,files[0].name,'application/octet-stream');
     else if(files.length)download(zipSync(Object.fromEntries(files.map(file=>[file.name,file.bytes]))),'surface_labels.zip','application/zip');
@@ -1693,7 +2047,8 @@ for(const template of surfaceAssets.manifest.templates){const option=document.cr
 $('nativeTemplate').onchange=()=>{$('nativeCustomGeometry').hidden=$('nativeTemplate').value!=='custom';};
 $('nativeLabels').onchange=previewNativeFiles;$('loadNativeFiles').onclick=importNativeFiles;$('nativeDemo').onclick=loadNativeDemo;
 $('volumeMode').onclick=showVolume;$('nativeMode').onclick=showNative;
-$('nativeBoundaries').onchange=()=>scene?.setOptions({boundaries:$('nativeBoundaries').checked});
+$('nativeBoundaries').onchange=()=>{sound.playLensSwitch();scene?.setOptions({boundaries:$('nativeBoundaries').checked});};
+tactileSettings?.syncAll({isRevealed:Boolean(scene?.isDepthRevealed())});
 $('nativeSamples').onclick=async()=>{
   try{
     const id=$('nativeTemplate').value,template=surfaceAssets.manifest.templates.find(item=>item.id===id)||surfaceAssets.manifest.templates[0],names=Object.values(template.demoLabels||{}).map(item=>item.file);
@@ -1719,9 +2074,12 @@ function renderGlobalSearch(){
   $('globalSearchStatus').textContent='';
   $('globalAtlasFilters').replaceChildren();
   if(!query){
-    fragment.append(nameElement('p',s.globalIntro));
+    fragment.append(nameElement('p',isAnimalEdition?s.globalIntroAnimal:s.globalIntro));
     const examples=nameElement('div','','global-examples');
-    for(const term of ['retrosplenial cortex','VWFA','SLF','钩束','Hippocampus','压后皮层','-42, 18, 24']){
+    const exampleTerms=isAnimalEdition
+      ? ['CA1','MOp','BLA','VTA','dlPFC','V1','LIP','海马','-2.7, -2.6, -2.8']
+      : ['retrosplenial cortex','VWFA','SLF','钩束','Hippocampus','压后皮层','-42, 18, 24'];
+    for(const term of exampleTerms){
       examples.append(actionButton(term,()=>{setPickerQuery(term);renderGlobalSearch();globalInput.focus();}));
     }
     fragment.append(examples);
@@ -1748,6 +2106,12 @@ function renderGlobalSearch(){
 }
 async function openGlobalSearch(){
   openDialog('globalSearchDialog');
+  const additiveWrap=$('globalAdditiveWrap');
+  const additiveToggle=$('globalAdditiveToggle');
+  if(additiveWrap&&additiveToggle){
+    additiveWrap.hidden=selectedIds.size===0;
+    additiveToggle.checked=selectedIds.size>0&&multiSelectMode;
+  }
   globalInput.focus();
   globalInput.select();
   globalLoading=!nomenclatureStore.data;
@@ -1803,7 +2167,7 @@ window.brainAtlasDebug=()=>({
   pending:Boolean(volume?.atlasPending),
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
-window.brainDebug={get scene(){return scene;},get state(){return {...state,mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),opacity:glassBrainOpacity},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
+window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),opacity:glassBrainOpacity},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
 let initialBootPromise=Promise.resolve(), liveQueue=null, liveCommandSeq=0;
 async function openQueryPicker(query,seq){
   await nomenclatureStore.load();
@@ -1813,13 +2177,21 @@ async function openQueryPicker(query,seq){
 }
 async function applyInitialDeepLink(link,seq){
   if(seq!==liveCommandSeq || !link?.hasDeepLink)return;
-  if(globalDialog.open && (link.coordinate||link.regionId!=null))globalDialog.close();
+  const requestedIds=Array.isArray(link.regionIds)&&link.regionIds.length
+    ? link.regionIds
+    : (link.regionId!==null&&link.regionId!==undefined?[link.regionId]:[]);
+  if(globalDialog.open && (link.coordinate||requestedIds.length))globalDialog.close();
   if(link.mode==='surface'){
     await loadNativeDemo();
     if(seq===liveCommandSeq&&mode==='surface'&&nativeSession){
-      if(link.regionId!==null){
-        const match=nativeSession.dataset.regions.find(r=>r.id===link.regionId||r.sourceLabelId===link.regionId);
-        if(match){setSearchReveal(true);selectNativeRegion(match.id,undefined,true);}
+      if(requestedIds.length){
+        const matched=requestedIds
+          .map(rid=>nativeSession.dataset.regions.find(r=>r.id===rid||r.sourceLabelId===rid))
+          .filter(Boolean);
+        if(matched.length){
+          setSearchReveal(true);
+          selectNativeRegion(matched[0].id,undefined,true,{ids:matched.map(m=>m.id)});
+        }
       }else if(link.regionQuery||link.query){
         await openQueryPicker(link.regionQuery||link.query,seq);
       }
@@ -1830,14 +2202,16 @@ async function applyInitialDeepLink(link,seq){
     if(!locateCoordinatePoint(link.coordinate,{silent:true}))toast(t().coordOutOfBounds);
     return;
   }
-  if(link.regionId!==null){
-    const match=volume?.regions?.find(r=>r.id===link.regionId);
-    if(match){
+  if(requestedIds.length){
+    const matched=requestedIds
+      .map(rid=>volume?.regions?.find(r=>r.id===rid))
+      .filter(Boolean);
+    if(matched.length){
       setSearchReveal(true);
-      const chosen=selectRegion(match.id,undefined,true);
-      if(chosen)scene?.focusRegion(match.id,chosen);
+      const chosen=selectRegion(matched[0].id,undefined,true,{ids:matched.map(m=>m.id)});
+      if(chosen&&matched.length===1)scene?.focusRegion(matched[0].id,chosen);
     }else{
-      toast(uiLanguage==='en'?`Region ID ${link.regionId} not found in this atlas.`:`当前图谱中未找到编号 ${link.regionId}。`);
+      toast(uiLanguage==='en'?`Region ID ${requestedIds.join(', ')} not found in this atlas.`:`当前图谱中未找到编号 ${requestedIds.join(', ')}。`);
     }
     return;
   }
@@ -1875,15 +2249,16 @@ if(atlasLibrary){
     deepLinkAtlasId:initialDeepLink.atlasId,
     storage:safeLocalStorage,
     availableAtlasIds,
-    fallbackId:ANATOMICAL_ATLAS,
+    fallbackId:defaultAtlasId,
+    storageKey:atlasStorageKey,
   });
   populateAtlasChoice();
-  $('atlasChoice').onchange=()=>{const id=$('atlasChoice').value;if(id){persistLastAtlasId(id,safeLocalStorage);loadCatalogAtlas(id);}else $('atlasChoice').value=volume?.atlasEntry?.id||'';};
+  $('atlasChoice').onchange=()=>{const id=$('atlasChoice').value;if(id){persistLastAtlasId(id,safeLocalStorage,atlasStorageKey);loadCatalogAtlas(id);}else $('atlasChoice').value=volume?.atlasEntry?.id||'';};
   $('atlasControl').hidden=false;
   $('atlasChoice').value=initialAtlasId;
   applyUiLanguage(initialDeepLink.lang||uiLanguage,{persist:false});
   initialBootPromise=loadCatalogAtlas(initialAtlasId).then(()=>applyInitialDeepLink(initialDeepLink,0));
-}else if(__ATLAS_CATALOG__.length){
+}else if(activeAtlasCatalog.length){
   applyUiLanguage(uiLanguage,{persist:false});
   $('loading').hidden=true;
   const link=document.createElement('a');link.href='index.html';link.textContent=uiLanguage==='en'?'Open offline single-file demo':'打开单文件离线演示';

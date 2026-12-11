@@ -156,7 +156,7 @@ export class NativeSurfaceLayer {
     this.background=new THREE.Color(background);
     this.data=buildNativeSurfaceGeometry(parts,labels);
     this.regions=this.data.regions;this.regionMap=new Map(this.regions.map(region=>[region.id,region]));
-    this.bounds=this.data.bounds.clone();this.displayBounds=this.bounds.clone();this.selected=null;
+    this.bounds=this.data.bounds.clone();this.displayBounds=this.bounds.clone();this.selected=null;this.selectedIds=new Set();
     this.hovered=null;
     this.hemisphereDisplay={mode:'both',gap:0};
     this._partBounds=parts.map(part=>{
@@ -191,7 +191,39 @@ export class NativeSurfaceLayer {
     this._updateAppearance();
   }
 
-  select(id){this.selected=id!==null&&this.regionMap.has(Number(id))?Number(id):null;this._updateAppearance();}
+  select(id, extraIds = null) {
+    const nextIds = new Set();
+    let nextPrimary = null;
+    if (id instanceof Set || Array.isArray(id)) {
+      for (const item of id) {
+        const num = Number(item);
+        if (this.regionMap.has(num)) {
+          nextIds.add(num);
+          nextPrimary = num;
+        }
+      }
+    } else if (id !== null && id !== undefined && this.regionMap.has(Number(id))) {
+      nextPrimary = Number(id);
+      nextIds.add(nextPrimary);
+    }
+    if (extraIds) {
+      for (const item of extraIds) {
+        const num = Number(item);
+        if (this.regionMap.has(num)) {
+          nextIds.add(num);
+          if (nextPrimary === null) nextPrimary = num;
+        }
+      }
+    }
+    this.selected = nextPrimary;
+    this.selectedIds = nextIds;
+    this._updateAppearance();
+  }
+
+  _selectionKey() {
+    if (!this.selectedIds.size) return 'none';
+    return [...this.selectedIds].sort((a, b) => a - b).join(',');
+  }
 
   setHovered(id) {
     const next = this.regionMap.has(id) ? id : null;
@@ -203,7 +235,7 @@ export class NativeSurfaceLayer {
 
   _paintColors(changedIds) {
     paintFaceColors(this.mesh.geometry.getAttribute('color'), this.data.faceLabels, this.colors, {
-      style: normalizeColorStyle(this.options.colorStyle), selected: this.selected,
+      style: normalizeColorStyle(this.options.colorStyle), selected: this.selected, selectedIds: this.selectedIds,
       network: this.options.networkRegions, networkColors: this.options.networkColors,
       hovered: this.hovered, background: this.background,
       functionColors: this.options.functionColors
@@ -215,7 +247,7 @@ export class NativeSurfaceLayer {
     const next=new THREE.Color(value);
     if(this.background.equals(next))return;
     this.background.copy(next);
-    if (this.options.colorStyle === 'atlas' && this.selected !== null) {
+    if (this.options.colorStyle === 'atlas' && this.selectedIds.size > 0) {
       this._colorRevision++;
       this._updateAppearance();
     }
@@ -299,22 +331,23 @@ export class NativeSurfaceLayer {
     if(!this._hemispherePieces)return;
     this.boundaryLines.visible=showBoundaries&&!split;
     const {faceParts,faceLabels,boundaryParts,boundaryLabels}=this.data;
-    const isolate=this.options.isolate&&this.selected!==null&&this.options.colorStyle!=='function';
-    const state=`${isolate?this.selected:'all'}|${Boolean(this.options.flipFaces)}`;
+    const isolate=this.options.isolate&&this.selectedIds.size>0&&this.options.colorStyle!=='function';
+    const selKey=isolate?this._selectionKey():'all';
+    const state=`${selKey}|${Boolean(this.options.flipFaces)}`;
     for(const piece of this._hemispherePieces){
       const visible=split&&(mode==='both'||mode===piece.hemisphere),offset=this._hemisphereOffset(piece.hemisphere);
       piece.mesh.visible=visible;piece.mesh.position.x=offset;piece.lines.position.x=offset;
       if(split&&piece.indexState!==state){
         let faces=0,segments=0;
-        for(let face=0;face<faceParts.length;face++)if(faceParts[face]===piece.partIndex&&(!isolate||faceLabels[face]===this.selected))faces++;
-        for(let segment=0;segment<boundaryParts.length;segment++)if(boundaryParts[segment]===piece.partIndex&&(!isolate||boundaryLabels[segment*2]===this.selected||boundaryLabels[segment*2+1]===this.selected))segments++;
+        for(let face=0;face<faceParts.length;face++)if(faceParts[face]===piece.partIndex&&(!isolate||this.selectedIds.has(faceLabels[face])))faces++;
+        for(let segment=0;segment<boundaryParts.length;segment++)if(boundaryParts[segment]===piece.partIndex&&(!isolate||this.selectedIds.has(boundaryLabels[segment*2])||this.selectedIds.has(boundaryLabels[segment*2+1])))segments++;
         const indices=new Uint32Array(faces*3),lineIndices=new Uint32Array(segments*2);let at=0,lineAt=0;
         for(let face=0;face<faceParts.length;face++){
-          if(faceParts[face]!==piece.partIndex||isolate&&faceLabels[face]!==this.selected)continue;
+          if(faceParts[face]!==piece.partIndex||isolate&&!this.selectedIds.has(faceLabels[face]))continue;
           indices[at++]=face*3;indices[at++]=face*3+(this.options.flipFaces?2:1);indices[at++]=face*3+(this.options.flipFaces?1:2);
         }
         for(let segment=0;segment<boundaryParts.length;segment++){
-          if(boundaryParts[segment]!==piece.partIndex||isolate&&boundaryLabels[segment*2]!==this.selected&&boundaryLabels[segment*2+1]!==this.selected)continue;
+          if(boundaryParts[segment]!==piece.partIndex||isolate&&!this.selectedIds.has(boundaryLabels[segment*2])&&!this.selectedIds.has(boundaryLabels[segment*2+1]))continue;
           lineIndices[lineAt++]=segment*2;lineIndices[lineAt++]=segment*2+1;
         }
         piece.mesh.geometry.setIndex(new THREE.BufferAttribute(indices,1));
@@ -333,23 +366,24 @@ export class NativeSurfaceLayer {
   }
 
   _updateAppearance(){
-    const {geometry,material}=this.mesh,options=this.options,selected=this.selected;
+    const {geometry,material}=this.mesh,options=this.options;
     const {faceLabels,boundaryLabels,boundaryPositions,boundaryNormals}=this.data;
     const style=normalizeColorStyle(options.colorStyle);
-    if(this._lastColorSelected!==selected||this._lastColorRevision!==this._colorRevision||
+    const selKey=this._selectionKey();
+    if(this._lastColorSelected!==selKey||this._lastColorRevision!==this._colorRevision||
         this._lastColorStyle!==style||this._lastNetworkRegions!==options.networkRegions||
         this._lastNetworkColors!==options.networkColors||this._lastFunctionColors!==options.functionColors){
       this._paintColors();
-      this._lastColorSelected=selected;this._lastColorRevision=this._colorRevision;
+      this._lastColorSelected=selKey;this._lastColorRevision=this._colorRevision;
       this._lastColorStyle=style;this._lastNetworkRegions=options.networkRegions;
       this._lastNetworkColors=options.networkColors;this._lastFunctionColors=options.functionColors;
     }
     setConcavityStyle(material,style,true);
-    const isolate=options.isolate&&selected!==null&&style!=='function',indexState=`${isolate?selected:'all'}|${Boolean(options.flipFaces)}`;
+    const isolate=options.isolate&&this.selectedIds.size>0&&style!=='function',indexState=`${isolate?selKey:'all'}|${Boolean(options.flipFaces)}`;
     if(this._indexState!==indexState){
       if(isolate||options.flipFaces){
         const active=[];
-        for(let face=0;face<faceLabels.length;face++)if(!isolate||faceLabels[face]===selected)active.push(face*3,face*3+(options.flipFaces?2:1),face*3+(options.flipFaces?1:2));
+        for(let face=0;face<faceLabels.length;face++)if(!isolate||this.selectedIds.has(faceLabels[face]))active.push(face*3,face*3+(options.flipFaces?2:1),face*3+(options.flipFaces?1:2));
         geometry.setIndex(active);
       }else geometry.setIndex(null);
       this._indexState=indexState;
@@ -363,11 +397,11 @@ export class NativeSurfaceLayer {
     }
     material.opacity=options.opacity;material.transparent=options.opacity<1;material.wireframe=Boolean(options.wireframe);
     material.clippingPlanes=options.clippingEnabled&&options.clipPlane?[options.clipPlane]:[];material.needsUpdate=true;
-    const boundaryState=isolate?selected:'all';
+    const boundaryState=isolate?selKey:'all';
     if(this._boundaryState!==boundaryState){
       if(isolate){
         const indices=[];
-        for(let segment=0;segment<boundaryLabels.length/2;segment++)if(boundaryLabels[segment*2]===selected||boundaryLabels[segment*2+1]===selected)indices.push(segment*2,segment*2+1);
+        for(let segment=0;segment<boundaryLabels.length/2;segment++)if(this.selectedIds.has(boundaryLabels[segment*2])||this.selectedIds.has(boundaryLabels[segment*2+1]))indices.push(segment*2,segment*2+1);
         this.boundaryLines.geometry.setIndex(indices);
         this._visibleBoundarySegments=indices.length/2;
       }else{this.boundaryLines.geometry.setIndex(null);this._visibleBoundarySegments=boundaryLabels.length/2;}
@@ -397,12 +431,13 @@ export class NativeSurfaceLayer {
   }
 
   exportSelected(){
-    if(this.selected===null)return '';
-    const lines=[`# 3D_brain native surface region ${this.selected}`,`# Coordinate space: ${this.metadata.space||this.metadata.template||'native surface display coordinates'}; no automatic voxel transform`,
-      '# Surface patch only; not a volumetric mask',`o surface_region_${this.selected}`];
+    if(!this.selectedIds.size)return '';
+    const ids=[...this.selectedIds];
+    const lines=[`# 3D_brain native surface region ${ids.join(',')}`,`# Coordinate space: ${this.metadata.space||this.metadata.template||'native surface display coordinates'}; no automatic voxel transform`,
+      '# Surface patch only; not a volumetric mask',`o surface_region_${ids.join('_')}`];
     let vertex=1;
     for(let face=0;face<this.data.faceLabels.length;face++){
-      if(this.data.faceLabels[face]!==this.selected)continue;
+      if(!this.selectedIds.has(this.data.faceLabels[face]))continue;
       const at=face*9;
       for(const offset of (this.options.flipFaces?[0,6,3]:[0,3,6]))lines.push(`v ${this.data.positions[at+offset]} ${this.data.positions[at+offset+1]} ${this.data.positions[at+offset+2]}`);
       lines.push(`f ${vertex} ${vertex+1} ${vertex+2}`);vertex+=3;

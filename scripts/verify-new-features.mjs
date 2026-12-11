@@ -26,9 +26,13 @@ const types = {
 const server = createServer((req, res) => {
   try {
     const rel = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '');
-    const path = resolve(root, rel || 'index.html');
+    let path = resolve(root, rel || 'index.html');
     if (!path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
-    const st = statSync(path);
+    let st = statSync(path);
+    if (st.isDirectory()) {
+      path = resolve(path, 'index.html');
+      st = statSync(path);
+    }
     if (!st.isFile()) { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'content-length': st.size, 'cache-control': 'no-store' });
     createReadStream(path).pipe(res);
@@ -148,7 +152,7 @@ try {
   const pluginLink = page.locator('#downloadZoteroAction');
   assert.equal(await pluginLink.getAttribute('href'), downloadPath);
   assert.equal(await pluginLink.getAttribute('download'), filename);
-  assert.match(await pluginLink.innerText(), /v1\.0\.6 · Zotero 7–11/);
+  assert.match(await pluginLink.innerText(), /v1\.0\.7 · Zotero 7–11/);
   const archive = await page.evaluate(async path => {
     const response = await fetch(path);
     const bytes = new Uint8Array(await response.arrayBuffer());
@@ -744,7 +748,7 @@ try {
   assert.equal(await page.evaluate(() => window.brainDebug.state.glassBrain.visible), true);
   await page.keyboard.press('Escape');
 
-  // Test white-matter global search ("钩束") & pure-anatomy card
+  // Test white-matter global search ("钩束") & pure-anatomy card + contralateral multi-select
   await page.locator('#globalSearchButton').click();
   await page.locator('#globalSearchInput').fill('钩束');
   const ufPick = page.locator('#globalSearchResults .hemi-pick-btn[data-atlas="hcp1065-tracts"]').first();
@@ -756,6 +760,14 @@ try {
   assert.doesNotMatch(wmCardText, /关联功能/);
   assert.doesNotMatch(wmCardText, /Yeo 7 覆盖/);
 
+  // Add contralateral white-matter tract via one-click button and confirm both bundles stay highlighted
+  assert.equal(await page.locator('#addContralateralBtn').isVisible(), true);
+  await page.locator('#addContralateralBtn').click();
+  await page.waitForFunction(() => window.brainDebug.state.selectedIds.length === 2, {}, { timeout: 5000 });
+  assert.equal(await page.locator('#selectedChips .selected-chip').count(), 2);
+  assert.equal(await page.evaluate(() => window.brainDebug.scene.tractLayer.selectedIds.size), 2);
+  assert.match(await page.evaluate(() => window.brainDebug.state.shareUrl), /region=\d+,\d+/);
+
   // Switch back to gray matter and confirm glass brain disappears & function/Yeo restore
   await page.selectOption('#atlasChoice', 'anatomical-mni152');
   await page.waitForFunction(() => window.brainAtlasDebug?.()?.id === 'anatomical-mni152' && document.body.dataset.ready === 'true', {}, { timeout: 60000 });
@@ -765,6 +777,134 @@ try {
   assert.equal(await page.locator('#lensRegion span').textContent(), '从脑区开始');
   assert.equal(await page.locator('#lensNetwork span').textContent(), '从网络开始');
   console.log('White-matter atlas (HCP-1065 streamlines), gyral glass brain shell, fiber-family pills & pure-anatomy cards verified.');
+
+  // 15. Multi-region selection in gray-matter atlas: bilateral search pick, chips focus/remove, multi-select mode, and ?region=a,b deep link
+  await page.locator('#globalSearchButton').click();
+  await page.locator('#globalSearchInput').fill('hippocampus');
+  const bilateralHipp = page.locator('#globalSearchResults .bilateral-pick-btn[data-atlas="anatomical-mni152"]').first();
+  await bilateralHipp.waitFor({ timeout: 20000 });
+  await bilateralHipp.click();
+  await page.waitForFunction(() => window.brainDebug.state.selectedIds.length === 2, {}, { timeout: 10000 });
+  const bilateralState = await page.evaluate(() => ({
+    selected: window.brainDebug.state.selected,
+    selectedIds: window.brainDebug.state.selectedIds,
+    sceneIds: [...window.brainDebug.scene.selectedIds],
+    shareUrl: window.brainDebug.state.shareUrl,
+  }));
+  assert.equal(bilateralState.selectedIds.length, 2);
+  assert.deepEqual(bilateralState.sceneIds, bilateralState.selectedIds);
+  assert.match(bilateralState.shareUrl, /atlas=anatomical-mni152&region=\d+,\d+/);
+  assert.equal(await page.locator('#selectedChips .selected-chip').count(), 2);
+
+  // Remove one chip -> other region remains selected; contralateral button reappears
+  await page.locator('#selectedChips .selected-chip .selected-chip-remove').first().click();
+  await page.waitForFunction(() => window.brainDebug.state.selectedIds.length === 1, {}, { timeout: 5000 });
+  assert.equal(await page.locator('#selectedChips').isVisible(), false);
+  assert.equal(await page.locator('#addContralateralBtn').isVisible(), true);
+
+  // Toggle multi-select mode, pick another region from atlas directory -> 2 regions selected and sidebar stays open
+  await page.locator('#multiSelectToggle').click();
+  assert.equal(await page.locator('#multiSelectToggle').getAttribute('aria-pressed'), 'true');
+  await page.locator('#mobileList').click();
+  await page.waitForSelector('#regionList .region-row', { timeout: 10000 });
+  const unselectedRow = page.locator('#regionList .region-row:not(.selected)').first();
+  await unselectedRow.click();
+  await page.waitForFunction(() => window.brainDebug.state.selectedIds.length === 2, {}, { timeout: 5000 });
+  assert.equal(await page.locator('#sidebar').evaluate(el => el.classList.contains('open')), true);
+  await page.locator('#closeList').click();
+
+  // Verify multi-region deep-link restores both selected regions on boot
+  const multiLinkPage = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1180, height: 780 } });
+  multiLinkPage.on('pageerror', e => errors.push(e.message));
+  multiLinkPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await multiLinkPage.route('**/api/visits', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
+  });
+  await multiLinkPage.route('**/api/stars', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: 14, incremented: false }) });
+  });
+  await multiLinkPage.goto(`${url}?atlas=glasser360&region=14,194`);
+  await multiLinkPage.waitForFunction(() => {
+    const st = window.brainDebug?.state;
+    return st && document.body.dataset.ready === 'true' && st.selectedIds?.length === 2;
+  }, {}, { timeout: 60000 });
+  const multiDeepIds = await multiLinkPage.evaluate(() => window.brainDebug.state.selectedIds);
+  assert.deepEqual(multiDeepIds, [14, 194]);
+  assert.equal(await multiLinkPage.locator('#selectedChips .selected-chip').count(), 2);
+  await multiLinkPage.close();
+  console.log('Multi-region selection (bilateral pick, chips, multi-select mode, WM contralateral & ?region=14,194 deep link) verified.');
+
+  // 16. Scheme C Animal Edition (/animal/): shared engine, Mouse Allen CCFv3 & Macaque NMT v2.1
+  assert.equal(await page.locator('#editionSwitch').isVisible(), true);
+  assert.equal(await page.locator('#editionSwitch').getAttribute('href'), './animal/');
+  const animalPage = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1280, height: 800 } });
+  animalPage.on('pageerror', e => errors.push(e.message));
+  animalPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await animalPage.route('**/api/visits', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
+  });
+  await animalPage.route('**/api/stars', async route => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: 14, incremented: false }) });
+  });
+  await animalPage.goto(`${url}animal/`);
+  await animalPage.waitForFunction(() => {
+    const st = window.brainDebug?.state;
+    return st && st.edition === 'animal' && st.species === 'mouse' && document.body.dataset.ready === 'true' && st.meshes === 146;
+  }, {}, { timeout: 60000 });
+  if (shotDir) await animalPage.screenshot({ path: resolve(shotDir, 'animal-mouse-idle.png') });
+  assert.equal(await animalPage.locator('#editionSwitch').getAttribute('href'), '../');
+  assert.equal(await animalPage.locator('#lensFunction').isVisible(), false);
+  assert.equal(await animalPage.locator('#downloadsButton').isVisible(), false);
+  assert.equal(await animalPage.locator('#lensNetwork span').textContent(), '按解剖大类');
+  const animalAtlasValues = await animalPage.locator('#atlasChoice option[value]:not([value=""])').evaluateAll(opts => opts.map(o => o.value));
+  assert.deepEqual(animalAtlasValues, ['mouse-ccfv3', 'macaque-nmt2']);
+
+  // Verify Mouse division pills (All + 7 divisions)
+  await animalPage.locator('#lensNetwork').click();
+  await animalPage.waitForTimeout(120);
+  assert.equal(await animalPage.locator('#networkPills .network-pill').count(), 8);
+  await animalPage.locator('#networkPills .network-pill[data-tract-family="hippocampus"]').click();
+  await animalPage.waitForTimeout(120);
+  assert.equal(await animalPage.evaluate(() => window.brainDebug.scene.networkDimOthers), true);
+  await animalPage.locator('#lensRegion').click();
+
+  // Search CA1 in Mouse CCFv3 and pick bilateral L+R -> pure anatomy card + Bregma coordinates
+  await animalPage.locator('#globalSearchButton').click();
+  await animalPage.locator('#globalSearchInput').fill('CA1');
+  const mouseCa1Both = animalPage.locator('#globalSearchResults .bilateral-pick-btn[data-atlas="mouse-ccfv3"]').first();
+  await mouseCa1Both.waitFor({ timeout: 20000 });
+  await mouseCa1Both.click();
+  await animalPage.waitForFunction(() => window.brainDebug.state.selectedIds.length === 2, {}, { timeout: 10000 });
+  await animalPage.waitForTimeout(180);
+  if (shotDir) await animalPage.screenshot({ path: resolve(shotDir, 'animal-mouse-ca1-bilateral.png') });
+  const mouseCard = await animalPage.locator('#regionSummary').textContent();
+  assert.match(mouseCard, /Bregma 立体定位 mm/);
+  assert.match(mouseCard, /海马结构/);
+  assert.doesNotMatch(mouseCard, /Yeo 7/);
+  assert.doesNotMatch(mouseCard, /关联功能/);
+
+  // Switch to Macaque NMT v2.1 (174 regions) and search dlPFC
+  await animalPage.selectOption('#atlasChoice', 'macaque-nmt2');
+  await animalPage.waitForFunction(() => {
+    const st = window.brainDebug?.state;
+    return st && window.brainAtlasDebug?.()?.id === 'macaque-nmt2' && st.species === 'macaque' && document.body.dataset.ready === 'true' && st.meshes === 174;
+  }, {}, { timeout: 60000 });
+  await animalPage.waitForTimeout(180);
+  if (shotDir) await animalPage.screenshot({ path: resolve(shotDir, 'animal-macaque-idle.png') });
+  await animalPage.locator('#globalSearchButton').click();
+  await animalPage.locator('#globalSearchInput').fill('dlPFC');
+  const macDlpfcBoth = animalPage.locator('#globalSearchResults .bilateral-pick-btn[data-atlas="macaque-nmt2"]').first();
+  await macDlpfcBoth.waitFor({ timeout: 20000 });
+  await macDlpfcBoth.click();
+  await animalPage.waitForFunction(() => window.brainDebug.state.selectedIds.length === 2, {}, { timeout: 10000 });
+  await animalPage.waitForTimeout(180);
+  if (shotDir) await animalPage.screenshot({ path: resolve(shotDir, 'animal-macaque-dlpfc-bilateral.png') });
+  const macCard = await animalPage.locator('#regionSummary').textContent();
+  assert.match(macCard, /NMT v2\.1 立体定位 mm/);
+  assert.match(macCard, /额叶皮层/);
+  assert.doesNotMatch(macCard, /Yeo 7/);
+  await animalPage.close();
+  console.log('Scheme C Animal Edition (/animal/: Mouse Allen CCFv3 146 & Macaque NMT v2.1 174) verified.');
 
   assert.deepEqual(errors, [], 'Page errors should be empty');
   console.log('Page and console errors: '+errors.length);

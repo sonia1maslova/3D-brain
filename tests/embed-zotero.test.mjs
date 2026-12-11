@@ -43,6 +43,18 @@ test('embed bridge detects ?embed=1 and parses live hashchange + postMessage com
   assert.equal(msgCmd.lang, 'en');
   assert.equal(parseMessageCommand({ type: 'other' }, { availableAtlasIds: ATLASES }), null);
 
+  const multiHashCmd = parseHashCommand('#atlas=glasser360&region=14,194&_=4', { availableAtlasIds: ATLASES });
+  assert.equal(multiHashCmd.atlasId, 'glasser360');
+  assert.equal(multiHashCmd.regionId, 14);
+  assert.deepEqual(multiHashCmd.regionIds, [14, 194]);
+
+  const multiMsgCmd = parseMessageCommand(
+    { type: '3d-brain:query', atlas: 'glasser360', region: [14, 194] },
+    { availableAtlasIds: ATLASES },
+  );
+  assert.equal(multiMsgCmd.regionId, 14);
+  assert.deepEqual(multiMsgCmd.regionIds, [14, 194]);
+
   const listeners = new Map();
   const received = [];
   const posted = [];
@@ -160,7 +172,16 @@ test('brain-query.js binds onto mutable scope even when globalThis is frozen (Zo
 test('companion uses the latest full URL until the corresponding browser document loads', async () => {
   const source = await readFile(resolve('zotero-plugin/content/companion.xhtml'),'utf8');
   const handlers = new Map(), browserHandlers = new Map(), urls = [], elements = new Map();
-  const element = () => ({ addEventListener() {}, append() {}, replaceChildren() {}, setAttribute() {} });
+  const element = () => {
+    const elListeners = new Map();
+    return {
+      addEventListener(type, fn) { elListeners.set(type, fn); },
+      click() { elListeners.get('click')?.(); },
+      append() {},
+      replaceChildren() {},
+      setAttribute() {},
+    };
+  };
   const browser = {
     addEventListener: (type, fn) => browserHandlers.set(type, fn),
     setAttribute: (key, value) => { if (key === 'src') urls.push(new URL(value)); },
@@ -173,13 +194,17 @@ test('companion uses the latest full URL until the corresponding browser documen
       return elements.get(id);
     },
   };
+  let minimizedCount = 0;
   const window = {
     arguments: [{ BrainQuery, payload: { query: 'original' } }],
     addEventListener: (type, fn) => handlers.set(type, fn),
+    minimize() { minimizedCount += 1; },
   };
   new Function('window','document', source.match(/<!\[CDATA\[([\s\S]+?)\]\]>/)[1])(window,document);
   window.updateBrainQuery({query:'first'});
   handlers.get('DOMContentLoaded')();
+  elements.get('minimizeBtn').click();
+  assert.equal(minimizedCount, 1);
   window.updateBrainQuery({query:'second'});
   browserHandlers.get('load')({originalTarget:{documentURI:urls[0].href}});
   window.updateBrainQuery({query:'third'});
@@ -216,7 +241,7 @@ test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm impor
   assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'brodmann'));
   assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'hcp1065-tracts'));
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
-  assert.equal(manifest.version, '1.0.6');
+  assert.equal(manifest.version, '1.0.7');
   assert.equal(manifest.applications.zotero.id, '3d-brain@3d-brain.pages.dev');
   assert.equal(manifest.applications.zotero.update_url, 'https://3d-brain.pages.dev/downloads/zotero-updates.json');
   assert.equal(manifest.applications.zotero.strict_min_version, '7.0');
@@ -238,6 +263,13 @@ test('built Zotero 7–11 XPI package has valid manifest, zero legacy .jsm impor
   const bootstrap = new TextDecoder().decode(entries['bootstrap.js']);
   assert.match(bootstrap, /registerChrome/);
   assert.match(bootstrap, /chromeHandle\?\.destruct/);
+  assert.match(bootstrap, /dialog=no/);
+  assert.match(bootstrap, /minimizable=yes/);
+  assert.match(bootstrap, /STATE_MINIMIZED/);
+  assert.match(bootstrap, /\.restore\(\)/);
   assert.doesNotMatch(bootstrap, /\.jsm['"]/i, 'bootstrap.js must not import legacy .jsm modules in Zotero 8+');
   assert.doesNotMatch(bootstrap, /[A-Z]:\\\\/i, 'bootstrap.js must not contain local absolute paths');
+  const companion = new TextDecoder().decode(entries['content/companion.xhtml']);
+  assert.match(companion, /id="minimizeBtn"/);
+  assert.match(companion, /window\.minimize\(\)/);
 });

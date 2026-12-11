@@ -45,6 +45,19 @@ export const ATLAS_ALIASES = Object.freeze({
   streamlines: 'hcp1065-tracts',
   wm: 'hcp1065-tracts',
   'white-matter': 'hcp1065-tracts',
+  mouse: 'mouse-ccfv3',
+  ccfv3: 'mouse-ccfv3',
+  allen: 'mouse-ccfv3',
+  'allen-mouse': 'mouse-ccfv3',
+  'mouse-ccfv3': 'mouse-ccfv3',
+  macaque: 'macaque-nmt2',
+  monkey: 'macaque-nmt2',
+  nmt: 'macaque-nmt2',
+  nmt2: 'macaque-nmt2',
+  nmtv2: 'macaque-nmt2',
+  charm: 'macaque-nmt2',
+  sarm: 'macaque-nmt2',
+  'macaque-nmt2': 'macaque-nmt2',
 });
 
 export function resolveAtlasId(raw, availableAtlasIds = []) {
@@ -66,6 +79,7 @@ export function parseDeepLink(search = '', { availableAtlasIds = [] } = {}) {
       atlasId: null,
       coordinate: null,
       regionId: null,
+      regionIds: null,
       regionQuery: null,
       query: null,
       mode: null,
@@ -90,11 +104,22 @@ export function parseDeepLink(search = '', { availableAtlasIds = [] } = {}) {
   }
 
   let regionId = null;
+  let regionIds = null;
   let regionQuery = null;
   const rawRegion = String(params.get('region') || '').trim();
   if (rawRegion) {
-    if (/^\d+$/.test(rawRegion)) regionId = Number(rawRegion);
-    else regionQuery = rawRegion;
+    if (/^\d+(?:\s*,\s*\d+)+$/.test(rawRegion)) {
+      const parsedIds = [...new Set(rawRegion.split(',').map(v => Number(v.trim())).filter(Number.isSafeInteger))];
+      if (parsedIds.length) {
+        regionId = parsedIds[0];
+        regionIds = parsedIds;
+      }
+    } else if (/^\d+$/.test(rawRegion)) {
+      regionId = Number(rawRegion);
+      regionIds = [regionId];
+    } else {
+      regionQuery = rawRegion;
+    }
   }
 
   let query = null;
@@ -109,21 +134,27 @@ export function parseDeepLink(search = '', { availableAtlasIds = [] } = {}) {
   }
 
   const hasDeepLink = Boolean(atlasId || coordinate || regionId !== null || regionQuery || query || mode || lens);
-  return { atlasId, coordinate, regionId, regionQuery, query, mode, lens, hasDeepLink };
+  return { atlasId, coordinate, regionId, regionIds, regionQuery, query, mode, lens, hasDeepLink };
 }
 
-export function chooseInitialAtlasId({ deepLinkAtlasId = null, storage = null, availableAtlasIds = [], fallbackId = '' } = {}) {
+export function chooseInitialAtlasId({
+  deepLinkAtlasId = null,
+  storage = null,
+  availableAtlasIds = [],
+  fallbackId = '',
+  storageKey = LAST_ATLAS_STORAGE_KEY,
+} = {}) {
   if (deepLinkAtlasId && availableAtlasIds.includes(deepLinkAtlasId)) return deepLinkAtlasId;
   try {
-    const stored = resolveAtlasId(storage?.getItem(LAST_ATLAS_STORAGE_KEY), availableAtlasIds);
+    const stored = resolveAtlasId(storage?.getItem(storageKey), availableAtlasIds);
     if (stored) return stored;
   } catch { /* ignore storage errors */ }
   return fallbackId;
 }
 
-export function persistLastAtlasId(id, storage = null) {
+export function persistLastAtlasId(id, storage = null, storageKey = LAST_ATLAS_STORAGE_KEY) {
   if (!id || !storage) return;
-  try { storage.setItem(LAST_ATLAS_STORAGE_KEY, String(id)); }
+  try { storage.setItem(storageKey, String(id)); }
   catch { /* ignore storage errors */ }
 }
 
@@ -139,7 +170,9 @@ export function buildShareUrl({
   mode = 'volume',
   atlasId = null,
   regionId = null,
+  regionIds = null,
   coordinate = null,
+  coordParam = 'mni',
   lens = null,
   lang = 'zh',
   canonicalOrigin = CANONICAL_APP_URL,
@@ -163,8 +196,14 @@ export function buildShareUrl({
     params.set('atlas', atlasId);
   }
 
+  const normalizedRegionIds = Array.isArray(regionIds) || regionIds instanceof Set
+    ? [...new Set([...regionIds].map(Number).filter(Number.isFinite))]
+    : [];
+
   if (mode !== 'surface' && Array.isArray(coordinate) && coordinate.length === 3 && coordinate.every(Number.isFinite)) {
-    params.set('mni', formatCoordParam(coordinate));
+    params.set(coordParam === 'coord' ? 'coord' : 'mni', formatCoordParam(coordinate));
+  } else if (normalizedRegionIds.length > 1) {
+    params.set('region', normalizedRegionIds.join(','));
   } else if (regionId !== null && regionId !== undefined && Number.isFinite(Number(regionId))) {
     params.set('region', String(regionId));
   } else if (lens && VALID_LENSES.has(lens) && lens !== 'region') {
@@ -173,6 +212,8 @@ export function buildShareUrl({
 
   if (lang === 'en') params.set('lang', 'en');
 
-  const query = params.toString().replace(/mni=([^&]+)/, m => m.replaceAll('%2C', ','));
+  const query = params.toString()
+    .replace(/(?:mni|coord)=([^&]+)/, m => m.replaceAll('%2C', ','))
+    .replace(/region=([^&]+)/, m => m.replaceAll('%2C', ','));
   return query ? `${base.href}?${query}` : base.href;
 }

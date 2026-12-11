@@ -115,6 +115,9 @@ var ThreeDBrainPlugin = {
 
     if (this.companionWindow && !this.companionWindow.closed) {
       try {
+        if (this.companionWindow.windowState === this.companionWindow.STATE_MINIMIZED) {
+          this.companionWindow.restore();
+        }
         if (typeof this.companionWindow.updateBrainQuery === 'function') {
           this.companionWindow.updateBrainQuery(merged);
         } else if (this.companionWindow.arguments?.[0]) {
@@ -149,11 +152,13 @@ var ThreeDBrainPlugin = {
       onSaveNote: opts => this.saveToZoteroNote(opts),
     };
 
+    const windowFeatures = 'chrome,dialog=no,resizable=yes,minimizable=yes,titlebar=yes,close=yes,centerscreen=yes,width=1040,height=740';
+
     try {
       this.companionWindow = mainWin.openDialog(
         'chrome://3d-brain/content/companion.xhtml',
         'three-d-brain-companion',
-        'chrome,resizable=yes,centerscreen=yes,width=1040,height=740',
+        windowFeatures,
         dialogArgs,
       );
     } catch (chromeErr) {
@@ -162,7 +167,7 @@ var ThreeDBrainPlugin = {
         this.companionWindow = mainWin.openDialog(
           this.rootURI + 'content/companion.xhtml',
           'three-d-brain-companion',
-          'chrome,resizable=yes,centerscreen=yes,width=1040,height=740',
+          windowFeatures,
           dialogArgs,
         );
       } catch (rootErr) {

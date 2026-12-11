@@ -50,6 +50,7 @@ body>:not(#templateNotice){display:none!important}
       <button id="settingsButton" class="hud-pill" popovertarget="displaySettings"><span data-i18n="displaySettings">显示设置</span> <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
       <button id="exportButton" class="hud-pill" popovertarget="exportMenu"><span data-i18n="exportBtn">导出</span> <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
       <button id="importButton" class="hud-pill" data-i18n="importVolume">导入图谱</button>
+      <a id="editionSwitch" class="hud-quiet edition-switch" href="./animal/" hidden>动物脑</a>
       <button id="feedbackButton" class="hud-quiet" type="button" data-i18n-title="feedbackTitle" title="意见反馈"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.5v-2.5H4.5A1.5 1.5 0 0 1 3 13V6a1.5 1.5 0 0 1 1.5-1.5Z"/></svg><span data-i18n="feedbackBtn">反馈</span></button>
       <button id="helpButton" class="hud-quiet" data-i18n="helpBtn">帮助</button>
     </div>
@@ -78,16 +79,30 @@ body>:not(#templateNotice){display:none!important}
           <div id="coordinateCandidates"></div>
         </details>
       </section>
+      <p id="profileEmpty" class="profile-empty" data-i18n="profileEmpty" hidden>点击大脑或切片即可探索。</p>
+      <div id="profileSelection" class="profile-selection" hidden>
+        <div id="selectedChips" class="selected-chips" hidden></div>
+        <div class="profile-heading"><span id="selectedColor" class="selected-color" aria-hidden="true"></span><h2 id="selectedName" data-i18n="selectARegion">选择一个脑区</h2><span id="selectedId" data-i18n="unselected">未选择</span></div>
+        <div id="regionSummary"></div>
+      </div>
       <details id="crossAtlasProfile" class="cross-atlas-profile" hidden>
-        <summary data-i18n="crossAtlasTitle">同点图谱对照</summary>
+        <summary><span data-i18n="crossAtlasTitle">同点图谱对照</span><span id="crossAtlasMeta" class="disclosure-meta"></span></summary>
         <output id="crossAtlasPoint"></output>
         <dl id="crossAtlasRows" aria-live="polite"></dl>
       </details>
-      <p id="profileEmpty" class="profile-empty" data-i18n="profileEmpty" hidden>点击大脑或切片即可探索。</p>
-      <div id="profileSelection" class="profile-selection" hidden>
-        <div class="profile-heading"><span id="selectedColor" class="selected-color" aria-hidden="true"></span><h2 id="selectedName" data-i18n="selectARegion">选择一个脑区</h2><span id="selectedId" data-i18n="unselected">未选择</span></div>
-        <div id="regionSummary"></div>
-        <div class="profile-actions"><button id="toggleFocusReveal" type="button" class="quiet" hidden></button><button id="probeSwitchToRegion" class="quiet" type="button" data-i18n="probeSwitchToRegion" hidden>切到完整脑区</button><button id="relatedRegions" class="quiet" data-i18n="relatedRegions" disabled>相关名称</button><button id="regionDetails" class="quiet" disabled><span data-i18n="fullData">完整数据</span> <span aria-hidden="true">↗</span></button><button id="analysisButton" class="quiet" hidden>分析</button><button id="clearSelection" class="quiet" data-i18n="clearSelection" disabled>取消选择</button></div>
+    </div>
+    <div id="profileActionsFooter" class="profile-actions" hidden>
+      <div class="profile-actions-grid">
+        <button id="multiSelectToggle" type="button" class="quiet" aria-pressed="false" data-i18n="multiSelectToggle" data-i18n-title="multiSelectTitle">多选叠加</button>
+        <button id="toggleFocusReveal" type="button" class="quiet" hidden></button>
+        <button id="addContralateralBtn" type="button" class="quiet" hidden></button>
+        <button id="probeSwitchToRegion" class="quiet" type="button" data-i18n="probeSwitchToRegion" hidden>切到完整脑区</button>
+        <button id="regionDetails" class="quiet" disabled><span data-i18n="fullData">完整数据</span> <span aria-hidden="true">↗</span></button>
+        <button id="analysisButton" class="quiet" hidden>分析</button>
+      </div>
+      <div class="profile-actions-foot">
+        <button id="relatedRegions" class="card-foot-link" type="button" data-i18n="relatedRegions" disabled>相关名称</button>
+        <button id="clearSelection" class="card-foot-link card-foot-clear" type="button" data-i18n="clearSelection" disabled>取消选择</button>
       </div>
     </div>
   </aside>
@@ -182,6 +197,7 @@ body>:not(#templateNotice){display:none!important}
     <button data-side="left" aria-pressed="false" data-i18n="hemiLeft">左半球</button>
     <button data-side="right" aria-pressed="false" data-i18n="hemiRight">右半球</button>
   </div>
+  <label id="globalAdditiveWrap" class="global-additive-toggle" hidden><input id="globalAdditiveToggle" type="checkbox"><span data-i18n="globalAdditiveLabel">叠加到当前同图谱选区（也可按住 Shift / Ctrl 点击）</span></label>
   <div id="globalAtlasFilters" class="global-filters"></div>
   <output id="globalSearchStatus" aria-live="polite"></output>
   <div id="globalSearchResults"></div>
@@ -211,70 +227,119 @@ body>:not(#templateNotice){display:none!important}
   <p class="control-note" data-i18n="networkFilterNote">仅隐藏或显示卡片中的网络行；覆盖比例仍以完整脑区为分母。</p>
 </div>
 
-<!-- Decluttered, Hierarchically Structured Display Settings Popover -->
+<!-- Decluttered, Hierarchically Structured Display Settings Popover (Porcelain B+) -->
 <div id="displaySettings" popover="auto" class="popover settings-popover" aria-labelledby="settingsTitle">
   <div class="popover-head"><h2 id="settingsTitle" data-i18n="displaySettings">显示设置</h2><button popovertarget="displaySettings" popovertargetaction="hide" class="quiet" aria-label="关闭显示设置" data-i18n="close">关闭</button></div>
 
-  <div class="settings-section">
-    <h3 class="settings-section-title" data-i18n="secCanvas">画布与着色</h3>
-    <label class="setting-row" for="colorStyle"><span data-i18n="colorStyle">着色风格</span><select id="colorStyle"><option value="ivory" selected data-i18n="colorIvory">素白高亮</option><option value="soft" data-i18n="colorSoft">柔和分区</option><option value="atlas" data-i18n="colorAtlas">图谱原色</option></select></label>
-    <div class="setting-row"><span data-i18n="accentColor">高亮主题色</span><div id="accentSwatches" class="accent-swatches" role="group" aria-label="高亮主题色"></div></div>
-    <label class="setting-row" for="backgroundPreset"><span data-i18n="backgroundPreset">三维背景</span><select id="backgroundPreset"><option value="light" selected data-i18n="bgLight">暖石浅灰</option><option value="white" data-i18n="bgWhite">纯白画廊</option><option value="dark" data-i18n="bgDark">曜石深色</option><option value="custom" data-i18n="bgCustom">自定义</option></select></label>
-    <div id="backgroundCustomSetting" class="sub-panel" hidden>
-      <label class="setting-row" for="backgroundColor"><span data-i18n="bgCustomColor">自定义颜色</span><span class="background-color-value"><input id="backgroundColor" type="color" value="#f0f2f2"><output id="backgroundColorValue" for="backgroundColor">#f0f2f2</output></span></label>
-    </div>
-    <div id="tractRadiusSetting" class="sub-panel" hidden>
-      <label class="setting-row" for="tractRadius"><span data-i18n="tractRadiusLabel">纤维粗细</span><span class="range-value"><input id="tractRadius" type="range" min="0.08" max="0.42" step="0.02" value="0.16"><output id="tractRadiusValue" for="tractRadius">0.16 mm</output></span></label>
-      <p class="control-note" data-i18n="tractRadiusHint">实时调节 3D 白质流线的圆柱半径（默认 0.16 mm 细丝质感，接近 DSI Studio / MRtrix3）。</p>
-    </div>
-    <div id="glassBrainSetting" class="sub-panel" hidden>
-      <label class="setting-row" for="glassBrainVisible"><span data-i18n="glassBrainVisible">玻璃脑参考外壳</span><input id="glassBrainVisible" type="checkbox" checked></label>
-      <label class="setting-row" for="glassBrainOpacity"><span data-i18n="glassBrainOpacity">外壳不透明度</span><span class="range-value"><input id="glassBrainOpacity" type="range" min="5" max="40" step="1" value="18"><output id="glassBrainOpacityValue" for="glassBrainOpacity">18%</output></span></label>
-      <p class="control-note" data-i18n="glassBrainHint">在 MNI152 标准空间中半透明勾勒全脑轮廓，辅助辨认白质纤维束的颅内三维位置。</p>
-    </div>
-  </div>
-
-  <div class="settings-section">
-    <h3 class="settings-section-title" data-i18n="secView">视图、拆解与透视</h3>
-    <label id="slicesPanelSetting" class="setting-row" for="openInspector"><span data-i18n="slicesPanelToggle">三向体素切片</span><input id="openInspector" type="checkbox" aria-controls="regionInspector" aria-expanded="false"></label>
-    <label class="setting-row" for="hemisphereDisplay"><span data-i18n="hemisphereDisplay">左右半球</span><select id="hemisphereDisplay"><option value="both" data-i18n="hemiBoth">双侧</option><option value="left" data-i18n="hemiOnlyLeft">仅左半球</option><option value="right" data-i18n="hemiOnlyRight">仅右半球</option></select></label>
-    <div id="bilateralSubgroup" class="sub-panel">
-      <label class="setting-row" for="hemisphereGap"><span data-i18n="hemisphereGap">半球间距</span><span class="range-value"><input id="hemisphereGap" type="range" min="0" max="120" step="2" value="0"><output id="hemisphereGapValue" for="hemisphereGap">0 mm</output></span></label>
-      <div class="hemisphere-actions"><button id="separateHemispheres" class="quiet" type="button" data-i18n="separateHemispheres">分开查看</button><button id="joinHemispheres" class="quiet" type="button" data-i18n="joinHemispheres">合拢</button><button id="toggleHemisphereSplit" class="quiet" type="button" hidden>分开半球</button></div>
-    </div>
-    <p id="hemisphereDisplayNote" class="control-note" hidden></p>
-
-    <div id="explodeControlBlock" class="sub-panel">
-      <label class="setting-row" for="explodeFactor"><span data-i18n="explodeFactor">脑区拆解间距</span><span class="range-value"><input id="explodeFactor" type="range" min="0" max="100" step="1" value="0"><output id="explodeFactorValue" for="explodeFactor">0%</output></span></label>
-      <div class="hemisphere-actions"><button id="explodeOpenBtn" class="quiet" type="button" data-i18n="explodeOpen">拆开查看</button><button id="explodeCloseBtn" class="quiet" type="button" data-i18n="explodeClose">合拢恢复</button></div>
-      <p id="explodeNote" class="control-note" data-i18n="explodeNote">按全脑原形态均匀拉开各脑区间距，便于看清深部结构；原始坐标与统计不变。</p>
-    </div>
+  <div class="settings-card">
+    <h3 class="settings-section-title" data-i18n="secView">常用视图</h3>
+    <label id="slicesPanelSetting" class="setting-row" for="openInspector"><span data-i18n="slicesPanelToggle">三向体素切片</span><input id="openInspector" class="tactile-switch" type="checkbox" aria-controls="regionInspector" aria-expanded="false"></label>
 
     <div id="depthRevealSetting" class="depth-control-block">
-      <label class="setting-row" for="depthReveal"><span data-i18n="depthReveal">透视周围外壳</span><input id="depthReveal" type="checkbox"></label>
-      <div id="depthOpacityGroup" class="sub-panel">
+      <label class="setting-row" for="depthReveal"><span data-i18n="depthReveal">透视周围外壳</span><input id="depthReveal" class="tactile-switch" type="checkbox"></label>
+      <div id="depthOpacityGroup" class="sub-panel" hidden>
         <label class="setting-row" for="depthOpacity"><span data-i18n="depthOpacity">周围不透明度</span><span class="range-value"><input id="depthOpacity" type="range" min="5" max="50" step="1" value="18"><output id="depthOpacityValue" for="depthOpacity">18%</output></span></label>
         <p id="depthRevealHint" class="control-note" data-i18n="depthRevealHint">选中深部核团或开启透视时，周围外壳按此比例淡化。</p>
       </div>
     </div>
 
-    <label class="setting-row" for="opacity"><span data-i18n="opacityLabel">整体不透明度</span><span class="range-value"><input id="opacity" type="range" min="15" max="100" value="100"><output id="opacityValue">100%</output></span></label>
-    <label class="setting-row" for="clip"><span data-i18n="clipLabel">左右裁切</span><input id="clip" type="range" min="0" max="100" value="100"></label>
-    <label class="setting-row" for="isolate"><span data-i18n="isolateLabel">仅显示选中脑区</span><input id="isolate" type="checkbox"></label>
+    <div class="setting-row setting-row-control">
+      <span data-i18n="hemisphereDisplay">左右半球</span>
+      <div class="tactile-select-host">
+        <select id="hemisphereDisplay" class="tactile-native-select" aria-label="左右半球"><option value="both" data-i18n="hemiBoth">双侧</option><option value="left" data-i18n="hemiOnlyLeft">仅左半球</option><option value="right" data-i18n="hemiOnlyRight">仅右半球</option></select>
+        <div id="hemisphereSegmented" class="tactile-segmented" role="group" aria-label="左右半球"></div>
+      </div>
+    </div>
+    <div id="bilateralSubgroup" class="sub-panel sub-panel-inline">
+      <div class="setting-row setting-row-slider-actions">
+        <label for="hemisphereGap" data-i18n="hemisphereGap">半球间距</label>
+        <span class="range-value"><input id="hemisphereGap" type="range" min="0" max="120" step="2" value="0"><output id="hemisphereGapValue" for="hemisphereGap">0 mm</output></span>
+      </div>
+      <div class="hemisphere-actions"><button id="separateHemispheres" class="quiet" type="button" data-i18n="separateHemispheres">分开查看</button><button id="joinHemispheres" class="quiet" type="button" data-i18n="joinHemispheres">合拢</button><button id="toggleHemisphereSplit" class="quiet" type="button" hidden>分开半球</button></div>
+    </div>
+    <p id="hemisphereDisplayNote" class="control-note" hidden></p>
+
+    <div id="explodeControlBlock" class="explode-inline-block">
+      <div class="setting-row setting-row-slider-actions">
+        <label for="explodeFactor" data-i18n="explodeFactor">脑区拆解间距</label>
+        <span class="range-value"><input id="explodeFactor" type="range" min="0" max="100" step="1" value="0"><output id="explodeFactorValue" for="explodeFactor">0%</output></span>
+      </div>
+      <div class="hemisphere-actions"><button id="explodeOpenBtn" class="quiet" type="button" data-i18n="explodeOpen">拆开查看</button><button id="explodeCloseBtn" class="quiet" type="button" data-i18n="explodeClose">合拢恢复</button></div>
+      <p id="explodeNote" class="control-note" data-i18n="explodeNote">按全脑原形态均匀拉开各脑区间距，便于看清深部结构；原始坐标与统计不变。</p>
+    </div>
   </div>
 
-  <details class="settings-group" id="geometrySettings"><summary data-i18n="secGeometry">网格与几何细节</summary>
-    <label class="setting-row" for="smoothing"><span data-i18n="smoothingLabel">外壳平滑</span><select id="smoothing"><option value="0" data-i18n="smooth0">原始</option><option value="1" data-i18n="smooth1">轻度</option><option value="2" selected data-i18n="smooth2">中等</option><option value="3" data-i18n="smooth3">较强</option></select></label>
-    <label id="smoothVoxSetting" class="setting-row" for="smoothVox"><span data-i18n="smoothVoxLabel">体素平滑</span><span class="range-value"><input id="smoothVox" type="range" min="0" max="4" step="1" value="3" aria-label="体素平滑 smoothVox"><output id="smoothVoxValue" for="smoothVox">3 vox</output></span></label>
-    <p id="smoothVoxHint" class="control-note" data-i18n="smoothVoxHint">smoothVox（默认 3 vox，0–4 步长 1）：1–4 按 nii_nii2atlas / SPM 三维高斯核平滑体素后重抽网格；设为 0 可切回无缝原体素边界，不改变切片与统计。</p>
-    <label id="meshRetentionSetting" class="setting-row" for="meshRetention"><span data-i18n="meshRetentionLabel">网格简化保留</span><select id="meshRetention"><option value="1" selected data-i18n="ret100">100% 完整</option><option value="0.75">75%</option><option value="0.5">50%</option><option value="0.25" data-i18n="ret25">25% · 轻量</option></select></label>
-    <p id="meshRetentionStats" class="control-note" data-i18n="meshRetentionDefault">参考 nii2mesh 边折叠简化（QEM），跨脑区共同边界保持无缝；不改变体素与统计。</p>
-    <p id="smoothingHint" class="control-note" data-i18n="smoothingHintVolume">调整三维外观，体素与体积统计保持原始值。</p>
-    <output id="smoothingStatus" class="sr-only" aria-live="polite">中等平滑</output>
-    <label id="nativeBoundarySetting" class="setting-row" for="nativeBoundaries" hidden><span data-i18n="nativeBoundaries">皮层分区边界</span><input id="nativeBoundaries" type="checkbox" checked></label>
-    <label class="setting-row" for="wireframe"><span data-i18n="wireframeLabel">网格线框</span><input id="wireframe" type="checkbox"></label>
-    <label class="setting-row" for="flipFaces"><span data-i18n="flipFacesLabel">翻转面朝向</span><input id="flipFaces" type="checkbox"></label>
-    <p class="control-note" data-i18n="flipFacesNote">仅翻转法线与面序，不镜像左右坐标；外部模型光影异常时使用。</p>
+  <div id="wmSettingsCard" class="settings-card" hidden>
+    <h3 class="settings-section-title" data-i18n="secWhiteMatter">白质纤维与玻璃脑</h3>
+    <div id="tractRadiusSetting" hidden>
+      <label class="setting-row" for="tractRadius"><span data-i18n="tractRadiusLabel">纤维粗细</span><span class="range-value"><input id="tractRadius" type="range" min="0.08" max="0.42" step="0.02" value="0.16"><output id="tractRadiusValue" for="tractRadius">0.16 mm</output></span></label>
+      <p class="control-note" data-i18n="tractRadiusHint">实时调节 3D 白质流线的圆柱半径（默认 0.16 mm 细丝质感，接近 DSI Studio / MRtrix3）。</p>
+    </div>
+    <div id="glassBrainSetting" hidden>
+      <label class="setting-row" for="glassBrainVisible"><span data-i18n="glassBrainVisible">玻璃脑参考外壳</span><input id="glassBrainVisible" class="tactile-switch" type="checkbox" checked></label>
+      <label class="setting-row" for="glassBrainOpacity"><span data-i18n="glassBrainOpacity">外壳不透明度</span><span class="range-value"><input id="glassBrainOpacity" type="range" min="5" max="40" step="1" value="18"><output id="glassBrainOpacityValue" for="glassBrainOpacity">18%</output></span></label>
+      <p class="control-note" data-i18n="glassBrainHint">在 MNI152 标准空间中半透明勾勒全脑轮廓，辅助辨认白质纤维束的颅内三维位置。</p>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h3 class="settings-section-title" data-i18n="secCanvas">画布与着色</h3>
+    <div class="setting-stack">
+      <span class="setting-sublabel" data-i18n="colorStyle">着色风格</span>
+      <div class="tactile-select-host tactile-select-full">
+        <select id="colorStyle" class="tactile-native-select" aria-label="着色风格"><option value="ivory" selected data-i18n="colorIvory">素白高亮</option><option value="soft" data-i18n="colorSoft">柔和分区</option><option value="atlas" data-i18n="colorAtlas">图谱原色</option></select>
+        <div id="colorStyleSegmented" class="tactile-segmented" role="group" aria-label="着色风格"></div>
+      </div>
+    </div>
+    <div class="setting-row"><span data-i18n="accentColor">高亮主题色</span><div id="accentSwatches" class="accent-swatches" role="group" aria-label="高亮主题色"></div></div>
+    <div class="setting-stack">
+      <span class="setting-sublabel" data-i18n="backgroundPreset">三维背景</span>
+      <div class="tactile-select-host tactile-select-full">
+        <select id="backgroundPreset" class="tactile-native-select" aria-label="三维背景"><option value="light" selected data-i18n="bgLight">暖石浅灰</option><option value="white" data-i18n="bgWhite">纯白画廊</option><option value="dark" data-i18n="bgDark">曜石深色</option><option value="custom" data-i18n="bgCustom">自定义</option></select>
+        <div id="backgroundTileGroup" class="bg-tiles" role="group" aria-label="三维背景"></div>
+      </div>
+    </div>
+    <div id="backgroundCustomSetting" class="sub-panel" hidden>
+      <label class="setting-row" for="backgroundColor"><span data-i18n="bgCustomColor">自定义颜色</span><span class="background-color-value"><input id="backgroundColor" type="color" value="#f0f2f2"><output id="backgroundColorValue" for="backgroundColor">#f0f2f2</output></span></label>
+    </div>
+  </div>
+
+  <details class="settings-group settings-accordion" id="visibilitySettings">
+    <summary><span data-i18n="secVisibility">透明、裁切与隔离</span><span id="visibilitySettingsBadge" class="disclosure-meta"></span></summary>
+    <div class="settings-accordion-body">
+      <label class="setting-row" for="opacity"><span data-i18n="opacityLabel">整体不透明度</span><span class="range-value"><input id="opacity" type="range" min="15" max="100" value="100"><output id="opacityValue">100%</output></span></label>
+      <label class="setting-row" for="clip"><span data-i18n="clipLabel">左右裁切</span><span class="range-value"><input id="clip" type="range" min="0" max="100" value="100"><output id="clipValue" for="clip">100%</output></span></label>
+      <label class="setting-row" for="isolate"><span data-i18n="isolateLabel">仅显示选中脑区</span><input id="isolate" class="tactile-switch" type="checkbox"></label>
+    </div>
+  </details>
+
+  <details class="settings-group settings-accordion" id="geometrySettings">
+    <summary><span data-i18n="secGeometry">网格与几何细节</span><span id="geometrySettingsBadge" class="disclosure-meta"></span></summary>
+    <div class="settings-accordion-body">
+      <label id="smoothVoxSetting" class="setting-row" for="smoothVox"><span data-i18n="smoothVoxLabel">体素平滑</span><span class="range-value"><input id="smoothVox" type="range" min="0" max="4" step="1" value="3" aria-label="体素平滑 smoothVox"><output id="smoothVoxValue" for="smoothVox">3 vox</output></span></label>
+      <p id="smoothVoxHint" class="control-note" data-i18n="smoothVoxHint">smoothVox（默认 3 vox，0–4 步长 1）：1–4 按 nii_nii2atlas / SPM 三维高斯核平滑体素后重抽网格；设为 0 可切回无缝原体素边界，不改变切片与统计。</p>
+      <div class="setting-stack">
+        <span class="setting-sublabel" data-i18n="smoothingLabel">外壳平滑</span>
+        <div class="tactile-select-host tactile-select-full">
+          <select id="smoothing" class="tactile-native-select" aria-label="外壳平滑"><option value="0" data-i18n="smooth0">原始</option><option value="1" data-i18n="smooth1">轻度</option><option value="2" selected data-i18n="smooth2">中等</option><option value="3" data-i18n="smooth3">较强</option></select>
+          <div id="smoothingSegmented" class="tactile-segmented" role="group" aria-label="外壳平滑"></div>
+        </div>
+      </div>
+      <div id="meshRetentionSetting" class="setting-stack">
+        <span class="setting-sublabel" data-i18n="meshRetentionLabel">网格简化保留</span>
+        <div class="tactile-select-host tactile-select-full">
+          <select id="meshRetention" class="tactile-native-select" aria-label="网格简化保留"><option value="1" selected data-i18n="ret100">100% 完整</option><option value="0.75">75%</option><option value="0.5">50%</option><option value="0.25" data-i18n="ret25">25% · 轻量</option></select>
+          <div id="meshRetentionSegmented" class="tactile-segmented" role="group" aria-label="网格简化保留"></div>
+        </div>
+      </div>
+      <p id="meshRetentionStats" class="control-note" data-i18n="meshRetentionDefault">参考 nii2mesh 边折叠简化（QEM），跨脑区共同边界保持无缝；不改变体素与统计。</p>
+      <p id="smoothingHint" class="control-note" data-i18n="smoothingHintVolume">调整三维外观，体素与体积统计保持原始值。</p>
+      <output id="smoothingStatus" class="sr-only" aria-live="polite">中等平滑</output>
+      <label id="nativeBoundarySetting" class="setting-row" for="nativeBoundaries" hidden><span data-i18n="nativeBoundaries">皮层分区边界</span><input id="nativeBoundaries" class="tactile-switch" type="checkbox" checked></label>
+      <label class="setting-row" for="wireframe"><span data-i18n="wireframeLabel">网格线框</span><input id="wireframe" class="tactile-switch" type="checkbox"></label>
+      <label class="setting-row" for="flipFaces"><span data-i18n="flipFacesLabel">翻转面朝向</span><input id="flipFaces" class="tactile-switch" type="checkbox"></label>
+      <p class="control-note" data-i18n="flipFacesNote">仅翻转法线与面序，不镜像左右坐标；外部模型光影异常时使用。</p>
+    </div>
   </details>
 </div>
 
@@ -322,7 +387,7 @@ body>:not(#templateNotice){display:none!important}
           <strong data-i18n="downloadZoteroLabel">下载 Zotero 插件</strong>
           <span id="downloadZoteroBadge" class="download-menu-badge">.xpi</span>
         </span>
-        <span id="downloadZoteroDesc" class="download-menu-desc">v1.0.6 · Zotero 7–11 · 划词查脑区与坐标</span>
+        <span id="downloadZoteroDesc" class="download-menu-desc">v1.0.7 · Zotero 7–11 · 划词查脑区与坐标</span>
       </span>
     </a>
   </div>

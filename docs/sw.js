@@ -1,5 +1,5 @@
 /* 3D_brain Offline-First Service Worker */
-const SHELL_CACHE = '3d-brain-shell-b2a037d3-22d1facc';
+const SHELL_CACHE = '3d-brain-shell-03ec140f-9e5ba4bc';
 const DATA_CACHE = '3d-brain-data-v2';
 const CORE_SHELL_URLS = [
   './',
@@ -9,8 +9,8 @@ const CORE_SHELL_URLS = [
   './icons/icon-512.png?v=2',
   './icons/favicon-64.png?v=2',
   './fonts/plex-sans.ttf',
-  './assets/app.b2a037d3.css',
-  './assets/app.22d1facc.js',
+  './assets/app.03ec140f.css',
+  './assets/app.9e5ba4bc.js',
 ];
 
 self.addEventListener('install', event => {
@@ -107,20 +107,22 @@ self.addEventListener('fetch', event => {
   if (url.pathname.endsWith('/sw.js')) return;
   if (url.pathname.includes('/downloads/')) return;
 
-  // Navigation requests (including deep links like /?atlas=aal3&mni=-42,18,24):
-  // Network-first so online users immediately see updates; offline falls back to cached index.html.
+  // Navigation requests (including deep links like /?atlas=aal3&mni=-42,18,24 or /animal/):
+  // Network-first so online users immediately see updates; offline falls back to the edition shell.
   if (request.mode === 'navigate') {
+    const isAnimalRoute = url.pathname.includes('/animal');
+    const shellFallback = isAnimalRoute ? './animal/index.html' : './index.html';
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
         if (response && response.ok && response.type === 'basic') {
           const cache = await caches.open(SHELL_CACHE);
-          cache.put('./index.html', response.clone()).catch(() => {});
+          cache.put(shellFallback, response.clone()).catch(() => {});
         }
         return response;
       } catch {
         const cache = await caches.open(SHELL_CACHE);
-        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+        return (await cache.match(shellFallback)) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
       }
     })());
     return;

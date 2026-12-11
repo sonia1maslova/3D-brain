@@ -61,7 +61,15 @@ test('parseDeepLink parses atlas, MNI coordinate, region ID/name, universal q, m
   const regionById = parseDeepLink('?atlas=aal3&region=41', { availableAtlasIds: ATLASES });
   assert.equal(regionById.atlasId, 'aal3');
   assert.equal(regionById.regionId, 41);
+  assert.deepEqual(regionById.regionIds, [41]);
   assert.equal(regionById.regionQuery, null);
+
+  const multiRegionById = parseDeepLink('?atlas=aal3&region=41,42,41', { availableAtlasIds: ATLASES });
+  assert.equal(multiRegionById.atlasId, 'aal3');
+  assert.equal(multiRegionById.regionId, 41);
+  assert.deepEqual(multiRegionById.regionIds, [41, 42]);
+  assert.equal(multiRegionById.regionQuery, null);
+  assert.equal(multiRegionById.hasDeepLink, true);
 
   const regionByName = parseDeepLink('?atlas=aal3&region=Hippocampus_L', { availableAtlasIds: ATLASES });
   assert.equal(regionByName.regionId, null);
@@ -121,6 +129,18 @@ test('buildShareUrl generates compact permalinks for coordinates, regions, surfa
       lang: 'zh',
     }),
     'https://3d-brain.pages.dev/?atlas=brainnetome246&region=105',
+  );
+
+  assert.equal(
+    buildShareUrl({
+      locationHref: 'https://3d-brain.pages.dev/',
+      mode: 'volume',
+      atlasId: 'aal3',
+      regionId: 41,
+      regionIds: [41, 42],
+      lang: 'zh',
+    }),
+    'https://3d-brain.pages.dev/?atlas=aal3&region=41,42',
   );
 
   assert.equal(

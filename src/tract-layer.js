@@ -548,6 +548,7 @@ export class TractStreamlineLayer {
     this.hemiClipRight = hemiClipRight;
     this.bounds = new THREE.Box3();
     this.selected = null;
+    this.selectedIds = new Set();
     this.hovered = null;
     this.networkRegions = new Set();
     this.networkDimOthers = false;
@@ -637,8 +638,32 @@ export class TractStreamlineLayer {
     this._updateAll();
   }
 
-  select(id) {
-    this.selected = id === null || id === undefined ? null : Number(id);
+  select(id, extraIds = null) {
+    const nextIds = new Set();
+    let nextPrimary = null;
+    if (id instanceof Set || Array.isArray(id)) {
+      for (const item of id) {
+        const num = Number(item);
+        if (Number.isFinite(num)) {
+          nextIds.add(num);
+          nextPrimary = num;
+        }
+      }
+    } else if (id !== null && id !== undefined && Number.isFinite(Number(id))) {
+      nextPrimary = Number(id);
+      nextIds.add(nextPrimary);
+    }
+    if (extraIds) {
+      for (const item of extraIds) {
+        const num = Number(item);
+        if (Number.isFinite(num)) {
+          nextIds.add(num);
+          if (nextPrimary === null) nextPrimary = num;
+        }
+      }
+    }
+    this.selected = nextPrimary;
+    this.selectedIds = nextIds;
     this._updateAll();
   }
 
@@ -693,8 +718,8 @@ export class TractStreamlineLayer {
   _updateMesh(mesh) {
     const id = mesh.userData.regionId;
     const side = this.hemispheres.get(id);
-    const isSelected = this.selected === id;
-    const hasSelection = this.selected !== null;
+    const isSelected = this.selectedIds.has(id);
+    const hasSelection = this.selectedIds.size > 0;
     const isHovered = this.hovered === id;
     const hasHover = this.hovered !== null;
     const isInFamily = this.networkRegions.has(id);
@@ -888,8 +913,8 @@ export class TractStreamlineLayer {
 
       const side = this.hemispheres.get(id);
       const isDimmed =
-        (this.selected !== null && id !== this.selected && !this.options.suppressAutoFade) ||
-        (this.networkDimOthers && !this.networkRegions.has(id) && id !== this.selected);
+        (this.selectedIds.size > 0 && !this.selectedIds.has(id) && !this.options.suppressAutoFade) ||
+        (this.networkDimOthers && !this.networkRegions.has(id) && !this.selectedIds.has(id));
 
       const lox = localRay.origin.x;
       const loy = localRay.origin.y;
@@ -1007,82 +1032,85 @@ export class TractStreamlineLayer {
     };
   }
 
-  /** Export the selected bundle as genuine 3D 4-sided cylindrical tubes in Wavefront OBJ format. */
+  /** Export all selected bundles as genuine 3D 4-sided cylindrical tubes in Wavefront OBJ format. */
   exportSelected() {
-    const streamlines = this.bundleStreamlines.get(this.selected);
-    if (!streamlines?.length) return '';
+    const ids = this.selectedIds.size ? [...this.selectedIds] : (this.selected !== null ? [this.selected] : []);
+    const entries = ids.map(id => [id, this.bundleStreamlines.get(id)]).filter(([, sls]) => Boolean(sls?.length));
+    if (!entries.length) return '';
     const radius = this.options.tractRadius || DEFAULT_TRACT_RADIUS_MM;
     const sides = 4;
     const cosTable = [1, 0, -1, 0];
     const sinTable = [0, 1, 0, -1];
     const lines = [
-      `# 3D_brain white-matter tract bundle ${this.selected}; MNI152NLin6Asym world RAS mm`,
-      `o tract_${this.selected}`,
+      `# 3D_brain white-matter tract bundle ${ids.join(',')}; MNI152NLin6Asym world RAS mm`,
     ];
     let vBase = 1;
-    for (const pts of streamlines) {
-      const n = pts.length / 3;
-      if (n < 2) continue;
-      let nx = 0;
-      let ny = 0;
-      let nz = 1;
-      for (let i = 0; i < n; i++) {
-        const px = pts[i * 3];
-        const py = pts[i * 3 + 1];
-        const pz = pts[i * 3 + 2];
-        const prev = Math.max(0, i - 1) * 3;
-        const next = Math.min(n - 1, i + 1) * 3;
-        let tx = pts[next] - pts[prev];
-        let ty = pts[next + 1] - pts[prev + 1];
-        let tz = pts[next + 2] - pts[prev + 2];
-        const tLen = Math.hypot(tx, ty, tz) || 1;
-        tx /= tLen;
-        ty /= tLen;
-        tz /= tLen;
-        if (i === 0) {
-          const ux = Math.abs(tx) < 0.85 ? 1 : 0;
-          const uy = Math.abs(tx) < 0.85 ? 0 : 1;
-          nx = -tz * uy;
-          ny = tz * ux;
-          nz = tx * uy - ty * ux;
-          const nLen = Math.hypot(nx, ny, nz) || 1;
-          nx /= nLen;
-          ny /= nLen;
-          nz /= nLen;
-        } else {
-          const dot = nx * tx + ny * ty + nz * tz;
-          nx -= dot * tx;
-          ny -= dot * ty;
-          nz -= dot * tz;
-          const nLen = Math.hypot(nx, ny, nz);
-          if (nLen > 1e-6) {
+    for (const [bundleId, streamlines] of entries) {
+      lines.push(`o tract_${bundleId}`);
+      for (const pts of streamlines) {
+        const n = pts.length / 3;
+        if (n < 2) continue;
+        let nx = 0;
+        let ny = 0;
+        let nz = 1;
+        for (let i = 0; i < n; i++) {
+          const px = pts[i * 3];
+          const py = pts[i * 3 + 1];
+          const pz = pts[i * 3 + 2];
+          const prev = Math.max(0, i - 1) * 3;
+          const next = Math.min(n - 1, i + 1) * 3;
+          let tx = pts[next] - pts[prev];
+          let ty = pts[next + 1] - pts[prev + 1];
+          let tz = pts[next + 2] - pts[prev + 2];
+          const tLen = Math.hypot(tx, ty, tz) || 1;
+          tx /= tLen;
+          ty /= tLen;
+          tz /= tLen;
+          if (i === 0) {
+            const ux = Math.abs(tx) < 0.85 ? 1 : 0;
+            const uy = Math.abs(tx) < 0.85 ? 0 : 1;
+            nx = -tz * uy;
+            ny = tz * ux;
+            nz = tx * uy - ty * ux;
+            const nLen = Math.hypot(nx, ny, nz) || 1;
             nx /= nLen;
             ny /= nLen;
             nz /= nLen;
+          } else {
+            const dot = nx * tx + ny * ty + nz * tz;
+            nx -= dot * tx;
+            ny -= dot * ty;
+            nz -= dot * tz;
+            const nLen = Math.hypot(nx, ny, nz);
+            if (nLen > 1e-6) {
+              nx /= nLen;
+              ny /= nLen;
+              nz /= nLen;
+            }
+          }
+          const bx = ty * nz - tz * ny;
+          const by = tz * nx - tx * nz;
+          const bz = tx * ny - ty * nx;
+          const endDist = Math.min(i, n - 1 - i);
+          const r = radius * (endDist === 0 ? 0.45 : endDist === 1 ? 0.78 : 1.0);
+          for (let s = 0; s < sides; s++) {
+            const rx = cosTable[s] * nx + sinTable[s] * bx;
+            const ry = cosTable[s] * ny + sinTable[s] * by;
+            const rz = cosTable[s] * nz + sinTable[s] * bz;
+            lines.push(`v ${(px + r * rx).toFixed(3)} ${(py + r * ry).toFixed(3)} ${(pz + r * rz).toFixed(3)}`);
           }
         }
-        const bx = ty * nz - tz * ny;
-        const by = tz * nx - tx * nz;
-        const bz = tx * ny - ty * nx;
-        const endDist = Math.min(i, n - 1 - i);
-        const r = radius * (endDist === 0 ? 0.45 : endDist === 1 ? 0.78 : 1.0);
-        for (let s = 0; s < sides; s++) {
-          const rx = cosTable[s] * nx + sinTable[s] * bx;
-          const ry = cosTable[s] * ny + sinTable[s] * by;
-          const rz = cosTable[s] * nz + sinTable[s] * bz;
-          lines.push(`v ${(px + r * rx).toFixed(3)} ${(py + r * ry).toFixed(3)} ${(pz + r * rz).toFixed(3)}`);
+        for (let seg = 0; seg < n - 1; seg++) {
+          const rA = vBase + seg * sides;
+          const rB = rA + sides;
+          for (let s = 0; s < sides; s++) {
+            const ns = (s + 1) % sides;
+            lines.push(`f ${rA + s} ${rB + s} ${rB + ns}`);
+            lines.push(`f ${rA + s} ${rB + ns} ${rA + ns}`);
+          }
         }
+        vBase += n * sides;
       }
-      for (let seg = 0; seg < n - 1; seg++) {
-        const rA = vBase + seg * sides;
-        const rB = rA + sides;
-        for (let s = 0; s < sides; s++) {
-          const ns = (s + 1) % sides;
-          lines.push(`f ${rA + s} ${rB + s} ${rB + ns}`);
-          lines.push(`f ${rA + s} ${rB + ns} ${rA + ns}`);
-        }
-      }
-      vBase += n * sides;
     }
     return lines.join('\n') + '\n';
   }

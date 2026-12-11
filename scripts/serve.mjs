@@ -22,9 +22,13 @@ createServer((req, res) => {
   try {
     const relative = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '');
     const fallback = existsSync(resolve(root, 'multi-atlas.html')) ? 'multi-atlas.html' : 'index.html';
-    const path = resolve(root, relative || fallback);
+    let path = resolve(root, relative || fallback);
     if (!path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
-    const file = statSync(path);
+    let file = statSync(path);
+    if (file.isDirectory()) {
+      path = resolve(path, 'index.html');
+      file = statSync(path);
+    }
     if (!file.isFile()) { res.writeHead(404).end('Not found'); return; }
     res.writeHead(200, {
       'content-type': types[extname(path)] || 'application/octet-stream',

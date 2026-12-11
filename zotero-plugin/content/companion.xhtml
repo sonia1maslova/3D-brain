@@ -135,6 +135,7 @@
       <html:button id="locateBtn" class="primary">定位</html:button>
       <html:input id="memoInput" type="text" placeholder="笔记备注（可选）" />
       <html:button id="saveNoteBtn" class="note-btn">记入文献笔记</html:button>
+      <html:button id="minimizeBtn" title="最小化窗口（保持 3D 视图驻留，下次点击瞬间恢复）">最小化</html:button>
       <html:button id="openBrowserBtn">浏览器打开 ↗</html:button>
       <html:span id="statusText" class="status-pill"></html:span>
     </html:div>
@@ -192,6 +193,10 @@
         $('locateBtn').textContent = en ? 'Locate' : '定位';
         $('memoInput').placeholder = en ? 'Note memo (optional)' : '笔记备注（可选）';
         $('saveNoteBtn').textContent = en ? 'Save to Note' : '记入文献笔记';
+        $('minimizeBtn').textContent = en ? 'Minimize' : '最小化';
+        $('minimizeBtn').title = en
+          ? 'Minimize window (keeps 3D viewer warm for instant next lookup)'
+          : '最小化窗口（保持 3D 视图驻留，下次点选瞬间恢复无需重启）';
         $('openBrowserBtn').textContent = en ? 'Browser ↗' : '浏览器打开 ↗';
         $('chipsLabel').textContent = en ? 'Extracted MNI coordinates:' : '划选提取的 MNI 坐标：';
       }
@@ -384,6 +389,14 @@
         $('locateBtn').addEventListener('click', runManualInput);
         $('queryInput').addEventListener('keydown', e => {
           if (e.key === 'Enter') runManualInput();
+        });
+
+        $('minimizeBtn').addEventListener('click', () => {
+          try {
+            window.minimize();
+          } catch (err) {
+            Zotero?.debug?.('3D_brain minimize fallback: ' + err);
+          }
         });
 
         $('openBrowserBtn').addEventListener('click', () => {

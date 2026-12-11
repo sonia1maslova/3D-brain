@@ -48,6 +48,10 @@ export function createAtlasLibrary(
     if (manifest.id !== entry.id || manifest.space !== entry.space || manifest.version !== entry.version) throw Error('图谱版本与目录不一致。');
     const originalFiles = { 'atlas.json': manifestBytes, 'SOURCES.md': sources, 'LICENSE.txt': license };
     const tissue = manifest.tissue || entry.tissue || 'gray-matter';
+    const anatomyOnly = Boolean(manifest.anatomy_only || entry.anatomyOnly || tissue === 'white-matter');
+    const species = manifest.species || entry.species || 'human';
+    const spaceLabelZh = manifest.space_label_zh || entry.spaceLabelZh || null;
+    const spaceLabelEn = manifest.space_label_en || entry.spaceLabelEn || null;
     const labels = new Map(manifest.labels.map((row) => [row.id, {
       name: row.source_name,
       sourceId: row.source_id,
@@ -56,6 +60,7 @@ export function createAtlasLibrary(
       aliases: row.aliases,
       hemisphere: row.hemisphere,
       group: row.group,
+      deep: Boolean(row.deep),
       pathwayZh: row.pathway_zh,
       pathwayEn: row.pathway_en,
       relatedTerms: row.related_terms,
@@ -81,6 +86,10 @@ export function createAtlasLibrary(
         name: entry.title,
         format: 'streamlines',
         tissue,
+        anatomyOnly,
+        species,
+        spaceLabelZh,
+        spaceLabelEn,
         tractFamilies: Array.isArray(manifest.tract_families) ? manifest.tract_families : null,
         streamlines: decoded,
         regions,
@@ -108,11 +117,19 @@ export function createAtlasLibrary(
     });
     const volume = composeLayeredVolume(entry.title, layers);
     volume.tissue = tissue;
+    volume.anatomyOnly = anatomyOnly;
+    volume.species = species;
+    volume.spaceLabelZh = spaceLabelZh;
+    volume.spaceLabelEn = spaceLabelEn;
     volume.tractFamilies = Array.isArray(manifest.tract_families) ? manifest.tract_families : null;
     if (labels.size !== volume.regions.length || !volume.regions.every(region => labels.has(region.id))) throw Error('标签名称与体素编号不一致。');
     volume.deepRegionIds = tissue === 'white-matter'
       ? new Set()
-      : new Set(manifest.labels.filter(row => ['subcortex', 'subcortical', 'brainstem'].includes(row.group)).map(row => row.id));
+      : new Set(
+          manifest.labels
+            .filter(row => row.deep === true || ['subcortex', 'subcortical', 'brainstem'].includes(row.group))
+            .map(row => row.id)
+        );
     return { entry, volume, labels, originalFiles };
   }
 
@@ -127,8 +144,9 @@ export function createAtlasLibrary(
   });
 
   async function compare(point, space) {
-    if (space !== REFERENCE_SPACE) return [];
-    return Promise.all(entries.filter(entry => entry.space === space).map(async entry => {
+    const sameSpaceEntries = entries.filter(entry => entry.space === space);
+    if (!space || sameSpaceEntries.length < 2) return [];
+    return Promise.all(sameSpaceEntries.map(async entry => {
       try {
         const { volume, labels } = await getVolume(entry.id);
         if (volume.format === 'streamlines') {

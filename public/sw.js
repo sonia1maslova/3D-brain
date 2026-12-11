@@ -107,20 +107,22 @@ self.addEventListener('fetch', event => {
   if (url.pathname.endsWith('/sw.js')) return;
   if (url.pathname.includes('/downloads/')) return;
 
-  // Navigation requests (including deep links like /?atlas=aal3&mni=-42,18,24):
-  // Network-first so online users immediately see updates; offline falls back to cached index.html.
+  // Navigation requests (including deep links like /?atlas=aal3&mni=-42,18,24 or /animal/):
+  // Network-first so online users immediately see updates; offline falls back to the edition shell.
   if (request.mode === 'navigate') {
+    const isAnimalRoute = url.pathname.includes('/animal');
+    const shellFallback = isAnimalRoute ? './animal/index.html' : './index.html';
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
         if (response && response.ok && response.type === 'basic') {
           const cache = await caches.open(SHELL_CACHE);
-          cache.put('./index.html', response.clone()).catch(() => {});
+          cache.put(shellFallback, response.clone()).catch(() => {});
         }
         return response;
       } catch {
         const cache = await caches.open(SHELL_CACHE);
-        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+        return (await cache.match(shellFallback)) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
       }
     })());
     return;

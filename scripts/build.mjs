@@ -45,7 +45,7 @@ for(const path of surfaceManifest.licenses||[])licenses.push('public/surface/'+p
 if(surfaceManifest.combinedLicense)licenses.push(await readFile('public/surface/'+surfaceManifest.combinedLicense,'utf8'));
 for(const path of ['public/analysis/YEO-CBIG-LICENSE.txt','public/analysis/YEO-SOURCES.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
 licenses.push('public/nomenclature/LICENSE.txt\n'+await readFile('public/nomenclature/LICENSE.txt','utf8'));
-for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','brodmann','schaefer200','desikan-killiany','destrieux2009','hcp1065-tracts']){
+for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','brodmann','schaefer200','desikan-killiany','destrieux2009','hcp1065-tracts','mouse-ccfv3','macaque-nmt2']){
   const licPath=`public/atlases/${atlasId}/LICENSE.txt`;
   const text=await readFile(licPath,'utf8').catch(()=>null);
   if(text)licenses.push(licPath+'\n'+text);
@@ -99,7 +99,40 @@ async function renderPage(catalog = [], prebuiltAppJs = null) {
   return html+'\n<!-- Third-party licenses\n'+licenseText.replaceAll('--','—')+'\n-->';
 }
 
-async function writeDocsWebBundle(appJs) {
+function withRelativePrefix(entry, prefix) {
+  const prefixAsset = asset => (asset ? { ...asset, file: prefix + asset.file } : asset);
+  return {
+    ...entry,
+    directory: entry.directory ? prefix + entry.directory : entry.directory,
+    manifest: prefixAsset(entry.manifest),
+    sources: prefixAsset(entry.sources),
+    license: prefixAsset(entry.license),
+  };
+}
+
+function buildAnimalEditionScript(animalCatalog, prefix = '../') {
+  const config = {
+    id: 'animal',
+    defaultAtlasId: animalCatalog[0]?.id || 'mouse-ccfv3',
+    storageKey: '3d-brain-animal-last-atlas-v1',
+    nomenclatureUrl: `${prefix}nomenclature/animal-nomenclature.json`,
+    humanUrl: prefix,
+    catalog: animalCatalog.map(entry => withRelativePrefix(entry, prefix)),
+  };
+  return `<script>window.__BRAIN_EDITION__=${JSON.stringify(config).replace(/<\/script/gi, '<\\/script')};</script>`;
+}
+
+const ANIMAL_WEB_HEAD_TAGS = [
+  '<meta name="theme-color" content="#041b30">',
+  '<meta name="apple-mobile-web-app-capable" content="yes">',
+  '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
+  '<meta name="apple-mobile-web-app-title" content="3D_brain Animal">',
+  '<link rel="manifest" href="../manifest.webmanifest">',
+  '<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png?v=2">',
+  '<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=2">',
+].join('');
+
+async function writeDocsWebBundle(appJs, animalCatalog = []) {
   const cssHash=hash(webCss).slice(0,8);
   const jsHash=hash(appJs).slice(0,8);
   const cssFile=`app.${cssHash}.css`;
@@ -130,6 +163,9 @@ async function writeDocsWebBundle(appJs) {
   await cp('public/atlases/glasser360','docs/atlases/glasser360',{recursive:true});
   await cp('public/atlases/brodmann','docs/atlases/brodmann',{recursive:true});
   await cp('public/atlases/hcp1065-tracts','docs/atlases/hcp1065-tracts',{recursive:true});
+  for (const animalEntry of animalCatalog) {
+    await cp(`public/atlases/${animalEntry.id}`, `docs/atlases/${animalEntry.id}`, { recursive: true });
+  }
   await cp('public/nomenclature','docs/nomenclature',{recursive:true});
   await writeFile('docs/THIRD_PARTY_LICENSES.txt',licenseText);
   await writeFile('docs/_headers',[
@@ -185,6 +221,22 @@ async function writeDocsWebBundle(appJs) {
   if(Buffer.byteLength(docsHtml)>=100*1024)throw Error(`docs/index.html unexpectedly large: ${Buffer.byteLength(docsHtml)} bytes.`);
   await writeFile('docs/index.html',docsHtml);
   console.log(`Built docs/index.html (${(Buffer.byteLength(docsHtml)/1024).toFixed(1)} KiB) + assets/${cssFile} (${(Buffer.byteLength(webCss)/1024).toFixed(1)} KiB) + assets/${jsFile} (${(Buffer.byteLength(appJs)/1024/1024).toFixed(2)} MiB).`);
+  if (animalCatalog.length) {
+    await mkdir('docs/animal', { recursive: true });
+    const animalScript = buildAnimalEditionScript(animalCatalog, '../');
+    const animalHtml = template
+      .replace(/<title>[\s\S]*?<\/title>/, '<title>3D_brain 动物脑 — 免费在线 3D 小鼠与猕猴脑图谱</title>')
+      .replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="https://3d-brain.pages.dev/animal/">')
+      .replace('<!--__WEB_HEAD__-->', () => ANIMAL_WEB_HEAD_TAGS)
+      .replace('<style>/*__STYLE__*/</style>', () => `<link rel="stylesheet" href="../assets/${cssFile}">`)
+      .replace('<script>/*__APP__*/</script>', () => `${animalScript}<script src="../assets/${jsFile}"></script>`)
+      + '\n<!-- Third-party licenses: ../THIRD_PARTY_LICENSES.txt -->\n';
+    if (animalHtml.includes('/*__STYLE__*/') || animalHtml.includes('/*__APP__*/') || animalHtml.includes('<!--__WEB_HEAD__-->')) {
+      throw Error('Unresolved template markers remain in docs/animal/index.html.');
+    }
+    await writeFile('docs/animal/index.html', animalHtml);
+    console.log(`Built docs/animal/index.html (${(Buffer.byteLength(animalHtml)/1024).toFixed(1)} KiB), sharing ../assets/${jsFile} + ../assets/${cssFile}.`);
+  }
 }
 
 async function readPublicOrDist(file) {
@@ -201,7 +253,7 @@ async function pinned(file, expected) {
   return {file,sha256};
 }
 
-async function readAtlasDirectory(id) {
+async function readAtlasDirectory(id, { allowedSpaces = ['MNI152NLin6Asym'] } = {}) {
   const directory = `atlases/${id}/`;
   const isHash = value => /^[0-9a-f]{64}$/.test(value || '');
   const manifestBytes = await readPublicOrDist(directory + 'atlas.json').catch(error => { if (error.code === 'ENOENT') return null; throw error; });
@@ -210,7 +262,7 @@ async function readAtlasDirectory(id) {
   const isStreamlines = anatomy.format === 'streamlines';
   if (
     anatomy.id !== id ||
-    anatomy.space !== 'MNI152NLin6Asym' ||
+    !allowedSpaces.includes(anatomy.space) ||
     !anatomy.version ||
     (!isStreamlines && (!Array.isArray(anatomy.layers) || !anatomy.layers.length))
   ) {
@@ -245,6 +297,10 @@ async function readAtlasDirectory(id) {
     id: anatomy.id,
     title: anatomy.name,
     nameEn: anatomy.name_en || null,
+    species: anatomy.species || 'human',
+    anatomyOnly: Boolean(anatomy.anatomy_only || anatomy.tissue === 'white-matter'),
+    spaceLabelZh: anatomy.space_label_zh || null,
+    spaceLabelEn: anatomy.space_label_en || null,
     format: anatomy.format || 'volume',
     tissue: anatomy.tissue || 'gray-matter',
     tractFamilies: Array.isArray(anatomy.tract_families) ? anatomy.tract_families : null,
@@ -256,6 +312,17 @@ async function readAtlasDirectory(id) {
     sources: await pinned(directory + 'SOURCES.md'),
     license: await pinned(directory + 'LICENSE.txt'),
   };
+}
+
+async function readAnimalCatalog() {
+  const orderedIds = ['mouse-ccfv3', 'macaque-nmt2'];
+  const allowedSpaces = ['AllenCCFv3-Bregma', 'NMTv2.1-EBZ'];
+  const entries = [];
+  for (const id of orderedIds) {
+    const entry = await readAtlasDirectory(id, { allowedSpaces });
+    if (entry) entries.push(entry);
+  }
+  return entries;
 }
 
 async function readAtlasCatalog() {
@@ -315,11 +382,19 @@ async function copyReadableTree(src, dst) {
 }
 
 const catalog=await readAtlasCatalog();
+const animalCatalog=await readAnimalCatalog();
 if(catalog.length){
   const multiAppJs=await bundleApp(catalog);
   const multi=await renderPage(catalog,multiAppJs);
   await copyReadableTree('public/atlases','dist/atlases');
   await writeFile('dist/multi-atlas.html',multi);
   console.log(`Built dist/multi-atlas.html (${(Buffer.byteLength(multi)/1024/1024).toFixed(2)} MiB), with volume atlases loaded on demand.`);
-  await writeDocsWebBundle(multiAppJs);
+  if (animalCatalog.length) {
+    await mkdir('dist/animal', { recursive: true });
+    const distAnimalHtml = multi
+      .replace(/<title>[\s\S]*?<\/title>/, '<title>3D_brain 动物脑 — 免费在线 3D 小鼠与猕猴脑图谱</title>')
+      .replace('<script>', `${buildAnimalEditionScript(animalCatalog, '../')}<script>`);
+    await writeFile('dist/animal/index.html', distAnimalHtml);
+  }
+  await writeDocsWebBundle(multiAppJs, animalCatalog);
 }

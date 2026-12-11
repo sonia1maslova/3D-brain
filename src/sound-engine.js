@@ -1,9 +1,17 @@
 export const SOUND_STORAGE_KEY = '3d-brain-sound-v1';
 
-// Pentatonic-friendly museum ceramic frequencies (Hz) for cortical regions
-const CORTICAL_SCALE = [293.66, 329.63, 392.0, 440.0, 523.25, 587.33];
-const DEEP_SCALE = [174.61, 196.0, 220.0, 246.94];
-const NETWORK_ROOTS = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88];
+// Unified G-major / E-minor pentatonic comfort pocket (Hz): zero semitones, zero shrill highs.
+const CORTICAL_COMFORT_SCALE = [392.0, 440.0, 493.88];
+const DEEP_ANCHOR_HZ = 329.63;
+const NETWORK_PAIRS = [
+  [329.63, 440.0],
+  [392.0, 493.88],
+  [329.63, 392.0],
+  [392.0, 440.0],
+];
+const PROBE_START_HZ = 587.33;
+const PROBE_END_HZ = 493.88;
+const ENVELOPE_FLOOR = 0.0001;
 
 function readSavedEnabled(storage) {
   try {
@@ -14,10 +22,30 @@ function readSavedEnabled(storage) {
   return true;
 }
 
+function createNoiseClickBuffer(audio) {
+  if (typeof audio.createBuffer !== 'function' || typeof audio.createBufferSource !== 'function') {
+    return null;
+  }
+  const sampleRate = Number.isFinite(audio.sampleRate) && audio.sampleRate > 0
+    ? audio.sampleRate
+    : 44100;
+  const length = Math.max(64, Math.round(sampleRate * 0.016));
+  const buffer = audio.createBuffer(1, length, sampleRate);
+  const channel = buffer.getChannelData(0);
+  let seed = 0x5f3759df;
+  for (let i = 0; i < length; i += 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const white = (seed / 0xffffffff) * 2 - 1;
+    const shape = Math.pow(1 - i / length, 2.6);
+    channel[i] = white * shape;
+  }
+  return buffer;
+}
+
 /**
- * Procedural Web Audio synthesizer for tactile spatial brain feedback.
- * Zero external audio assets; distinct sonic signatures for cortical regions,
- * deep subcortical nuclei, stereotactic point probes, and network activation.
+ * Procedural Web Audio synthesizer — "Warm Porcelain-Kalimba" (S4).
+ * Zero external audio assets; soft damped ceramic-wood micro-transient + narrow mid-range
+ * body locked inside 310–520 Hz for fatigue-free spatial feedback.
  */
 export function createSoundEngine({ window: win = globalThis.window, storage } = {}) {
   if (storage === undefined) {
@@ -25,15 +53,43 @@ export function createSoundEngine({ window: win = globalThis.window, storage } =
   }
   let enabled = readSavedEnabled(storage);
   let ctx = null;
+  let masterBus = null;
+  let clickBuffer = null;
   let lastPlayed = -Infinity;
+  let lastCorticalTime = -Infinity;
+  let lastCorticalIdx = 1;
 
   function ensureContext() {
     if (!enabled) return null;
     const AudioCtor = win?.AudioContext || win?.webkitAudioContext;
     if (!AudioCtor) return null;
     try {
-      if (!ctx) ctx = new AudioCtor();
+      if (!ctx) {
+        ctx = new AudioCtor();
+        masterBus = null;
+        clickBuffer = null;
+      }
       if (ctx.state === 'suspended') ctx.resume?.().catch?.(() => {});
+      if (!masterBus) {
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = 0.85;
+        if (typeof ctx.createDynamicsCompressor === 'function') {
+          const comp = ctx.createDynamicsCompressor();
+          if (comp.threshold) comp.threshold.value = -14;
+          if (comp.knee) comp.knee.value = 12;
+          if (comp.ratio) comp.ratio.value = 4;
+          if (comp.attack) comp.attack.value = 0.003;
+          if (comp.release) comp.release.value = 0.08;
+          gainNode.connect(comp);
+          comp.connect(ctx.destination);
+        } else {
+          gainNode.connect(ctx.destination);
+        }
+        masterBus = gainNode;
+      }
+      if (!clickBuffer) {
+        clickBuffer = createNoiseClickBuffer(ctx);
+      }
       return ctx;
     } catch {
       return null;
@@ -41,31 +97,73 @@ export function createSoundEngine({ window: win = globalThis.window, storage } =
   }
 
   function makeOutput(audio, pan = 0) {
-    const master = audio.createGain();
-    master.gain.value = 1;
+    const dest = masterBus || audio.destination;
+    const channel = audio.createGain();
+    channel.gain.value = 1;
     if (typeof audio.createStereoPanner === 'function' && pan !== 0) {
       const panner = audio.createStereoPanner();
-      panner.pan.value = Math.max(-0.4, Math.min(0.4, pan));
-      master.connect(panner);
-      panner.connect(audio.destination);
+      panner.pan.value = Math.max(-0.25, Math.min(0.25, pan));
+      channel.connect(panner);
+      panner.connect(dest);
     } else {
-      master.connect(audio.destination);
+      channel.connect(dest);
     }
-    return master;
+    return channel;
   }
 
-  function tone(audio, dest, { type = 'sine', freq = 440, endFreq = null, delay = 0, attack = 0.008, decay = 0.24, gain = 0.12, filterHz = null }) {
+  function clickTransient(audio, dest, { delay = 0, bandHz = 1150, q = 1.5, duration = 0.012, gain = 0.028 }) {
+    if (!clickBuffer || typeof audio.createBufferSource !== 'function') return;
+    const t0 = audio.currentTime + delay;
+    const src = audio.createBufferSource();
+    src.buffer = clickBuffer;
+    const env = audio.createGain();
+    const attack = Math.min(0.002, duration * 0.25);
+    env.gain.setValueAtTime(ENVELOPE_FLOOR, t0);
+    env.gain.linearRampToValueAtTime(gain, t0 + attack);
+    env.gain.exponentialRampToValueAtTime(ENVELOPE_FLOOR, t0 + duration);
+    if (typeof env.gain.linearRampToValueAtTime === 'function') {
+      env.gain.linearRampToValueAtTime(0, t0 + duration + 0.003);
+    }
+    if (typeof audio.createBiquadFilter === 'function') {
+      const filter = audio.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(bandHz, t0);
+      if (filter.Q && typeof filter.Q.setValueAtTime === 'function') {
+        filter.Q.setValueAtTime(q, t0);
+      }
+      src.connect(filter);
+      filter.connect(env);
+    } else {
+      src.connect(env);
+    }
+    env.connect(dest);
+    src.start(t0);
+    src.stop(t0 + duration + 0.006);
+  }
+
+  function tone(audio, dest, {
+    freq = 440,
+    endFreq = null,
+    glideDuration = null,
+    delay = 0,
+    attack = 0.0035,
+    decay = 0.052,
+    gain = 0.068,
+    filterHz = null,
+  }) {
     const t0 = audio.currentTime + delay;
     const osc = audio.createOscillator();
     const env = audio.createGain();
-    osc.type = type;
+    osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, t0);
     if (endFreq && endFreq !== freq) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t0 + attack + decay * 0.7);
+      const glideEnd = t0 + (glideDuration ?? attack + decay * 0.65);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(80, endFreq), glideEnd);
     }
-    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.setValueAtTime(ENVELOPE_FLOOR, t0);
     env.gain.linearRampToValueAtTime(gain, t0 + attack);
-    env.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+    env.gain.exponentialRampToValueAtTime(ENVELOPE_FLOOR, t0 + attack + decay);
+    env.gain.linearRampToValueAtTime(0, t0 + attack + decay + 0.004);
 
     if (filterHz && typeof audio.createBiquadFilter === 'function') {
       const filter = audio.createBiquadFilter();
@@ -78,11 +176,11 @@ export function createSoundEngine({ window: win = globalThis.window, storage } =
     }
     env.connect(dest);
     osc.start(t0);
-    osc.stop(t0 + attack + decay + 0.02);
+    osc.stop(t0 + attack + decay + 0.01);
   }
 
   function panFor(hemisphere) {
-    return hemisphere === 'left' ? -0.22 : hemisphere === 'right' ? 0.22 : 0;
+    return hemisphere === 'left' ? -0.14 : hemisphere === 'right' ? 0.14 : 0;
   }
 
   function throttle(ms = 35) {
@@ -90,6 +188,22 @@ export function createSoundEngine({ window: win = globalThis.window, storage } =
     if (now - lastPlayed < ms) return false;
     lastPlayed = now;
     return true;
+  }
+
+  function pickCorticalIndex(sizeRatio) {
+    const clampedSize = Math.max(0, Math.min(1, Number.isFinite(sizeRatio) ? sizeRatio : 0.5));
+    let targetIdx = Math.min(
+      CORTICAL_COMFORT_SCALE.length - 1,
+      Math.floor((1 - clampedSize) * (CORTICAL_COMFORT_SCALE.length - 0.001)),
+    );
+    const now = performance.now();
+    if (now - lastCorticalTime < 600) {
+      if (targetIdx > lastCorticalIdx + 1) targetIdx = lastCorticalIdx + 1;
+      if (targetIdx < lastCorticalIdx - 1) targetIdx = lastCorticalIdx - 1;
+    }
+    lastCorticalTime = now;
+    lastCorticalIdx = targetIdx;
+    return targetIdx;
   }
 
   return {
@@ -102,103 +216,227 @@ export function createSoundEngine({ window: win = globalThis.window, storage } =
     },
     toggle() { return this.setEnabled(!enabled); },
 
-    /** Organic ceramic/glass resonance tailored to cortical vs deep subcortical structures. */
+    /** Warm damped porcelain-wood tap locked inside 310–520 Hz comfort pocket. */
     playRegionSelect({ id = 1, hemisphere = null, isDeep = false, sizeRatio = 0.5 } = {}) {
       if (!throttle(40)) return false;
       const audio = ensureContext();
       if (!audio) return false;
       const out = makeOutput(audio, panFor(hemisphere));
-      const clampedSize = Math.max(0, Math.min(1, Number.isFinite(sizeRatio) ? sizeRatio : 0.5));
+      const cleanId = Math.abs(Math.round(Number(id) || 0));
+
       if (isDeep) {
-        // Deeper, hollow amber harmonic interval evoking subcortical depth reveal.
-        const idx = Math.abs(Math.round(id)) % DEEP_SCALE.length;
-        const root = DEEP_SCALE[idx] * (1.06 - clampedSize * 0.12);
-        tone(audio, out, { type: 'sine', freq: root, attack: 0.014, decay: 0.42, gain: 0.14 });
-        tone(audio, out, { type: 'sine', freq: root * 1.498, delay: 0.02, attack: 0.018, decay: 0.36, gain: 0.055 });
-        tone(audio, out, { type: 'triangle', freq: root * 2.0, delay: 0.01, attack: 0.012, decay: 0.24, gain: 0.028, filterHz: 900 });
+        // Warmer hollow wood-ceramic tap for subcortical nuclei — never boomy.
+        clickTransient(audio, out, {
+          bandHz: 780 + (cleanId % 3) * 55,
+          q: 1.4,
+          duration: 0.014,
+          gain: 0.028,
+        });
+        tone(audio, out, {
+          freq: DEEP_ANCHOR_HZ,
+          attack: 0.005,
+          decay: 0.064,
+          gain: 0.082,
+          filterHz: 1100,
+        });
+        tone(audio, out, {
+          freq: DEEP_ANCHOR_HZ * 1.5,
+          attack: 0.006,
+          decay: 0.032,
+          gain: 0.014,
+          filterHz: 1150,
+        });
       } else {
-        // Warm museum porcelain chime: larger regions sound slightly lower and fuller.
-        const idx = Math.min(CORTICAL_SCALE.length - 1, Math.floor((1 - clampedSize) * (CORTICAL_SCALE.length - 0.01)));
-        const root = CORTICAL_SCALE[idx] * (0.98 + (Math.abs(id) % 5) * 0.01);
-        tone(audio, out, { type: 'sine', freq: root, attack: 0.007, decay: 0.26, gain: 0.115 });
-        tone(audio, out, { type: 'triangle', freq: root * 1.5, attack: 0.006, decay: 0.18, gain: 0.036, filterHz: 1800 });
+        const idx = pickCorticalIndex(sizeRatio);
+        const root = CORTICAL_COMFORT_SCALE[idx];
+        clickTransient(audio, out, {
+          bandHz: 1120 + (cleanId % 4) * 75,
+          q: 1.5,
+          duration: 0.012,
+          gain: 0.032,
+        });
+        tone(audio, out, {
+          freq: root,
+          endFreq: root * 0.988,
+          glideDuration: 0.014,
+          attack: 0.0035,
+          decay: 0.048,
+          gain: 0.072,
+          filterHz: 1350,
+        });
+        tone(audio, out, {
+          freq: root * 2.0,
+          attack: 0.003,
+          decay: 0.02,
+          gain: 0.011,
+          filterHz: 1400,
+        });
       }
       return true;
     },
 
-    /** Crisp surgical stereotactic pin-drop ping with faint echo — distinct from region chimes. */
+    /** Crisp velvety ceramic stylus pin-drop (non-piercing D5 → B4). */
     playPointProbe({ hemisphere = null } = {}) {
-      if (!throttle(35)) return false;
+      if (!throttle(38)) return false;
       const audio = ensureContext();
       if (!audio) return false;
       const out = makeOutput(audio, panFor(hemisphere));
-      tone(audio, out, { type: 'sine', freq: 1080, endFreq: 988, attack: 0.002, decay: 0.095, gain: 0.10 });
-      tone(audio, out, { type: 'sine', freq: 1480, delay: 0.052, attack: 0.003, decay: 0.12, gain: 0.038 });
+      clickTransient(audio, out, { bandHz: 1480, q: 1.9, duration: 0.01, gain: 0.036 });
+      tone(audio, out, {
+        freq: PROBE_START_HZ,
+        endFreq: PROBE_END_HZ,
+        glideDuration: 0.028,
+        attack: 0.0025,
+        decay: 0.044,
+        gain: 0.062,
+        filterHz: 1450,
+      });
+      tone(audio, out, {
+        freq: PROBE_START_HZ,
+        attack: 0.0025,
+        decay: 0.018,
+        gain: 0.012,
+        filterHz: 1450,
+      });
       return true;
     },
 
-    /** Ascending soft 3-note triad representing a distributed brain network lighting up. */
+    /** Soft velvety 2-note kalimba whisper for lighting up a network or anatomical division. */
     playNetworkGlow(networkIndex = 0) {
-      if (!throttle(50)) return false;
+      if (!throttle(55)) return false;
       const audio = ensureContext();
       if (!audio) return false;
       const out = makeOutput(audio, 0);
-      const root = NETWORK_ROOTS[Math.abs(Math.round(networkIndex)) % NETWORK_ROOTS.length];
-      tone(audio, out, { type: 'sine', freq: root, delay: 0, attack: 0.01, decay: 0.22, gain: 0.075 });
-      tone(audio, out, { type: 'sine', freq: root * 1.25, delay: 0.045, attack: 0.01, decay: 0.24, gain: 0.068 });
-      tone(audio, out, { type: 'sine', freq: root * 1.5, delay: 0.09, attack: 0.012, decay: 0.30, gain: 0.062 });
+      const pair = NETWORK_PAIRS[Math.abs(Math.round(Number(networkIndex) || 0)) % NETWORK_PAIRS.length];
+      clickTransient(audio, out, { bandHz: 950, q: 1.4, duration: 0.01, gain: 0.016 });
+      tone(audio, out, {
+        freq: pair[0],
+        delay: 0,
+        attack: 0.008,
+        decay: 0.078,
+        gain: 0.056,
+        filterHz: 1300,
+      });
+      tone(audio, out, {
+        freq: pair[1],
+        delay: 0.042,
+        attack: 0.009,
+        decay: 0.095,
+        gain: 0.052,
+        filterHz: 1350,
+      });
+      tone(audio, out, {
+        freq: pair[1] * 2.0,
+        delay: 0.042,
+        attack: 0.008,
+        decay: 0.026,
+        gain: 0.007,
+        filterHz: 1400,
+      });
       return true;
     },
 
-    /** Warm open chord swell for activating functional heatmap decoding. */
+    /** Calm open-5th warm swell for activating functional heatmap decoding. */
     playHeatmapActivate() {
       if (!throttle(60)) return false;
       const audio = ensureContext();
       if (!audio) return false;
       const out = makeOutput(audio, 0);
-      tone(audio, out, { type: 'sine', freq: 246.94, delay: 0, attack: 0.025, decay: 0.34, gain: 0.08 });
-      tone(audio, out, { type: 'sine', freq: 369.99, delay: 0.02, attack: 0.025, decay: 0.32, gain: 0.055 });
-      tone(audio, out, { type: 'triangle', freq: 493.88, delay: 0.04, attack: 0.02, decay: 0.28, gain: 0.025, filterHz: 1600 });
+      tone(audio, out, {
+        freq: DEEP_ANCHOR_HZ,
+        delay: 0,
+        attack: 0.014,
+        decay: 0.11,
+        gain: 0.054,
+        filterHz: 1200,
+      });
+      tone(audio, out, {
+        freq: 493.88,
+        delay: 0.028,
+        attack: 0.016,
+        decay: 0.12,
+        gain: 0.044,
+        filterHz: 1250,
+      });
       return true;
     },
 
-    /** Subtle damped tactile glass tick for switching top-level lenses. */
+    /** Whisper-quiet matte porcelain detent tick for switches, segmented controls, and lenses. */
     playLensSwitch() {
-      if (!throttle(25)) return false;
+      if (!throttle(28)) return false;
       const audio = ensureContext();
       if (!audio) return false;
       const out = makeOutput(audio, 0);
-      tone(audio, out, { type: 'sine', freq: 520, endFreq: 420, attack: 0.003, decay: 0.045, gain: 0.055 });
+      clickTransient(audio, out, { bandHz: 1250, q: 1.6, duration: 0.01, gain: 0.024 });
+      tone(audio, out, {
+        freq: 440.0,
+        endFreq: 392.0,
+        glideDuration: 0.02,
+        attack: 0.0025,
+        decay: 0.024,
+        gain: 0.036,
+        filterHz: 1300,
+      });
       return true;
     },
 
-    /** Gentle airy slide tone for opening/closing voxel slices or separating hemispheres. */
+    /** Soft damped ceramic latch for slices drawer, explode preset, and collapsible accordions. */
     playDrawerToggle(opening = true) {
       if (!throttle(35)) return false;
       const audio = ensureContext();
       if (!audio) return false;
       const out = makeOutput(audio, 0);
+      clickTransient(audio, out, {
+        bandHz: opening ? 1100 : 880,
+        q: 1.5,
+        duration: 0.012,
+        gain: 0.024,
+      });
       tone(audio, out, {
-        type: 'sine',
-        freq: opening ? 330 : 415,
-        endFreq: opening ? 415 : 330,
-        attack: 0.008,
-        decay: 0.11,
-        gain: 0.055
+        freq: opening ? 392.0 : 440.0,
+        endFreq: opening ? 440.0 : 392.0,
+        glideDuration: 0.034,
+        attack: 0.004,
+        decay: 0.046,
+        gain: 0.04,
+        filterHz: 1250,
       });
       return true;
     },
 
-    /** Bright cheerful ascending double-chime for lighting up the cute jelly star. */
+    /** Warm celebratory marimba double-tap (A4 → D5) for lighting up the cute jelly star. */
     playStarChime() {
-      if (!throttle(40)) return false;
+      if (!throttle(45)) return false;
       const audio = ensureContext();
       if (!audio) return false;
       const out = makeOutput(audio, 0);
-      tone(audio, out, { type: 'sine', freq: 880, attack: 0.006, decay: 0.16, gain: 0.085 });
-      tone(audio, out, { type: 'sine', freq: 1318.5, delay: 0.065, attack: 0.006, decay: 0.24, gain: 0.09 });
-      tone(audio, out, { type: 'triangle', freq: 1760, delay: 0.11, attack: 0.008, decay: 0.18, gain: 0.032, filterHz: 3200 });
+      clickTransient(audio, out, { delay: 0, bandHz: 1100, q: 1.5, duration: 0.01, gain: 0.02 });
+      tone(audio, out, {
+        freq: 440.0,
+        delay: 0,
+        attack: 0.0035,
+        decay: 0.072,
+        gain: 0.058,
+        filterHz: 1350,
+      });
+      clickTransient(audio, out, { delay: 0.052, bandHz: 1320, q: 1.5, duration: 0.01, gain: 0.02 });
+      tone(audio, out, {
+        freq: 587.33,
+        delay: 0.052,
+        attack: 0.0035,
+        decay: 0.105,
+        gain: 0.06,
+        filterHz: 1400,
+      });
+      tone(audio, out, {
+        freq: 1174.66,
+        delay: 0.052,
+        attack: 0.003,
+        decay: 0.022,
+        gain: 0.008,
+        filterHz: 1500,
+      });
       return true;
-    }
+    },
   };
 }

@@ -8,6 +8,7 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
   const expand = byId('expandInspector');
   const profileBody = byId('profilePanel');
   const profile = byId('profileSelection');
+  const actionsFooter = byId('profileActionsFooter');
   const empty = byId('profileEmpty');
   const tabs = [byId('slicesTab'), byId('functionResultsTab')];
   const panels = [byId('slicesPanel'), byId('functionResultsPanel')];
@@ -69,6 +70,7 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
     reopenChip.hidden = !pinnedReady || showCard;
 
     profile.hidden = activeRegionId === null;
+    if (actionsFooter) actionsFooter.hidden = activeRegionId === null || previewOnly;
     empty.hidden = hasCardContent();
     if (activeRegionId === null) delete profile.dataset.regionId;
     else profile.dataset.regionId = String(activeRegionId);

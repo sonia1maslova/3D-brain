@@ -98,21 +98,15 @@ html[data-canvas-tone=dark] .region-picker-button:hover {color:#fff}
 
 .top-actions button {height:30px;padding:0 10px;font-size:12.5px;border-radius:999px;border:1px solid transparent;background:transparent;color:inherit;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .top-actions button span {margin-left:0}
-.top-actions button:hover {background:rgba(20,26,29,.065);border-color:transparent}
-html[data-canvas-tone=dark] .top-actions button:hover {background:rgba(255,255,255,.10)}
 .top-actions .hud-pill.active {background:var(--accent);color:#fff;border-color:var(--accent)}
 .top-actions .hud-pill.active:hover {background:var(--accent-hover);color:#fff}
-.top-actions .hud-lang {min-width:36px;padding:0 9px;font-size:12px;font-weight:600;letter-spacing:.01em;border-color:var(--hud-stroke);background:rgba(20,26,29,.045)}
-html[data-canvas-tone=dark] .top-actions .hud-lang {background:rgba(255,255,255,.08)}
+.top-actions .hud-lang {min-width:36px;padding:0 9px;font-size:12px;font-weight:600;letter-spacing:.01em}
 .top-actions .hud-icon-btn {width:30px;padding:0}
 .top-actions #soundToggle .icon-sound-off {display:none}
 .top-actions #soundToggle[aria-pressed=false] .icon-sound-on {display:none}
 .top-actions #soundToggle[aria-pressed=false] .icon-sound-off {display:block;opacity:.55}
-.top-actions #importButton {color:#fff;background:var(--text);border-color:var(--text);padding:0 13px;font-weight:500}
-.top-actions #importButton:hover {background:#2b3539}
-html[data-canvas-tone=dark] .top-actions #importButton {background:#eef2f4;color:#151a1d;border-color:#eef2f4}
-.top-actions .hud-quiet {color:var(--muted);padding:0 8px}
-html[data-canvas-tone=dark] .top-actions .hud-quiet {color:#9aa7b0}
+.top-actions #importButton {padding:0 13px;font-weight:600}
+.top-actions .hud-quiet {padding:0 8px}
 
 /* Loading pill centered cleanly */
 .loading {z-index:15;padding:18px 22px;border:1px solid var(--hud-border);border-radius:16px;color:var(--text);background:var(--hud-glass-strong);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--hud-shadow)}
@@ -122,12 +116,7 @@ html[data-canvas-tone=dark] .loading {color:#eef2f4}
 /* Bottom-Center Floating 4-Lens Spatial Dock */
 .spatial-dock-stack {position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:12;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:calc(100vw - 240px);pointer-events:none}
 .spatial-dock {pointer-events:auto;display:inline-flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:var(--hud-glass-strong);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border:1px solid var(--hud-border);box-shadow:var(--hud-shadow),inset 0 0 0 .5px var(--hud-stroke)}
-.dock-btn {display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
-html[data-canvas-tone=dark] .dock-btn {color:#b0bbc3}
-.dock-btn:hover {background:rgba(20,26,29,.06);color:var(--text)}
-html[data-canvas-tone=dark] .dock-btn:hover {background:rgba(255,255,255,.09);color:#fff}
-.dock-btn.active,.dock-btn[aria-pressed=true] {background:var(--accent);color:#fff;box-shadow:0 4px 14px -4px var(--accent-glow)}
-.dock-btn.active:hover {background:var(--accent-hover);color:#fff}
+.dock-btn {display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
 .dock-btn svg {flex-shrink:0}
 
 /* Contextual Network Strip & Probe Hint floating above Dock */
@@ -138,15 +127,9 @@ html[data-canvas-tone=dark] .dock-btn:hover {background:rgba(255,255,255,.09);co
 html[data-canvas-tone=dark] .network-reference select {background:rgba(255,255,255,.1);color:#fff}
 .network-reference select option {color:#151a1d;background:#fff}
 .network-pills {display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center;max-height:72px;overflow:auto;scrollbar-width:thin}
-.network-pill {display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--hud-stroke);background:rgba(255,255,255,.78);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
-html[data-canvas-tone=dark] .network-pill {background:rgba(255,255,255,.08);color:#e4eaee}
-.network-pill:hover {border-color:var(--accent-ring);background:#fff}
-html[data-canvas-tone=dark] .network-pill:hover {background:rgba(255,255,255,.15)}
-.network-pill.active {background:var(--text);color:#fff;border-color:var(--text)}
-html[data-canvas-tone=dark] .network-pill.active {background:var(--accent);border-color:var(--accent);color:#fff}
+.network-pill {display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
 .network-pills-empty {font-size:12px;color:var(--muted);padding:0 6px}
-.network-filter-trigger {height:28px;padding:0 10px;border-radius:999px;font-size:12px;color:var(--muted);white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:4px}
-html[data-canvas-tone=dark] .network-filter-trigger {color:#a9b4bc}
+.network-filter-trigger {height:28px;padding:0 10px;border-radius:999px;font-size:12px;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:4px}
 
 .probe-hint {display:inline-flex;align-items:center;gap:9px;padding:7px 15px;border-radius:999px;font-size:12.5px;color:var(--text)}
 html[data-canvas-tone=dark] .probe-hint {color:#e7eef2}
@@ -158,10 +141,11 @@ html[data-canvas-tone=dark] .reopen-card-chip {color:#eef2f4}
 .reopen-card-chip:hover {border-color:var(--accent-ring)}
 .reopen-card-chip span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.floating-card {position:fixed;left:18px;top:68px;z-index:13;display:grid;grid-template-rows:auto minmax(0,1fr);width:316px;max-width:calc(100vw - 36px);max-height:calc(100dvh - 96px);border-radius:18px;border:1px solid var(--hud-border);background:var(--hud-glass-strong);backdrop-filter:blur(26px) saturate(175%);-webkit-backdrop-filter:blur(26px) saturate(175%);box-shadow:var(--hud-shadow),inset 0 0 0 .5px var(--hud-stroke);overflow:hidden}
+.floating-card {position:fixed;left:18px;top:68px;z-index:13;display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:316px;max-width:calc(100vw - 36px);max-height:calc(100dvh - 96px);border-radius:18px;border:1px solid var(--hud-border);background:var(--hud-glass-strong);backdrop-filter:blur(26px) saturate(175%);-webkit-backdrop-filter:blur(26px) saturate(175%);box-shadow:var(--hud-shadow),inset 0 0 0 .5px var(--hud-stroke);overflow:hidden}
 html[data-canvas-tone=dark] .floating-card {color:#eef2f4}
 .floating-card[data-preview=true] {pointer-events:none;border:1px dashed var(--accent-ring);background:var(--hud-glass);box-shadow:var(--hud-shadow-sm),inset 0 0 0 .5px var(--hud-stroke)}
 .floating-card[data-preview=true] .profile-actions,
+.floating-card[data-preview=true] .selected-chips,
 .floating-card[data-preview=true] .analysis-evidence,
 .floating-card[data-preview=true] .cross-atlas-profile,
 .floating-card[data-preview=true] .coordinate-profile,
@@ -173,14 +157,36 @@ html[data-canvas-tone=dark] .floating-card {color:#eef2f4}
 html[data-canvas-tone=dark] .floating-card-kicker {color:#9aa7b0}
 .floating-card[data-preview=true] .floating-card-kicker {color:var(--accent-ink)}
 html[data-canvas-tone=dark] .floating-card[data-preview=true] .floating-card-kicker {color:var(--accent-dark-ink)}
-.floating-preview-badge {display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:11px;font-weight:600;white-space:nowrap}
-html[data-canvas-tone=dark] .floating-preview-badge {background:var(--accent-dark-soft);color:var(--accent-dark-ink)}
+.floating-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.floating-preview-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  flex-shrink: 0;
+}
+html[data-canvas-tone=dark] .floating-preview-badge {
+  background: transparent;
+  color: var(--accent-dark-ink);
+}
 .floating-card-controls {display:flex;align-items:center;gap:6px}
-.floating-close {width:30px;height:30px;padding:0;border:1px solid rgba(20,26,29,.18);border-radius:999px;background:rgba(20,26,29,.08);color:var(--text);display:grid;place-items:center;box-shadow:0 1px 2px rgba(16,24,28,.08)}
-.floating-close:hover {background:rgba(217,56,65,.15);border-color:rgba(217,56,65,.45);color:#c92a2a;transform:scale(1.06)}
-.floating-close:active {transform:scale(.96)}
-html[data-canvas-tone=dark] .floating-close {background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.24);color:#fff}
-html[data-canvas-tone=dark] .floating-close:hover {background:rgba(255,107,107,.24);border-color:rgba(255,135,135,.5);color:#ff8787}
+.floating-close {width:30px;height:30px;padding:0;border-radius:999px;display:grid;place-items:center}
 .inspector-expand {display:none;touch-action:none;white-space:nowrap;border-radius:999px}
 
 .floating-card-body {min-width:0;min-height:0;padding:14px 16px 14px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -190,23 +196,134 @@ html[data-canvas-tone=dark] .floating-close:hover {background:rgba(255,107,107,.
 .profile-heading {display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:9px}
 .profile-heading .selected-color {width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 3px var(--accent-soft)}
 .profile-heading h2 {font-size:17px;line-height:1.32;font-weight:650;overflow-wrap:anywhere}
-#selectedId {padding:2px 8px;border-radius:999px;background:rgba(20,26,29,.06);color:var(--muted);font-size:11.5px;font-weight:500;white-space:nowrap}
-html[data-canvas-tone=dark] #selectedId {background:rgba(255,255,255,.1);color:#b0bbc3}
+#selectedId {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html[data-canvas-tone=dark] #selectedId {
+  background: transparent;
+  color: #93a1ab;
+}
 
-.analysis-center {display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;margin-top:11px;padding:7px 10px;border-radius:10px;background:rgba(20,26,29,.045);font-size:12px}
-html[data-canvas-tone=dark] .analysis-center {background:rgba(255,255,255,.07)}
-.analysis-center>span:first-child {color:var(--muted)}
-.analysis-center>span:last-child {font-weight:550;font-variant-numeric:tabular-nums}
-html[data-canvas-tone=dark] .analysis-center>span:first-child {color:#9aa7b0}
+/* Precision Read-Only Lab Instrument Coordinate Readout */
+.analysis-center {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: 6px;
+  margin-top: 11px;
+  padding: 8px 10px 9px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.036);
+  box-shadow: inset 0 1px 2.5px rgba(15, 23, 42, 0.06);
+  font-size: 12px;
+  user-select: text;
+}
+html[data-canvas-tone=dark] .analysis-center {
+  background: rgba(0, 0, 0, 0.26);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.analysis-center-caption {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+html[data-canvas-tone=dark] .analysis-center-caption {
+  color: #909ea8;
+}
+.analysis-center-axes {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.analysis-center-axis {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.analysis-center-axis span {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+html[data-canvas-tone=dark] .analysis-center-axis span {
+  color: #8896a0;
+}
+.analysis-center-axis strong,
+.analysis-center-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+html[data-canvas-tone=dark] .analysis-center-axis strong,
+html[data-canvas-tone=dark] .analysis-center-value {
+  color: #edf2f6;
+}
 
 .analysis-section {margin-top:14px}
-.analysis-section h3 {font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin:0 0 8px}
-html[data-canvas-tone=dark] .analysis-section h3 {color:#9aa7b0}
-.analysis-functions {list-style:none;margin:0;padding:0;display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}
-.analysis-functions li {padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:12.5px;font-weight:500;line-height:1.35}
-html[data-canvas-tone=dark] .analysis-functions li {background:var(--accent-dark-soft);color:var(--accent-dark-ink)}
-#regionDialog .analysis-functions {flex-direction:row;flex-wrap:wrap;gap:8px}
-#regionDialog .analysis-functions li {font-size:13px;padding:5px 12px}
+.analysis-section h3 {font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--muted);margin:0 0 7px}
+html[data-canvas-tone=dark] .analysis-section h3 {color:#93a1ab}
+.analysis-functions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+}
+.analysis-functions li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.analysis-functions li::before {
+  content: "";
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+html[data-canvas-tone=dark] .analysis-functions li {
+  background: transparent;
+  color: #dfe7ed;
+}
+#regionDialog .analysis-functions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+#regionDialog .analysis-functions li {
+  font-size: 13px;
+  padding: 0;
+}
 .analysis-empty {color:var(--muted);font-size:12.5px}
 
 .analysis-networks {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
@@ -222,12 +339,22 @@ html[data-canvas-tone=dark] .analysis-network-bar {background:rgba(255,255,255,.
 #regionSummary .analysis-evidence {margin-top:14px;padding-top:10px;border-top:1px solid var(--hud-stroke)}
 #regionSummary .analysis-evidence summary {font-size:12.5px;font-weight:500}
 .profile-actions {display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:11px;border-top:1px solid var(--hud-stroke)}
-.profile-actions button {min-height:30px;height:30px;padding:0 10px;border-radius:999px;background:rgba(20,26,29,.05);color:var(--muted);font-size:12px;font-weight:500}
-html[data-canvas-tone=dark] .profile-actions button {background:rgba(255,255,255,.08);color:#c3cdd4}
-.profile-actions button:hover {background:rgba(20,26,29,.1);color:var(--text)}
-.profile-actions #regionDetails,.profile-actions #analysisButton,.profile-actions #probeSwitchToRegion {background:var(--accent-soft);color:var(--accent-ink)}
-html[data-canvas-tone=dark] .profile-actions #regionDetails,html[data-canvas-tone=dark] .profile-actions #probeSwitchToRegion {background:var(--accent-dark-soft);color:var(--accent-dark-ink)}
-html[data-canvas-tone=dark] .profile-actions button:hover {background:rgba(255,255,255,.15);color:#fff}
+.selected-chips {display:grid;gap:6px;margin-bottom:11px;padding-bottom:10px;border-bottom:1px solid var(--hud-stroke)}
+.selected-chips[hidden] {display:none}
+.selected-chips-head {display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
+html[data-canvas-tone=dark] .selected-chips-head {color:#9aa7b0}
+.selected-chips-list {display:flex;flex-wrap:wrap;gap:5px;max-height:76px;overflow-y:auto;scrollbar-width:thin}
+.selected-chip {display:inline-flex;align-items:center;max-width:100%;overflow:hidden;transition:border-color 140ms ease,background 140ms ease,transform 120ms ease}
+.selected-chip-focus {display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:210px;height:26px;padding:0 6px 0 8px;border:0;background:transparent;color:var(--text);font-size:11.5px;font-weight:500;cursor:pointer}
+.selected-chip.active .selected-chip-focus {color:var(--accent-ink);font-weight:600}
+html[data-canvas-tone=dark] .selected-chip-focus {color:#e5ecef}
+html[data-canvas-tone=dark] .selected-chip.active .selected-chip-focus {color:var(--accent-dark-ink)}
+.selected-chip-dot {width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.selected-chip-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.selected-chip-remove {display:grid;place-items:center;width:22px;height:26px;padding:0 4px 0 0;border:0;background:transparent;color:var(--muted);font-size:14px;line-height:1;cursor:pointer}
+.selected-chip-remove:hover {color:#c92a2a}
+html[data-canvas-tone=dark] .selected-chip-remove {color:#9aa7b0}
+html[data-canvas-tone=dark] .selected-chip-remove:hover {color:#ff8787}
 html[data-canvas-tone=dark] .analysis-empty,html[data-canvas-tone=dark] .function-result-status,html[data-canvas-tone=dark] .function-count,html[data-canvas-tone=dark] .function-z {color:#9aa7b0}
 html[data-canvas-tone=dark] .analysis-evidence a {color:var(--accent-dark-ink)}
 html[data-canvas-tone=dark] .coordinate-candidate,html[data-canvas-tone=dark] .function-result-row {color:#eef2f4}
@@ -302,8 +429,23 @@ html[data-canvas-tone=dark] .association-measures>div {background:rgba(255,255,2
 html[data-canvas-tone=dark] .slice {background:rgba(255,255,255,.04)}
 .slice header {margin:0;align-items:center;gap:8px}
 .slice header h3 {font-size:12px;font-weight:600;line-height:18px}
-.slice header output {display:block;padding:1px 6px;border-radius:999px;background:rgba(20,26,29,.06);color:var(--muted);font-size:11px;font-weight:500;line-height:16px;font-variant-numeric:tabular-nums}
-html[data-canvas-tone=dark] .slice header output {background:rgba(255,255,255,.1);color:#c3cdd4}
+.slice header output {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+html[data-canvas-tone=dark] .slice header output {
+  background: transparent;
+  color: #a9b6c0;
+}
 .slice-image {height:auto;min-height:0;border-radius:10px;background:#eef1f5;box-shadow:inset 0 0 0 1px rgba(20,26,29,.06)}
 html[data-canvas-tone=dark] .slice-image {background:#222830;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
 .slice canvas {width:auto;height:auto;max-width:100%;max-height:100%;object-fit:fill}
@@ -457,41 +599,50 @@ input[type=range]::-moz-range-thumb {width:13px;height:13px;border-radius:50%;ba
 .picker-footer-actions {gap:6px}
 .sidebar-footer span {padding-top:6px}
 
-/* Decluttered Popovers with Clear Parent-Child Hierarchy */
-.popover {padding:18px;border:1px solid var(--border);border-radius:18px;background:rgba(255,255,255,.96);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);color:var(--text);box-shadow:var(--hud-shadow);max-height:calc(100dvh - 28px)}
-.popover-head {margin-bottom:10px}
+/* Decluttered Popovers with Full Light & Obsidian Dark Parity */
+.popover {padding:16px;border:1px solid var(--hud-border);border-radius:18px;background:var(--hud-glass-strong);backdrop-filter:blur(26px) saturate(175%);-webkit-backdrop-filter:blur(26px) saturate(175%);color:var(--text);box-shadow:var(--hud-shadow),inset 0 0 0 .5px var(--hud-stroke);max-height:calc(100dvh - 28px)}
+html[data-canvas-tone=dark] .popover {color:#eef3f7}
+html[data-canvas-tone=dark] .popover .control-note,
+html[data-canvas-tone=dark] .popover .settings-section-title,
+html[data-canvas-tone=dark] .popover .setting-sublabel,
+html[data-canvas-tone=dark] .popover .range-value output,
+html[data-canvas-tone=dark] .popover .background-color-value output {color:#9ba8b4}
+.popover-head {margin-bottom:8px}
 .popover-head h2 {font-size:15px;font-weight:650}
 .popover-head button {border-radius:999px}
-.settings-popover {width:348px;max-width:calc(100vw - 24px)}
+.settings-popover {width:356px;max-width:calc(100vw - 24px);padding:13px 14px 14px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.settings-popover:popover-open {display:flex;flex-direction:column;gap:8px}
+.settings-popover > * {flex-shrink:0}
+.settings-popover .popover-head {margin-bottom:0}
 .network-filter-popover {width:320px;max-width:calc(100vw - 24px)}
 .settings-section {padding:10px 0 12px;border-bottom:1px solid var(--border)}
-.settings-section-title {font-size:11.5px;font-weight:650;letter-spacing:.04em;color:var(--muted);margin:0 0 6px}
-.settings-group {border:0;padding:12px 0 0;margin:0}
-.settings-group>summary {font-size:13px;line-height:24px;font-weight:600;color:var(--text)}
-.settings-group[open]>summary {margin-bottom:8px}
+.settings-section-title {font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted);margin:0 0 4px}
+.settings-group {border:0;padding:0;margin:0}
+.settings-group>summary {font-size:12.5px;line-height:20px;font-weight:600;color:var(--text)}
+.settings-group[open]>summary {margin-bottom:0}
 
 /* Indented Child Sub-panels (Bilateral gap, Depth opacity, Custom color) */
-.sub-panel {margin:2px 0 8px 10px;padding:6px 10px 6px 12px;border-left:2px solid var(--accent-ring);border-radius:0 10px 10px 0;background:rgba(20,26,29,.03)}
-.sub-panel .setting-row {min-height:34px}
-.sub-panel .control-note {margin:4px 0 2px;font-size:11.5px;line-height:1.5}
-.depth-control-block {margin:2px 0}
+.sub-panel {margin:2px 0 2px 4px;padding:6px 9px 6px 10px;border-left:2px solid var(--accent-ring);border-radius:0 10px 10px 0;background:rgba(15,23,42,.032)}
+html[data-canvas-tone=dark] .sub-panel {background:rgba(255,255,255,.04)}
+.sub-panel .setting-row {min-height:26px}
+.sub-panel .control-note {margin:2px 0 0;font-size:10.5px;line-height:1.4}
+.depth-control-block {margin:0}
 
-.setting-row {display:flex;align-items:center;justify-content:space-between;min-height:38px;gap:14px;font-size:13px}
-.setting-row select {height:32px;line-height:30px;padding:0 10px;width:128px;border-radius:8px;background:var(--raised);border:1px solid var(--border);font-size:12.5px}
-.setting-row input[type=checkbox] {width:16px;height:16px;accent-color:var(--accent)}
+.setting-row {display:flex;align-items:center;justify-content:space-between;min-height:29px;gap:12px;font-size:12.5px}
+.setting-row select {height:30px;line-height:28px;padding:0 9px;width:128px;border-radius:8px;background:var(--raised);border:1px solid var(--border);font-size:12px}
+.setting-row input[type=checkbox]:not(.tactile-switch) {width:16px;height:16px;accent-color:var(--accent)}
 .accent-swatches {display:inline-flex;align-items:center;gap:8px}
-.accent-swatch {width:22px;height:22px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--swatch-color);box-shadow:0 0 0 1px rgba(20,26,29,.16),inset 0 1px 1px rgba(255,255,255,.35);cursor:pointer;transition:transform 140ms var(--feedback-ease),box-shadow 140ms var(--feedback-ease)}
+.accent-swatch {width:21px;height:21px;padding:0;border-radius:50%;border:2px solid var(--tactile-swatch-ring,#fff);background:var(--swatch-color);box-shadow:0 0 0 1px rgba(20,26,29,.18),inset 0 1px 1px rgba(255,255,255,.35);cursor:pointer;transition:transform 140ms var(--feedback-ease),box-shadow 140ms var(--feedback-ease)}
 .accent-swatch:hover {transform:scale(1.12)}
-.accent-swatch.active,.accent-swatch[aria-pressed=true] {box-shadow:0 0 0 2px #fff,0 0 0 4px var(--swatch-color);transform:scale(1.06)}
+.accent-swatch.active,.accent-swatch[aria-pressed=true] {box-shadow:0 0 0 2px var(--tactile-swatch-ring,#fff),0 0 0 4px var(--swatch-color);transform:scale(1.06)}
 .range-value {display:inline-flex;align-items:center;gap:8px}
-.range-value input[type=range] {width:96px}
-.range-value output {font-size:12px;min-width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.range-value input[type=range] {width:104px}
+.range-value output {font-size:11.5px;min-width:40px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .background-color-value {display:inline-flex;align-items:center;gap:8px}
-.background-color-value input[type=color] {width:36px;height:28px;padding:2px;border:1px solid var(--control);border-radius:8px;background:#fff;cursor:pointer}
-.background-color-value output {min-width:60px;font-size:12px;font-variant-numeric:tabular-nums}
-.hemisphere-actions {display:flex;gap:6px;margin-top:6px}
-.hemisphere-actions button {height:28px;padding:0 10px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:12px}
-.hemisphere-actions button:hover {border-color:var(--accent-ring);color:var(--accent)}
+.background-color-value input[type=color] {width:36px;height:26px;padding:2px;border:1px solid var(--control);border-radius:8px;background:var(--tactile-bg-color,#fff);cursor:pointer}
+.background-color-value output {min-width:60px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.hemisphere-actions {display:flex;gap:6px;margin-top:5px}
+.hemisphere-actions button {height:26px;padding:0 10px;border-radius:8px;font-size:11.5px;flex:1}
 
 .model-source {display:flex;gap:8px;margin-bottom:8px}
 .model-source button {flex:1;background:var(--raised);border-radius:8px}
@@ -622,22 +773,7 @@ input[type=file]::file-selector-button {padding:7px 12px;margin-right:12px;font:
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--accent-ink);
-  background: var(--accent-soft);
-  border-color: var(--accent-ring);
   font-weight: 600;
-}
-
-html[data-canvas-tone=dark] .top-actions .hud-downloads {
-  color: var(--accent-dark-ink);
-  background: var(--accent-dark-soft);
-}
-
-.top-actions .hud-downloads:is(:hover, [aria-expanded=true]),
-html[data-canvas-tone=dark] .top-actions .hud-downloads:is(:hover, [aria-expanded=true]) {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
 }
 
 .downloads-popover {
@@ -693,11 +829,12 @@ html[data-canvas-tone=dark] .top-actions .hud-downloads:is(:hover, [aria-expande
 }
 
 .download-menu-badge {
-  padding: 2px 7px;
-  border-radius: 12px;
-  background: var(--accent-soft);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--muted);
   font-size: 11px;
+  font-weight: 500;
 }
 
 .download-menu-badge[data-state=ready],
@@ -736,12 +873,7 @@ html[data-canvas-tone=dark] .top-actions .hud-downloads:is(:hover, [aria-expande
 }
 
 
-.card-share-btn {height:26px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:550;color:var(--accent-ink);background:var(--accent-soft);white-space:nowrap}
-.card-share-btn:hover {background:var(--accent);color:#fff}
-.card-share-btn.copied {background:rgba(36,158,118,.18);color:#127858}
-html[data-canvas-tone=dark] .card-share-btn {color:var(--accent-dark-ink);background:var(--accent-dark-soft)}
-html[data-canvas-tone=dark] .card-share-btn:hover {background:var(--accent);color:#fff}
-html[data-canvas-tone=dark] .card-share-btn.copied {background:rgba(52,211,153,.22);color:#6ee7b7}
+.card-share-btn {height:26px;padding:0 10px;font-size:11.5px;font-weight:600;white-space:nowrap}
 
 .help-app-box {margin:14px 0 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--hud-border);background:rgba(20,26,29,.035)}
 html[data-canvas-tone=dark] .help-app-box {background:rgba(255,255,255,.05)}
@@ -776,6 +908,7 @@ html[data-canvas-tone=dark] .file-drop-card span {color:#b0bbc3}
 html[data-embed=true] #feedbackButton,
 html[data-embed=true] #helpButton,
 html[data-embed=true] #downloadsButton,
+html[data-embed=true] #editionSwitch,
 html[data-embed=true] .bottom-left-badges,
 html[data-embed=true] .brand strong,
 html[data-embed=true] .hud-sep {display:none!important}
@@ -791,7 +924,18 @@ html[data-embed=true] .orientation-gizmo {right:8px;bottom:56px;width:68px;heigh
 .name-result { width:100%; margin:3px 0; }
 .name-result strong, .name-result small, .nomenclature-notice small { display:block; }
 .name-result small, .nomenclature-notice small { color:var(--muted); font-size:12px; }
-.name-result .atlas-badge, .atlas-match-card .atlas-badge { display:inline-block; border-radius:6px; padding:1px 6px; margin-bottom:4px; background:var(--accent-soft); color:var(--text); }
+.name-result .atlas-badge,
+.atlas-match-card .atlas-badge {
+  display: inline-block;
+  border-radius: 0;
+  padding: 0 0 0 7px;
+  border-left: 2px solid var(--accent);
+  margin-bottom: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
 .concept-result button, .nomenclature-notice button { margin:6px 4px 0 0; padding:4px 8px; height:auto; white-space:normal; }
 .nomenclature-notice { margin:8px 0; }
 .nomenclature-notice[hidden] { display:none; }
@@ -849,21 +993,27 @@ html[data-embed=true] #globalSearchButton {max-width:196px;min-height:30px;heigh
 #globalSearchPrompt, #globalSearchStatus { margin:0; color:var(--muted); font-size:13px; overflow-wrap:anywhere }
 #globalSearchStatus:empty, #globalAtlasFilters:empty { display:none }
 
-/* White-matter pure anatomy card & cross-atlas tissue tag */
+/* White-matter & Animal pure anatomy read-only typography (zero false button pills) */
 .wm-family-badge {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--hud-stroke);
-  background: rgba(20, 26, 29, 0.045);
-  font-size: 12.5px;
-  line-height: 1.3;
-  margin-bottom: 3px;
+  padding: 1px 0 1px 10px;
+  border: 0;
+  border-left: 2.5px solid var(--family-color, var(--accent));
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+.wm-family-badge .analysis-network-swatch {
+  display: none;
 }
 html[data-canvas-tone=dark] .wm-family-badge {
-  background: rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: #edf2f6;
 }
 .wm-pathway-text {
   margin: 0;
@@ -877,28 +1027,54 @@ html[data-canvas-tone=dark] .wm-pathway-text {
 .wm-alias-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  align-items: baseline;
+  gap: 2px 0;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .wm-alias-list li {
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--hud-stroke);
-  background: rgba(20, 26, 29, 0.04);
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11.5px;
   color: var(--muted);
-  line-height: 1.4;
+  line-height: 1.65;
+}
+.wm-alias-list li + li::before {
+  content: "·";
+  margin: 0 6px;
+  opacity: 0.4;
 }
 html[data-canvas-tone=dark] .wm-alias-list li {
-  background: rgba(255, 255, 255, 0.07);
-  color: #b7c3cc;
+  background: transparent;
+  color: #aebbc4;
 }
 .wm-scope-note {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 11.5px;
   line-height: 1.5;
+}
+.wm-meta-disclosure .wm-alias-list {
+  margin-top: 8px;
+}
+.wm-meta-disclosure .wm-scope-note {
+  margin-top: 7px;
+  margin-bottom: 10px;
+}
+#regionSummary .analysis-section .control-note {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+html[data-canvas-tone=dark] .floating-card .control-note,
+html[data-canvas-tone=dark] .floating-card .analysis-note,
+html[data-canvas-tone=dark] .wm-scope-note {
+  color: #9ba8b4;
 }
 .wm-dec-legend {
   display: flex;
@@ -928,18 +1104,22 @@ html[data-canvas-tone=dark] .wm-dec-chip {
 }
 .cross-atlas-tissue-tag {
   display: inline-block;
-  margin-left: 5px;
-  padding: 0 5px;
-  border-radius: 4px;
-  background: rgba(95, 141, 181, 0.16);
-  color: #3a648a;
-  font-size: 10.5px;
-  font-weight: 600;
-  vertical-align: middle;
+  margin-left: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  vertical-align: baseline;
+}
+.cross-atlas-tissue-tag::before {
+  content: "· ";
+  opacity: 0.5;
 }
 html[data-canvas-tone=dark] .cross-atlas-tissue-tag {
-  background: rgba(140, 184, 224, 0.2);
-  color: #a9ceee;
+  background: transparent;
+  color: #9bb0c0;
 }
 .atlas-control select optgroup {
   color: #5a646a;
@@ -955,9 +1135,982 @@ html[data-canvas-tone=dark] .cross-atlas-tissue-tag {
 .parcel-title span, .parcel-title small { color:var(--muted); font-size:12px }
 .parcel-actions { display:flex; flex-wrap:wrap; gap:5px; flex-shrink:0 }
 .hemi-pick-btn, .concept-match-card button, .nomenclature-notice button { padding:6px 10px; border:1px solid var(--accent-ring); border-radius:20px; background:var(--accent-soft); color:inherit }
+.hemi-pick-btn.bilateral-pick-btn { border-color:var(--accent); font-weight:600 }
+.global-additive-toggle { display:inline-flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted); cursor:pointer; user-select:none }
+.global-additive-toggle[hidden] { display:none }
+.global-additive-toggle input { width:15px; height:15px; accent-color:var(--accent); cursor:pointer }
+.edition-switch { display:inline-flex; align-items:center; height:29px; padding:0 9px; text-decoration:none; font-size:12px; font-weight:550; white-space:nowrap }
+.edition-switch[hidden] { display:none }
 .hemi-pick-btn:hover, .concept-match-card button:hover { border-color:var(--accent) }
 @media (max-width:520px) {
   dialog.global-search-dialog { padding:12px; max-height:88dvh }
   .parcel-pair-row { align-items:flex-start; flex-direction:column }
   .parcel-actions { max-width:100% }
+}
+
+/* ==========================================================================
+   Porcelain Ceramic+ Unified Tactile Signifier System
+   - Raised ceramic keycap = clickable action / idle toggle
+   - Recessed satin well + luminous emerald LED = pressed / active state
+   - Mineral pigment recessed slot = active anatomical division / Yeo network
+   - All light/dark state transitions driven via tokens (zero dark cascade bugs)
+   ========================================================================== */
+:root {
+  --tactile-bg-color: #f6f8fa;
+  --tactile-bg: linear-gradient(180deg, #ffffff 0%, #f2f5f8 100%);
+  --tactile-bg-hover: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+  --tactile-bg-active: linear-gradient(180deg, #e7ecf3 0%, #eff3f8 100%);
+  --tactile-text: #182026;
+  --tactile-muted: #5a6670;
+  --tactile-border: rgba(15, 23, 42, 0.125);
+  --tactile-border-hover: color-mix(in srgb, var(--accent) 44%, rgba(15, 23, 42, 0.14));
+  --tactile-shadow:
+    inset 0 1px 0.5px #ffffff,
+    0 1.5px 0 rgba(15, 23, 42, 0.095),
+    0 4px 10px -3px rgba(15, 23, 42, 0.11);
+  --tactile-shadow-hover:
+    inset 0 1px 0.5px #ffffff,
+    0 2px 0 color-mix(in srgb, var(--accent) 22%, rgba(15, 23, 42, 0.11)),
+    0 8px 16px -6px color-mix(in srgb, var(--accent) 26%, rgba(15, 23, 42, 0.15));
+  --tactile-shadow-active:
+    inset 0 2px 4px rgba(15, 23, 42, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.92);
+
+  --tactile-soft-bg-color: #f3f7ff;
+  --tactile-soft-bg: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--accent) 10%, #ffffff) 100%);
+  --tactile-soft-bg-hover: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--accent) 16%, #ffffff) 100%);
+  --tactile-soft-border: color-mix(in srgb, var(--accent) 32%, rgba(15, 23, 42, 0.08));
+  --tactile-soft-text: var(--accent-ink);
+  --tactile-soft-shadow:
+    inset 0 1px 0.5px #ffffff,
+    0 1.5px 0 color-mix(in srgb, var(--accent) 18%, rgba(15, 23, 42, 0.08)),
+    0 4px 10px -3px color-mix(in srgb, var(--accent) 20%, transparent);
+
+  --tactile-primary-bg-color: var(--accent);
+  --tactile-primary-bg: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #ffffff) 0%, var(--accent-hover) 100%);
+  --tactile-primary-bg-hover: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #ffffff) 0%, var(--accent) 100%);
+  --tactile-primary-bg-active: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
+  --tactile-primary-border: color-mix(in srgb, var(--accent-hover) 88%, #0f172a);
+  --tactile-primary-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+    0 1.5px 0 color-mix(in srgb, var(--accent-hover) 62%, #0f172a),
+    0 5px 12px -4px var(--accent-glow);
+  --tactile-primary-shadow-hover:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+    0 2px 0 color-mix(in srgb, var(--accent-hover) 62%, #0f172a),
+    0 8px 18px -5px var(--accent-glow);
+  --tactile-primary-shadow-active:
+    inset 0 2.5px 5px rgba(10, 26, 84, 0.44),
+    0 1px 0 rgba(255, 255, 255, 0.78);
+
+  --tactile-danger-bg-hover: linear-gradient(180deg, #fffafa 0%, #fff0f0 100%);
+  --tactile-danger-border-hover: rgba(217, 56, 65, 0.38);
+  --tactile-danger-text-hover: #c92a2a;
+  --tactile-danger-shadow-hover:
+    inset 0 1px 0.5px #ffffff,
+    0 1.5px 0 rgba(217, 56, 65, 0.16),
+    0 5px 12px -4px rgba(217, 56, 65, 0.16);
+
+  --tactile-recessed-surface-top: #eef2f7;
+  --tactile-recessed-surface-bot: #f8fafd;
+  --tactile-recessed-ink-base: #0f172a;
+  --tactile-recessed-top-mix: 20%;
+  --tactile-recessed-bot-mix: 10%;
+  --tactile-recessed-text-mix: 56%;
+  --tactile-recessed-border-mix: 46%;
+  --tactile-recessed-shadow:
+    inset 0 2.5px 5px rgba(15, 23, 42, 0.20),
+    inset 0 1px 1px rgba(15, 23, 42, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.94);
+
+  --tactile-led-idle: rgba(15, 23, 42, 0.22);
+  --tactile-led-on: #179b73;
+  --tactile-led-on-glow: 0 0 0 2.5px rgba(23, 155, 115, 0.22), 0 0 7px rgba(23, 155, 115, 0.55);
+  --tactile-card-bg: rgba(15, 23, 42, 0.028);
+  --tactile-card-border: rgba(15, 23, 42, 0.068);
+  --tactile-track-bg: rgba(15, 23, 42, 0.075);
+  --tactile-track-shadow: inset 0 1.5px 3px rgba(15, 23, 42, 0.13), 0 1px 0 rgba(255, 255, 255, 0.92);
+  --tactile-swatch-ring: #ffffff;
+}
+
+html[data-canvas-tone=dark] {
+  --tactile-card-bg: rgba(255, 255, 255, 0.042);
+  --tactile-card-border: rgba(255, 255, 255, 0.085);
+  --tactile-track-bg: rgba(0, 0, 0, 0.36);
+  --tactile-track-shadow: inset 0 1.5px 3.5px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(255, 255, 255, 0.08);
+  --tactile-swatch-ring: #1d242c;
+  --tactile-bg-color: #262e38;
+  --tactile-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.065) 100%);
+  --tactile-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.10) 100%);
+  --tactile-bg-active: linear-gradient(180deg, rgba(0, 0, 0, 0.38) 0%, rgba(255, 255, 255, 0.04) 100%);
+  --tactile-text: #eef3f7;
+  --tactile-muted: #a6b4be;
+  --tactile-border: rgba(255, 255, 255, 0.13);
+  --tactile-border-hover: color-mix(in srgb, var(--accent) 56%, rgba(255, 255, 255, 0.28));
+  --tactile-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.20),
+    0 1.5px 0 rgba(0, 0, 0, 0.65),
+    0 3px 8px rgba(0, 0, 0, 0.36);
+  --tactile-shadow-hover:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+    0 2px 0 rgba(0, 0, 0, 0.72),
+    0 7px 16px -4px rgba(0, 0, 0, 0.56);
+  --tactile-shadow-active:
+    inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    0 1px 0 rgba(255, 255, 255, 0.10);
+
+  --tactile-soft-bg-color: #21304f;
+  --tactile-soft-bg: linear-gradient(180deg, color-mix(in srgb, var(--accent) 28%, #1d2530) 0%, color-mix(in srgb, var(--accent) 16%, #182029) 100%);
+  --tactile-soft-bg-hover: linear-gradient(180deg, color-mix(in srgb, var(--accent) 36%, #1f2834) 0%, color-mix(in srgb, var(--accent) 22%, #19222c) 100%);
+  --tactile-soft-border: color-mix(in srgb, var(--accent) 48%, rgba(255, 255, 255, 0.16));
+  --tactile-soft-text: var(--accent-dark-ink);
+  --tactile-soft-shadow:
+    inset 0 1px 0.5px rgba(205, 224, 255, 0.24),
+    0 1.5px 0 rgba(0, 0, 0, 0.62),
+    0 3px 8px rgba(0, 0, 0, 0.34);
+
+  --tactile-primary-border: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.28));
+  --tactile-primary-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.30),
+    0 1.5px 0 rgba(8, 20, 68, 0.85),
+    0 5px 14px -4px rgba(0, 0, 0, 0.52);
+  --tactile-primary-shadow-hover:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+    0 2px 0 rgba(8, 20, 68, 0.85),
+    0 8px 18px -4px var(--accent-glow);
+  --tactile-primary-shadow-active:
+    inset 0 2.5px 6px rgba(6, 16, 56, 0.68),
+    0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --tactile-danger-bg-hover: linear-gradient(180deg, rgba(255, 92, 92, 0.22) 0%, rgba(255, 92, 92, 0.10) 100%);
+  --tactile-danger-border-hover: rgba(255, 120, 120, 0.44);
+  --tactile-danger-text-hover: #ff9494;
+  --tactile-danger-shadow-hover:
+    inset 0 1px 0 rgba(255, 190, 190, 0.16),
+    0 1.5px 0 rgba(0, 0, 0, 0.65);
+
+  --tactile-recessed-surface-top: #0e131a;
+  --tactile-recessed-surface-bot: #151c25;
+  --tactile-recessed-ink-base: #ffffff;
+  --tactile-recessed-top-mix: 38%;
+  --tactile-recessed-bot-mix: 22%;
+  --tactile-recessed-text-mix: 32%;
+  --tactile-recessed-border-mix: 58%;
+  --tactile-recessed-shadow:
+    inset 0 2.5px 6px rgba(0, 0, 0, 0.68),
+    inset 0 1px 1px rgba(0, 0, 0, 0.44),
+    0 1px 0 rgba(255, 255, 255, 0.11);
+
+  --tactile-led-idle: rgba(255, 255, 255, 0.26);
+  --tactile-led-on: #34d399;
+  --tactile-led-on-glow: 0 0 0 2.5px rgba(52, 211, 153, 0.22), 0 0 8px rgba(52, 211, 153, 0.85);
+}
+
+/* 1. Shared Raised Porcelain Keycap Base */
+.atlas-browser-button,
+.top-actions button,
+.top-actions .edition-switch,
+.profile-actions-grid button,
+.card-share-btn,
+.floating-close,
+.network-pill,
+.network-filter-trigger,
+.dock-btn,
+.global-filters button,
+.global-examples button,
+.hemi-pick-btn,
+.hemisphere-actions button,
+.model-source button,
+.feedback-cat-btn,
+.coordinate-heading button,
+.function-result-heading button,
+.popover-head button,
+.dialog-head button,
+.sidebar-head button,
+.help-app-head button {
+  background-color: var(--tactile-bg-color);
+  background-image: var(--tactile-bg);
+  border: 1px solid var(--tactile-border);
+  color: var(--tactile-text);
+  box-shadow: var(--tactile-shadow);
+  cursor: pointer;
+  transition:
+    transform 110ms var(--feedback-ease),
+    box-shadow 130ms ease,
+    border-color 130ms ease,
+    color 130ms ease,
+    background-color 130ms ease;
+}
+
+.atlas-browser-button:hover:not(:disabled),
+.top-actions button:hover:not(:disabled),
+.top-actions .edition-switch:hover,
+.profile-actions-grid button:hover:not(:disabled),
+.card-share-btn:hover:not(:disabled),
+.network-pill:hover:not(:disabled),
+.network-filter-trigger:hover:not(:disabled),
+.dock-btn:hover:not(:disabled),
+.global-filters button:hover:not(:disabled),
+.global-examples button:hover:not(:disabled),
+.hemi-pick-btn:hover:not(:disabled),
+.hemisphere-actions button:hover:not(:disabled),
+.model-source button:hover:not(:disabled),
+.feedback-cat-btn:hover:not(:disabled),
+.coordinate-heading button:hover:not(:disabled),
+.function-result-heading button:hover:not(:disabled),
+.popover-head button:hover:not(:disabled),
+.dialog-head button:hover:not(:disabled),
+.sidebar-head button:hover:not(:disabled),
+.help-app-head button:hover:not(:disabled) {
+  transform: translateY(-0.75px);
+  background-image: var(--tactile-bg-hover);
+  border-color: var(--tactile-border-hover);
+  box-shadow: var(--tactile-shadow-hover);
+  color: var(--tactile-text);
+}
+
+.atlas-browser-button:active:not(:disabled),
+.top-actions button:active:not(:disabled),
+.top-actions .edition-switch:active,
+.profile-actions-grid button:active:not(:disabled),
+.card-share-btn:active:not(:disabled),
+.floating-close:active:not(:disabled),
+.network-pill:active:not(:disabled),
+.network-filter-trigger:active:not(:disabled),
+.dock-btn:active:not(:disabled),
+.global-filters button:active:not(:disabled),
+.global-examples button:active:not(:disabled),
+.hemi-pick-btn:active:not(:disabled),
+.hemisphere-actions button:active:not(:disabled),
+.model-source button:active:not(:disabled),
+.feedback-cat-btn:active:not(:disabled),
+.coordinate-heading button:active:not(:disabled),
+.function-result-heading button:active:not(:disabled),
+.popover-head button:active:not(:disabled),
+.dialog-head button:active:not(:disabled),
+.sidebar-head button:active:not(:disabled),
+.help-app-head button:active:not(:disabled) {
+  transform: translateY(1.25px) scale(0.986);
+  background-image: var(--tactile-bg-active);
+  box-shadow: var(--tactile-shadow-active);
+}
+
+/* 2. Top HUD Refinement */
+.hud-right {
+  gap: 5px;
+  padding: 5px 7px;
+}
+.top-actions button,
+.top-actions .edition-switch,
+.atlas-browser-button {
+  height: 29px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.top-actions .hud-icon-btn {
+  width: 29px;
+  padding: 0;
+}
+.top-actions .hud-quiet {
+  color: var(--tactile-muted);
+}
+.top-actions .hud-downloads,
+.card-share-btn,
+.nomenclature-notice button,
+.concept-match-card button,
+body[data-edition=animal] .edition-switch {
+  background-color: var(--tactile-soft-bg-color);
+  background-image: var(--tactile-soft-bg);
+  border: 1px solid var(--tactile-soft-border);
+  border-radius: 9px;
+  color: var(--tactile-soft-text);
+  box-shadow: var(--tactile-soft-shadow);
+  font-weight: 600;
+  cursor: pointer;
+}
+.top-actions .hud-downloads:hover,
+.card-share-btn:hover,
+.nomenclature-notice button:hover,
+.concept-match-card button:hover,
+body[data-edition=animal] .edition-switch:hover {
+  transform: translateY(-0.75px);
+  background-image: var(--tactile-soft-bg-hover);
+  border-color: var(--accent);
+  color: var(--tactile-soft-text);
+  box-shadow: var(--tactile-shadow-hover);
+}
+.nomenclature-notice button:active,
+.concept-match-card button:active {
+  transform: translateY(1.25px) scale(0.986);
+  box-shadow: var(--tactile-shadow-active);
+}
+.card-share-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+}
+.card-share-btn.copied,
+html[data-canvas-tone=dark] .card-share-btn.copied {
+  background-image: linear-gradient(180deg, rgba(23, 155, 115, 0.22) 0%, rgba(23, 155, 115, 0.12) 100%);
+  border-color: rgba(23, 155, 115, 0.45);
+  color: #107557;
+  box-shadow: var(--tactile-recessed-shadow);
+  transform: translateY(1px);
+}
+html[data-canvas-tone=dark] .card-share-btn.copied {
+  color: #6ee7b7;
+}
+
+/* Primary Solid Cobalt Ceramic Buttons (Import / Contralateral / Bilateral Pick) */
+.top-actions #importButton,
+html[data-canvas-tone=dark] .top-actions #importButton,
+.profile-actions #addContralateralBtn,
+html[data-canvas-tone=dark] .profile-actions #addContralateralBtn,
+.profile-actions #probeSwitchToRegion,
+html[data-canvas-tone=dark] .profile-actions #probeSwitchToRegion,
+.hemi-pick-btn.bilateral-pick-btn,
+html[data-canvas-tone=dark] .hemi-pick-btn.bilateral-pick-btn {
+  background-color: var(--tactile-primary-bg-color);
+  background-image: var(--tactile-primary-bg);
+  border-color: var(--tactile-primary-border);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: var(--tactile-primary-shadow);
+}
+.top-actions #importButton:hover:not(:disabled),
+html[data-canvas-tone=dark] .top-actions #importButton:hover:not(:disabled),
+.profile-actions #addContralateralBtn:hover:not(:disabled),
+html[data-canvas-tone=dark] .profile-actions #addContralateralBtn:hover:not(:disabled),
+.profile-actions #probeSwitchToRegion:hover:not(:disabled),
+html[data-canvas-tone=dark] .profile-actions #probeSwitchToRegion:hover:not(:disabled),
+.hemi-pick-btn.bilateral-pick-btn:hover:not(:disabled),
+html[data-canvas-tone=dark] .hemi-pick-btn.bilateral-pick-btn:hover:not(:disabled) {
+  transform: translateY(-0.75px);
+  background-image: var(--tactile-primary-bg-hover);
+  border-color: var(--accent);
+  color: #ffffff;
+  box-shadow: var(--tactile-primary-shadow-hover);
+}
+.top-actions #importButton:active:not(:disabled),
+html[data-canvas-tone=dark] .top-actions #importButton:active:not(:disabled),
+.profile-actions #addContralateralBtn:active:not(:disabled),
+html[data-canvas-tone=dark] .profile-actions #addContralateralBtn:active:not(:disabled),
+.profile-actions #probeSwitchToRegion:active:not(:disabled),
+html[data-canvas-tone=dark] .profile-actions #probeSwitchToRegion:active:not(:disabled),
+.hemi-pick-btn.bilateral-pick-btn:active:not(:disabled),
+html[data-canvas-tone=dark] .hemi-pick-btn.bilateral-pick-btn:active:not(:disabled) {
+  transform: translateY(1.25px) scale(0.986);
+  background-image: var(--tactile-primary-bg-active);
+  box-shadow: var(--tactile-primary-shadow-active);
+}
+
+/* 3. Floating Card Close Button & Structured Action Deck */
+.floating-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+}
+.floating-close:hover {
+  transform: translateY(-0.75px);
+  background-image: var(--tactile-danger-bg-hover);
+  border-color: var(--tactile-danger-border-hover);
+  color: var(--tactile-danger-text-hover);
+  box-shadow: var(--tactile-danger-shadow-hover);
+}
+
+/* Sticky 2x2 Porcelain Action Deck + Quiet Utility Footer (Card D+) */
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 0;
+  padding: 10px 14px 10px;
+  border-top: 1px solid var(--hud-stroke);
+  background: color-mix(in srgb, var(--hud-glass-strong) 92%, transparent);
+}
+.profile-actions[hidden] {
+  display: none;
+}
+.profile-actions-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 6px;
+}
+.profile-actions-grid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 31px;
+  height: 31px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 550;
+  flex: 1 1 calc(50% - 4px);
+}
+.profile-actions-grid button[hidden] {
+  display: none;
+}
+.profile-actions #multiSelectToggle {
+  order: -2;
+}
+.profile-actions #toggleFocusReveal {
+  order: -1;
+}
+.profile-actions-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--hud-stroke);
+}
+.card-foot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tactile-muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: color 130ms ease, background-color 130ms ease;
+}
+.card-foot-link:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+html[data-canvas-tone=dark] .card-foot-link:hover:not(:disabled) {
+  background: var(--accent-dark-soft);
+  color: var(--accent-dark-ink);
+}
+.card-foot-clear:hover:not(:disabled) {
+  background: rgba(217, 56, 65, 0.10);
+  color: var(--tactile-danger-text-hover);
+}
+html[data-canvas-tone=dark] .card-foot-clear:hover:not(:disabled) {
+  background: rgba(255, 92, 92, 0.14);
+  color: var(--tactile-danger-text-hover);
+}
+.profile-actions #regionDetails,
+html[data-canvas-tone=dark] .profile-actions #regionDetails,
+.profile-actions #analysisButton,
+html[data-canvas-tone=dark] .profile-actions #analysisButton {
+  background-color: var(--tactile-bg-color);
+  background-image: var(--tactile-bg);
+  color: var(--tactile-text);
+}
+
+/* Precision Micro-LED on Card Toggle Switches */
+.profile-actions #multiSelectToggle::before,
+.profile-actions #toggleFocusReveal::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tactile-led-idle);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.18);
+  flex-shrink: 0;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+.profile-actions #multiSelectToggle[aria-pressed=true]::before,
+.profile-actions #toggleFocusReveal[aria-pressed=true]::before {
+  background: var(--tactile-led-on);
+  box-shadow: var(--tactile-led-on-glow);
+}
+
+/* 4. Recessed Satin Well (Toggle ON & Mineral-Pigment Division / Yeo Filter) */
+.profile-actions #multiSelectToggle[aria-pressed=true],
+.profile-actions #toggleFocusReveal[aria-pressed=true],
+.top-actions #soundToggle[aria-pressed=true],
+.network-pill.active,
+.network-pill[aria-pressed=true],
+.global-filters button[aria-pressed=true],
+.model-source button[aria-pressed=true],
+.feedback-cat-btn[aria-pressed=true],
+.feedback-cat-btn.active {
+  transform: translateY(1.25px);
+  background-color: color-mix(in srgb, var(--pigment, var(--accent)) 16%, var(--tactile-recessed-surface-top));
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pigment, var(--accent)) var(--tactile-recessed-top-mix), var(--tactile-recessed-surface-top)) 0%,
+    color-mix(in srgb, var(--pigment, var(--accent)) var(--tactile-recessed-bot-mix), var(--tactile-recessed-surface-bot)) 100%
+  );
+  border-color: color-mix(in srgb, var(--pigment, var(--accent)) var(--tactile-recessed-border-mix), transparent);
+  color: color-mix(in srgb, var(--pigment, var(--accent)) var(--tactile-recessed-text-mix), var(--tactile-recessed-ink-base));
+  font-weight: 650;
+  box-shadow: var(--tactile-recessed-shadow);
+}
+
+.profile-actions #multiSelectToggle[aria-pressed=true]:hover,
+.profile-actions #toggleFocusReveal[aria-pressed=true]:hover,
+.top-actions #soundToggle[aria-pressed=true]:hover,
+.network-pill.active:hover,
+.network-pill[aria-pressed=true]:hover,
+.global-filters button[aria-pressed=true]:hover,
+.model-source button[aria-pressed=true]:hover,
+.feedback-cat-btn[aria-pressed=true]:hover,
+.feedback-cat-btn.active:hover {
+  transform: translateY(1.25px);
+  background-color: color-mix(in srgb, var(--pigment, var(--accent)) 18%, var(--tactile-recessed-surface-top));
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pigment, var(--accent)) var(--tactile-recessed-top-mix), var(--tactile-recessed-surface-top)) 0%,
+    color-mix(in srgb, var(--pigment, var(--accent)) var(--tactile-recessed-bot-mix), var(--tactile-recessed-surface-bot)) 100%
+  );
+  border-color: color-mix(in srgb, var(--pigment, var(--accent)) 66%, transparent);
+  color: color-mix(in srgb, var(--pigment, var(--accent)) var(--tactile-recessed-text-mix), var(--tactile-recessed-ink-base));
+  box-shadow: var(--tactile-recessed-shadow);
+}
+
+.network-pill {
+  height: 29px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.network-pill.active .analysis-network-swatch,
+.network-pill[aria-pressed=true] .analysis-network-swatch {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--pigment, var(--accent)) 28%, transparent);
+}
+.network-pills {
+  gap: 6px;
+  padding: 2px 1px 3px;
+}
+
+/* 5. Bottom Primary Mode Dock (Recessed Outer Channel + Raised Keys + Solid Recessed Active) */
+.spatial-dock {
+  gap: 5px;
+  padding: 5px;
+  box-shadow:
+    var(--hud-shadow),
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.08);
+}
+html[data-canvas-tone=dark] .spatial-dock {
+  box-shadow:
+    var(--hud-shadow),
+    inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+.dock-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--tactile-text);
+}
+.dock-btn.active,
+.dock-btn[aria-pressed=true] {
+  transform: translateY(1px);
+  background-color: var(--tactile-primary-bg-color);
+  background-image: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
+  border-color: var(--tactile-primary-border);
+  color: #ffffff;
+  font-weight: 650;
+  box-shadow: var(--tactile-primary-shadow-active);
+}
+.dock-btn.active:hover,
+.dock-btn[aria-pressed=true]:hover {
+  transform: translateY(1px);
+  background-image: linear-gradient(180deg, var(--accent-hover) 0%, color-mix(in srgb, var(--accent) 90%, #ffffff) 100%);
+  color: #ffffff;
+  box-shadow: var(--tactile-primary-shadow-active);
+}
+
+/* 6. Selected Multi-Region Chips (Clickable mini ceramic tags) */
+.selected-chip {
+  background-color: var(--tactile-bg-color);
+  background-image: var(--tactile-bg);
+  border: 1px solid var(--tactile-border);
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(15, 23, 42, 0.08);
+}
+html[data-canvas-tone=dark] .selected-chip {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.14),
+    0 1px 0 rgba(0, 0, 0, 0.55);
+}
+.selected-chip.active {
+  transform: translateY(0.75px);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) var(--tactile-recessed-top-mix), var(--tactile-recessed-surface-top)) 0%,
+    color-mix(in srgb, var(--accent) var(--tactile-recessed-bot-mix), var(--tactile-recessed-surface-bot)) 100%
+  );
+  border-color: color-mix(in srgb, var(--accent) var(--tactile-recessed-border-mix), transparent);
+  box-shadow: var(--tactile-recessed-shadow);
+}
+
+/* Compact Mobile & Embed Adjustments for Tactile Buttons */
+@media (max-width: 760px) {
+  .hud-right { gap: 3px; padding: 3px 5px; }
+  .top-actions button,
+  .top-actions .edition-switch { height: 27px; padding: 0 7px; font-size: 11.5px; }
+  .dock-btn { height: 32px; padding: 0 7px; font-size: 11.5px; }
+}
+html[data-embed=true] .top-actions button,
+html[data-embed=true] .atlas-browser-button {
+  height: 27px;
+  padding: 0 7px;
+  font-size: 11.5px;
+}
+
+/* ==========================================================================
+   7. Porcelain Satin Disclosures (Region Card & Display Settings Accordions)
+   ========================================================================== */
+#regionSummary .analysis-evidence,
+.cross-atlas-profile,
+.settings-accordion {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 1px solid var(--tactile-card-border);
+  border-radius: 11px;
+  background: var(--tactile-card-bg);
+  overflow: hidden;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.settings-accordion {
+  margin: 0;
+}
+.cross-atlas-profile {
+  margin-top: 8px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--tactile-card-border);
+}
+#regionSummary .analysis-evidence:hover,
+.cross-atlas-profile:hover,
+.settings-accordion:hover {
+  border-color: var(--tactile-border-hover);
+}
+#regionSummary .analysis-evidence > summary,
+.cross-atlas-profile > summary,
+.settings-accordion > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 7px 11px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tactile-text);
+  user-select: none;
+}
+#regionSummary .analysis-evidence > summary::-webkit-details-marker,
+.cross-atlas-profile > summary::-webkit-details-marker,
+.settings-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure-meta {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--tactile-muted);
+  white-space: nowrap;
+}
+.disclosure-meta.is-modified {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+html[data-canvas-tone=dark] .disclosure-meta.is-modified {
+  color: var(--accent-dark-ink);
+}
+#regionSummary .analysis-evidence > summary::after,
+.cross-atlas-profile > summary::after,
+.settings-accordion > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.7px solid var(--tactile-muted);
+  border-bottom: 1.7px solid var(--tactile-muted);
+  transform: rotate(-45deg);
+  flex-shrink: 0;
+  margin-right: 2px;
+  transition: transform 160ms var(--feedback-ease), border-color 140ms ease;
+}
+#regionSummary .analysis-evidence[open] > summary::after,
+.cross-atlas-profile[open] > summary::after,
+.settings-accordion[open] > summary::after {
+  transform: rotate(45deg);
+  border-color: var(--accent);
+}
+#regionSummary .analysis-evidence[open] > summary,
+.cross-atlas-profile[open] > summary,
+.settings-accordion[open] > summary {
+  border-bottom: 1px solid var(--tactile-card-border);
+}
+#regionSummary .analysis-evidence > :not(summary),
+.cross-atlas-profile > :not(summary) {
+  margin-left: 11px;
+  margin-right: 11px;
+}
+#regionSummary .analysis-evidence > :last-child,
+.cross-atlas-profile > :last-child {
+  margin-bottom: 10px;
+}
+.cross-atlas-profile > output {
+  display: block;
+  margin-top: 8px;
+}
+.settings-accordion-body {
+  padding: 8px 11px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   8. Display Settings B+ Porcelain Cards, Switches, Segments & Background Tiles
+   ========================================================================== */
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 11px 10px;
+  border-radius: 13px;
+  background: var(--tactile-card-bg);
+  border: 1px solid var(--tactile-card-border);
+}
+.settings-card[hidden] {
+  display: none;
+}
+.setting-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 1px 0;
+}
+.setting-stack[hidden] {
+  display: none;
+}
+.setting-sublabel {
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.explode-inline-block {
+  padding-top: 4px;
+  border-top: 1px solid var(--tactile-card-border);
+}
+.explode-inline-block .control-note {
+  margin: 3px 0 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--tactile-muted);
+}
+#depthRevealHint {
+  display: none;
+}
+.setting-row-slider-actions {
+  min-height: 26px;
+  gap: 8px;
+}
+.setting-row-slider-actions label {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* Native Checkbox Styled Directly as Porcelain Ceramic Pill Switch */
+input[type=checkbox].tactile-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 36px;
+  height: 21px;
+  margin: 0;
+  border: 1px solid var(--tactile-card-border);
+  border-radius: 999px;
+  background: var(--tactile-track-bg);
+  box-shadow: var(--tactile-track-shadow);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+input[type=checkbox].tactile-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.26), inset 0 1px 0 #ffffff;
+  transition: transform 160ms var(--feedback-ease), background 160ms ease;
+}
+html[data-canvas-tone=dark] input[type=checkbox].tactile-switch::after {
+  background: linear-gradient(180deg, #f3f7fa 0%, #cfd8e0 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), inset 0 1px 0 #ffffff;
+}
+input[type=checkbox].tactile-switch:checked {
+  background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
+  border-color: var(--tactile-primary-border);
+  box-shadow: inset 0 1.5px 3.5px rgba(10, 26, 84, 0.36), 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+input[type=checkbox].tactile-switch:checked::after {
+  transform: translateX(15px);
+  background: #ffffff;
+}
+input[type=checkbox].tactile-switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Porcelain Segmented Control (Bidirectionally Synced with Native <select>) */
+.tactile-select-host {
+  position: relative;
+  min-width: 0;
+}
+.tactile-select-full {
+  width: 100%;
+}
+.tactile-native-select {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.tactile-segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--tactile-track-bg);
+  box-shadow: var(--tactile-track-shadow);
+}
+.setting-row-control .tactile-select-host {
+  min-width: 162px;
+}
+.tactile-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 25px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 7.5px;
+  background: transparent;
+  color: var(--tactile-muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color 130ms ease, background 130ms ease, box-shadow 130ms ease, border-color 130ms ease;
+}
+.tactile-seg-btn:hover:not(:disabled):not(.active) {
+  color: var(--tactile-text);
+}
+.tactile-seg-btn.active,
+.tactile-seg-btn[aria-pressed=true] {
+  background-color: var(--tactile-bg-color);
+  background-image: var(--tactile-bg);
+  border-color: var(--tactile-border);
+  color: var(--tactile-text);
+  font-weight: 650;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.72),
+    0 1px 2.5px rgba(15, 23, 42, 0.12);
+}
+html[data-canvas-tone=dark] .tactile-seg-btn.active,
+html[data-canvas-tone=dark] .tactile-seg-btn[aria-pressed=true] {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.20),
+    0 1.5px 3px rgba(0, 0, 0, 0.55);
+}
+.tactile-seg-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* 4 Visual Porcelain Background Tiles */
+.bg-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.bg-tile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px 5px;
+  border-radius: 10px;
+  background-color: var(--tactile-bg-color);
+  background-image: var(--tactile-bg);
+  border: 1px solid var(--tactile-border);
+  color: var(--tactile-muted);
+  box-shadow: var(--tactile-shadow);
+  font-size: 11px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: transform 110ms var(--feedback-ease), box-shadow 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+.bg-tile-btn:hover:not(:disabled):not(.active) {
+  transform: translateY(-0.75px);
+  background-image: var(--tactile-bg-hover);
+  border-color: var(--tactile-border-hover);
+  color: var(--tactile-text);
+}
+.bg-tile-btn.active,
+.bg-tile-btn[aria-pressed=true] {
+  transform: translateY(1px);
+  background-color: color-mix(in srgb, var(--accent) 16%, var(--tactile-recessed-surface-top));
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) var(--tactile-recessed-top-mix), var(--tactile-recessed-surface-top)) 0%,
+    color-mix(in srgb, var(--accent) var(--tactile-recessed-bot-mix), var(--tactile-recessed-surface-bot)) 100%
+  );
+  border-color: color-mix(in srgb, var(--accent) var(--tactile-recessed-border-mix), transparent);
+  color: color-mix(in srgb, var(--accent) var(--tactile-recessed-text-mix), var(--tactile-recessed-ink-base));
+  font-weight: 650;
+  box-shadow: var(--tactile-recessed-shadow);
+}
+.bg-tile-chip {
+  width: 24px;
+  height: 13px;
+  flex-shrink: 0;
+  border-radius: 4.5px;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+.bg-tile-chip-dark {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.bg-tile-chip-white {
+  border-color: rgba(15, 23, 42, 0.24);
+}
+.bg-tile-label {
+  line-height: 1.2;
+  white-space: nowrap;
+}
+html[data-canvas-tone=dark] input[type=range]::-webkit-slider-thumb {
+  border-color: #1f2730;
+}
+html[data-canvas-tone=dark] input[type=range]::-moz-range-thumb {
+  border-color: #1f2730;
 }

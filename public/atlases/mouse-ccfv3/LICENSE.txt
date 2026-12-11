@@ -1,0 +1,5 @@
+Allen Mouse Brain Common Coordinate Framework v3 (CCFv3)
+© Allen Institute for Brain Science.
+Distributed under the Allen Institute Terms of Use (free for non-commercial and academic research with attribution):
+https://alleninstitute.org/terms-of-use/
+Primary citation: Wang et al., Cell 181(4):936-953.e20 (2020).

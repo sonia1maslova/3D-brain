@@ -25,7 +25,7 @@ export function parseStartupCommand(search, hash, options) {
   const link = parseDeepLink(search, options);
   const command = parseHashCommand(hash, options);
   if (!command) return link;
-  const targetFields = ['coordinate', 'regionId', 'regionQuery', 'query'];
+  const targetFields = ['coordinate', 'regionId', 'regionIds', 'regionQuery', 'query'];
   if (targetFields.some(key => command[key] != null)) {
     for (const key of targetFields) link[key] = null;
   }
@@ -55,13 +55,31 @@ export function parseMessageCommand(data, { availableAtlasIds = [] } = {}) {
   }
 
   let regionId = null;
+  let regionIds = null;
   let regionQuery = null;
-  if (typeof data.region === 'number' && Number.isInteger(data.region)) {
+  if (Array.isArray(data.region)) {
+    const parsedIds = [...new Set(data.region.map(Number).filter(Number.isInteger))];
+    if (parsedIds.length) {
+      regionId = parsedIds[0];
+      regionIds = parsedIds;
+    }
+  } else if (typeof data.region === 'number' && Number.isInteger(data.region)) {
     regionId = data.region;
+    regionIds = [regionId];
   } else if (typeof data.region === 'string' && data.region.trim()) {
     const trimmed = data.region.trim();
-    if (/^\d+$/.test(trimmed)) regionId = Number(trimmed);
-    else regionQuery = trimmed;
+    if (/^\d+(?:\s*,\s*\d+)+$/.test(trimmed)) {
+      const parsedIds = [...new Set(trimmed.split(',').map(v => Number(v.trim())).filter(Number.isInteger))];
+      if (parsedIds.length) {
+        regionId = parsedIds[0];
+        regionIds = parsedIds;
+      }
+    } else if (/^\d+$/.test(trimmed)) {
+      regionId = Number(trimmed);
+      regionIds = [regionId];
+    } else {
+      regionQuery = trimmed;
+    }
   }
 
   let query = null;
@@ -74,7 +92,7 @@ export function parseMessageCommand(data, { availableAtlasIds = [] } = {}) {
 
   const hasDeepLink = Boolean(atlasId || coordinate || regionId !== null || regionQuery || query || mode || lens);
   if (!hasDeepLink && !lang) return null;
-  return { atlasId, coordinate, regionId, regionQuery, query, mode, lens, lang, hasDeepLink };
+  return { atlasId, coordinate, regionId, regionIds, regionQuery, query, mode, lens, lang, hasDeepLink };
 }
 
 export function initEmbedBridge({
