@@ -15,8 +15,52 @@ export const ATLAS_TITLES_EN = Object.freeze({
   'macaque-nmt2': 'Macaque NMT v2.1 · CHARM+SARM (174)',
 });
 
+export const MAIL_STRINGS = {
+  zh: {
+    subscribeTitle: '更新通知',
+    subscribeDismiss: '关闭更新通知',
+    subscribeEmail: '邮箱地址',
+    subscribeSubmit: '订阅',
+    subscribePrivacy: '仅发重大更新 · 邮箱私有存储 · 随时一键退订',
+    subscribeMenu: '有重大更新时邮件通知我 →',
+    subscribeHelp: '订阅更新通知',
+    subscribeIntro: '留下邮箱，新图谱和重要版本发布时通知你。',
+    subscribeDownload: '插件已开始下载。新版插件和新图谱发布时通知你。',
+    subscribeInstall: '桌面应用已安装。想在重要版本发布时收到邮件吗？',
+    subscribeExport: '图已导出。想在 Studio 新功能发布时收到邮件吗？',
+    subscribeAlready: '你已订阅更新通知',
+    subscribeSuccess: '订阅成功，重大更新时我们会发邮件通知你。',
+    subscribeInvalid: '请输入有效的邮箱地址。',
+    subscribeOffline: '当前处于离线状态，请联网后重试。',
+    subscribeFile: '请在在线版网站中订阅。',
+    subscribeUnavailable: '订阅服务暂不可用，请稍后重试。',
+    subscribeNetwork: '无法连接订阅服务，请检查网络后重试。',
+  },
+  en: {
+    subscribeTitle: 'Release Updates',
+    subscribeDismiss: 'Dismiss release updates',
+    subscribeEmail: 'Email address',
+    subscribeSubmit: 'Subscribe',
+    subscribePrivacy: 'Major releases only · Private storage · One-click unsubscribe',
+    subscribeMenu: 'Email me about major releases →',
+    subscribeHelp: 'Subscribe to release updates',
+    subscribeIntro: 'Get an email when we release a new atlas or a major update.',
+    subscribeDownload: 'Download started. Want an email about new plugin versions and atlases?',
+    subscribeInstall: 'App installed. Want an email about major releases?',
+    subscribeExport: 'Figure exported. Want an email about new Studio features?',
+    subscribeAlready: 'You’re already subscribed.',
+    subscribeSuccess: 'Subscribed. We’ll email you about major releases.',
+    subscribeInvalid: 'Enter a valid email address.',
+    subscribeOffline: 'You’re offline. Reconnect and try again.',
+    subscribeFile: 'Visit the online site to subscribe.',
+    subscribeUnavailable: 'Subscriptions are temporarily unavailable. Please try again later.',
+    subscribeNetwork: 'Couldn’t connect. Check your network and try again.',
+  },
+};
+
 export const UI_STRINGS = Object.freeze({
   zh: {
+    ...MAIL_STRINGS.zh,
     crossSearch: '其他内置图谱精确匹配',
     conceptSearch: '脑区名称库与文献参考定位',
     noDirect: '当前图谱无直接同名分区，以下为跨图谱与脑区名称库匹配',
@@ -393,6 +437,7 @@ export const UI_STRINGS = Object.freeze({
     dropSubtitle: '支持 .nii / .nii.gz（可同时拖入 .csv 名称表）、.brainatlas.zip、.label.gii / .dlabel.nii · 零文件上传',
   },
   en: {
+    ...MAIL_STRINGS.en,
     crossSearch: 'Matches in other built-in atlases',
     conceptSearch: 'Brain nomenclature & reference MNI',
     noDirect: 'No direct match in this atlas — showing cross-atlas & nomenclature matches',

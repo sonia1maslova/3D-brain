@@ -35,6 +35,7 @@ import { initStarBadge } from './star-badge.js';
 import { chooseInitialAtlasId, persistLastAtlasId, buildShareUrl } from './deep-link.js';
 import { initPwa } from './pwa.js';
 import { initEmbedBridge, parseStartupCommand, parseEmbedTheme } from './embed-bridge.js';
+import { initSubscribePrompt } from './subscribe-prompt.js';
 import { UI_STRINGS, UI_LANG_STORAGE_KEY, detectInitialUiLanguage, atlasTitleForLanguage, atlasVersionForLanguage, applyStaticI18n } from './i18n.js';
 import { zipSync } from 'fflate';
 
@@ -2110,7 +2111,6 @@ function syncEditionUi(){
     document.title=s.animalPageTitle;
     if($('globalSearchInput'))$('globalSearchInput').placeholder=s.globalPlaceholderAnimal;
     if($('coordinateHint')&&!$('search')?.value.trim())$('coordinateHint').textContent=s.coordHintAnimal;
-    if($('desktopAppBox'))$('desktopAppBox').hidden=true;
     if($('downloadsButton'))$('downloadsButton').hidden=true;
   }
 }
@@ -2132,6 +2132,7 @@ function applyUiLanguage(next,{persist=true}={}){
   analysisUI?.languageChanged();
   functionExplorer?.refresh();
   feedbackDialog?.setLanguage();
+  subscribePrompt.refresh();
   visitCounter?.setLanguage();
   starBadge?.setLanguage();
   pwa?.setLanguage();
@@ -2240,7 +2241,7 @@ function syncZoteroDownloadUi() {
       link.rel = 'noopener noreferrer';
       link.removeAttribute('download');
     } else {
-      link.href = `./downloads/${filename}`;
+      link.href = isAnimalEdition ? `../downloads/${filename}` : `./downloads/${filename}`;
       link.download = filename;
       link.removeAttribute('target');
       link.removeAttribute('rel');
@@ -2248,10 +2249,37 @@ function syncZoteroDownloadUi() {
   }
 }
 
-$('downloadZoteroAction').addEventListener('click', () => {
-  hidePopovers();
-  toast(t().downloadZoteroToast);
+const subscribePrompt = initSubscribePrompt({
+  bar: $('subscribePromptBar'),
+  getLanguage: () => uiLanguage,
+  isEmbedded: () => embedBridge?.embedded,
+  onToast: toast,
 });
+
+function offerSubscription(source) {
+  subscribePrompt.openAuto(source);
+}
+
+for (const link of [$('downloadZoteroAction'), $('helpZoteroDownload')]) {
+  link.addEventListener('click', () => {
+    hidePopovers();
+    if (link.id === 'downloadZoteroAction') toast(t().downloadZoteroToast);
+    offerSubscription(isAnimalEdition ? 'animal_download' : 'zotero_download');
+  });
+}
+
+for (const [id, source] of [
+  ['downloadsSubscribeBtn', 'downloads_menu'],
+  ['helpSubscribeBtn', 'help_dialog'],
+]) {
+  $(id).hidden = !subscribePrompt.enabled();
+  $(id).addEventListener('click', () => {
+    hidePopovers();
+    $('helpDialog').close();
+    subscribePrompt.openManual(source);
+  });
+}
+
 syncZoteroDownloadUi();
 function reportDownloadEvent(eventName) {
   if (location.protocol === 'file:') return;
@@ -2276,7 +2304,10 @@ function reportDownloadEvent(eventName) {
 }
 
 pwa = initPwa({
-  onTrackDownload: reportDownloadEvent,
+  onTrackDownload(eventName) {
+    reportDownloadEvent(eventName);
+    if (eventName === 'pwa_install') offerSubscription(eventName);
+  },
   window,
   document,
   getLanguage: () => uiLanguage,

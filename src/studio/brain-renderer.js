@@ -1,0 +1,1271 @@
+/**
+ * Single-WebGLRenderer offscreen multi-view cortical renderer for 3D_brain Studio.
+ *
+ * Key engineering invariants:
+ * - Only ONE THREE.WebGLRenderer exists across the entire app (avoids WebGL Context Lost).
+ * - Sulcal concavity AO is baked once from the anatomical midthickness mesh and preserved
+ *   smoothly across midthickness <-> semi-inflated <-> inflated vertex morphing.
+ * - Dynamic midline separation prevents left/right hemisphere overlap at all inflation levels.
+ * - Supports transparent-threshold dual-coding plus Marching-Triangles significance contours.
+ * - Supports 3D vertex picking and camera re-projection so leader-line annotations stay locked
+ *   to the exact cortical vertex across every layout preset and inflation morph.
+ */
+
+import { sanitizeCustomViews } from './recipe.js';
+import * as THREE from 'three';
+import { decodeSurfaceTemplate } from '../surface-data.js';
+import { parseSurfaceLabelFile } from '../surface-formats.js';
+import { meshConcavity } from '../mesh-concavity.js';
+import {
+  applyCvdRgb,
+  evaluateDualCoding,
+  normalizeEffectValue,
+  sampleColormap,
+} from './colormaps.js';
+
+// The material lighting is calibrated to these vertex weights. Three.js outputs sRGB.
+// Applying another transfer function here would also darken the neutral Porcelain surface.
+const BASE_CORTEX_RGB = Object.freeze({
+  porcelain: [0.895, 0.905, 0.918],
+  clay: [0.855, 0.850, 0.842],
+  glass: [0.845, 0.880, 0.925],
+});
+
+const MATERIAL_CONFIGS = Object.freeze({
+  porcelain: {
+    roughness: 0.78,
+    metalness: 0.02,
+    opacity: 1.0,
+    transparent: false,
+    concavityScale: 0.44,
+    keyIntensity: 0.92,
+    fillIntensity: 0.56,
+    hemiIntensity: 0.92,
+  },
+  clay: {
+    roughness: 0.92,
+    metalness: 0.0,
+    opacity: 1.0,
+    transparent: false,
+    concavityScale: 0.62,
+    keyIntensity: 1.04,
+    fillIntensity: 0.42,
+    hemiIntensity: 0.82,
+  },
+  glass: {
+    roughness: 0.36,
+    metalness: 0.05,
+    opacity: 0.34,
+    transparent: true,
+    concavityScale: 0.34,
+    keyIntensity: 0.88,
+    fillIntensity: 0.65,
+    hemiIntensity: 0.98,
+  },
+});
+
+export const VIEW_SPECS = Object.freeze({
+  'lh-lat': { id: 'lh-lat', label: 'L · Lateral', hemi: 'left', dir: [-1, 0, 0], up: [0, 0, 1] },
+  'lh-med': { id: 'lh-med', label: 'L · Medial', hemi: 'left', dir: [1, 0, 0], up: [0, 0, 1] },
+  'rh-lat': { id: 'rh-lat', label: 'R · Lateral', hemi: 'right', dir: [1, 0, 0], up: [0, 0, 1] },
+  'rh-med': { id: 'rh-med', label: 'R · Medial', hemi: 'right', dir: [-1, 0, 0], up: [0, 0, 1] },
+  dorsal: { id: 'dorsal', label: 'Dorsal', hemi: 'both', dir: [0, 0, 1], up: [0, 1, 0] },
+  ventral: { id: 'ventral', label: 'Ventral', hemi: 'both', dir: [0, 0, -1], up: [0, 1, 0] },
+});
+
+export function getActiveViewIds(viewsPreset, hemisphereFilter = 'both') {
+  if (hemisphereFilter === 'left') {
+    return ['lh-lat', 'lh-med'];
+  }
+  if (hemisphereFilter === 'right') {
+    return ['rh-lat', 'rh-med'];
+  }
+  if (viewsPreset === '6view_grid') {
+    return ['lh-lat', 'lh-med', 'rh-lat', 'rh-med', 'dorsal', 'ventral'];
+  }
+  return ['lh-lat', 'lh-med', 'rh-lat', 'rh-med'];
+}
+
+export function resolveViewSpecs(viewsPreset, hemisphereFilter = 'both', customViews = []) {
+  const standard = getActiveViewIds(viewsPreset, hemisphereFilter).map(id => VIEW_SPECS[id]);
+  const custom = sanitizeCustomViews(customViews).filter(
+    view => hemisphereFilter === 'both' || view.hemi === hemisphereFilter
+  );
+  return [...standard, ...custom];
+}
+
+function viewSpecForId(viewId, customViews) {
+  if (Object.hasOwn(VIEW_SPECS, viewId)) return VIEW_SPECS[viewId];
+  return sanitizeCustomViews(customViews).find(view => view.id === viewId);
+}
+
+/**
+ * Compute dynamic inter-hemispheric X shifts from morphed left/right extents so the
+ * two hemispheres never overlap along the midline in dorsal/ventral views.
+ */
+export function computeMidlineSeparationShifts(leftMaxX, rightMinX, minHalfGapMm = 2.5) {
+  const leftShift = leftMaxX > -minHalfGapMm ? -(leftMaxX + minHalfGapMm) : 0;
+  const rightShift = rightMinX < minHalfGapMm ? minHalfGapMm - rightMinX : 0;
+  return { leftShift, rightShift };
+}
+
+/**
+ * Compute smooth Marching-Triangles iso-contour segments along significance boundaries.
+ */
+export function buildSignificanceContours(positions, normals, indices, sigMask, normalOffset = 0.32) {
+  const segs = [];
+
+  function pushMid(v1, v2) {
+    const i1 = v1 * 3;
+    const i2 = v2 * 3;
+    const nx = (normals[i1] + normals[i2]) * 0.5;
+    const ny = (normals[i1 + 1] + normals[i2 + 1]) * 0.5;
+    const nz = (normals[i1 + 2] + normals[i2 + 2]) * 0.5;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    const ox = (nx / nLen) * normalOffset;
+    const oy = (ny / nLen) * normalOffset;
+    const oz = (nz / nLen) * normalOffset;
+    segs.push(
+      (positions[i1] + positions[i2]) * 0.5 + ox,
+      (positions[i1 + 1] + positions[i2 + 1]) * 0.5 + oy,
+      (positions[i1 + 2] + positions[i2 + 2]) * 0.5 + oz
+    );
+  }
+
+  for (let f = 0; f < indices.length; f += 3) {
+    const a = indices[f];
+    const b = indices[f + 1];
+    const c = indices[f + 2];
+    const sa = sigMask[a] ? 1 : 0;
+    const sb = sigMask[b] ? 1 : 0;
+    const sc = sigMask[c] ? 1 : 0;
+    const sum = sa + sb + sc;
+    if (sum === 0 || sum === 3) continue;
+
+    if ((sum === 1 && sa === 1) || (sum === 2 && sa === 0)) {
+      pushMid(a, b);
+      pushMid(a, c);
+    } else if ((sum === 1 && sb === 1) || (sum === 2 && sb === 0)) {
+      pushMid(b, a);
+      pushMid(b, c);
+    } else {
+      pushMid(c, a);
+      pushMid(c, b);
+    }
+  }
+  return new Float32Array(segs);
+}
+
+/**
+ * Shorten verbose Schaefer / FreeSurfer parcel names into concise journal-ready labels.
+ */
+export function formatShortParcelName(rawName, hemisphere) {
+  let prefix = '';
+  if (hemisphere === 'left') prefix = 'L · ';
+  else if (hemisphere === 'right') prefix = 'R · ';
+  if (!rawName) return `${prefix}Region`;
+  let clean = String(rawName)
+    .replace(/^7Networks_/i, '')
+    .replace(/^17Networks_/i, '')
+    .replace(/^(?:LH|RH)_/i, '')
+    .replace(/_/g, ' ')
+    .trim();
+  if (clean.length > 22) clean = clean.slice(0, 22).trim();
+  return `${prefix}${clean}`;
+}
+
+// Coordinates are centered once. The signed tetrahedron sum is then stable even
+// when a template is stored far from the world origin.
+function signedVolume(points, indices) {
+  let sum = 0;
+  for (let face = 0; face < indices.length; face += 3) {
+    const a = indices[face] * 3;
+    const b = indices[face + 1] * 3;
+    const c = indices[face + 2] * 3;
+    sum += points[a] * (points[b + 1] * points[c + 2] - points[b + 2] * points[c + 1])
+      + points[a + 1] * (points[b + 2] * points[c] - points[b] * points[c + 2])
+      + points[a + 2] * (points[b] * points[c + 1] - points[b + 1] * points[c]);
+  }
+  return sum / 6;
+}
+
+function laplacianPass(source, target, neighbors, weight) {
+  for (let vertex = 0; vertex < neighbors.length; vertex++) {
+    const adjacent = neighbors[vertex];
+    const start = vertex * 3;
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    for (const offset of adjacent) {
+      x += source[offset];
+      y += source[offset + 1];
+      z += source[offset + 2];
+    }
+    if (!adjacent.size) continue;
+    target[start] = source[start] + weight * (x / adjacent.size - source[start]);
+    target[start + 1] = source[start + 1] + weight * (y / adjacent.size - source[start + 1]);
+    target[start + 2] = source[start + 2] + weight * (z / adjacent.size - source[start + 2]);
+  }
+}
+
+export function computeTaubinSmoothedPositions(
+  positions, indices, iterations = 18, lambda = 0.5, mu = -0.53
+) {
+  const count = positions.length / 3;
+  const centroid = [0, 0, 0];
+  const faces = new Set();
+  const uniqueIndices = [];
+  const edgeCounts = new Map();
+  const neighbors = Array.from({ length: count }, () => new Set());
+  for (let index = 0; index < positions.length; index++) {
+    centroid[index % 3] += positions[index] / count;
+  }
+  for (let face = 0; face < indices.length; face += 3) {
+    const triangle = [indices[face], indices[face + 1], indices[face + 2]];
+    const [a, b, c] = [...triangle].sort((first, second) => first - second);
+    const key = (a * count + b) * count + c;
+    if (a === b || b === c || faces.has(key)) continue;
+    faces.add(key);
+    uniqueIndices.push(...triangle);
+    for (let edge = 0; edge < 3; edge++) {
+      const first = triangle[edge];
+      const second = triangle[(edge + 1) % 3];
+      const edgeKey = Math.min(first, second) * count + Math.max(first, second);
+      edgeCounts.set(edgeKey, (edgeCounts.get(edgeKey) ?? 0) + 1);
+      neighbors[first].add(second * 3);
+      neighbors[second].add(first * 3);
+    }
+  }
+
+  const points = Float64Array.from(positions, (value, index) => value - centroid[index % 3]);
+  const scratch = points.slice();
+  const closed = faces.size > 0 && [...edgeCounts.values()].every(uses => uses === 2);
+  const originalVolume = closed ? signedVolume(points, uniqueIndices) : 0;
+  const squaredRadius = values => values.reduce((sum, value) => sum + value * value, 0);
+  const originalRadius = squaredRadius(points);
+  for (let step = 0; step < iterations; step++) {
+    laplacianPass(points, scratch, neighbors, lambda);
+    laplacianPass(scratch, points, neighbors, mu);
+  }
+
+  // Unequal vertex degrees can move the centroid during normalized Laplacian passes.
+  const drift = [0, 0, 0];
+  for (let index = 0; index < points.length; index++) {
+    drift[index % 3] += points[index] / count;
+  }
+  for (let index = 0; index < points.length; index++) {
+    points[index] -= drift[index % 3];
+  }
+  const newVolume = closed ? signedVolume(points, uniqueIndices) : 0;
+  let scale;
+  if (Math.abs(originalVolume) > 1e-6 && Math.abs(newVolume) > 1e-6 &&
+      Math.sign(originalVolume) === Math.sign(newVolume)) {
+    scale = Math.cbrt(originalVolume / newVolume);
+  } else {
+    // Open or collapsed meshes can have no usable volume. Vertex count cancels in RMS ratio.
+    const newRadius = squaredRadius(points);
+    if (newRadius <= Number.EPSILON) return new Float32Array(positions);
+    scale = Math.sqrt(originalRadius / newRadius);
+  }
+  return Float32Array.from(points, (value, index) => centroid[index % 3] + value * scale);
+}
+
+function morphSource(bundle, style) {
+  const { basePositions, indices } = bundle;
+  if (style === 'brainnet_smooth') {
+    bundle.smoothedPositions ??= computeTaubinSmoothedPositions(basePositions, indices);
+    return bundle.smoothedPositions;
+  }
+  if (style === 'porcelain_block') {
+    bundle.blockPositions ??= computeTaubinSmoothedPositions(basePositions, indices, 6);
+    return bundle.blockPositions;
+  }
+  return basePositions;
+}
+
+function parcelEdges({ basePositions, indices, parcelIds }) {
+  const mask = new Uint8Array(basePositions.length / 3);
+  if (!parcelIds) return mask;
+  for (let face = 0; face < indices.length; face += 3) {
+    const a = indices[face];
+    const b = indices[face + 1];
+    const c = indices[face + 2];
+    if (parcelIds[a] === parcelIds[b] && parcelIds[b] === parcelIds[c]) continue;
+    mask[a] = 1;
+    mask[b] = 1;
+    mask[c] = 1;
+  }
+  return mask;
+}
+
+// Keep the full topology for morph normals. Reuse both GPU index buffers across edits.
+export function createCorticalMeshes(geometry, material, hemi) {
+  const indices = geometry.index.array;
+  const fullIndex = geometry.index;
+  const renderIndex = new THREE.BufferAttribute(indices.slice(), 1);
+  geometry.setIndex(renderIndex.setUsage(THREE.DynamicDrawUsage));
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.userData = { hemi };
+  mesh.renderOrder = 2;
+  const sigGeometry = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) {
+    sigGeometry.setAttribute(name, geometry.getAttribute(name));
+  }
+  const sigMaterial = material.clone();
+  sigMaterial.transparent = false;
+  sigMaterial.opacity = 1;
+  sigMaterial.depthWrite = true;
+  sigMaterial.depthTest = true;
+  const sigMesh = new THREE.Mesh(sigGeometry, sigMaterial);
+  sigMesh.userData = { hemi };
+  sigMesh.renderOrder = 1;
+  sigMesh.visible = false;
+  const opaque = new THREE.BufferAttribute(new indices.constructor(indices.length), 1);
+  sigGeometry.setIndex(opaque.setUsage(THREE.DynamicDrawUsage));
+  sigGeometry.setDrawRange(0, 0);
+  return { mesh, sigMesh, fullIndex };
+}
+
+function updateGlassPasses(bundle, glass) {
+  const { geometry, sigMesh, indices, sigMask } = bundle;
+  const hullIndex = geometry.index;
+  const wasGlass = bundle.glass;
+  sigMesh.visible = glass;
+  bundle.glass = glass;
+  if (!glass) {
+    if (wasGlass) {
+      hullIndex.array.set(indices);
+      hullIndex.needsUpdate = true;
+    }
+    geometry.setDrawRange(0, indices.length);
+    return;
+  }
+
+  const opaque = sigMesh.geometry.index;
+  let opaqueCount = 0;
+  let hullCount = 0;
+  for (let face = 0; face < indices.length; face += 3) {
+    const a = indices[face];
+    const b = indices[face + 1];
+    const c = indices[face + 2];
+    const significant = sigMask[a] || sigMask[b] || sigMask[c];
+    const target = significant ? opaque : hullIndex;
+    const offset = significant ? opaqueCount : hullCount;
+    target.array[offset] = a;
+    target.array[offset + 1] = b;
+    target.array[offset + 2] = c;
+    if (significant) opaqueCount += 3;
+    else hullCount += 3;
+  }
+  opaque.needsUpdate = true;
+  hullIndex.needsUpdate = true;
+  geometry.setDrawRange(0, hullCount);
+  sigMesh.geometry.setDrawRange(0, opaqueCount);
+  sigMesh.material.roughness = bundle.material.roughness;
+  sigMesh.material.metalness = bundle.material.metalness;
+}
+
+// Hidden parcels may require hundreds of rays. Bin triangles by projected bounds,
+// then let Three.js test the exact triangles under each ray, including both glass passes.
+function buildRaycastGrid(template, camera, spec) {
+  const size = 32;
+  const tile = value => Math.max(0, Math.min(size - 1, Math.floor((value + 1) * size / 2)));
+  const grids = [];
+  for (const side of ['left', 'right']) {
+    if (spec.hemi !== 'both' && spec.hemi !== side) continue;
+    const { geometry, mesh, indices } = template[side];
+    const positions = geometry.attributes.position;
+    const tilesX = new Uint8Array(positions.count);
+    const tilesY = new Uint8Array(positions.count);
+    const point = new THREE.Vector3();
+    const matrix = new THREE.Matrix4().multiplyMatrices(
+      camera.projectionMatrix, camera.matrixWorldInverse
+    ).multiply(mesh.matrixWorld);
+    for (let index = 0; index < positions.count; index++) {
+      point.fromBufferAttribute(positions, index).applyMatrix4(matrix);
+      tilesX[index] = tile(point.x);
+      tilesY[index] = tile(point.y);
+    }
+    const buckets = Array.from({ length: size * size }, () => []);
+    for (let face = 0; face < indices.length; face += 3) {
+      const a = indices[face];
+      const b = indices[face + 1];
+      const c = indices[face + 2];
+      const maxX = Math.max(tilesX[a], tilesX[b], tilesX[c]);
+      const maxY = Math.max(tilesY[a], tilesY[b], tilesY[c]);
+      for (let y = Math.min(tilesY[a], tilesY[b], tilesY[c]); y <= maxY; y++) {
+        for (let x = Math.min(tilesX[a], tilesX[b], tilesX[c]); x <= maxX; x++) {
+          buckets[y * size + x].push(a, b, c);
+        }
+      }
+    }
+    const subset = new THREE.BufferGeometry();
+    subset.setAttribute('position', positions);
+    const target = new THREE.Mesh(subset, mesh.material);
+    target.userData.hemi = side;
+    target.matrixAutoUpdate = false;
+    target.matrix.copy(mesh.matrixWorld);
+    target.updateMatrixWorld(true);
+    grids.push({ target, buckets });
+  }
+  return ndc => {
+    const key = tile(ndc.y) * size + tile(ndc.x);
+    return grids.map(({ target, buckets }) => {
+      if (Array.isArray(buckets[key])) {
+        buckets[key] = new THREE.Uint32BufferAttribute(buckets[key], 1);
+      }
+      target.geometry.setIndex(buckets[key]);
+      return target;
+    });
+  };
+}
+
+export class StudioBrainRenderer {
+  constructor({ surfaceBaseUrl = '../surface/' } = {}) {
+    this.surfaceBaseUrl = surfaceBaseUrl;
+    this.manifest = null;
+    this.templates = new Map();
+    this.pendingTemplates = new Map();
+    this.activeTemplateId = null;
+    this.activeData = null;
+    this.currentInflation = 0.42;
+    this._contoursOn = true;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.OrthographicCamera(-90, 90, 75, -75, 1, 1000);
+    this.raycaster = new THREE.Raycaster();
+
+    this.hemiLight = new THREE.HemisphereLight(0xffffff, 0xcad2dc, 0.92);
+    this.keyLight = new THREE.DirectionalLight(0xffffff, 0.92);
+    this.fillLight = new THREE.DirectionalLight(0xeef4ff, 0.56);
+    this.rimLight = new THREE.DirectionalLight(0xffffff, 0.24);
+    this.scene.add(this.hemiLight, this.keyLight, this.fillLight, this.rimLight);
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.setClearColor(0x000000, 0);
+
+    this.hemiMeshes = { left: null, right: null };
+    this.contourLines = { left: null, right: null };
+    this.contourMaterial = new THREE.LineBasicMaterial({
+      color: 0x0f172a,
+      transparent: true,
+      opacity: 0.92,
+      depthTest: true,
+      depthWrite: false,
+    });
+  }
+
+  async fetchBytes(relPath) {
+    const url = new URL(relPath, new URL(this.surfaceBaseUrl, window.location.href)).href;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`无法加载表面资源 ${relPath} (HTTP ${res.status})`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
+  async ensureManifest() {
+    if (this.manifest) return this.manifest;
+    const url = new URL('manifest.json', new URL(this.surfaceBaseUrl, window.location.href)).href;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`无法加载表面清单 manifest.json (HTTP ${res.status})`);
+    this.manifest = await res.json();
+    return this.manifest;
+  }
+
+  async loadTemplate(templateId = 'fsLR32k', { activate = true } = {}) {
+    if (this.templates.has(templateId)) {
+      if (activate) {
+        this.activateTemplate(templateId);
+      }
+      return this.templates.get(templateId);
+    }
+
+    if (!this.pendingTemplates.has(templateId)) {
+      const loadPromise = this._fetchAndBuildTemplate(templateId).finally(() => {
+        this.pendingTemplates.delete(templateId);
+      });
+      this.pendingTemplates.set(templateId, loadPromise);
+    }
+
+    const bundle = await this.pendingTemplates.get(templateId);
+    if (activate) {
+      this.activateTemplate(bundle.id);
+    }
+    return bundle;
+  }
+
+  async _fetchAndBuildTemplate(templateId) {
+    const manifest = await this.ensureManifest();
+    const meta = manifest.templates.find(t => t.id === templateId) || manifest.templates[0];
+    if (!meta) throw new Error('未找到可用的皮层表面模板。');
+
+    const [
+      lhBaseBytes,
+      rhBaseBytes,
+      lhInflBytes,
+      rhInflBytes,
+      lhLabelBytes,
+      rhLabelBytes,
+    ] = await Promise.all([
+      this.fetchBytes(meta.hemispheres.left.file),
+      this.fetchBytes(meta.hemispheres.right.file),
+      meta.optionalShapes?.inflated?.left
+        ? this.fetchBytes(meta.optionalShapes.inflated.left.file)
+        : Promise.resolve(null),
+      meta.optionalShapes?.inflated?.right
+        ? this.fetchBytes(meta.optionalShapes.inflated.right.file)
+        : Promise.resolve(null),
+      meta.demoLabels?.left
+        ? this.fetchBytes(meta.demoLabels.left.file)
+        : Promise.resolve(null),
+      meta.demoLabels?.right
+        ? this.fetchBytes(meta.demoLabels.right.file)
+        : Promise.resolve(null),
+    ]);
+
+    const lhBase = decodeSurfaceTemplate(lhBaseBytes);
+    const rhBase = decodeSurfaceTemplate(rhBaseBytes);
+    const lhInfl = lhInflBytes ? decodeSurfaceTemplate(lhInflBytes) : lhBase;
+    const rhInfl = rhInflBytes ? decodeSurfaceTemplate(rhInflBytes) : rhBase;
+
+    const lhConcavity = meshConcavity(lhBase.positions, lhBase.indices);
+    const rhConcavity = meshConcavity(rhBase.positions, rhBase.indices);
+
+    const labelMap = { left: null, right: null };
+    const regions = [];
+
+    if (lhLabelBytes) {
+      const parsedL = await parseSurfaceLabelFile(lhLabelBytes, {
+        name: meta.demoLabels.left.file,
+        hemisphere: 'left',
+      });
+      const mapL = parsedL.maps[0];
+      const valsL = mapL.hemispheres.left || mapL.unassigned;
+      labelMap.left = valsL;
+      const seenL = new Set();
+      for (let i = 0; i < valsL.length; i++) {
+        const id = valsL[i];
+        if (id > 0 && !seenL.has(id)) {
+          seenL.add(id);
+          const info = mapL.labels.get(id);
+          regions.push({
+            id,
+            hemisphere: 'left',
+            sourceName: info?.name || `LH_Parcel_${id}`,
+            name: info?.name || `LH_Parcel_${id}`,
+          });
+        }
+      }
+    }
+
+    if (rhLabelBytes) {
+      const parsedR = await parseSurfaceLabelFile(rhLabelBytes, {
+        name: meta.demoLabels.right.file,
+        hemisphere: 'right',
+      });
+      const mapR = parsedR.maps[0];
+      const valsR = mapR.hemispheres.right || mapR.unassigned;
+      labelMap.right = valsR;
+      const seenR = new Set();
+      for (let i = 0; i < valsR.length; i++) {
+        const id = valsR[i];
+        if (id > 0 && !seenR.has(id)) {
+          seenR.add(id);
+          const info = mapR.labels.get(id);
+          regions.push({
+            id,
+            hemisphere: 'right',
+            sourceName: info?.name || `RH_Parcel_${id}`,
+            name: info?.name || `RH_Parcel_${id}`,
+          });
+        }
+      }
+    }
+
+    regions.sort((a, b) => a.id - b.id);
+
+    const buildHemiBundle = (hemi, base, infl, concavityBytes, parcelIds) => {
+      const vCount = base.positions.length / 3;
+      const morphed = new Float32Array(base.positions);
+      const concavityFloat = new Float32Array(vCount);
+      for (let i = 0; i < vCount; i++) {
+        concavityFloat[i] = concavityBytes[i] / 255;
+      }
+      const colors = new Float32Array(vCount * 4);
+      colors.fill(0.9);
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(morphed, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+      geometry.setAttribute('concavity', new THREE.BufferAttribute(concavityFloat, 1));
+      geometry.setIndex(new THREE.BufferAttribute(base.indices, 1));
+      geometry.computeVertexNormals();
+
+      const material = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.78,
+        metalness: 0.02,
+        side: THREE.FrontSide,
+      });
+
+      const meshes = createCorticalMeshes(geometry, material, hemi);
+
+      const contourGeo = new THREE.BufferGeometry();
+      contourGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
+      const contour = new THREE.LineSegments(contourGeo, this.contourMaterial);
+      contour.visible = false;
+      contour.renderOrder = 3;
+
+      return {
+        hemi,
+        basePositions: base.positions,
+        inflPositions: infl.positions,
+        indices: base.indices,
+        parcelIds,
+        geometry,
+        material,
+        ...meshes,
+        contour,
+        sigMask: new Uint8Array(vCount),
+        bounds: null,
+      };
+    };
+
+    const bundle = {
+      id: meta.id,
+      name: meta.name,
+      shape: meta.shape || 'midthickness',
+      regions,
+      left: buildHemiBundle('left', lhBase, lhInfl, lhConcavity, labelMap.left),
+      right: buildHemiBundle('right', rhBase, rhInfl, rhConcavity, labelMap.right),
+    };
+
+    this.templates.set(meta.id, bundle);
+    return bundle;
+  }
+
+  activateTemplate(templateId, inflation = this.currentInflation) {
+    if (!this.templates.has(templateId)) throw new Error('模板尚未加载。');
+    this._activateTemplate(templateId);
+    this.applyMorph(inflation, this.currentBrainStyle);
+  }
+
+  _activateTemplate(templateId) {
+    if (this.activeTemplateId === templateId) return;
+    for (const side of ['left', 'right']) {
+      const previous = this.getActiveTemplate()?.[side];
+      if (previous) this.scene.remove(previous.sigMesh);
+      if (this.hemiMeshes[side]) this.scene.remove(this.hemiMeshes[side]);
+      if (this.contourLines[side]) this.scene.remove(this.contourLines[side]);
+    }
+    const tpl = this.templates.get(templateId);
+    this.activeTemplateId = templateId;
+    for (const side of ['left', 'right']) {
+      this.hemiMeshes[side] = tpl[side].mesh;
+      this.contourLines[side] = tpl[side].contour;
+      this.scene.add(tpl[side].mesh, tpl[side].sigMesh);
+      this.scene.add(tpl[side].contour);
+    }
+  }
+
+  getActiveTemplate() {
+    return this.templates.get(this.activeTemplateId) || null;
+  }
+
+  /**
+   * Apply vertex morphing between base (0) and inflated (1), enforcing dynamic
+   * midline clearance so hemispheres never intersect in dorsal/ventral views.
+   */
+  applyMorph(inflation, brainStyle = 'semi_inflated') {
+    const tpl = this.getActiveTemplate();
+    if (!tpl) return;
+    const t = Math.max(0, Math.min(1, Number(inflation) || 0));
+    this.currentInflation = t;
+
+    this.currentBrainStyle = brainStyle;
+    this.raycastGrid = null;
+    const sources = {
+      left: morphSource(tpl.left, brainStyle),
+      right: morphSource(tpl.right, brainStyle),
+    };
+    let leftRawMaxX = -Infinity;
+    let rightRawMinX = Infinity;
+    for (let i = 0; i < sources.left.length; i += 3) {
+      const x = sources.left[i] + (tpl.left.inflPositions[i] - sources.left[i]) * t;
+      if (x > leftRawMaxX) leftRawMaxX = x;
+    }
+    for (let i = 0; i < sources.right.length; i += 3) {
+      const x = sources.right[i] + (tpl.right.inflPositions[i] - sources.right[i]) * t;
+      if (x < rightRawMinX) rightRawMinX = x;
+    }
+
+    const { leftShift, rightShift } = computeMidlineSeparationShifts(leftRawMaxX, rightRawMinX, 2.5);
+
+    for (const side of ['left', 'right']) {
+      const h = tpl[side];
+      const pos = h.geometry.getAttribute('position').array;
+      const base = sources[side];
+      const infl = h.inflPositions;
+      const xShift = side === 'left' ? leftShift : rightShift;
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+
+      for (let i = 0; i < pos.length; i += 3) {
+        const x = base[i] + (infl[i] - base[i]) * t + xShift;
+        const y = base[i + 1] + (infl[i + 1] - base[i + 1]) * t;
+        const z = base[i + 2] + (infl[i + 2] - base[i + 2]) * t;
+        pos[i] = x;
+        pos[i + 1] = y;
+        pos[i + 2] = z;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      h.geometry.getAttribute('position').needsUpdate = true;
+      const renderIndex = h.geometry.index;
+      h.geometry.setIndex(h.fullIndex);
+      h.geometry.computeVertexNormals();
+      h.geometry.setIndex(renderIndex);
+      h.sigMesh.geometry.boundingSphere = null;
+      h.geometry.computeBoundingSphere();
+      h.bounds = {
+        min: [minX, minY, minZ],
+        max: [maxX, maxY, maxZ],
+        center: [(minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5],
+        spanY: maxY - minY,
+        spanZ: maxZ - minZ,
+        spanX: maxX - minX,
+      };
+    }
+  }
+
+  /**
+   * Paint vertex colors and rebuild smooth significance contour lines from parcel or vertex data.
+   */
+  applyOverlayAndStyle(overlayData, recipe) {
+    const tpl = this.getActiveTemplate();
+    if (!tpl) return;
+    const style = recipe.brainStyle ?? 'semi_inflated';
+    const inflation = recipe.inflation ?? this.currentInflation;
+    if (!tpl.left.bounds || !tpl.right.bounds || this.currentBrainStyle !== style ||
+        this.currentInflation !== inflation) {
+      this.applyMorph(inflation, style);
+    }
+    this.activeData = overlayData;
+    const glass = style === 'glass_brain' || recipe.material === 'glass';
+    const block = style === 'porcelain_block';
+    const satin = style === 'brainnet_smooth';
+    const material = glass ? 'glass' : recipe.material;
+    const matCfg = { ...(MATERIAL_CONFIGS[material] || MATERIAL_CONFIGS.porcelain) };
+    if (satin) matCfg.roughness = 0.60;
+    if (block) matCfg.roughness = 0.72;
+    if (glass) {
+      matCfg.roughness = 0.32;
+    }
+    this.rimLight.intensity = satin ? 0.38 : 0.24;
+    const rawBase = block
+      ? [0.915, 0.922, 0.928]
+      : BASE_CORTEX_RGB[material] || BASE_CORTEX_RGB.porcelain;
+    const baseRgb = applyCvdRgb(rawBase[0], rawBase[1], rawBase[2], recipe.cvdMode);
+
+    this.hemiLight.intensity = matCfg.hemiIntensity;
+    this.keyLight.intensity = matCfg.keyIntensity;
+    this.fillLight.intensity = matCfg.fillIntensity;
+    this.contourMaterial.color.set(recipe.contourColor || '#0f172a');
+
+    for (const side of ['left', 'right']) {
+      const h = tpl[side];
+      if (block) h.parcelEdgeMask ??= parcelEdges(h);
+      h.material.roughness = matCfg.roughness;
+      h.material.metalness = matCfg.metalness;
+      h.material.transparent = matCfg.transparent;
+      h.material.opacity = matCfg.opacity;
+      h.material.depthWrite = !matCfg.transparent;
+      h.material.depthTest = true;
+      h.material.needsUpdate = true;
+
+      const vCount = h.basePositions.length / 3;
+      const colors = h.geometry.getAttribute('color').array;
+      const sigMask = h.sigMask;
+      sigMask.fill(0);
+
+      const concavityAttr = h.geometry.getAttribute('concavity').array;
+      const aoStrength = Math.max(
+        0,
+        Math.min(0.85, matCfg.concavityScale * (recipe.concavityStrength ?? 0.52) * 1.5)
+      );
+
+      for (let v = 0; v < vCount; v++) {
+        let eff = NaN;
+        let stat = NaN;
+
+        if (overlayData?.type === 'parcel') {
+          const pid = h.parcelIds ? h.parcelIds[v] : 0;
+          if (pid > 0 && overlayData.effectById.has(pid)) {
+            eff = overlayData.effectById.get(pid);
+            stat = overlayData.statById?.has(pid) ? overlayData.statById.get(pid) : NaN;
+          }
+        } else if (overlayData?.type === 'vertex') {
+          const effArr = side === 'left' ? overlayData.leftEffect : overlayData.rightEffect;
+          const statArr = side === 'left' ? overlayData.leftStat : overlayData.rightStat;
+          if (effArr && v < effArr.length) {
+            const val = effArr[v];
+            if (Number.isFinite(val) && Math.abs(val) > 1e-6) {
+              eff = val;
+              stat = statArr && v < statArr.length ? statArr[v] : Math.abs(val);
+            }
+          }
+        }
+
+        let colored = false;
+        let r = baseRgb[0];
+        let g = baseRgb[1];
+        let b = baseRgb[2];
+
+        if (Number.isFinite(eff)) {
+          const { alpha, significant } = evaluateDualCoding(eff, stat, {
+            dualCoding: recipe.dualCoding,
+            statType: overlayData?.hasPValues ? 'pvalue' : 'magnitude',
+            pThreshold: recipe.pThreshold,
+            effectThreshold: recipe.effectThreshold,
+          });
+          if (significant) sigMask[v] = 1;
+
+          if (alpha > 0.001) {
+            colored = true;
+            const u = normalizeEffectValue(eff, {
+              vmin: recipe.vmin,
+              vmax: recipe.vmax,
+              zeroLock: recipe.zeroLock,
+            });
+            const [cr, cg, cb] = sampleColormap(
+              recipe.colormap, u, recipe.cvdMode, recipe.customColormap, recipe.colormapReversed
+            );
+            r = baseRgb[0] * (1 - alpha) + cr * alpha;
+            g = baseRgb[1] * (1 - alpha) + cg * alpha;
+            b = baseRgb[2] * (1 - alpha) + cb * alpha;
+          }
+        }
+
+        const seam = block && !colored && h.parcelEdgeMask[v] ? 0.93 : 1;
+        const shade = (1 - aoStrength * concavityAttr[v]) * seam;
+        const at = v * 4;
+        colors[at + 3] = 1;
+        colors[at] = r * shade;
+        colors[at + 1] = g * shade;
+        colors[at + 2] = b * shade;
+      }
+
+      h.geometry.getAttribute('color').needsUpdate = true;
+      updateGlassPasses(h, glass);
+
+      if (recipe.contourEnabled) {
+        const pos = h.geometry.getAttribute('position').array;
+        const norm = h.geometry.getAttribute('normal').array;
+        const segVerts = buildSignificanceContours(pos, norm, h.indices, sigMask, 0.34);
+        h.contour.geometry.dispose();
+        const nextGeo = new THREE.BufferGeometry();
+        nextGeo.setAttribute('position', new THREE.BufferAttribute(segVerts, 3));
+        h.contour.geometry = nextGeo;
+        h.contour.visible = segVerts.length > 0;
+      } else {
+        h.contour.visible = false;
+      }
+    }
+  }
+
+  _configureCameraForView(viewId, widthPx, heightPx, customViews = []) {
+    const spec = viewSpecForId(viewId, customViews);
+    const tpl = this.getActiveTemplate();
+    if (!spec || !tpl) return null;
+    if (!tpl.left.bounds || !tpl.right.bounds) {
+      this.applyMorph(this.currentInflation, this.currentBrainStyle);
+    }
+
+    const showLeft = spec.hemi === 'left' || spec.hemi === 'both';
+    const showRight = spec.hemi === 'right' || spec.hemi === 'both';
+    tpl.left.mesh.visible = showLeft;
+    tpl.right.mesh.visible = showRight;
+    tpl.left.sigMesh.visible = showLeft && Boolean(tpl.left.glass);
+    tpl.right.sigMesh.visible = showRight && Boolean(tpl.right.glass);
+    tpl.left.contour.visible =
+      showLeft && tpl.left.contour.geometry.getAttribute('position').count > 0 && this._contoursOn;
+    tpl.right.contour.visible =
+      showRight && tpl.right.contour.geometry.getAttribute('position').count > 0 && this._contoursOn;
+
+    let cx = 0;
+    let cy = 0;
+    let cz = 0;
+    let halfH = 74;
+
+    if (spec.hemi === 'left') {
+      [cx, cy, cz] = tpl.left.bounds.center;
+      halfH = Math.max(tpl.left.bounds.spanZ, tpl.right.bounds.spanZ) * 0.62;
+    } else if (spec.hemi === 'right') {
+      [cx, cy, cz] = tpl.right.bounds.center;
+      halfH = Math.max(tpl.left.bounds.spanZ, tpl.right.bounds.spanZ) * 0.62;
+    } else {
+      cy = (tpl.left.bounds.center[1] + tpl.right.bounds.center[1]) * 0.5;
+      cz = (tpl.left.bounds.center[2] + tpl.right.bounds.center[2]) * 0.5;
+      const totalX = tpl.right.bounds.max[0] - tpl.left.bounds.min[0];
+      const totalY = Math.max(tpl.left.bounds.spanY, tpl.right.bounds.spanY);
+      halfH = Math.max(totalY * 0.56, (totalX / Math.max(0.5, widthPx / heightPx)) * 0.56);
+    }
+
+    const aspect = widthPx / Math.max(1, heightPx);
+    if (spec.hemi !== 'both') {
+      const spanY = Math.max(tpl.left.bounds.spanY, tpl.right.bounds.spanY);
+      const minHalfH = (spanY * 0.56) / Math.max(0.5, aspect);
+      halfH = Math.max(halfH, minHalfH);
+    }
+
+    const direction = new THREE.Vector3(...spec.dir).normalize();
+    const upVec = new THREE.Vector3(...spec.up).normalize();
+    if (Math.abs(direction.dot(upVec)) > 0.98) {
+      upVec.set(0, 1, 0);
+      if (Math.abs(direction.y) > 0.98) upVec.set(1, 0, 0);
+    }
+    const forward = direction.clone().negate();
+    const rightVec = new THREE.Vector3().crossVectors(forward, upVec).normalize();
+    upVec.crossVectors(rightVec, forward).normalize();
+
+    if (!Object.hasOwn(VIEW_SPECS, viewId)) {
+      // Oblique views can exceed both standard axis spans. Fit the projected mesh itself.
+      const offset = new THREE.Vector3();
+      const center = new THREE.Vector3(cx, cy, cz);
+      halfH = 1;
+      for (const side of [tpl.left, tpl.right]) {
+        if (!side.mesh.visible) continue;
+        const positions = side.geometry.getAttribute('position');
+        for (let index = 0; index < positions.count; index++) {
+          offset.fromBufferAttribute(positions, index).sub(center);
+          halfH = Math.max(halfH, Math.abs(offset.dot(upVec)), Math.abs(offset.dot(rightVec)) / aspect);
+        }
+      }
+      halfH *= 1.1;
+    }
+
+    const halfW = halfH * aspect;
+    this.camera.left = -halfW;
+    this.camera.right = halfW;
+    this.camera.top = halfH;
+    this.camera.bottom = -halfH;
+    this.camera.near = 1;
+    this.camera.far = 900;
+
+    const dist = 340;
+    this.camera.position.set(cx, cy, cz).addScaledVector(direction, dist);
+    this.camera.up.copy(upVec);
+    this.camera.lookAt(cx, cy, cz);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+
+    const keyPos = new THREE.Vector3(cx, cy, cz)
+      .addScaledVector(forward, -280)
+      .addScaledVector(upVec, 190)
+      .addScaledVector(rightVec, -130);
+    const fillPos = new THREE.Vector3(cx, cy, cz)
+      .addScaledVector(forward, -220)
+      .addScaledVector(upVec, -90)
+      .addScaledVector(rightVec, 210);
+    const rimPos = new THREE.Vector3(cx, cy, cz)
+      .addScaledVector(forward, 180)
+      .addScaledVector(upVec, 150);
+
+    this.keyLight.position.copy(keyPos);
+    this.fillLight.position.copy(fillPos);
+    this.rimLight.position.copy(rimPos);
+    return spec;
+  }
+
+  /**
+   * Project a 3D mesh vertex onto normalized [0..1, 0..1] coordinates of a specific camera view.
+   */
+  projectVertexToView(viewId, hemi, vertexIndex, options = {}) {
+    const { widthPx = 640, heightPx = 480, customViews = [] } = options;
+    const tpl = this.getActiveTemplate();
+    if (!tpl || !hemi || !Number.isInteger(vertexIndex)) return null;
+    const h = tpl[hemi];
+    if (!h) return null;
+    const pos = h.geometry.getAttribute('position').array;
+    const at = vertexIndex * 3;
+    if (at < 0 || at + 2 >= pos.length) return null;
+
+    const spec = this._configureCameraForView(viewId, widthPx, heightPx, customViews);
+    if (!spec || (spec.hemi !== 'both' && spec.hemi !== hemi)) return null;
+
+    return this._projectConfiguredVertex(viewId, hemi, vertexIndex, spec, options);
+  }
+
+  _projectConfiguredVertex(viewId, hemi, vertexIndex, spec, options, grid = null) {
+    const bundle = this.getActiveTemplate()[hemi];
+    const position = bundle.geometry.getAttribute('position');
+    const point = new THREE.Vector3().fromBufferAttribute(position, vertexIndex);
+    bundle.mesh.localToWorld(point);
+    // An orthographic ray starts on the camera plane, not at the camera's centre.
+    const depth = -point.applyMatrix4(this.camera.matrixWorldInverse).z;
+    point.applyMatrix4(this.camera.projectionMatrix);
+    const imgNormX = (point.x + 1) / 2;
+    const imgNormY = (1 - point.y) / 2;
+    if (imgNormX < 0 || imgNormX > 1 || imgNormY < 0 || imgNormY > 1) return null;
+    const hit = this.pickAtNormalizedPoint(viewId, imgNormX, imgNormY, options, spec, grid);
+    const parcel = bundle.parcelIds?.[vertexIndex];
+    const sameParcel = parcel > 0 && hit?.hemi === hemi && hit.regionId === parcel;
+    const occluded = !hit || (!sameParcel && hit.distance + 2.5 < depth);
+    return { imgNormX, imgNormY, occluded, sameParcel };
+  }
+
+  projectAnnotationForView(annotation, viewId, options = {}) {
+    const { hemi, vertexIndex, regionId } = annotation;
+    const first = this.projectVertexToView(viewId, hemi, vertexIndex, options);
+    if (!first) return null;
+    const bundle = this.getActiveTemplate()[hemi];
+    const matches = !regionId || bundle.parcelIds?.[vertexIndex] === regionId;
+    if (!first.occluded && matches) {
+      return { imgNormX: first.imgNormX, imgNormY: first.imgNormY, visible: true };
+    }
+    if (!regionId || !bundle.parcelIds) return null;
+
+    // Test nearby anchors first. A hidden parcel can require checking every vertex.
+    const spec = viewSpecForId(viewId, options.customViews);
+    const position = bundle.geometry.getAttribute('position');
+    const original = new THREE.Vector3().fromBufferAttribute(position, vertexIndex);
+    const point = new THREE.Vector3();
+    const candidates = [];
+    for (let index = 0; index < position.count; index++) {
+      if (bundle.parcelIds[index] !== regionId || index === vertexIndex) continue;
+      point.fromBufferAttribute(position, index);
+      candidates.push({ index, distance: point.distanceToSquared(original) });
+    }
+    candidates.sort((first, second) => first.distance - second.distance);
+    const key = JSON.stringify([spec, this.camera.projectionMatrix.elements]);
+    if (this.raycastGrid?.key !== key) {
+      const grid = buildRaycastGrid(this.getActiveTemplate(), this.camera, spec);
+      this.raycastGrid = { key, grid };
+    }
+    for (const { index } of candidates) {
+      const projected = this._projectConfiguredVertex(
+        viewId, hemi, index, spec, options, this.raycastGrid.grid
+      );
+      if (!projected?.sameParcel || projected.occluded) continue;
+      const { imgNormX, imgNormY } = projected;
+      return { imgNormX, imgNormY, visible: true, usedFallback: true };
+    }
+    return null;
+  }
+
+  /**
+   * Find the most camera-facing cortical vertex of a parcel ID for accurate default annotations.
+   */
+  findParcelAnchorVertex(parcelId, viewId, customViews = []) {
+    const tpl = this.getActiveTemplate();
+    const spec = viewSpecForId(viewId, customViews);
+    if (!tpl || !spec) return null;
+    let hemi = spec.hemi;
+    if (hemi === 'both') {
+      hemi = tpl.right.parcelIds?.includes(parcelId) ? 'right' : 'left';
+    }
+    const h = tpl[hemi];
+    if (!h || !h.parcelIds) return null;
+
+    const pos = h.geometry.getAttribute('position').array;
+    const norm = h.geometry.getAttribute('normal').array;
+    const [dx, dy, dz] = spec.dir;
+
+    let sumX = 0;
+    let sumY = 0;
+    let sumZ = 0;
+    let count = 0;
+    const candidates = [];
+
+    for (let v = 0; v < h.parcelIds.length; v++) {
+      if (h.parcelIds[v] !== parcelId) continue;
+      const at = v * 3;
+      const facing = norm[at] * dx + norm[at + 1] * dy + norm[at + 2] * dz;
+      if (facing > 0.15) {
+        sumX += pos[at];
+        sumY += pos[at + 1];
+        sumZ += pos[at + 2];
+        count++;
+        candidates.push(v);
+      }
+    }
+    if (!count) return null;
+
+    const cx = sumX / count;
+    const cy = sumY / count;
+    const cz = sumZ / count;
+    let bestVertex = candidates[0];
+    let bestDist2 = Infinity;
+
+    for (const v of candidates) {
+      const at = v * 3;
+      const d2 = (pos[at] - cx) ** 2 + (pos[at + 1] - cy) ** 2 + (pos[at + 2] - cz) ** 2;
+      if (d2 < bestDist2) {
+        bestDist2 = d2;
+        bestVertex = v;
+      }
+    }
+    return { hemi, vertexIndex: bestVertex };
+  }
+
+  findBestViewAndAnchorForParcel(parcelId, activeViewSpecs) {
+    const tpl = this.getActiveTemplate();
+    if (!tpl || !Number.isInteger(parcelId) || parcelId <= 0) return null;
+    const hemi = ['left', 'right'].find(side => tpl[side].parcelIds?.includes(parcelId));
+    if (!hemi) return null;
+
+    // The mean of dot products equals the dot product with the unnormalized mean normal.
+    const { geometry, parcelIds } = tpl[hemi];
+    const normals = geometry.getAttribute('normal').array;
+    const mean = new THREE.Vector3();
+    const normal = new THREE.Vector3();
+    let count = 0;
+    for (let index = 0; index < parcelIds.length; index++) {
+      if (parcelIds[index] !== parcelId) continue;
+      mean.add(normal.fromArray(normals, index * 3));
+      count++;
+    }
+    mean.divideScalar(count);
+    const customViews = activeViewSpecs.filter(view => !Object.hasOwn(VIEW_SPECS, view.id));
+    const ranked = activeViewSpecs
+      .filter(view => view.hemi === hemi || view.hemi === 'both')
+      .map(view => ({
+        viewId: view.id,
+        score: mean.dot(new THREE.Vector3(...view.dir).normalize()) + (view.hemi === hemi ? 0.05 : 0),
+      }))
+      .sort((first, second) => second.score - first.score);
+
+    for (const { viewId } of ranked) {
+      const anchor = this.findParcelAnchorVertex(parcelId, viewId, customViews);
+      if (!anchor) continue;
+      const { vertexIndex } = anchor;
+      const projected = this.projectVertexToView(viewId, hemi, vertexIndex, { customViews });
+      if (!projected?.sameParcel || projected.occluded) continue;
+      const { imgNormX, imgNormY } = projected;
+      return { viewId, hemi, vertexIndex, imgNormX, imgNormY };
+    }
+    return null;
+  }
+
+  /**
+   * Render all requested views offscreen using the single WebGLRenderer.
+   */
+  renderViews(viewIds, recipe, options = {}) {
+    const { widthPx = 640, heightPx = 480, customViews = recipe.customViews } = options;
+    this._contoursOn = Boolean(recipe.contourEnabled);
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(widthPx, heightPx, false);
+
+    const images = {};
+    for (const viewId of viewIds) {
+      this._configureCameraForView(viewId, widthPx, heightPx, customViews);
+      this.renderer.clear();
+      this.renderer.render(this.scene, this.camera);
+      images[viewId] = this.renderer.domElement.toDataURL('image/png');
+    }
+    return images;
+  }
+
+  /**
+   * Raycast a normalized click (0..1, 0..1) inside a rendered 4:3 view image.
+   */
+  pickAtNormalizedPoint(viewId, normX, normY, options = {}, configuredView = null, grid = null) {
+    const { widthPx = 640, heightPx = 480, customViews = [] } = options;
+    const spec = configuredView ??
+      this._configureCameraForView(viewId, widthPx, heightPx, customViews);
+    const tpl = this.getActiveTemplate();
+    if (!spec || !tpl) return null;
+
+    const ndc = new THREE.Vector2(normX * 2 - 1, -(normY * 2 - 1));
+    this.raycaster.setFromCamera(ndc, this.camera);
+
+    const targets = [];
+    for (const side of ['left', 'right']) {
+      if (spec.hemi !== 'both' && spec.hemi !== side) continue;
+      targets.push(tpl[side].mesh);
+      if (tpl[side].sigMesh.visible) targets.push(tpl[side].sigMesh);
+    }
+
+    const hits = this.raycaster.intersectObjects(grid ? grid(ndc) : targets, false);
+    if (!hits.length) return null;
+
+    const hit = hits[0];
+    const hemi = hit.object.userData.hemi;
+    const h = tpl[hemi];
+    if (!hit.face) return null;
+    const localPoint = hit.object.worldToLocal(hit.point.clone());
+    const positions = hit.object.geometry.getAttribute('position');
+    const vertex = new THREE.Vector3();
+    let vertexIndex = hit.face.a;
+    let closestDistance = Infinity;
+    for (const index of [hit.face.a, hit.face.b, hit.face.c]) {
+      vertex.fromBufferAttribute(positions, index);
+      const distance = vertex.distanceToSquared(localPoint);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        vertexIndex = index;
+      }
+    }
+    const parcelId = h.parcelIds ? h.parcelIds[vertexIndex] : 0;
+    const region = tpl.regions.find(region => region.id === parcelId);
+
+    let effectVal = NaN;
+    if (this.activeData?.type === 'parcel' && parcelId > 0) {
+      effectVal = this.activeData.effectById.get(parcelId);
+    } else if (this.activeData?.type === 'vertex') {
+      const arr = hemi === 'left' ? this.activeData.leftEffect : this.activeData.rightEffect;
+      effectVal = arr ? arr[vertexIndex] : NaN;
+    }
+
+    return {
+      viewId,
+      hemi,
+      vertexIndex,
+      regionId: parcelId || null,
+      distance: hit.distance,
+      label: region
+        ? formatShortParcelName(region.sourceName, hemi)
+        : `${hemi === 'left' ? 'L' : 'R'} · Cortex`,
+      fullName: region?.sourceName || '',
+      effectVal: Number.isFinite(effectVal) ? effectVal : null,
+      imgNormX: normX,
+      imgNormY: normY,
+    };
+  }
+
+  getMaxTextureSize() {
+    return this.renderer.capabilities.maxTextureSize;
+  }
+
+  dispose() {
+    for (const tpl of this.templates.values()) {
+      for (const side of ['left', 'right']) {
+        const bundle = tpl[side];
+        bundle.sigMesh.geometry.dispose();
+        bundle.sigMesh.material.dispose();
+        bundle.geometry.dispose();
+        tpl[side].material.dispose();
+        tpl[side].contour.geometry.dispose();
+      }
+    }
+    this.raycastGrid = null;
+    this.templates.clear();
+    this.contourMaterial.dispose();
+    this.renderer.dispose();
+  }
+}

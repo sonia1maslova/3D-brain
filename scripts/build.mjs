@@ -158,6 +158,14 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
   await writeFile('docs/sw.js',swSource);
   await mkdir('docs/surface',{recursive:true});
   for(const name of surfaceFiles) await cp('public/surface/'+name,'docs/surface/'+name);
+  await cp('public/surface/manifest.json','docs/surface/manifest.json');
+  for (const tpl of surfaceManifest.templates || []) {
+    for (const shapeGroup of Object.values(tpl.optionalShapes || {})) {
+      for (const item of Object.values(shapeGroup || {})) {
+        if (item?.file) await cp('public/surface/' + item.file, 'docs/surface/' + item.file);
+      }
+    }
+  }
   await cp('public/' + glassBrainPath, 'docs/' + glassBrainPath);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
   await cp('public/atlases/glasser360','docs/atlases/glasser360',{recursive:true});
@@ -376,6 +384,7 @@ await cp('docs/downloads', 'dist/downloads', { recursive: true });
 await writeFile('dist/THIRD_PARTY_LICENSES.txt',licenseText);await cp('README.md','dist/README.md');
 await writeFile('dist/index.html',html);await writeFile('index.html',html);await cp('public/demo','dist/demo',{recursive:true});console.log(`Built runnable index.html and dist/index.html (${(Buffer.byteLength(html)/1024/1024).toFixed(2)} MiB each), worker and real atlas embedded.`);
 await cp('public/surface','dist/surface',{recursive:true});
+await copyReadableTree('public/icons','dist/icons');
 await cp('public/analysis','dist/analysis',{recursive:true});
 await cp('public/nomenclature','dist/nomenclature',{recursive:true});
 async function copyReadableTree(src, dst) {
@@ -407,3 +416,50 @@ if(catalog.length){
   }
   await writeDocsWebBundle(multiAppJs, animalCatalog);
 }
+
+async function buildStudioEdition() {
+  const studioEntry = resolve(root, 'src/studio/studio-main.js');
+  const studioCssRaw = await readFile(resolve(root, 'src/studio/studio.css'), 'utf8');
+  const studioTemplate = await readFile(resolve(root, 'templates/studio.html'), 'utf8');
+  const studioBuild = await build({
+    absWorkingDir: root,
+    entryPoints: [studioEntry],
+    tsconfigRaw: {},
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2020',
+    minify: true,
+    legalComments: 'eof',
+  });
+  const studioJs = studioBuild.outputFiles[0].text;
+  const studioCssMin = (await transform(studioCssRaw, { loader: 'css', minify: true })).code;
+  const cssHash = hash(studioCssMin).slice(0, 8);
+  const jsHash = hash(studioJs).slice(0, 8);
+  const cssFile = `studio.${cssHash}.css`;
+  const jsFile = `studio.${jsHash}.js`;
+
+  for (const outBase of ['docs', 'dist']) {
+    await mkdir(resolve(outBase, 'assets'), { recursive: true });
+    await mkdir(resolve(outBase, 'studio'), { recursive: true });
+    for (const entry of await readdir(resolve(outBase, 'assets'))) {
+      if (/^studio\.[0-9a-f]{8}\.(css|js)$/.test(entry) && entry !== cssFile && entry !== jsFile) {
+        await rm(resolve(outBase, 'assets', entry), { force: true });
+      }
+    }
+    await writeFile(resolve(outBase, 'assets', cssFile), studioCssMin);
+    await writeFile(resolve(outBase, 'assets', jsFile), studioJs);
+    const studioHtml = studioTemplate
+      .replace('<style>/*__STUDIO_STYLE__*/</style>', () => `<link rel="stylesheet" href="../assets/${cssFile}">`)
+      .replace('<script>/*__STUDIO_APP__*/</script>', () => `<script src="../assets/${jsFile}"></script>`);
+    if (studioHtml.includes('/*__STUDIO_STYLE__*/') || studioHtml.includes('/*__STUDIO_APP__*/')) {
+      throw Error(`Unresolved Studio template markers in ${outBase}/studio/index.html.`);
+    }
+    await writeFile(resolve(outBase, 'studio/index.html'), studioHtml);
+  }
+  console.log(
+    `Built decoupled Studio: studio/index.html + assets/${cssFile} (${(Buffer.byteLength(studioCssMin) / 1024).toFixed(1)} KiB) + assets/${jsFile} (${(Buffer.byteLength(studioJs) / 1024).toFixed(1)} KiB).`
+  );
+}
+
+await buildStudioEdition();

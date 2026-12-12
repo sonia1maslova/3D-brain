@@ -65,3 +65,161 @@ body[data-mode=surface] .model-stage{height:clamp(420px,calc(100dvh - 280px),780
 /* Selected-region card actions remain reachable at narrow widths. */
 .analysis-card-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
 
+#downloadsMenu .subscribe-link,
+#helpDialog .subscribe-link {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 0;
+  margin-top: 4px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--accent-ink);
+  font-size: 12px;
+}
+
+.subscribe-link:hover {
+  text-decoration: underline;
+}
+
+body[data-theme="dark"] #downloadsSubscribeBtn,
+html[data-canvas-tone="dark"] #downloadsSubscribeBtn {
+  color: var(--accent-dark-ink);
+}
+
+#subscribePromptBar {
+  --mail-border: #dce3e5;
+  --mail-muted: #526368;
+  --mail-accent: #2857de;
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 23;
+  width: min(368px, calc(100vw - 24px));
+  max-height: calc(100dvh - 182px);
+  overflow: auto;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--mail-border);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 10px 36px rgba(28, 43, 57, 0.13);
+  color: #192325;
+  font-size: 14px;
+}
+
+body[data-theme="dark"] #subscribePromptBar,
+html[data-canvas-tone="dark"] #subscribePromptBar {
+  --mail-border: #47545e;
+  --mail-muted: #bccbd5;
+  --mail-accent: #a0bcff;
+  background: #202a32;
+  color: #f4f8fb;
+  color-scheme: dark;
+}
+
+#subscribePromptBar .subscribe-head,
+#subscribePromptBar form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#subscribePromptBar svg {
+  color: var(--mail-accent);
+}
+
+#subscribePromptBar [data-subscribe-dismiss] {
+  margin-left: auto;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mail-muted);
+  font-size: 20px;
+}
+
+#subscribePromptBar p {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mail-muted);
+}
+
+#subscribeEmailInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--mail-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+}
+
+#subscribeEmailInput::placeholder {
+  color: var(--mail-muted);
+  opacity: 1;
+}
+
+#subscribeSubmitBtn {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #2857de;
+  color: white;
+  font-weight: 600;
+}
+
+#subscribePromptBar small {
+  display: block;
+  margin-top: 9px;
+  color: var(--mail-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#subscribePromptBar #subscribeStatus {
+  margin: 6px 0 0;
+  color: var(--mail-accent);
+}
+
+#subscribeStatus:empty {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  body:has(.inspector.floating-drawer:not([hidden])) #subscribePromptBar {
+    right: 332px;
+  }
+}
+
+@media (max-width: 760px) {
+  #subscribePromptBar {
+    top: calc(64px + var(--safe-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 206px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  /* An open sheet moves the compass to the upper right. Reserve both areas. */
+  body:has(.floating-card:not([hidden])) #subscribePromptBar,
+  body:has(.floating-drawer:not([hidden])) #subscribePromptBar,
+  body:has(#networkDockStrip:not([hidden])) #subscribePromptBar {
+    right: 86px;
+    max-height: calc(56dvh - 130px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  body:has(#subscribePromptBar:not([hidden])) .floating-card[data-expanded="true"] {
+    max-height: 44dvh;
+  }
+
+  #subscribeEmailInput {
+    font-size: 16px;
+  }
+}
+

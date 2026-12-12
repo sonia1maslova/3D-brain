@@ -10,3 +10,5 @@ test-results/
 .cache/
 __pycache__/
 *.pyc
+subscribers-*.csv
+subscribers.json

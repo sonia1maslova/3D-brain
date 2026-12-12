@@ -110,8 +110,14 @@ self.addEventListener('fetch', event => {
   // Navigation requests (including deep links like /?atlas=aal3&mni=-42,18,24 or /animal/):
   // Network-first so online users immediately see updates; offline falls back to the edition shell.
   if (request.mode === 'navigate') {
-    const isAnimalRoute = url.pathname.includes('/animal');
-    const shellFallback = isAnimalRoute ? './animal/index.html' : './index.html';
+    const isStudioRoute = url.pathname === '/studio' || url.pathname.startsWith('/studio/');
+    const isAnimalRoute = url.pathname === '/animal' || url.pathname.startsWith('/animal/');
+    let shellFallback = './index.html';
+    if (isStudioRoute) {
+      shellFallback = './studio/index.html';
+    } else if (isAnimalRoute) {
+      shellFallback = './animal/index.html';
+    }
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
@@ -122,7 +128,18 @@ self.addEventListener('fetch', event => {
         return response;
       } catch {
         const cache = await caches.open(SHELL_CACHE);
-        return (await cache.match(shellFallback)) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+        const cachedEdition = await cache.match(shellFallback);
+        if (cachedEdition) return cachedEdition;
+        if (isStudioRoute) {
+          return new Response(
+            '<!doctype html><meta charset="utf-8"><title>3D_brain Studio 离线</title>' +
+            '<body style="font-family:sans-serif;padding:40px;color:#192325;">' +
+            '<h2>3D_brain Studio 当前处于离线状态</h2>' +
+            '<p>请联网访问一次 /studio/ 以完成本地离线缓存。</p></body>',
+            { status: 503, headers: { 'content-type': 'text/html;charset=utf-8' } }
+          );
+        }
+        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
       }
     })());
     return;
