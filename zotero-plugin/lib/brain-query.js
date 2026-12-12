@@ -47,6 +47,27 @@
     return ATLAS_OPTIONS.find(a => a.id === atlasId) || ATLAS_OPTIONS[0];
   }
 
+  function resolveTargetAtlasId(
+    parsed,
+    preferredAtlasId,
+    preferredHumanAtlasId = 'anatomical-mni152',
+  ) {
+    const humanMeta = getAtlasMeta(preferredHumanAtlasId);
+    const fallbackHumanId = humanMeta.edition === 'human' && humanMeta.tissue === 'gray-matter'
+      ? humanMeta.id
+      : 'anatomical-mni152';
+    if (!parsed) return getAtlasMeta(preferredAtlasId).id;
+    if (parsed.suggestedAtlasId) return getAtlasMeta(parsed.suggestedAtlasId).id;
+
+    const prefMeta = getAtlasMeta(preferredAtlasId);
+    if (parsed.edition === 'animal') {
+      return prefMeta.edition === 'animal' ? prefMeta.id : 'mouse-ccfv3';
+    }
+    if (prefMeta.edition === 'animal') return fallbackHumanId;
+    if (parsed.kind === 'region' && prefMeta.tissue === 'white-matter') return fallbackHumanId;
+    return prefMeta.id;
+  }
+
   function normalizeText(raw) {
     return String(raw || '')
       .normalize('NFKC')
@@ -481,6 +502,7 @@
     const lang = params.get('lang') === 'en' ? 'en' : (params.get('lang') === 'zh' ? 'zh' : '');
     return {
       ack: Number.isInteger(ack) && ack >= 0 ? ack : 0,
+      autoAtlas: params.get('aa') === '1' || params.get('aa') === 'true',
       edition,
       mode,
       atlasId,
@@ -573,6 +595,7 @@
     ANIMAL_BASE_URL,
     ATLAS_OPTIONS,
     getAtlasMeta,
+    resolveTargetAtlasId,
     normalizeText,
     isPlausibleMni,
     isPlausibleStereotaxic,

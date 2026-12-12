@@ -221,3 +221,66 @@ export function resolveBestAutoLocate(result, { currentAtlasId = '', hemisphere 
   }
   return null;
 }
+
+// Choose a display action without changing how the search ranks or describes a hit.
+export function resolveSmartAutoLocateTarget(
+  data,
+  query,
+  {
+    currentAtlasId = '',
+    availableAtlasIds = [],
+    fallbackGrayAtlasId = 'anatomical-mni152',
+    isWhiteMatterAtlas = (id) => id === 'hcp1065-tracts',
+    allowCrossAtlasPinFallback = true,
+  } = {},
+) {
+  const result = searchBrainNomenclature(data, query, { currentAtlasId });
+  const hit = resolveBestAutoLocate(result, { currentAtlasId });
+  const base = {
+    result,
+    hit,
+    action: 'none',
+    targetAtlasId: currentAtlasId,
+    regionId: null,
+    mni: null,
+    autoAtlas: false,
+  };
+  if (!hit) return base;
+  if (hit.kind === 'current-region' || hit.kind === 'parent-region') {
+    return { ...base, action: 'current-region', regionId: hit.regionId };
+  }
+  if (hit.kind === 'cross-atlas-pin') {
+    if (
+      hit.targetAtlasId &&
+      availableAtlasIds.includes(hit.targetAtlasId) &&
+      Number.isInteger(hit.targetRegionId)
+    ) {
+      return {
+        ...base,
+        action: 'switch-region',
+        targetAtlasId: hit.targetAtlasId,
+        regionId: hit.targetRegionId,
+        mni: hit.mni || null,
+        autoAtlas: hit.targetAtlasId !== currentAtlasId,
+      };
+    }
+    // Coordinates from different animal species do not share a reference space.
+    if (allowCrossAtlasPinFallback && Array.isArray(hit.mni) && hit.mni.length === 3) {
+      return { ...base, action: 'pin', mni: hit.mni };
+    }
+    return base;
+  }
+  if (hit.kind === 'nomenclature-pin') {
+    if (isWhiteMatterAtlas(currentAtlasId) && availableAtlasIds.includes(fallbackGrayAtlasId)) {
+      return {
+        ...base,
+        action: 'switch-pin',
+        targetAtlasId: fallbackGrayAtlasId,
+        mni: hit.mni,
+        autoAtlas: fallbackGrayAtlasId !== currentAtlasId,
+      };
+    }
+    return { ...base, action: 'pin', mni: hit.mni };
+  }
+  return base;
+}

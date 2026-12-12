@@ -3,7 +3,13 @@ import { SliceViews } from './slices.js';
 import { parseNifti, parseLabels, makeSyntheticAtlas, encodeNifti, regionLabelData, voxelToWorld, worldToVoxel } from './volume.js';
 import { regionName } from './region-names.js';
 import { buildRegionCatalog, searchRegionCatalog } from './region-catalog.js';
-import { createNomenclatureStore, searchBrainNomenclature, groupNomenclatureMatches, parseNomenclatureQuery, resolveBestAutoLocate } from './nomenclature-search.js';
+import {
+  createNomenclatureStore,
+  searchBrainNomenclature,
+  groupNomenclatureMatches,
+  parseNomenclatureQuery,
+  resolveSmartAutoLocateTarget,
+} from './nomenclature-search.js';
 import { locationCandidates } from './location-candidates.js';
 import { parseSurfaceLabelFile, parseGiftiSurface } from './surface-formats.js';
 import { createSurfaceDataset, decodeSurfaceTemplate } from './surface-data.js';
@@ -443,7 +449,9 @@ try{
 }
 catch(e){$('loading').hidden=true;errorAt('meshStatus',e);$('scene').textContent=e.message;}
 let slices,accentTheme,tactileSettings,atlasPicker;
-let lastCompletedBridgeSeq=0,suppressBridgeEmit=false;
+let lastCompletedBridgeSeq = 0;
+let suppressBridgeEmit = false;
+let lastAtlasChangeAuto = false;
 const viewerBackground=initViewerBackground({document,scene,initialTheme:parseEmbedTheme(location.search),onChange:()=>{slices?.render();tactileSettings?.syncBackgroundTiles();}});
 const hemisphereControls=initHemisphereControls({document,scene,getLanguage:()=>uiLanguage,onChange:()=>{
   const view=hemisphereControls.state.effectiveMode;
@@ -1031,6 +1039,7 @@ function emitEmbedState({immediate=false}={}){
   const coordParam=space&&space!=='MNI152NLin6Asym'?'coord':'mni';
   embedBridge.notifyState({
     ack:lastCompletedBridgeSeq,
+    autoAtlas: lastAtlasChangeAuto,
     edition:isAnimalEdition?'animal':'human',
     mode,
     atlasId,
@@ -1223,14 +1232,16 @@ function focusNamedRegion(id,{additive=false,ids=null}={}){
   if(point&&selectedIds.size<=1)scene?.focusRegion(selected,point);
   setSidebar(false);
 }
-async function openNamedParcel(row,{additive=false}={}){
-  const sameAtlas=activeAtlasId()===row.atlasId;
-  if(!sameAtlas){
-    $('atlasChoice').value=row.atlasId;
-    persistLastAtlasId(row.atlasId,safeLocalStorage,atlasStorageKey);
-    atlasPicker?.sync();
-    await loadCatalogAtlas(row.atlasId);
-  }
+async function loadSearchAtlas(atlasId, autoAtlas) {
+  lastAtlasChangeAuto = Boolean(autoAtlas);
+  $('atlasChoice').value = atlasId;
+  if (!lastAtlasChangeAuto) persistLastAtlasId(atlasId, safeLocalStorage, atlasStorageKey);
+  atlasPicker?.sync();
+  await loadCatalogAtlas(atlasId);
+}
+async function openNamedParcel(row, { additive = false } = {}) {
+  const sameAtlas = activeAtlasId() === row.atlasId;
+  if (!sameAtlas) await loadSearchAtlas(row.atlasId, embedBridge?.embedded);
   if(activeAtlasId()!==row.atlasId)return false;
   focusNamedRegion(row.id,{additive:sameAtlas&&additive});
   return true;
@@ -1240,12 +1251,7 @@ async function openNamedParcels(rows,{additive=false}={}){
   if(!valid.length)return false;
   const atlasId=valid[0].atlasId;
   const sameAtlas=activeAtlasId()===atlasId;
-  if(!sameAtlas){
-    $('atlasChoice').value=atlasId;
-    persistLastAtlasId(atlasId,safeLocalStorage,atlasStorageKey);
-    atlasPicker?.sync();
-    await loadCatalogAtlas(atlasId);
-  }
+  if (!sameAtlas) await loadSearchAtlas(atlasId, embedBridge?.embedded);
   if(activeAtlasId()!==atlasId)return false;
   const ids=valid.map(row=>row.id);
   focusNamedRegion(ids[0],{additive:sameAtlas&&additive,ids});
@@ -1277,30 +1283,48 @@ function pinReference(concept,row){
   renderNameNotice();
   return true;
 }
-function renderNameNotice(){
-  const box=$('nomenclatureNotice');
-  box.hidden=!namedReference;
+function renderNameNotice() {
+  const box = $('nomenclatureNotice');
+  box.hidden = !namedReference;
   box.replaceChildren();
-  if(!namedReference)return;
-  const {concept,row,picker}=namedReference;
-  if(picker)box.append(actionButton('「'+picker.query+'」 · '+t().switchCandidate,()=>{
-    setPickerQuery(picker.query);
-    globalAtlas=picker.atlas;
-    setGlobalSide(picker.side);
-    openGlobalSearch();
-  }));
-  if(!concept)return;
-  const source=row.atlasId?t().centroid.replace('NAME',atlasBadge(row.atlasId)):t().empirical;
-  box.append(nameElement('strong',bilingual(concept)),nameElement('small',source+(Number.isFinite(row.z)?' · Z = '+row.z.toFixed(2):'')));
-  if(picker)return;
-  const points=refPoints(concept);
-  if(points.length>1)for(const other of points){
-    const b=actionButton(pointLabel(other),()=>pinReference(concept,other));
-    b.setAttribute('aria-pressed',String(other.hemisphere===row.hemisphere));
-    box.append(b);
+  if (!namedReference) return;
+  const { concept, row, picker, autoSwitchedTo } = namedReference;
+  if (autoSwitchedTo) {
+    const prefix = uiLanguage === 'en' ? 'Auto-switched to ' : '已自动切换至 ';
+    box.append(nameElement('small', prefix + atlasBadge(autoSwitchedTo)));
   }
-  const target=[row,...concept.atlasMatches].find(p=>p.atlasId && p.atlasId!==activeAtlasId() && p.hemisphere===row.hemisphere);
-  if(target)box.append(actionButton(t().exactParcel.replace('NAME',atlasBadge(target.atlasId)),()=>openNamedParcel(target)));
+  if (picker) {
+    const label = '「' + picker.query + '」 · ' + t().switchCandidate;
+    box.append(actionButton(label, () => {
+      setPickerQuery(picker.query);
+      globalAtlas = picker.atlas;
+      setGlobalSide(picker.side);
+      openGlobalSearch();
+    }));
+  }
+  if (!concept || !row) return;
+  const source = row.atlasId
+    ? t().centroid.replace('NAME', atlasBadge(row.atlasId))
+    : t().empirical;
+  const score = Number.isFinite(row.z) ? ' · Z = ' + row.z.toFixed(2) : '';
+  box.append(nameElement('strong', bilingual(concept)), nameElement('small', source + score));
+  const points = picker ? [] : refPoints(concept);
+  if (points.length > 1) {
+    for (const other of points) {
+      const button = actionButton(pointLabel(other), () => pinReference(concept, other));
+      button.setAttribute('aria-pressed', String(other.hemisphere === row.hemisphere));
+      box.append(button);
+    }
+  }
+  const target = [row, ...(concept.atlasMatches || [])].find(parcel =>
+    parcel?.atlasId && parcel.atlasId !== activeAtlasId() &&
+    Number.isInteger(parcel.id) &&
+    (!row.hemisphere || row.hemisphere === 'all' || parcel.hemisphere === row.hemisphere)
+  );
+  if (target) {
+    const label = t().exactParcel.replace('NAME', atlasBadge(target.atlasId));
+    box.append(actionButton(label, () => openNamedParcel(target)));
+  }
 }
 async function globalCoordinateAction(locate){
   if(!coordinateVolume()&&atlasLibrary){
@@ -2559,70 +2583,147 @@ window.brainAtlasDebug=()=>({
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
 window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),opacity:glassBrainOpacity},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
-let initialBootPromise=Promise.resolve(), liveQueue=null, liveCommandSeq=0;
-async function openQueryPicker(query,seq,{autoLocate=false}={}){
-  if(autoLocate){
-    if(isAnimalEdition){
-      const hits=searchRegionCatalog(catalog,query);
-      if(seq!==liveCommandSeq)return;
-      const top=hits[0];
-      if(top&&(top.kind==='exact'||top.kind==='alias'||hits.length===1)){
-        if(globalDialog.open)globalDialog.close();
-        focusNamedRegion(top.entry.id);
-        namedReference={picker:{query,side:'all',atlas:null}};
-        renderNameNotice();
-        return;
-      }
-    }else{
-      await nomenclatureStore.load();
-      if(seq!==liveCommandSeq)return;
-      const currentAtlas=activeAtlasId();
-      const result=searchBrainNomenclature(nomenclatureStore.data,query,{currentAtlasId:currentAtlas});
-      const hit=resolveBestAutoLocate(result,{currentAtlasId:currentAtlas});
-      if(hit){
-        if(globalDialog.open)globalDialog.close();
-        const picker={query,side:result.hemisphere||'all',atlas:null};
-        if(hit.kind==='current-region'||hit.kind==='parent-region'){
-          focusNamedRegion(hit.regionId);
-          namedReference={concept:hit.concept||null,row:hit.concept?{hemisphere:result.hemisphere||'all'}:null,picker};
-          renderNameNotice();
-          return;
-        }
-        if(hit.kind==='cross-atlas-pin'&&locateCoordinatePoint(hit.mni,{silent:true})){
-          namedReference={
-            concept:{
-              zh:hit.targetRegionNameZh,
-              en:hit.targetRegionNameEn,
-              atlasMatches:[{atlasId:hit.targetAtlasId,id:hit.targetRegionId,hemisphere:result.hemisphere||'all',mni:hit.mni}],
-              peaks:[],
-            },
-            row:{atlasId:hit.targetAtlasId,hemisphere:result.hemisphere||'all',mni:hit.mni},
-            picker:{...picker,atlas:hit.targetAtlasId},
-          };
-          renderNameNotice();
-          return;
-        }
-        if(hit.kind==='nomenclature-pin'&&locateCoordinatePoint(hit.mni,{silent:true})){
-          namedReference={
-            concept:hit.concept,
-            row:{mni:hit.mni,hemisphere:result.hemisphere||'all',z:hit.peakZ},
-            picker,
-          };
-          renderNameNotice();
-          return;
-        }
-      }
-    }
-  }
+let initialBootPromise = Promise.resolve();
+let liveQueue = null;
+let liveCommandSeq = 0;
+
+function planAutoLocate(query, currentAtlasId, availableAtlasIds) {
+  return resolveSmartAutoLocateTarget(nomenclatureStore.data, query, {
+    currentAtlasId,
+    availableAtlasIds,
+    fallbackGrayAtlasId: defaultAtlasId,
+    isWhiteMatterAtlas: (id) =>
+      atlasLibrary?.entries.find(entry => entry.id === id)?.tissue === 'white-matter',
+    allowCrossAtlasPinFallback: !isAnimalEdition,
+  });
+}
+
+async function resolveEffectiveAutoCommand(link, fallbackAtlasId) {
+  const requestedAtlasId = link?.atlasId || fallbackAtlasId || activeAtlasId();
+  const unchanged = { atlasId: requestedAtlasId, autoAtlas: false, plan: null, requestedAtlasId };
+  const textQuery = link?.regionQuery || link?.query;
+  if (
+    !atlasLibrary || !link?.hasDeepLink || link.clear || link.mode === 'surface' ||
+    link.coordinate || (Array.isArray(link.regionIds) && link.regionIds.length) ||
+    link.regionId != null || !textQuery || !(link.auto || embedBridge?.embedMode === 'mini')
+  ) return unchanged;
+
+  // Resolve before loading a volume so a cross-atlas query only builds the target atlas.
   await nomenclatureStore.load();
-  if(seq!==liveCommandSeq)return;
+  const availableAtlasIds = atlasLibrary.entries.map(entry => entry.id);
+  const plan = planAutoLocate(textQuery, requestedAtlasId, availableAtlasIds);
+  if (plan.autoAtlas && plan.targetAtlasId && availableAtlasIds.includes(plan.targetAtlasId)) {
+    return { atlasId: plan.targetAtlasId, autoAtlas: true, plan, requestedAtlasId };
+  }
+  return { ...unchanged, plan };
+}
+
+function pinNotice(plan, picker) {
+  const { hit, mni } = plan;
+  const hemisphere = picker.side;
+  const autoSwitchedTo = lastAtlasChangeAuto ? activeAtlasId() : null;
+  if (hit.kind === 'cross-atlas-pin') {
+    const row = { atlasId: hit.targetAtlasId, id: hit.targetRegionId, hemisphere, mni };
+    return {
+      concept: {
+        zh: hit.targetRegionNameZh,
+        en: hit.targetRegionNameEn,
+        atlasMatches: [row],
+        peaks: [],
+      },
+      row,
+      picker: { ...picker, atlas: hit.targetAtlasId },
+      autoSwitchedTo,
+    };
+  }
+  return {
+    concept: hit.concept,
+    row: { mni, hemisphere, z: hit.peakZ },
+    picker,
+    autoSwitchedTo,
+  };
+}
+
+async function applyAutoLocatePlan(plan, picker, seq) {
+  const { action, targetAtlasId, hit, mni } = plan;
+  const needsSwitch = action === 'switch-region' || action === 'switch-pin';
+  if (needsSwitch && activeAtlasId() !== targetAtlasId && atlasLibrary) {
+    await loadSearchAtlas(targetAtlasId, true);
+    if (seq !== liveCommandSeq) return;
+  }
+
+  const targetLoaded = action === 'switch-region' && activeAtlasId() === targetAtlasId;
+  if (action === 'current-region' || targetLoaded) {
+    if (globalDialog.open) globalDialog.close();
+    focusNamedRegion(plan.regionId);
+    namedReference = {
+      concept: hit?.concept || null,
+      row: hit?.concept ? { hemisphere: picker.side } : null,
+      picker,
+      autoSwitchedTo: plan.autoAtlas ? targetAtlasId : null,
+    };
+    renderNameNotice();
+    return true;
+  }
+
+  if (action === 'none' && isAnimalEdition) {
+    const hits = searchRegionCatalog(catalog, picker.query);
+    const top = hits[0];
+    if (!top || !(top.kind === 'exact' || top.kind === 'alias' || hits.length === 1)) return false;
+    if (globalDialog.open) globalDialog.close();
+    focusNamedRegion(top.entry.id);
+    namedReference = { picker };
+    renderNameNotice();
+    return true;
+  }
+
+  if (action === 'none' || (action === 'switch-region' && isAnimalEdition)) return false;
+  if (!mni || !locateCoordinatePoint(mni, { silent: true })) return false;
+  if (globalDialog.open) globalDialog.close();
+
+  // A cortical atlas can contain the point in its volume but have no label at that depth.
+  if (
+    !isAnimalEdition && hit?.kind === 'nomenclature-pin' && coordinateFocus?.id === null &&
+    activeAtlasId() !== ANATOMICAL_ATLAS &&
+    atlasLibrary?.entries.some(entry => entry.id === ANATOMICAL_ATLAS)
+  ) {
+    await loadSearchAtlas(ANATOMICAL_ATLAS, true);
+    if (seq !== liveCommandSeq) return;
+    if (!locateCoordinatePoint(mni, { silent: true })) return false;
+  }
+  namedReference = pinNotice(plan, picker);
+  renderNameNotice();
+  return true;
+}
+
+async function openQueryPicker(
+  query,
+  seq,
+  { autoLocate = false, preResolvedPlan = null, requestedAtlasId = null } = {},
+) {
+  if (!preResolvedPlan) {
+    await nomenclatureStore.load();
+    if (seq !== liveCommandSeq) return;
+  }
+  if (autoLocate) {
+    const plan = preResolvedPlan || planAutoLocate(
+      query,
+      requestedAtlasId || activeAtlasId(),
+      atlasLibrary?.entries.map(entry => entry.id) || [],
+    );
+    const picker = { query, side: plan.result.hemisphere || 'all', atlas: null };
+    const located = await applyAutoLocatePlan(plan, picker, seq);
+    if (seq !== liveCommandSeq || located) return;
+  }
   setPickerQuery(query);
   await openGlobalSearch();
 }
-async function applyInitialDeepLink(link,seq){
-  if(seq!==liveCommandSeq || !link?.hasDeepLink)return;
-  if(link.clear){
-    if(globalDialog.open)globalDialog.close();
+
+async function applyInitialDeepLink(link, seq, { preResolvedPlan, requestedAtlasId } = {}) {
+  if (seq !== liveCommandSeq || !link?.hasDeepLink) return;
+  if (link.clear || link.mode === 'surface') lastAtlasChangeAuto = false;
+  if (link.clear) {
+    if (globalDialog.open) globalDialog.close();
     clearCoordinate();
     selectRegion(null);
     return;
@@ -2643,7 +2744,9 @@ async function applyInitialDeepLink(link,seq){
           selectNativeRegion(matched[0].id,undefined,true,{ids:matched.map(m=>m.id)});
         }
       }else if(link.regionQuery||link.query){
-        await openQueryPicker(link.regionQuery||link.query,seq,{autoLocate:Boolean(link.auto||embedBridge?.embedMode==='mini')});
+        await openQueryPicker(link.regionQuery || link.query, seq, {
+          autoLocate: Boolean(link.auto || embedBridge?.embedMode === 'mini'),
+        });
       }
     }
     return;
@@ -2669,32 +2772,48 @@ async function applyInitialDeepLink(link,seq){
   const textQuery=link.regionQuery||link.query;
   if(textQuery){
     clearCoordinate();
-    await openQueryPicker(textQuery,seq,{autoLocate:Boolean(link.auto||embedBridge?.embedMode==='mini')});
+    await openQueryPicker(textQuery, seq, {
+      autoLocate: Boolean(link.auto || embedBridge?.embedMode === 'mini'),
+      preResolvedPlan,
+      requestedAtlasId,
+    });
     return;
   }
   if(link.lens&&link.lens!=='region'){
     setLens(link.lens,{silent:true});
   }
 }
-async function handleLiveBridgeCommand(cmd,seq){
-  if(seq!==liveCommandSeq)return;
-  suppressBridgeEmit=true;
-  try{
-    if(cmd.lang&&cmd.lang!==uiLanguage)applyUiLanguage(cmd.lang,{persist:false});
-    if(cmd.theme&&viewerBackground?.setPreset)viewerBackground.setPreset(cmd.theme,{persist:false});
-    if(cmd.atlasId&&cmd.mode!=='surface'&&atlasLibrary&&(mode!=='volume'||volume?.atlasEntry?.id!==cmd.atlasId)){
-      if(globalDialog.open&&!cmd.query&&!cmd.regionQuery)globalDialog.close();
-      $('atlasChoice').value=cmd.atlasId;
-      persistLastAtlasId(cmd.atlasId,safeLocalStorage,atlasStorageKey);
-      atlasPicker?.sync();
-      await loadCatalogAtlas(cmd.atlasId);
-      if(seq!==liveCommandSeq)return;
+async function handleLiveBridgeCommand(cmd, seq) {
+  if (seq !== liveCommandSeq) return;
+  suppressBridgeEmit = true;
+  try {
+    if (cmd.lang && cmd.lang !== uiLanguage) applyUiLanguage(cmd.lang, { persist: false });
+    if (cmd.theme) viewerBackground?.setPreset?.(cmd.theme, { persist: false });
+    const resolved = await resolveEffectiveAutoCommand(cmd, activeAtlasId());
+    if (seq !== liveCommandSeq) return;
+    const effectiveAtlasId = resolved.atlasId;
+    lastAtlasChangeAuto = Boolean(resolved.autoAtlas);
+    if (
+      effectiveAtlasId && cmd.mode !== 'surface' && atlasLibrary &&
+      activeAtlasId() !== effectiveAtlasId
+    ) {
+      if (globalDialog.open && !cmd.query && !cmd.regionQuery) globalDialog.close();
+      await loadSearchAtlas(effectiveAtlasId, resolved.autoAtlas);
+      if (seq !== liveCommandSeq) return;
     }
-    if(cmd.hasDeepLink)await applyInitialDeepLink(cmd,seq);
-    if(Number.isInteger(cmd.seq)&&cmd.seq>lastCompletedBridgeSeq)lastCompletedBridgeSeq=cmd.seq;
-  }finally{
-    suppressBridgeEmit=false;
-    if(seq===liveCommandSeq)emitEmbedState({immediate:true});
+    if (cmd.hasDeepLink) {
+      await applyInitialDeepLink(cmd, seq, {
+        preResolvedPlan: resolved.plan,
+        requestedAtlasId: resolved.requestedAtlasId,
+      });
+    }
+    if (seq !== liveCommandSeq) return;
+    if (Number.isInteger(cmd.seq) && cmd.seq > lastCompletedBridgeSeq) {
+      lastCompletedBridgeSeq = cmd.seq;
+    }
+  } finally {
+    suppressBridgeEmit = false;
+    if (seq === liveCommandSeq) emitEmbedState({ immediate: true });
   }
 }
 embedBridge=initEmbedBridge({
@@ -2717,20 +2836,36 @@ if(atlasLibrary){
     storageKey:atlasStorageKey,
   });
   populateAtlasChoice();
-  $('atlasChoice').onchange=()=>{const id=$('atlasChoice').value;if(id){persistLastAtlasId(id,safeLocalStorage,atlasStorageKey);atlasPicker?.sync();loadCatalogAtlas(id);}else{$('atlasChoice').value=volume?.atlasEntry?.id||'';atlasPicker?.sync();}};
+  $('atlasChoice').onchange = () => {
+    const atlasId = $('atlasChoice').value;
+    if (atlasId) {
+      loadSearchAtlas(atlasId, false);
+      return;
+    }
+    $('atlasChoice').value = volume?.atlasEntry?.id || '';
+    atlasPicker?.sync();
+  };
   $('atlasControl').hidden=false;
-  $('atlasChoice').value=initialAtlasId;
-  atlasPicker?.sync();
   applyUiLanguage(initialDeepLink.lang||uiLanguage,{persist:false});
-  initialBootPromise=(async()=>{
-    suppressBridgeEmit=true;
-    try{
-      await loadCatalogAtlas(initialAtlasId);
-      await applyInitialDeepLink(initialDeepLink,0);
-      if(Number.isInteger(initialDeepLink.seq)&&initialDeepLink.seq>lastCompletedBridgeSeq)lastCompletedBridgeSeq=initialDeepLink.seq;
-    }finally{
-      suppressBridgeEmit=false;
-      emitEmbedState({immediate:true});
+  initialBootPromise = (async () => {
+    suppressBridgeEmit = true;
+    try {
+      const resolved = await resolveEffectiveAutoCommand(initialDeepLink, initialAtlasId);
+      const effectiveAtlasId = resolved.atlasId;
+      lastAtlasChangeAuto = Boolean(resolved.autoAtlas);
+      $('atlasChoice').value = effectiveAtlasId;
+      atlasPicker?.sync();
+      await loadCatalogAtlas(effectiveAtlasId);
+      await applyInitialDeepLink(initialDeepLink, 0, {
+        preResolvedPlan: resolved.plan,
+        requestedAtlasId: resolved.requestedAtlasId,
+      });
+      if (Number.isInteger(initialDeepLink.seq) && initialDeepLink.seq > lastCompletedBridgeSeq) {
+        lastCompletedBridgeSeq = initialDeepLink.seq;
+      }
+    } finally {
+      suppressBridgeEmit = false;
+      emitEmbedState({ immediate: true });
     }
   })();
 }else if(activeAtlasCatalog.length){

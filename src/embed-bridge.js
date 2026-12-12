@@ -62,6 +62,7 @@ export function serializeStateHash(payload = {}) {
     params.set('mode', payload.mode);
   }
   if (payload.atlasId) params.set('atlas', String(payload.atlasId));
+  if (payload.autoAtlas === true) params.set('aa', '1');
   if (payload.space && payload.space !== 'MNI152NLin6Asym') {
     params.set('space', String(payload.space));
   }

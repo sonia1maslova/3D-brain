@@ -220,6 +220,71 @@ test('Zotero PDF query extractor parses MNI triples, fMRI tables, inline stats, 
   assert.equal(BrainQuery.extractBrainQueryFromSelection(prose), null);
 });
 
+test('bridge marks automatic atlas changes and defaults to manual for older viewers', () => {
+  const payload = { ack: 9, atlasId: 'desikan-killiany', regionIds: [15] };
+  const hash = serializeStateHash({ ...payload, autoAtlas: true });
+  assert.equal(new URLSearchParams(hash.slice(1)).get('aa'), '1');
+  const state = BrainQuery.parseBridgeStateHash(hash);
+  assert.equal(state.autoAtlas, true);
+  assert.equal(state.atlasId, payload.atlasId);
+  assert.deepEqual(state.regionIds, payload.regionIds);
+  assert.equal(BrainQuery.parseBridgeStateHash('#b=state&aa=true').autoAtlas, true);
+  const manual = serializeStateHash({ ...payload, autoAtlas: false });
+  assert.doesNotMatch(manual, /&aa=/);
+  assert.equal(BrainQuery.parseBridgeStateHash(manual).autoAtlas, false);
+});
+
+test('Zotero routes selections by species and tissue and remembers the human gray atlas', () => {
+  const parse = BrainQuery.extractBrainQueryFromSelection;
+  const target = BrainQuery.resolveTargetAtlasId;
+  const region = parse('Hippocampus');
+  const coordinate = parse('MNI -42, 18, 24');
+  const mouse = parse('Bregma AP: -2.0 mm, ML: 1.5 mm, DV: -1.8 mm');
+  const tract = parse('SLF');
+  assert.equal(coordinate.kind, 'coordinate');
+  assert.equal(target(region, 'mouse-ccfv3'), 'anatomical-mni152');
+  assert.equal(target(coordinate, 'macaque-nmt2', 'aal3'), 'aal3');
+  assert.equal(target(region, 'mouse-ccfv3', 'hcp1065-tracts'), 'anatomical-mni152');
+  assert.equal(target(region, 'hcp1065-tracts', 'brodmann'), 'brodmann');
+  assert.equal(target(tract, 'hcp1065-tracts', 'aal3'), 'hcp1065-tracts');
+  assert.equal(target(tract, 'mouse-ccfv3', 'aal3'), 'hcp1065-tracts');
+  assert.equal(target(coordinate, 'hcp1065-tracts'), 'hcp1065-tracts');
+  assert.equal(target(mouse, 'aal3'), 'mouse-ccfv3');
+  assert.equal(target({ edition: 'animal' }, 'aal3'), 'mouse-ccfv3');
+  assert.equal(target({ edition: 'animal' }, 'macaque-nmt2'), 'macaque-nmt2');
+  assert.equal(target(region, 'schaefer100', 'aal3'), 'schaefer100');
+  assert.equal(target(null, 'mouse-ccfv3'), 'mouse-ccfv3');
+  assert.equal(target(null, 'unknown'), 'anatomical-mni152');
+});
+
+test('Zotero restores the human gray preference separately from the active atlas', async () => {
+  const source = await readFile(resolve('zotero-plugin/bootstrap.js'), 'utf8');
+  const preferences = new Map([['extensions.3d-brain.atlas', 'brodmann']]);
+  const Zotero = {
+    Prefs: {
+      get: key => preferences.get(key),
+      set: (key, value) => preferences.set(key, value),
+    },
+  };
+  const createPlugin = new Function('Zotero', source + '\nreturn ThreeDBrainPlugin;');
+  const plugin = createPlugin(Zotero);
+  plugin.BrainQuery = BrainQuery;
+  plugin.loadPreferredAtlas();
+  assert.equal(plugin.preferredHumanAtlasId, 'brodmann');
+  const paneChanges = [];
+  plugin.paneAtlasSyncCallbacks.add(atlasId => paneChanges.push(atlasId));
+  plugin.savePreferredAtlas('aal3');
+  plugin.savePreferredAtlas('hcp1065-tracts');
+  plugin.savePreferredAtlas('mouse-ccfv3');
+  assert.deepEqual(paneChanges, ['aal3', 'hcp1065-tracts', 'mouse-ccfv3']);
+  assert.equal(preferences.get('extensions.3d-brain.humanAtlas'), 'aal3');
+  const restored = createPlugin(Zotero);
+  restored.BrainQuery = BrainQuery;
+  restored.loadPreferredAtlas();
+  assert.equal(restored.preferredAtlasId, 'mouse-ccfv3');
+  assert.equal(restored.preferredHumanAtlasId, 'aal3');
+});
+
 test('nomenclature parser strips L/R space and parenthesized hemisphere shorthand', () => {
   const leftIfg = parseNomenclatureQuery('L IFG');
   assert.equal(leftIfg.side, 'left');
@@ -301,7 +366,9 @@ test('companion queues pre-load commands without reload thrashing, sends #b=cmd 
       style: {},
       dataset: {},
       addEventListener(type, fn) { elListeners.set(type, fn); },
-      click() { elListeners.get('click')?.({ preventDefault() {}, stopPropagation() {} }); },
+      click() {
+        return elListeners.get('click')?.({ preventDefault() {}, stopPropagation() {} });
+      },
       append() {},
       appendChild() {},
       replaceChildren() {},
@@ -310,7 +377,12 @@ test('companion queues pre-load commands without reload thrashing, sends #b=cmd 
     };
   };
   const browserAttrs = new Map();
+  let progressListener;
   const browser = {
+    webProgress: {},
+    addProgressListener(listener) {
+      progressListener = listener;
+    },
     addEventListener: (type, fn) => browserHandlers.set(type, fn),
     setAttribute: (key, value) => {
       browserAttrs.set(key, value);
@@ -329,12 +401,34 @@ test('companion queues pre-load commands without reload thrashing, sends #b=cmd 
   };
   let minimizedCount = 0;
   let closedCount = 0;
+  const atlasChanges = [];
+  const notes = [];
   const window = {
-    arguments: [{ BrainQuery, payload: { query: 'original' }, onClose: () => { closedCount += 1; } }],
+    arguments: [{
+      BrainQuery,
+      payload: { query: 'original' },
+      getPreferredHumanAtlas: () => 'brodmann',
+      onAtlasChanged: atlasId => atlasChanges.push(atlasId),
+      onSaveNote(data) {
+        notes.push(data);
+        return { saved: true };
+      },
+      onClose() {
+        closedCount += 1;
+      },
+    }],
     addEventListener: (type, fn) => handlers.set(type, fn),
     minimize() { minimizedCount += 1; },
   };
-  new Function('window', 'document', source.match(/<script[^>]*>\s*<!\[CDATA\[([\s\S]+?)\]\]>\s*<\/script>/)[1])(window, document);
+  const script = source.match(/<script[^>]*>\s*<!\[CDATA\[([\s\S]+?)\]\]>\s*<\/script>/)[1];
+  const runCompanion = new Function('window', 'document', 'ChromeUtils', 'Ci', script);
+  runCompanion(window, document, { generateQI() {} }, {
+    nsIWebProgress: { NOTIFY_STATE_DOCUMENT: 1, NOTIFY_LOCATION: 2 },
+  });
+  function receiveState(hash) {
+    const spec = new URL(hash, urls.at(-1)).href;
+    progressListener.onLocationChange({ isTopLevel: true }, null, { spec });
+  }
 
   window.updateBrainQuery({ query: 'first' });
   handlers.get('DOMContentLoaded')();
@@ -365,15 +459,51 @@ test('companion queues pre-load commands without reload thrashing, sends #b=cmd 
   assert.equal(new URLSearchParams(urls[2].hash.slice(1)).get('seq'), '3');
   assert.equal(new URLSearchParams(urls[3].hash.slice(1)).get('seq'), '4');
 
-  // focusOnly does not trigger navigation or wipe state
+  receiveState('#b=state&ack=4&atlas=desikan-killiany&aa=1');
+  assert.equal(elements.get('atlasSelect').value, 'desikan-killiany');
+  const atlasTitle = BrainQuery.getAtlasMeta('desikan-killiany').zh;
+  assert.equal(elements.get('atlasPickerBtn').title, atlasTitle);
+  assert.deepEqual(atlasChanges, []);
+  const oldState = '#b=state&ack=4&atlas=aal3&rid=41,42&rname=Hippocampus&mni=1,2,3&yeo7=Limbic';
+  receiveState(oldState);
+  assert.equal(elements.get('atlasSelect').value, 'aal3');
+  assert.deepEqual(atlasChanges, ['aal3']);
+
+  // focusOnly does not trigger navigation or wipe state.
   window.updateBrainQuery({ focusOnly: true });
   assert.equal(urls.length, 4);
+  await elements.get('confirmSaveNoteBtn').click();
+  assert.equal(notes[0].regionName, 'Hippocampus');
+  assert.deepEqual(notes[0].regionIds, [41, 42]);
+  assert.deepEqual(notes[0].coordinate, [1, 2, 3]);
+
+  window.updateBrainQuery({ atlasId: 'hcp1065-tracts', query: 'SLF' });
+  receiveState(oldState);
+  await elements.get('confirmSaveNoteBtn').click();
+  assert.equal(notes[1].atlasId, 'hcp1065-tracts');
+  assert.equal(notes[1].query, 'SLF');
+  assert.equal(notes[1].regionName, '');
+  assert.equal(notes[1].regionIds, null);
+  assert.equal(notes[1].coordinate, null);
+  assert.equal(notes[1].yeo7, '');
+
+  receiveState('#b=state&ack=5&atlas=hcp1065-tracts&rid=5&rname=SLF&mni=4,5,6');
+  elements.get('queryInput').value = 'BA44';
+  elements.get('locateBtn').click();
+  assert.equal(elements.get('atlasSelect').value, 'brodmann');
+  assert.equal(new URLSearchParams(urls.at(-1).hash.slice(1)).get('atlas'), 'brodmann');
+  await elements.get('confirmSaveNoteBtn').click();
+  assert.equal(notes[2].query, 'BA44');
+  assert.equal(notes[2].regionName, '');
+  assert.equal(notes[2].regionIds, null);
+  assert.equal(notes[2].coordinate, null);
+  assert.deepEqual(atlasChanges, ['aal3']);
 
   handlers.get('unload')();
   assert.equal(closedCount, 1);
 });
 
-test('built Zotero 7–11 XPI v1.1.0 package has valid manifest, cache-busted update_link, Gecko 140 fixes, and zero .jsm imports', async () => {
+test('Zotero XPI v1.1.2 has valid updates, Gecko 140 fixes and no .jsm imports', async () => {
   const publishedXpi = await readFile(resolve('docs/downloads/3d-brain-zotero.xpi'));
   const entries = unzipSync(publishedXpi);
   const names = Object.keys(entries);
@@ -397,7 +527,7 @@ test('built Zotero 7–11 XPI v1.1.0 package has valid manifest, cache-busted up
   assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'macaque-nmt2'));
 
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
-  assert.equal(manifest.version, '1.1.1');
+  assert.equal(manifest.version, '1.1.2');
   assert.equal(manifest.applications.zotero.id, '3d-brain@3d-brain.pages.dev');
   assert.equal(manifest.applications.zotero.update_url, 'https://3d-brain.pages.dev/downloads/zotero-updates.json');
   assert.equal(manifest.applications.zotero.strict_min_version, '7.0');
@@ -406,7 +536,8 @@ test('built Zotero 7–11 XPI v1.1.0 package has valid manifest, cache-busted up
   const feed = JSON.parse(await readFile(resolve('docs/downloads/zotero-updates.json'), 'utf8'));
   const [update] = feed.addons[manifest.applications.zotero.id].updates;
   assert.equal(update.version, manifest.version);
-  assert.equal(update.update_link, 'https://3d-brain.pages.dev/downloads/3d-brain-zotero.xpi?v=1.1.1');
+  const expectedUrl = 'https://3d-brain.pages.dev/downloads/3d-brain-zotero.xpi?v=1.1.2';
+  assert.equal(update.update_link, expectedUrl);
   assert.deepEqual(update.applications.zotero, { strict_min_version: '7.0', strict_max_version: '11.*' });
   assert.equal(update.update_hash, 'sha256:' + createHash('sha256').update(publishedXpi).digest('hex'));
 
@@ -423,6 +554,7 @@ test('built Zotero 7–11 XPI v1.1.0 package has valid manifest, cache-busted up
   assert.match(svgIcon, /stroke="context-stroke"/);
 
   const bootstrap = new TextDecoder().decode(entries['bootstrap.js']);
+  assert.ok(bootstrap.includes(`version: '${manifest.version}'`));
   assert.match(bootstrap, /registerChrome/);
   assert.match(bootstrap, /chromeHandle\?\.destruct/);
   assert.match(bootstrap, /dialog=no/);
@@ -439,6 +571,7 @@ test('built Zotero 7–11 XPI v1.1.0 package has valid manifest, cache-busted up
   assert.doesNotMatch(bootstrap, /[A-Z]:\\\\/i, 'bootstrap.js must not contain local absolute paths');
 
   const companion = new TextDecoder().decode(entries['content/companion.xhtml']);
+  assert.ok(companion.includes(`args.pluginVersion || '${manifest.version}'`));
   // Strict XML well-formedness guard: no unescaped '&' outside CDATA/entities
   const companionNoCdata = companion.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
   assert.doesNotMatch(

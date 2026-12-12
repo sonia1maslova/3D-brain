@@ -2,7 +2,7 @@
 
 var ThreeDBrainPlugin = {
   id: '3d-brain@3d-brain.pages.dev',
-  version: '1.1.1',
+  version: '1.1.2',
   rootURI: '',
   chromeHandle: null,
   BrainQuery: null,
@@ -12,6 +12,7 @@ var ThreeDBrainPlugin = {
   readerContextMenuHandler: null,
   companionWindow: null,
   preferredAtlasId: 'anatomical-mni152',
+  preferredHumanAtlasId: 'anatomical-mni152',
   selectionsByItem: new Map(),
   paneStates: new WeakMap(),
   activeInlineBrowsers: new Set(),
@@ -44,11 +45,23 @@ var ThreeDBrainPlugin = {
       if (saved && this.BrainQuery?.ATLAS_OPTIONS?.some(a => a.id === saved)) {
         this.preferredAtlasId = saved;
       }
+      const savedHuman = Zotero.Prefs.get('extensions.3d-brain.humanAtlas', true);
+      const meta = this.BrainQuery.getAtlasMeta(savedHuman || this.preferredAtlasId);
+      if (meta.edition === 'human' && meta.tissue === 'gray-matter') {
+        this.preferredHumanAtlasId = meta.id;
+      }
     } catch { /* ignore */ }
   },
 
   savePreferredAtlas(atlasId) {
     if (!atlasId) return;
+    const meta = this.BrainQuery.getAtlasMeta(atlasId);
+    if (meta.id === atlasId && meta.edition === 'human' && meta.tissue === 'gray-matter') {
+      this.preferredHumanAtlasId = atlasId;
+      try {
+        Zotero.Prefs.set('extensions.3d-brain.humanAtlas', atlasId, true);
+      } catch { /* Keep the session preference if preferences are read-only. */ }
+    }
     if (this.preferredAtlasId === atlasId) return;
     this.preferredAtlasId = atlasId;
     try { Zotero.Prefs.set('extensions.3d-brain.atlas', atlasId, true); }
@@ -281,6 +294,7 @@ var ThreeDBrainPlugin = {
       getLang: () => this.getLang(),
       getTheme: () => this.detectTheme(mainWin),
       getActivePaper: () => this.getActivePaperMeta(),
+      getPreferredHumanAtlas: () => this.preferredHumanAtlasId,
       onAtlasChanged: id => this.savePreferredAtlas(id),
       onSaveNote: opts => this.saveToZoteroNote(opts),
       onClose: () => { this.companionWindow = null; },
@@ -437,7 +451,11 @@ var ThreeDBrainPlugin = {
       const pageIndex = params?.annotation?.position?.pageIndex;
       const pdfOpenUrl = this.buildPdfOpenUrl(reader, pageIndex, pageLabel);
       this.openCompanion({
-        atlasId: parsed.suggestedAtlasId || this.preferredAtlasId,
+        atlasId: this.BrainQuery.resolveTargetAtlasId(
+          parsed,
+          this.preferredAtlasId,
+          this.preferredHumanAtlasId,
+        ),
         coordinate: parsed.coordinate,
         coordinates: parsed.coordinates,
         coordinateItems: parsed.coordinateItems,
@@ -491,7 +509,11 @@ var ThreeDBrainPlugin = {
             const pageLabel = params?.annotation?.pageLabel || '';
             const pageIndex = params?.annotation?.position?.pageIndex;
             this.openCompanion({
-              atlasId: parsed.suggestedAtlasId || this.preferredAtlasId,
+              atlasId: this.BrainQuery.resolveTargetAtlasId(
+                parsed,
+                this.preferredAtlasId,
+                this.preferredHumanAtlasId,
+              ),
               coordinate: parsed.coordinate,
               coordinates: parsed.coordinates,
               coordinateItems: parsed.coordinateItems,
@@ -1056,7 +1078,11 @@ var ThreeDBrainPlugin = {
                 const raw = input.value.trim();
                 const parsed = raw ? this.BrainQuery.extractBrainQueryFromSelection(raw, { mode: 'manual' }) : null;
                 return {
-                  atlasId: parsed?.suggestedAtlasId || state.atlasId || this.preferredAtlasId,
+                  atlasId: this.BrainQuery.resolveTargetAtlasId(
+                    parsed,
+                    state.atlasId || this.preferredAtlasId,
+                    this.preferredHumanAtlasId,
+                  ),
                   coordinate: parsed?.kind === 'coordinate' ? parsed.coordinate : null,
                   coordinates: parsed?.kind === 'coordinate' ? parsed.coordinates : [],
                   coordinateItems: parsed?.kind === 'coordinate' ? (parsed.coordinateItems || []) : [],

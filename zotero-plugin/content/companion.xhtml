@@ -537,7 +537,10 @@
       const args = (window.arguments && window.arguments[0]) || {};
       const Zotero = args.Zotero || (window.opener && window.opener.Zotero);
       const BrainQuery = args.BrainQuery;
-      const PLUGIN_VERSION = args.pluginVersion || '1.1.1';
+      const PLUGIN_VERSION = args.pluginVersion || '1.1.2';
+      const getPreferredHumanAtlas = typeof args.getPreferredHumanAtlas === 'function'
+        ? args.getPreferredHumanAtlas
+        : () => 'anatomical-mni152';
       const getLang = typeof args.getLang === 'function' ? args.getLang : () => 'zh';
       const getTheme = typeof args.getTheme === 'function' ? args.getTheme : null;
       const getActivePaper = typeof args.getActivePaper === 'function' ? args.getActivePaper : null;
@@ -558,14 +561,19 @@
         pageLabel: '',
         pdfOpenUrl: '',
       };
-      let liveWebState = {
-        atlasId: '',
-        edition: 'human',
-        coordinate: null,
-        regionIds: [],
-        regionName: '',
-        yeo7: '',
-      };
+      let liveWebState = emptyWebState();
+
+      // A note saved before the new acknowledgement must not include the previous selection.
+      function emptyWebState() {
+        return {
+          atlasId: currentState.atlasId,
+          edition: currentState.edition,
+          coordinate: null,
+          regionIds: [],
+          regionName: '',
+          yeo7: '',
+        };
+      }
 
       let browserEl = null;
       let baseLoadedUrl = '';
@@ -803,7 +811,7 @@
           currentState.coordinates = [];
           currentState.coordinateItems = [];
           currentState.query = '';
-          liveWebState = { atlasId: meta.id, edition: currentState.edition, coordinate: null, regionIds: [], regionName: '', yeo7: '' };
+          liveWebState = emptyWebState();
           renderChips();
         }
         syncBrowser({ forceFull: prevEdition !== currentState.edition, atlasOnly: !keepCoord });
@@ -850,7 +858,7 @@
             currentState.edition = meta.edition || 'human';
             $('atlasSelect').value = meta.id;
             renderAtlasTrigger();
-            if (onAtlasChanged) onAtlasChanged(meta.id);
+            if (!parsed.autoAtlas && onAtlasChanged) onAtlasChanged(meta.id);
           }
         }
       }
@@ -1065,46 +1073,38 @@
 
       function runManualInput() {
         const raw = $('queryInput').value.trim();
-        if (!raw) {
-          currentState.coordinate = null;
-          currentState.coordinates = [];
-          currentState.coordinateItems = [];
-          currentState.space = 'MNI152';
-          currentState.query = '';
-          renderChips();
-          syncBrowser({ clear: true });
-          return;
+        const parsed = raw
+          ? BrainQuery.extractBrainQueryFromSelection(raw, { mode: 'manual' })
+          : null;
+        const atlasId = BrainQuery.resolveTargetAtlasId(
+          parsed,
+          currentState.atlasId,
+          getPreferredHumanAtlas(),
+        );
+        if (atlasId !== currentState.atlasId) {
+          const meta = BrainQuery.getAtlasMeta(atlasId);
+          currentState.atlasId = meta.id;
+          currentState.edition = meta.edition;
+          $('atlasSelect').value = meta.id;
+          renderAtlasTrigger();
         }
-        const parsed = BrainQuery.extractBrainQueryFromSelection(raw, { mode: 'manual' });
+        liveWebState = emptyWebState();
         if (parsed && parsed.kind === 'coordinate') {
           currentState.coordinate = parsed.coordinate;
           currentState.coordinates = parsed.coordinates;
-          currentState.coordinateItems = parsed.coordinateItems || parsed.coordinates.map(point => ({ point, label: '' }));
+          currentState.coordinateItems = parsed.coordinateItems
+            || parsed.coordinates.map(point => ({ point, label: '' }));
           currentState.space = parsed.space || 'MNI152';
           currentState.query = '';
-          if (parsed.suggestedAtlasId && parsed.suggestedAtlasId !== currentState.atlasId) {
-            const meta = BrainQuery.getAtlasMeta(parsed.suggestedAtlasId);
-            currentState.atlasId = meta.id;
-            currentState.edition = meta.edition;
-            $('atlasSelect').value = meta.id;
-            renderAtlasTrigger();
-          }
         } else {
           currentState.coordinate = null;
           currentState.coordinates = [];
           currentState.coordinateItems = [];
           currentState.space = 'MNI152';
           currentState.query = parsed?.query || raw;
-          if (parsed?.suggestedAtlasId && parsed.suggestedAtlasId !== currentState.atlasId) {
-            const meta = BrainQuery.getAtlasMeta(parsed.suggestedAtlasId);
-            currentState.atlasId = meta.id;
-            currentState.edition = meta.edition;
-            $('atlasSelect').value = meta.id;
-            renderAtlasTrigger();
-          }
         }
         renderChips();
-        syncBrowser();
+        syncBrowser({ clear: !raw });
       }
 
       function resolveEffectiveNoteData() {
@@ -1255,6 +1255,7 @@
           currentState.atlasId = meta.id;
           currentState.edition = meta.edition || 'human';
         }
+        if (!payload.focusOnly) liveWebState = emptyWebState();
         if (payload.parentItemID !== undefined) currentState.parentItemID = payload.parentItemID;
         if (payload.parentTitle !== undefined) currentState.parentTitle = payload.parentTitle || '';
         if (payload.pageLabel !== undefined) currentState.pageLabel = payload.pageLabel || '';

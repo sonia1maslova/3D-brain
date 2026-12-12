@@ -2,10 +2,19 @@ import test from 'node:test';
 import { searchRegionCatalog } from '../src/region-catalog.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createNomenclatureStore, searchBrainNomenclature, resolveBestAutoLocate } from '../src/nomenclature-search.js';
+import {
+  createNomenclatureStore,
+  searchBrainNomenclature,
+  resolveBestAutoLocate,
+  resolveSmartAutoLocateTarget,
+} from '../src/nomenclature-search.js';
 
 const data = JSON.parse(readFileSync(new URL('../public/nomenclature/brain-nomenclature.json', import.meta.url)));
 const currentAtlasId = 'anatomical-mni152';
+const animalData = JSON.parse(
+  readFileSync(new URL('../public/nomenclature/animal-nomenclature.json', import.meta.url)),
+);
+const availableAtlasIds = Object.keys(data.atlases);
 const search = (q, options) => searchBrainNomenclature(data, q, { currentAtlasId, ...options });
 
 test('RSC uses hemisphere-specific Glasser centroids for aliases, English and Chinese', () => {
@@ -63,7 +72,126 @@ test('Uberon synonyms and containing parents resolve to current atlas parcels', 
     const auto=resolveBestAutoLocate(searchBrainNomenclature(d,q,options),options);
     assert.equal(auto.kind,kind);
     assert.equal(auto.regionId,7);
+    const plan = resolveSmartAutoLocateTarget(d, q, options);
+    assert.equal(plan.action, 'current-region');
+    assert.equal(plan.regionId, 7);
+    assert.equal(plan.autoAtlas, false);
+    assert.deepEqual(plan.hit, auto);
   }
+});
+
+for (const sourceAtlas of ['schaefer100', 'brodmann', 'hcp1065-tracts']) {
+  for (const [query, regionId] of [['Hippocampus', 109], ['Amygdala', 110]]) {
+    test(`${sourceAtlas} switches to the anatomical parcel for ${query}`, () => {
+      const plan = resolveSmartAutoLocateTarget(data, query, {
+        currentAtlasId: sourceAtlas,
+        availableAtlasIds,
+      });
+      assert.equal(plan.action, 'switch-region');
+      assert.equal(plan.targetAtlasId, 'anatomical-mni152');
+      assert.equal(plan.regionId, regionId);
+      assert.equal(plan.autoAtlas, true);
+      assert.equal(plan.hit.kind, 'cross-atlas-pin');
+      assert.deepEqual(plan.mni, plan.hit.mni);
+    });
+  }
+}
+
+for (const [query, targetAtlasId, regionId] of [
+  ['Parahippocampal', 'desikan-killiany', 15],
+  ['Fusiform gyrus', 'aal3', 59],
+  ['RSC', 'glasser360', 14],
+  ['SLF', 'hcp1065-tracts', 5],
+]) {
+  test(`anatomical atlas resolves ${query} in ${targetAtlasId}`, () => {
+    const plan = resolveSmartAutoLocateTarget(data, query, { currentAtlasId, availableAtlasIds });
+    assert.equal(plan.action, 'switch-region');
+    assert.equal(plan.targetAtlasId, targetAtlasId);
+    assert.equal(plan.regionId, regionId);
+    assert.equal(plan.autoAtlas, true);
+  });
+}
+
+test('BA44 keeps the current Brodmann parcel and unknown terms trigger no action', () => {
+  const options = { currentAtlasId: 'brodmann', availableAtlasIds };
+  const area = resolveSmartAutoLocateTarget(data, 'BA44', options);
+  assert.equal(area.action, 'current-region');
+  assert.equal(area.targetAtlasId, 'brodmann');
+  assert.equal(area.regionId, 36);
+  assert.equal(area.mni, null);
+  assert.equal(area.autoAtlas, false);
+
+  const missing = resolveSmartAutoLocateTarget(data, 'unknownxyzregion', options);
+  assert.equal(missing.action, 'none');
+  assert.equal(missing.targetAtlasId, 'brodmann');
+  assert.equal(missing.hit, null);
+  assert.equal(missing.regionId, null);
+  assert.equal(missing.mni, null);
+  assert.equal(missing.autoAtlas, false);
+});
+
+test('DLPFC uses a gray atlas for a tract query and keeps an existing cortical atlas', () => {
+  const tractPlan = resolveSmartAutoLocateTarget(data, 'DLPFC', {
+    currentAtlasId: 'hcp1065-tracts',
+    availableAtlasIds,
+  });
+  assert.equal(tractPlan.action, 'switch-pin');
+  assert.equal(tractPlan.targetAtlasId, 'anatomical-mni152');
+  assert.equal(tractPlan.autoAtlas, true);
+  assert.equal(tractPlan.regionId, null);
+  assert.equal(tractPlan.hit.kind, 'nomenclature-pin');
+  assert.deepEqual(tractPlan.mni, tractPlan.hit.mni);
+
+  const corticalPlan = resolveSmartAutoLocateTarget(data, 'DLPFC', {
+    currentAtlasId: 'schaefer100',
+    availableAtlasIds,
+  });
+  assert.equal(corticalPlan.action, 'pin');
+  assert.equal(corticalPlan.targetAtlasId, 'schaefer100');
+  assert.equal(corticalPlan.autoAtlas, false);
+  assert.deepEqual(corticalPlan.mni, tractPlan.mni);
+});
+
+test('unavailable human parcels fall back to a coordinate in the current atlas', () => {
+  const plan = resolveSmartAutoLocateTarget(data, 'right RSC', { currentAtlasId });
+  assert.equal(plan.action, 'pin');
+  assert.equal(plan.targetAtlasId, currentAtlasId);
+  assert.equal(plan.autoAtlas, false);
+  assert.equal(plan.regionId, null);
+  assert.deepEqual(plan.mni, [6, -36, 24]);
+});
+
+for (const [sourceAtlas, query, targetAtlasId, regionId] of [
+  ['mouse-ccfv3', 'LIP', 'macaque-nmt2', 25],
+  ['macaque-nmt2', 'MOp', 'mouse-ccfv3', 3],
+  ['mouse-ccfv3', 'V1', 'mouse-ccfv3', 19],
+]) {
+  test(`animal atlas ${sourceAtlas} resolves ${query} in ${targetAtlasId}`, () => {
+    const plan = resolveSmartAutoLocateTarget(animalData, query, {
+      currentAtlasId: sourceAtlas,
+      availableAtlasIds: Object.keys(animalData.atlases),
+      allowCrossAtlasPinFallback: false,
+    });
+    const switched = sourceAtlas !== targetAtlasId;
+    assert.equal(plan.action, switched ? 'switch-region' : 'current-region');
+    assert.equal(plan.autoAtlas, switched);
+    assert.equal(plan.targetAtlasId, targetAtlasId);
+    assert.equal(plan.regionId, regionId);
+  });
+}
+
+test('an unavailable macaque atlas cannot place a macaque coordinate on a mouse', () => {
+  const plan = resolveSmartAutoLocateTarget(animalData, 'LIP', {
+    currentAtlasId: 'mouse-ccfv3',
+    availableAtlasIds: ['mouse-ccfv3'],
+    allowCrossAtlasPinFallback: false,
+  });
+  assert.equal(plan.hit.kind, 'cross-atlas-pin');
+  assert.equal(plan.action, 'none');
+  assert.equal(plan.targetAtlasId, 'mouse-ccfv3');
+  assert.equal(plan.regionId, null);
+  assert.equal(plan.mni, null);
+  assert.equal(plan.autoAtlas, false);
 });
 
 test('store skips file URLs, shares requests and retries a failed HTTP fetch', async t => {
