@@ -351,7 +351,28 @@ body>:not(#templateNotice){display:none!important}
 </div>
 
 <div id="exportMenu" popover="auto" class="popover export-popover" aria-label="导出文件">
-  <h2 data-i18n="exportHeading">导出</h2><button id="exportMesh" disabled><span data-i18n="exportMesh">选中脑区模型</span> <span>.obj</span></button><p class="control-note" id="exportNote" data-i18n="exportNoteVolume">模型保留当前平滑与简化效果。</p><button id="screenshot"><span data-i18n="exportScreenshot">三维截图</span> <span>.png</span></button><button id="exportLabels"><span data-i18n="exportLabels">脑区名称表</span> <span>.csv</span></button><button id="downloadAtlas"><span data-i18n="exportAtlasVolume">原始标签图谱</span> <span>.nii</span></button><button id="exportAnalysisBundle" disabled><span data-i18n="exportAnalysisBundle">图谱与分析保存包</span> <span>.zip</span></button>
+  <h2 data-i18n="exportHeading">导出</h2>
+  <button id="exportMesh" disabled>
+    <span data-i18n="exportMesh">选中脑区模型</span> <span>.obj</span>
+  </button>
+  <p class="control-note" id="exportNote" data-i18n="exportNoteVolume">
+    模型保留当前平滑与简化效果。
+  </p>
+  <button id="screenshot">
+    <span data-i18n="exportScreenshot">三维截图</span> <span>.png</span>
+  </button>
+  <button id="exportLabels">
+    <span data-i18n="exportLabels">脑区名称表</span> <span>.csv</span>
+  </button>
+  <button id="downloadAtlas">
+    <span data-i18n="exportAtlasVolume">原始标签图谱</span> <span>.nii</span>
+  </button>
+  <button id="downloadProvenanceZip" hidden>
+    <span data-i18n="exportProvenance">原始图谱与溯源包</span> <span>.zip</span>
+  </button>
+  <button id="exportAnalysisBundle" disabled>
+    <span data-i18n="exportAnalysisBundle">图谱与分析保存包</span> <span>.zip</span>
+  </button>
 </div>
 
 <div id="downloadsMenu" popover="auto" class="popover downloads-popover"
@@ -406,7 +427,69 @@ body>:not(#templateNotice){display:none!important}
 </div>
 
 <dialog id="regionDialog"><form method="dialog"><div class="dialog-head"><h2 data-i18n="regionDialogTitle">脑区详情</h2><button aria-label="关闭脑区详情" class="quiet" data-i18n="close">关闭</button></div></form><p id="detailName" class="detail-name">—</p><p id="selectionHint" class="muted">—</p><details><summary data-i18n="otherNames">其他名称</summary><p id="detailAliases">—</p></details><dl class="stats"><div><dt id="idCaption" data-i18n="idVolume">标签 ID</dt><dd id="detailId">—</dd></div><div><dt id="countCaption" data-i18n="countVolume">体素数</dt><dd id="voxelCount">—</dd></div><div><dt id="sizeCaption" data-i18n="sizeVolume">体积 mm³</dt><dd id="regionVolume">—</dd></div><div><dt id="coordinateCaption" data-i18n="coordVolume">定位坐标 mm</dt><dd id="worldCoord">—</dd></div></dl><p class="control-note" id="statsFootnote">体积根据原始标签体素计算，平滑与简化只影响三维模型的外观。</p><div id="regionAnalysis"></div></dialog>
-<dialog id="infoDialog"><form method="dialog"><div class="dialog-head"><h2 data-i18n="infoTitle">图谱信息</h2><button class="quiet" data-i18n="close">关闭</button></div></form><p id="datasetName" class="detail-name">正在载入演示图谱…</p><dl class="stats"><div><dt data-i18n="regionCountLabel">脑区数量</dt><dd id="regionCount">0</dd></div><div><dt data-i18n="meshStatusLabel">生成状态</dt><dd id="meshStatus">准备生成模型</dd></div><div><dt id="dimensionsCaption" data-i18n="dimensionsVolume">图谱尺寸</dt><dd id="dimensions">—</dd></div><div><dt id="spacingCaption" data-i18n="spacingVolume">体素间距 mm</dt><dd id="spacing">—</dd></div><div><dt data-i18n="labelMatchLabel">名称匹配</dt><dd id="labelMatch">—</dd></div></dl><p id="notice" class="muted">文件在本机浏览器中处理。</p><p id="surfaceNote">脑区外壳来自图谱的体素边界，包含薄层、脑沟及图谱空缺，不能直接当作完整皮层表面。皮层表面需要另行载入。</p><p class="control-note" id="volumeSmoothingNote">相邻脑区的重合顶点共用同一平滑坐标。原始图谱中的空缺仍保留。选择“原始”可对照未平滑外壳；标签切片和体积统计不受影响。</p><p class="control-note" id="languageNote">内置演示可切换中英文名称。自定义图谱可提供 name_zh 和 name_en 列；未提供译名时显示原名。</p><a href="https://github.com/ThomasYeoLab/CBIG/tree/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal" target="_blank" rel="noreferrer" id="credit">Schaefer 2018 · 演示数据来源</a></dialog>
+<dialog id="infoDialog">
+  <form method="dialog">
+    <div class="dialog-head">
+      <h2 data-i18n="infoTitle">图谱信息</h2>
+      <button class="quiet" data-i18n="close">关闭</button>
+    </div>
+  </form>
+  <p id="datasetName" class="detail-name">正在载入演示图谱…</p>
+  <dl class="stats">
+    <div>
+      <dt data-i18n="regionCountLabel">脑区数量</dt>
+      <dd id="regionCount">0</dd>
+    </div>
+    <div>
+      <dt data-i18n="meshStatusLabel">生成状态</dt>
+      <dd id="meshStatus">准备生成模型</dd>
+    </div>
+    <div>
+      <dt id="dimensionsCaption" data-i18n="dimensionsVolume">图谱尺寸</dt>
+      <dd id="dimensions">—</dd>
+    </div>
+    <div>
+      <dt id="spacingCaption" data-i18n="spacingVolume">体素间距 mm</dt>
+      <dd id="spacing">—</dd>
+    </div>
+    <div>
+      <dt data-i18n="labelMatchLabel">名称匹配</dt>
+      <dd id="labelMatch">—</dd>
+    </div>
+  </dl>
+  <section id="integritySection" aria-labelledby="integrityTitle" hidden>
+    <h3 id="integrityTitle" data-i18n="integrityTitle">数据完整性与校验</h3>
+    <div class="integrity-status">
+      <svg id="verifiedIcon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+           fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M2.5 8.2 6 11.7 13.5 4.2"/>
+      </svg>
+      <span id="integrityStatus"></span>
+    </div>
+    <ul id="verifiedFilesList"></ul>
+    <div id="integrityToast" role="status"></div>
+  </section>
+  <p id="notice" class="muted">文件在本机浏览器中处理。</p>
+  <p id="surfaceNote">
+    脑区外壳来自图谱的体素边界，包含薄层、脑沟及图谱空缺，不能直接当作完整皮层表面。皮层表面需要另行载入。
+  </p>
+  <p class="control-note" id="volumeSmoothingNote">
+    相邻脑区的重合顶点共用同一平滑坐标。原始图谱中的空缺仍保留。选择“原始”可对照未平滑外壳；标签切片和体积统计不受影响。
+  </p>
+  <p class="control-note" id="languageNote">
+    内置演示可切换中英文名称。自定义图谱可提供 name_zh 和 name_en 列；未提供译名时显示原名。
+  </p>
+  <footer id="infoLinksRow">
+    <a id="credit" target="_blank" rel="noreferrer"
+       href="https://github.com/ThomasYeoLab/CBIG/tree/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal">
+      Schaefer 2018 · 演示数据来源
+    </a>
+    <a id="verifyReportLink" href="./verify.html" target="_blank" rel="noreferrer"
+       data-i18n="verifyReport" hidden>独立逐体素交叉检验报告</a>
+    <a id="pipelineLink" href="./pipeline.html" target="_blank" rel="noreferrer"
+       data-i18n="pipelineLink" hidden>技术路线与算法原理</a>
+  </footer>
+</dialog>
 <dialog id="importDialog"><form method="dialog"><div class="dialog-head"><h2 data-i18n="importTitle">载入图谱与外部曲面</h2><button aria-label="关闭" class="quiet" data-i18n="close">关闭</button></div></form><p data-i18n="importIntro">选择三维标签图谱，可同时载入脑区名称表。</p><label class="file-zone">标签图谱 <span>.nii / .nii.gz</span><input type="file" id="atlasFile" accept=".nii,.gz"></label><label class="file-zone">名称表 <span>.csv / .tsv / .txt · 可稍后导入</span><input type="file" id="labelsFile" accept=".csv,.tsv,.txt"></label><label class="native-field">图谱空间<select id="atlasSpace"><option value="unknown">未声明 · 仅显示</option><option value="MNI152">MNI152 · 已配准</option></select></label><p class="control-note" data-i18n="importSpaceNote">选择 MNI152 后将按需获取约 2.8 MB 云端文献索引与 Yeo 模板，并在您的浏览器本地自动计算功能关联和网络覆盖（图谱不上传服务器）。程序不执行自动配准。</p><details class="import-format"><summary>名称格式与文件限制</summary><pre>id,name,name_zh,name_en,color,aliases&#10;1,Region_1,左侧脑区,Left region,#749e94,别名一|alias two</pre><button id="sampleLabels">下载名称表示例</button><p class="control-note">name_zh、name_en、color 和 aliases 为可选列。多个别名用 | 分隔。最多 512 个脑区、33,554,432 个体素；解压后不超过 256 MiB。概率图需先转为整数标签图。</p></details><details id="analysisBundleImport"><summary>载入已保存的分析包</summary><label class="file-zone">图谱与结果 <span>.brainatlas.zip · 校验后直接载入</span><input type="file" id="analysisBundleFile" accept=".zip"></label><button id="loadAnalysisBundle" class="wide">载入保存包</button></details><details id="volumeViews"><summary>外部对齐曲面（.ply / .obj / .stl）</summary><div class="model-source" role="group" aria-label="体素模型来源"><button id="roiTab" class="quiet active" aria-pressed="true">脑区外壳</button><button id="surfaceTab" class="quiet" aria-pressed="false">外部曲面</button></div><button id="replaceSurface" class="wide quiet">载入或更换外部曲面文件</button></details><p id="importError" class="error" hidden></p><button id="loadFiles" class="primary wide" data-i18n="importLoadBtn">载入并生成模型</button><div class="dialog-secondary"><span>或使用内置数据</span><button id="demoButton" class="quiet" data-i18n="importUseDemo">载入演示</button></div></dialog>
 <dialog id="customAnalysisDialog"><form method="dialog"><div class="dialog-head"><h2 data-i18n="customAnalysisTitle">图谱分析</h2><button class="quiet" aria-label="关闭图谱分析" data-i18n="close">关闭</button></div></form><p id="customAnalysisStatus" role="status">导入MNI152标签图谱后自动分析。</p><progress id="customAnalysisProgress" max="100" hidden></progress><label class="native-field"><span data-i18n="customAnalysisSpaceLabel">图谱空间</span><select id="customAnalysisSpace"><option value="unknown">未声明 · 仅显示</option><option value="MNI152">MNI152 · 已配准</option></select></label><div class="custom-analysis-actions"><button id="retryCustomAnalysis" data-i18n="customAnalysisRetry">重新尝试</button><button id="cancelCustomAnalysis" class="quiet" hidden data-i18n="customAnalysisCancel">停止计算</button><button id="saveAnalysisBundle" class="primary" disabled data-i18n="customAnalysisSave">保存图谱与结果</button></div><details><summary data-i18n="customAnalysisCacheSummary">缓存与计算说明</summary><p class="control-note" data-i18n="customAnalysisNote1">首次分析会按需下载约 2.8 MB 的云端 NeuroStore 2026-11 文献索引与 Yeo 7/17 模板，全部统计均在您的浏览器后台线程中本地完成。相同图谱、空间和分析版本会直接使用本机缓存，也可导出 .brainatlas.zip 保存包以便下次免算直接载入。</p><p class="control-note" data-i18n="customAnalysisNote2">您上传的图谱文件不会发送到任何外部服务器。功能关联基于文献坐标统计（Pearson 卡方 + 双侧 Fisher + BH FDR），MNI152 空间需要由图谱提供者确认。</p><p id="customAnalysisIdentity" class="control-note"></p></details></dialog>
 <dialog id="surfaceDialog"><form method="dialog"><div class="dialog-head"><h2>皮层表面</h2><button class="quiet" data-i18n="close">关闭</button></div></form>
@@ -444,6 +527,8 @@ body>:not(#templateNotice){display:none!important}
   </form>
   <div class="help-actions">
     <button id="infoButton" data-i18n="helpInfoBtn">图谱信息与来源</button>
+    <a id="helpVerifyLink" href="./verify.html" target="_blank" rel="noreferrer"
+       data-i18n="helpVerify" hidden>准确性检验报告</a>
     <button id="helpFeedbackButton" type="button" data-i18n="helpFeedbackBtn">意见反馈</button>
   </div>
   <ol class="help-list">

@@ -30,7 +30,13 @@ import { inferHemisphere } from './hemisphere-layout.js';
 import { EXPLODE_PRESET } from './explode-layout.js';
 import { normalizeSmoothVox } from './geometry.js';
 import { buildMeshCacheKey, loadCachedAtlasMeshes, packRegionMeshes, saveCachedAtlasMeshes } from './mesh-cache.js';
-import { ANATOMICAL_ATLAS, SCHAEFER_ATLAS, createAtlasLibrary } from './atlas-library.js';
+import {
+  ANATOMICAL_ATLAS,
+  SCHAEFER_ATLAS,
+  SCHAEFER_FILENAME,
+  createAtlasLibrary,
+  getAtlasExport,
+} from './atlas-library.js';
 import { DEFAULT_TRACT_RADIUS_MM, normalizeTractRadius } from './tract-layer.js';
 import { createSoundEngine } from './sound-engine.js';
 import { createTactileSettingsController } from './tactile-settings.js';
@@ -721,9 +727,13 @@ function updateModeUI(){
       :(en?'Volume is computed from raw label voxels; smoothing and decimation affect 3D display appearance only.':'体积根据原始标签体素计算，平滑与简化只影响三维模型的外观。');
   $('dimensionsCaption').textContent=native?s.dimensionsSurface:streamlines?s.dimensionsStreamlines:s.dimensionsVolume;$('spacingCaption').textContent=native?s.spacingSurface:streamlines?s.spacingStreamlines:s.spacingVolume;
   $('exportNote').textContent=native?s.exportNoteSurface:streamlines?s.exportNoteStreamlines:s.exportNoteVolume;
-  const labelSpan=document.createElement('span');labelSpan.textContent=native?s.exportAtlasSurface:s.exportAtlasVolume;
-  const suffix=document.createElement('span');suffix.textContent=native?'.gii / .nii / .zip':volume?.originalFiles?'.zip':'.nii';
-  $('downloadAtlas').replaceChildren(labelSpan,document.createTextNode(' '),suffix);
+  const atlasButton = $('downloadAtlas');
+  const volumeLabel = streamlines ? s.exportAtlasStreamlines : s.exportAtlasVolume;
+  atlasButton.firstElementChild.textContent = native ? s.exportAtlasSurface : volumeLabel;
+  atlasButton.lastElementChild.textContent = native
+    ? '.gii / .nii / .zip'
+    : getAtlasExport(volume).extension;
+  $('downloadProvenanceZip').hidden = native || !volume?.originalFiles;
   $('volumeSmoothingNote').hidden=native||streamlines;
   renderCustomAnalysis();
   hemisphereControls.refresh();
@@ -733,7 +743,68 @@ function updateModeUI(){
   updateMeshRetentionUI();
   tactileSettings?.syncAll({isRevealed:Boolean(scene?.isDepthRevealed())});
 }
+
+let integrityToastTimer;
+
+async function copyAssetHash(hash) {
+  // A modal dialog is above the page toast, so keep feedback inside the dialog.
+  const feedback = $('integrityToast');
+  try {
+    await navigator.clipboard.writeText(hash);
+    feedback.textContent = t().hashCopied;
+  } catch {
+    feedback.textContent = t().hashCopyFailed;
+  }
+  clearTimeout(integrityToastTimer);
+  integrityToastTimer = setTimeout(() => {
+    feedback.textContent = '';
+  }, 3000);
+}
+
+function verifiedFileRow(asset, bytes) {
+  const row = document.createElement('li');
+  const filename = document.createElement('strong');
+  filename.textContent = asset.name;
+  const size = document.createElement('span');
+  size.textContent = `${(asset.bytes / 1024).toFixed(1)} KiB`;
+  const hash = document.createElement('code');
+  hash.textContent = asset.sha256;
+
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.textContent = t().copyHash;
+  copyButton.setAttribute('aria-label', `${t().copyHash} · ${asset.name}`);
+  copyButton.onclick = () => copyAssetHash(asset.sha256);
+
+  const downloadButton = document.createElement('button');
+  downloadButton.type = 'button';
+  const suffix = asset.kind === 'streamlines' ? '.bin.gz' : '.nii.gz';
+  downloadButton.textContent = `${t().downloadLayer} ${suffix}`;
+  downloadButton.setAttribute('aria-label', `${t().downloadLayer} ${asset.name}`);
+  downloadButton.disabled = !bytes;
+  downloadButton.onclick = () => download(bytes, asset.name, 'application/gzip');
+  row.append(filename, size, copyButton, downloadButton, hash);
+  return row;
+}
+
+function refreshIntegrityInfo() {
+  const assets = mode === 'volume' ? volume?.verifiedAssets : null;
+  const verified = Boolean(assets?.length);
+  const source = mode === 'volume' ? state.source : nativeSession?.source;
+  $('integritySection').hidden = !verified && source !== 'user';
+  $('verifiedIcon').toggleAttribute('hidden', !verified);
+  $('integrityStatus').textContent = verified ? t().integrityVerified : t().integrityLocal;
+  $('integrityToast').textContent = '';
+  const list = $('verifiedFilesList');
+  list.replaceChildren();
+  for (const asset of assets || []) {
+    const bytes = volume.originalFiles?.[asset.name] || volume.demoOriginalBytes;
+    list.append(verifiedFileRow(asset, bytes));
+  }
+}
+
 function refreshDatasetInfo(){
+  refreshIntegrityInfo();
   const en=uiLanguage==='en',s=t(),loc=localeCode();
   if(mode==='surface'&&nativeSession){
     const d=nativeSession.dataset;$('datasetName').textContent=d.name;$('regionCount').textContent=d.regions.length;
@@ -1836,7 +1907,15 @@ async function loadCatalogAtlas(id){
   try{
     const resource=await atlasLibrary.getVolume(id);
     if(token!==loadToken)return;
-    const v={...resource.volume,atlasEntry:resource.entry,originalFiles:resource.originalFiles,atlasPending:true,functionalPending:false,functionalPromise:null};
+    const v = {
+      ...resource.volume,
+      atlasEntry: resource.entry,
+      originalFiles: resource.originalFiles,
+      verifiedAssets: resource.verifiedAssets,
+      atlasPending: true,
+      functionalPending: false,
+      functionalPromise: null,
+    };
     await loadVolume(v,resource.labels,id===SCHAEFER_ATLAS?'demo':'atlas');
     try{
       const network=await atlasLibrary.getNetworkResults(id);
@@ -1862,8 +1941,21 @@ async function loadDemo(){
   if(__ATLAS_CATALOG__.length){toast('多图谱版请通过本地服务器打开。');return;}
   const token=++loadToken;
   try{
-    const bytes=Uint8Array.from(atob(__DEMO_NIFTI__),c=>c.charCodeAt(0));
-    const v=await parseNifti(bytes.buffer,'Schaefer 2018 · 100 分区 · MNI152 · 2 mm');
+    const demoOriginalBytes = Uint8Array.from(atob(__DEMO_NIFTI__), char => char.charCodeAt(0));
+    const v = await parseNifti(demoOriginalBytes, 'Schaefer 2018 · 100 分区 · MNI152 · 2 mm');
+    v.demoOriginalBytes = demoOriginalBytes;
+    const expectedHash = functionalAssociations?.atlas?.sha256;
+    if (expectedHash && globalThis.crypto?.subtle) {
+      const sha256 = await sha256Bytes(demoOriginalBytes);
+      if (sha256 !== expectedHash) throw Error('内置图谱 SHA-256 校验失败。');
+      v.verifiedAssets = [{
+        name: SCHAEFER_FILENAME,
+        file: `demo/${SCHAEFER_FILENAME}`,
+        sha256,
+        bytes: demoOriginalBytes.byteLength,
+        kind: 'nifti',
+      }];
+    }
     v.warnings.push('内置演示仅覆盖大脑皮层，不含小脑和皮层下区域。');
     if(token===loadToken)await loadVolume(v,parseLabels(__DEMO_LABELS__),'demo');
   }catch(error){
@@ -2111,6 +2203,12 @@ function withEmbedQuery(href){
 }
 function syncEditionUi(){
   const s=t();
+  const prefix = isAnimalEdition ? '../' : './';
+  for (const id of ['verifyReportLink', 'helpVerifyLink', 'pipelineLink']) {
+    const page = id === 'pipelineLink' ? 'pipeline.html' : 'verify.html';
+    $(id).href = prefix + page;
+    $(id).hidden = !atlasLibrary;
+  }
   const brandTitle=document.querySelector('.brand strong');
   if(brandTitle){
     brandTitle.textContent=isAnimalEdition?(uiLanguage==='en'?'3D_brain Animal':'3D_brain 动物脑'):'3D_brain';
@@ -2450,13 +2548,68 @@ $('toggleFocusReveal').onclick=()=>{
   syncRevealButton();
 };
 $('resetView').onclick=()=>scene?.resetView();
-$('screenshot').onclick=()=>{if(scene)download(scene.screenshot(),'3D_brain.png');hidePopovers();};$('exportMesh').onclick=()=>{const obj=scene?.exportSelected();if(obj){const ids=[...selectedIds];download(obj,ids.length>1?`regions_${ids.join('_')}.obj`:`region_${selected}.obj`);}hidePopovers();};$('exportLabels').onclick=()=>{if(activeRegions().length)download(labelsCSV(),'brain_labels.csv','text/csv;charset=utf-8');hidePopovers();};$('downloadAtlas').onclick=()=>{
-  if(mode==='surface'){
-    const files=nativeSession.dataset.sourceFiles;if(files.length===1)download(files[0].bytes,files[0].name,'application/octet-stream');
-    else if(files.length)download(zipSync(Object.fromEntries(files.map(file=>[file.name,file.bytes]))),'surface_labels.zip','application/zip');
-  }else if(volume?.originalFiles)download(zipSync(volume.originalFiles,{level:0}),`${volume.atlasEntry.id}.zip`,'application/zip');
-  else if(volume)download(encodeNifti(volume),'brain_atlas.nii','application/octet-stream');hidePopovers();
-};$('sampleLabels').onclick=()=>download('\uFEFFid,name,name_zh,name_en,color,aliases\n1,Region_1,左侧脑区,Left region,#749e94,左侧区域|left area\n2,Region_2,右侧脑区,Right region,#9b8a78,右侧区域|right area\n','labels_example.csv','text/csv;charset=utf-8');
+$('screenshot').onclick = () => {
+  if (scene) download(scene.screenshot(), '3D_brain.png');
+  hidePopovers();
+};
+
+$('exportMesh').onclick = () => {
+  const obj = scene?.exportSelected();
+  if (obj) {
+    const ids = [...selectedIds];
+    const name = ids.length > 1 ? `regions_${ids.join('_')}.obj` : `region_${selected}.obj`;
+    download(obj, name);
+  }
+  hidePopovers();
+};
+
+$('exportLabels').onclick = () => {
+  if (activeRegions().length) download(labelsCSV(), 'brain_labels.csv', 'text/csv;charset=utf-8');
+  hidePopovers();
+};
+
+function downloadSurfaceLabels() {
+  const files = nativeSession.dataset.sourceFiles;
+  if (files.length === 1) {
+    download(files[0].bytes, files[0].name, 'application/octet-stream');
+    return;
+  }
+  if (files.length) {
+    const sources = Object.fromEntries(files.map(file => [file.name, file.bytes]));
+    download(zipSync(sources), 'surface_labels.zip', 'application/zip');
+  }
+}
+
+function downloadAtlasZip(files, name) {
+  download(zipSync(files, { level: 0 }), name, 'application/zip');
+}
+
+$('downloadAtlas').onclick = () => {
+  hidePopovers();
+  if (mode === 'surface') return downloadSurfaceLabels();
+  if (!volume) return;
+
+  const source = getAtlasExport(volume);
+  if (source.bytes) return download(source.bytes, source.name, 'application/gzip');
+  if (source.files) return downloadAtlasZip(source.files, source.name);
+  download(encodeNifti(volume), source.name, 'application/octet-stream');
+};
+
+$('downloadProvenanceZip').onclick = () => {
+  hidePopovers();
+  if (mode !== 'volume' || !volume?.originalFiles) return;
+  downloadAtlasZip(volume.originalFiles, `${volume.atlasEntry.id}-provenance.zip`);
+};
+
+$('sampleLabels').onclick = () => {
+  const example = [
+    '\uFEFFid,name,name_zh,name_en,color,aliases',
+    '1,Region_1,左侧脑区,Left region,#749e94,左侧区域|left area',
+    '2,Region_2,右侧脑区,Right region,#9b8a78,右侧区域|right area',
+    '',
+  ].join('\n');
+  download(example, 'labels_example.csv', 'text/csv;charset=utf-8');
+};
 for(const template of surfaceAssets.manifest.templates){const option=document.createElement('option');option.value=template.id;option.textContent=template.name;$('nativeTemplate').append(option);}
 {const option=document.createElement('option');option.value='custom';option.textContent='自带表面 · .surf.gii';$('nativeTemplate').append(option);}
 $('nativeTemplate').onchange=()=>{$('nativeCustomGeometry').hidden=$('nativeTemplate').value!=='custom';};

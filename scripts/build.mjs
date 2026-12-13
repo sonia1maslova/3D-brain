@@ -1,4 +1,5 @@
 import { build, transform } from 'esbuild';
+import { existsSync } from 'node:fs';
 import { readFile,writeFile,mkdir,cp,readdir,rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -105,6 +106,8 @@ function withRelativePrefix(entry, prefix) {
     ...entry,
     directory: entry.directory ? prefix + entry.directory : entry.directory,
     manifest: prefixAsset(entry.manifest),
+    grid: prefixAsset(entry.grid),
+    labels: prefixAsset(entry.labels),
     sources: prefixAsset(entry.sources),
     license: prefixAsset(entry.license),
   };
@@ -176,7 +179,20 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
   }
   await cp('public/nomenclature','docs/nomenclature',{recursive:true});
   await writeFile('docs/THIRD_PARTY_LICENSES.txt',licenseText);
+  const reportHeaders = [];
+  if (existsSync('docs/verify.html')) {
+    await cp('docs/verify.html', 'dist/verify.html');
+    reportHeaders.push('/verify.html', '  Cache-Control: public, max-age=300', '');
+  }
+  if (existsSync('docs/verify-assets')) {
+    await cp('docs/verify-assets', 'dist/verify-assets', { recursive: true });
+    reportHeaders.push('/verify-assets/*', '  Cache-Control: public, max-age=300', '');
+  }
+  if (existsSync('docs/pipeline.html')) {
+    await cp('docs/pipeline.html', 'dist/pipeline.html');
+  }
   await writeFile('docs/_headers',[
+    ...reportHeaders,
     '/sw.js',
     '  Cache-Control: no-cache',
     '',
@@ -366,6 +382,8 @@ async function readAtlasCatalog() {
         space: 'MNI152NLin6Asym',
         grid: await pinned('demo/Schaefer100_2mm.nii.gz', demoHash),
         labels: await pinned('demo/Schaefer100_labels.txt'),
+        sources: await pinned('demo/sources.md'),
+        license: await pinned('demo/CBIG-LICENSE.txt'),
         results: {
           functional: await pinned('analysis/functional-associations.json', precomputeManifest.functional_sha256),
           network: await pinned('analysis/network-overlap.json', precomputeManifest.network_sha256),

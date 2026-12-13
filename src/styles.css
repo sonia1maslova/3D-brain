@@ -223,3 +223,156 @@ html[data-canvas-tone="dark"] #subscribePromptBar {
   }
 }
 
+#infoDialog {
+  max-width: 560px;
+}
+
+html[data-canvas-tone="dark"] :is(#infoDialog, #helpDialog, #exportMenu) {
+  --surface: #1c2228;
+  --raised: #303840;
+  --active: #343f49;
+  --text: #eef3f7;
+  --muted: #b9c5cf;
+  --border: var(--hud-border);
+  --control: rgba(255, 255, 255, 0.22);
+  --accent-ink: var(--accent-dark-ink);
+}
+
+html[data-canvas-tone="dark"] :is(#infoDialog, #helpDialog) {
+  background: var(--surface);
+}
+
+#exportMenu > button {
+  gap: 10px;
+  height: auto;
+  min-height: 40px;
+  line-height: 1.35;
+}
+
+#exportMenu > button span:first-child {
+  white-space: normal;
+}
+
+#integritySection {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+#integrityTitle {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.integrity-status {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+}
+
+#verifiedIcon {
+  flex: none;
+  color: var(--accent-ink);
+}
+
+#verifiedFilesList {
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+
+#verifiedFilesList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+#verifiedFilesList strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+#verifiedFilesList span {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#verifiedFilesList code {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+  font: 12px/1.5 ui-monospace, Consolas, monospace;
+  color: var(--muted);
+}
+
+#verifiedFilesList button {
+  padding: 0;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+#verifiedFilesList button,
+#infoLinksRow a,
+#helpVerifyLink {
+  font-size: 13px;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+#verifiedFilesList button:hover,
+#infoLinksRow a:hover,
+#helpVerifyLink:hover {
+  text-decoration-thickness: 2px;
+}
+
+#integrityToast:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+#infoLinksRow,
+#helpDialog .help-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+#infoLinksRow:not(:empty) {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 520px) {
+  #infoDialog,
+  #helpDialog {
+    padding: 18px;
+  }
+
+  #verifiedFilesList li {
+    padding: 12px 0;
+  }
+
+  #verifiedFilesList code {
+    order: 1;
+    margin-top: 4px;
+  }
+
+  #verifiedFilesList button {
+    order: 2;
+    height: 36px;
+  }
+}
+

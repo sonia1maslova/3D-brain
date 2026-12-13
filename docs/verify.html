@@ -1,0 +1,2766 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="3D_brain 12 套图谱的量化检验、实拍对照、坐标盲测与复验方法">
+  <link rel="icon" href="data:,">
+  <title>3D_brain · 准确性交叉检验报告</title>
+  <style>
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --ink: #16191d;
+  --muted: #4f5861;
+  --accent: #0f6c78;
+  --line: rgba(22, 25, 29, 0.09);
+  --border: rgba(22, 25, 29, 0.16);
+  --soft: #e6efed;
+  --mono: "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  scroll-padding-top: 86px;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  color: var(--ink);
+}
+body {
+  margin: 0;
+  font: 16px/1.72 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+    "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.compact {
+  display: none;
+}
+.wrap {
+  width: min(1120px, 92%);
+  margin: auto;
+}
+a,
+button,
+summary {
+  color: var(--accent);
+  text-decoration: none;
+  cursor: pointer;
+}
+a:hover,
+summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+button,
+select,
+.action {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface);
+  padding: 9px 14px;
+}
+select {
+  min-width: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+button:hover,
+.action:hover {
+  background: var(--soft);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+header {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  background: rgba(246, 246, 243, .96);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--line);
+}
+.bar,
+.brand,
+nav,
+.external,
+.toolbar,
+.actions,
+.picker,
+.command > div,
+.dialog-head,
+.digest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bar {
+  justify-content: space-between;
+  padding: 14px 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.brand {
+  font-size: 15px;
+  font-weight: 650;
+  gap: 8px;
+  color: var(--ink);
+}
+nav {
+  gap: 18px;
+}
+nav a {
+  color: var(--muted);
+}
+nav [data-current] {
+  color: var(--accent);
+  font-weight: bold;
+}
+section {
+  padding: 42px 0 48px;
+  border-bottom: 1px solid var(--border);
+}
+#overview {
+  padding: 36px 0;
+}
+.lead {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 48px;
+  align-items: center;
+  margin-bottom: 30px;
+}
+h1,
+h2,
+h3,
+p,
+figure,
+pre {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(30px, 3.4vw, 46px);
+  margin-bottom: 16px;
+}
+h2 {
+  font-size: clamp(24px, 2.25vw, 32px);
+  margin-bottom: 14px;
+}
+h3 {
+  font-size: 20px;
+  margin: 26px 0 12px;
+}
+p {
+  max-width: 60em;
+  color: var(--muted);
+  margin: 10px 0 16px;
+}
+.lead p {
+  font-size: 17px;
+  margin: 0;
+}
+.preview {
+  font-size: 13px;
+  text-align: center;
+}
+#preview {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  aspect-ratio: 40 / 27;
+  margin-bottom: 6px;
+}
+img {
+  display: block;
+  width: 100%;
+}
+.panel {
+  background: var(--surface);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(22, 25, 29, .04);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 14px;
+}
+.metrics > div {
+  padding: 18px 20px;
+  border-left: 1px solid var(--line);
+}
+.metrics strong {
+  display: block;
+  font-size: clamp(24px, 2.1vw, 30px);
+  line-height: 1.3;
+  margin-bottom: 7px;
+  letter-spacing: -.025em;
+}
+small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.toolbar {
+  justify-content: space-between;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.toolbar small {
+  margin-top: 5px;
+  text-align: center;
+}
+.actions {
+  flex-wrap: wrap;
+}
+.action {
+  display: inline-block;
+}
+.primary {
+  color: white;
+  background: var(--accent);
+  padding: 11px 20px;
+}
+.primary:hover {
+  background: #0b5059;
+}
+.notice {
+  font-size: 14px;
+  color: var(--muted);
+}
+.notice a {
+  display: block;
+  font-weight: 600;
+}
+.tabs {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 18px 0 14px;
+}
+.tabs button {
+  background: transparent;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+.tabs button:hover,
+.tabs [aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.tabs [aria-pressed="true"] {
+  font-weight: 700;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.6;
+}
+th,
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+thead {
+  color: var(--muted);
+  font-size: 13px;
+}
+tbody tr:last-child > *,
+tfoot > tr > * {
+  border-bottom: 0;
+}
+tbody tr:hover {
+  background: #f9fbfa;
+}
+.atlas-table {
+  table-layout: fixed;
+}
+.atlas-table thead th:nth-child(1) {
+  width: 23%;
+}
+.atlas-table thead th:nth-child(2) {
+  width: 26%;
+}
+.atlas-table thead th:nth-child(3) {
+  width: 15%;
+}
+.atlas-table tbody th,
+.atlas-table td {
+  padding-block: 17px;
+}
+.file {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  align-items: center;
+  min-height: 44px;
+}
+.file + .file {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.file a {
+  margin-right: 8px;
+  display: inline-block;
+}
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 14px;
+}
+.digest {
+  min-width: 0;
+  justify-content: space-between;
+}
+.digest code {
+  color: var(--muted);
+  font-size: 13px;
+  word-break: break-all;
+  max-width: 32ch;
+  user-select: all;
+}
+.copy {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.good,
+tfoot {
+  color: var(--accent);
+  font-weight: 600;
+}
+.warning {
+  color: #91460d;
+}
+.gallery-head,
+.four-views figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.gallery-head h2 {
+  margin: 0;
+}
+.picker {
+  min-width: 0;
+  font-size: 14px;
+}
+.picker select {
+  padding: 12px;
+}
+.picker button {
+  font-size: 18px;
+  padding: 6px 14px;
+}
+article,
+aside {
+  padding: 26px;
+}
+article h3:first-child,
+aside h3 {
+  margin-top: 0;
+}
+article p {
+  font-size: 15px;
+}
+.zoom {
+  width: 100%;
+  display: block;
+  padding: 0;
+  border-color: var(--line);
+  cursor: zoom-in;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.zoom:hover {
+  outline: 2px solid var(--accent);
+}
+.legend,
+.viewers {
+  display: grid;
+  gap: 20px;
+}
+.legend {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.legend > div {
+  display: flex;
+  gap: 10px;
+}
+.legend code {
+  margin-right: 6px;
+  color: var(--muted);
+}
+.legend i {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  margin-top: 6px;
+}
+.subtitle::before {
+  content: " · ";
+}
+.orientation {
+  font-size: 14px;
+  max-width: none;
+  margin-bottom: 18px;
+}
+.viewers {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 24px;
+}
+.viewers figure {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-content: start;
+  gap: 10px;
+}
+.viewers .zoom {
+  align-self: start;
+  margin: 0;
+}
+figcaption {
+  font-size: 17px;
+}
+figcaption span {
+  display: inline-block;
+}
+.four-views figcaption,
+.caption {
+  margin-bottom: 10px;
+}
+.positions {
+  padding-top: 20px;
+  overflow: auto;
+}
+.positions table {
+  margin: 14px 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.positions caption,
+.positions th {
+  text-align: left;
+}
+.positions caption {
+  color: var(--muted);
+}
+.positions th,
+.positions td {
+  padding: 7px 4px;
+  font-size: 13px;
+}
+details {
+  margin-top: 20px;
+}
+article details {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+summary {
+  font-weight: 600;
+  padding: 6px 0;
+}
+pre {
+  overflow: auto;
+  margin: 10px 0;
+  background: #f3f5f4;
+  padding: 14px;
+  border-radius: 9px;
+}
+.scroll {
+  overflow: auto;
+}
+.numbers {
+  white-space: nowrap;
+  text-align: right;
+}
+.numbers th:first-child {
+  text-align: left;
+}
+tfoot {
+  border-top: 2px solid var(--border);
+}
+.landmarks {
+  min-width: 900px;
+}
+.landmarks td:not(:last-child) {
+  white-space: nowrap;
+}
+.command {
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  margin: 10px 0;
+}
+.command > div {
+  justify-content: space-between;
+}
+.command pre {
+  padding: 0;
+  margin: 6px 0;
+  background: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+aside {
+  margin-top: 30px;
+}
+aside p:last-child {
+  margin-bottom: 0;
+}
+ol {
+  max-width: 58em;
+  padding-left: 24px;
+}
+li {
+  padding: 8px 0 8px 6px;
+  color: var(--muted);
+}
+li b {
+  color: var(--ink);
+}
+li::marker {
+  font-weight: bold;
+  color: var(--accent);
+}
+dialog {
+  width: min(96vw, 1750px);
+  max-width: 96vw;
+  max-height: 96dvh;
+  border: 0;
+  padding: 0;
+  border-radius: 14px;
+}
+dialog::backdrop {
+  background: rgba(15, 21, 26, .8);
+}
+.dialog-head {
+  padding: 10px 14px;
+}
+.dialog-head strong {
+  flex: 1;
+  font-size: 14px;
+}
+.frame {
+  max-height: 80dvh;
+  overflow: auto;
+}
+.frame img {
+  max-height: 80dvh;
+  object-fit: contain;
+}
+.expanded img {
+  width: auto;
+  max-height: none;
+  margin: auto;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 1120px) {
+  html {
+    scroll-padding-top: 114px;
+  }
+  .bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    padding: 3px 0;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .metrics > div:nth-child(n+3) {
+    border-top: 1px solid var(--line);
+  }
+  .lead {
+    gap: 20px;
+  }
+  .file {
+    display: block;
+  }
+  .digest {
+    margin-top: 6px;
+  }
+  .atlas-table thead th:nth-child(3) {
+    width: 24%;
+  }
+}
+@media (max-width: 850px) {
+  .lead,
+  .legend,
+  .viewers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legend {
+    gap: 10px;
+  }
+  .subtitle {
+    display: block;
+    margin-top: 4px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .subtitle::before {
+    content: none;
+  }
+  .four-views figcaption {
+    gap: 2px;
+  }
+  .viewers figure {
+    display: block;
+    grid-row: auto;
+  }
+  figcaption {
+    margin-bottom: 10px;
+  }
+  .positions {
+    padding-top: 12px;
+  }
+  .positions td,
+  .positions th {
+    font-size: 12px;
+    padding: 6px 2px;
+  }
+  .preview {
+    max-width: 480px;
+    margin: auto;
+  }
+  .atlas-table,
+  .atlas-table tbody,
+  .atlas-table th,
+  .atlas-table td,
+  .atlas-table tr {
+    display: block;
+    width: 100%;
+  }
+  .atlas-table thead {
+    display: none;
+  }
+  .atlas-table tr {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .atlas-table tbody th,
+  .atlas-table td {
+    border: 0;
+    padding: 4px 0;
+  }
+  .atlas-table tbody th a {
+    font-size: 17px;
+  }
+  .digest::before {
+    content: "SHA-256";
+    font: 12px var(--mono);
+    color: var(--muted);
+  }
+  .digest {
+    gap: 8px;
+  }
+  .picker {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .picker label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .picker select {
+    flex: 1;
+    font-size: 13px;
+    padding: 11px 4px;
+  }
+  .picker button {
+    padding: 5px 11px;
+  }
+  .tabs {
+    gap: 4px 14px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .toolbar .action {
+    font-size: 13px;
+    padding: 9px;
+  }
+  article,
+  aside {
+    padding: 16px;
+  }
+  .dialog-head {
+    gap: 6px;
+  }
+  .dialog-head button {
+    padding: 6px;
+    white-space: nowrap;
+  }
+  .dialog-head strong {
+    font-size: 12px;
+  }
+}
+@media (max-width: 620px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  nav {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  nav .full {
+    display: none;
+  }
+  .compact {
+    display: block;
+  }
+  small.compact {
+    margin: 6px 0;
+  }
+  .bar {
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .brand svg {
+    display: none;
+  }
+  .external {
+    gap: 8px;
+  }
+  section,
+  #overview {
+    padding: 24px 0;
+  }
+  .lead {
+    margin-bottom: 18px;
+  }
+  .lead p,
+  body {
+    font-size: 15px;
+  }
+  .metrics > div {
+    padding: 12px 10px;
+    font-size: 13px;
+  }
+  .metrics strong {
+    font-size: 21px;
+  }
+  small,
+  .digest code {
+    font-size: 12px;
+  }
+  .toolbar {
+    margin-top: 18px;
+  }
+  .toolbar > div {
+    width: 100%;
+    text-align: center;
+  }
+  .toolbar .action {
+    flex: auto;
+    font-size: 12px;
+    padding: 9px 5px;
+  }
+  .toolbar .primary {
+    display: block;
+    font-size: 14px;
+  }
+  .preview {
+    font-size: 12px;
+  }
+  h3 {
+    font-size: 18px;
+  }
+  .digest::before {
+    display: none;
+  }
+  .file > div:first-child::after {
+    content: "SHA-256";
+    font: 12px var(--mono);
+    color: var(--muted);
+  }
+}
+@media (max-width: 370px) {
+  .picker select {
+    flex-basis: 100%;
+  }
+}
+@media print {
+  html,
+  body {
+    background: white;
+    font-size: 10pt;
+  }
+  header,
+  .toolbar,
+  .tabs,
+  .copy,
+  .picker,
+  .preview,
+  dialog {
+    display: none;
+  }
+  .wrap,
+  .lead {
+    width: 100%;
+    display: block;
+  }
+  section {
+    padding: 16px 0;
+  }
+  .panel,
+  .scroll,
+  pre {
+    overflow: visible;
+    box-shadow: none;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .landmarks {
+    min-width: 0;
+  }
+  table,
+  .landmarks td:not(:last-child) {
+    font-size: 8pt;
+    white-space: normal;
+  }
+  .viewers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  tr,
+  figure,
+  .zoom,
+  .command {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}
+</style>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="brand" href="#overview">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#16191d"/>
+        <path d="M15 7C10 1 3 8 6 12C0 17 5 25 10 23C11 29 16 27 16 23V9
+          M17 7C22 1 29 8 26 12C32 17 27 25 22 23C21 29 16 27 16 23
+          M8 13C13 11 15 15 12 18M24 13C19 11 17 15 20 18"
+          stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>3D_brain · 准确性交叉检验报告</a>
+    <nav aria-label="报告章节"><a href="#overview" aria-label="总览">
+      <span class="full">总览</span><span class="compact">总览</span>
+    </a>
+<a href="#summary" aria-label="12套图谱总表">
+      <span class="full">12套图谱总表</span><span class="compact">图谱总表</span>
+    </a>
+<a href="#gallery" aria-label="四引擎对照画廊">
+      <span class="full">四引擎对照画廊</span><span class="compact">画廊</span>
+    </a>
+<a href="#probes" aria-label="2,480点盲测">
+      <span class="full">2,480点盲测</span><span class="compact">坐标盲测</span>
+    </a>
+<a href="#repeat" aria-label="自行复验">
+      <span class="full">自行复验</span><span class="compact">复验</span>
+    </a>
+<a href="#limits" aria-label="已知边界">
+      <span class="full">已知边界</span><span class="compact">边界</span>
+    </a></nav>
+    <div class="external">
+      <a href="./">返回 3D_brain</a>
+      <a href="./pipeline.html">技术路线</a>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <section id="overview">
+    <div class="lead">
+      <div>
+        <h1>图谱准确性交叉检验报告</h1>
+        <p>从上游文件追溯每套图谱，逐体素核对脑区编号，再用同一批物理坐标检验网页采样。
+          在 7 套代表图谱中，用三种固定颜色标出脑区，逐一对照 3D 四视角与两款桌面软件的 30 层切片。</p>
+      </div>
+      <a class="preview" href="#gallery" data-atlas="anatomical-mni152">
+        <div id="preview"></div>
+        <span>Harvard–Oxford · 查看同色系四视角 3D 与 30 层多切片对照 →</span>
+      </a>
+    </div>
+    <div class="metrics panel">
+      <div>
+        <strong>12 套</strong>内置标准图谱<small>10 套人脑 · 2 套动物脑</small></div>
+<div>
+        <strong>0 差异体素</strong>原网格 7 层 · 0 / 5,952,942<small>SimpleITK 2.4.1 与 FSL 6.0.4 fslmaths</small></div>
+<div>
+        <strong>2,480 / 2,480</strong>坐标盲测 · 100.000% 一致<small>SimpleITK 与网页采样代码 volume.js</small></div>
+<div>
+        <strong>4 大引擎</strong>FSLeyes 0.34.2 · MRIcroGL<small>SimpleITK 2.4.1 · 3D_brain</small></div>
+    </div>
+    <div class="toolbar">
+      <div>
+    <a class="action primary" href="./downloads/3D_brain-verification-report.html" download>
+      <span aria-hidden="true">↓</span> 下载完整离线对照网页（单文件 HTML）</a>
+    <small>3.86 MB · 含全部高清对照图，断网双击可看</small>
+  </div>
+      <div class="actions"><a class="action" href="./downloads/verification-audit.json" download>审计数据 .json</a>
+<a class="action" href="./downloads/verification-summary.csv" download>汇总表 .csv</a>
+<a class="action" href="./downloads/verify-atlases-standalone.py" download>独立复验脚本 .py</a>
+      </div>
+    </div>
+  </section>
+    <section id="summary">
+    <h2>全量 12 套图谱逐体素量化总表</h2>
+    <p>分母为比较的体素总数，含背景。Dice 衡量前景范围的重叠程度，1 表示完全重合。
+      B、C 类先对齐到目标网格再比较。流线单独检验束数与空间范围。</p>
+    <div class="tabs" role="group" aria-label="按处理类别筛选">
+      <button data-group="" aria-pressed="true">全部 12</button>
+<button data-group="A" aria-pressed="false">A. 原网格零形变 5</button>
+<button data-group="B" aria-pressed="false">B. 仿射最近邻降采样 2</button>
+<button data-group="C" aria-pressed="false">C. 跨模板非线性 2</button>
+<button data-group="D" aria-pressed="false">D. 动物脑与流线 3</button>
+    </div>
+    <div class="panel">
+      <table class="atlas-table">
+        <thead><tr><th>图谱与标准空间</th><th>SimpleITK 差异 / 总量</th>
+          <th>底层文件与上游来源</th><th>发布文件 SHA-256</th></tr></thead>
+        <tbody><tr data-class="A">
+            <th scope="row"><a href="#gallery" data-atlas="schaefer100">Schaefer 100 ↘</a>
+              <small>MNI152NLin6Asym · 100 区</small>
+              <small>A. 原网格零形变</small>
+            </th>
+            <td><b>0 / 902,629</b>
+    <small>100.000% · Dice 1.0000</small>
+    <small class="good">FSL fslmaths · 1 层零差异</small></td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./demo/Schaefer100_2mm.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://raw.githubusercontent.com/ThomasYeoLab/CBIG/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/MNI/Schaefer2018_100Parcels_7Networks_order_FSLMNI152_2mm.nii.gz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>101cb2e643531826e5d52d35751f3cf7134c394b08b8ce0affa259a224350f67</code>
+      <button class="copy" data-copy="101cb2e643531826e5d52d35751f3cf7134c394b08b8ce0affa259a224350f67" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              <small class="good">官方原字节一致</small>
+            </td>
+          </tr>
+<tr data-class="A">
+            <th scope="row"><a href="#gallery" data-atlas="schaefer200">Schaefer 200 ↘</a>
+              <small>MNI152NLin6Asym · 200 区</small>
+              <small>A. 原网格零形变</small>
+            </th>
+            <td><b>0 / 902,629</b>
+    <small>100.000% · Dice 1.0000</small>
+    <small class="good">FSL fslmaths · 1 层零差异</small></td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/schaefer200/schaefer200.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://raw.githubusercontent.com/ThomasYeoLab/CBIG/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/MNI/Schaefer2018_200Parcels_7Networks_order_FSLMNI152_2mm.nii.gz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>474accdd951ecf80624cd445a1cb07a3caf93bb581bf55588da6f6e63189f2e7</code>
+      <button class="copy" data-copy="474accdd951ecf80624cd445a1cb07a3caf93bb581bf55588da6f6e63189f2e7" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              <small class="good">官方原字节一致</small>
+            </td>
+          </tr>
+<tr data-class="A">
+            <th scope="row"><a href="#gallery" data-atlas="aal3">AAL3 ↘</a>
+              <small>MNI152NLin6Asym · 166 区</small>
+              <small>A. 原网格零形变</small>
+            </th>
+            <td><b>0 / 902,629</b>
+    <small>100.000% · Dice 1.0000</small>
+    <small class="good">FSL fslmaths · 1 层零差异</small></td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/aal3/aal3.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://www.oxcns.org/AAL3v1_for_SPM12.zip" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>3c2b15478a19d954f876639255259cde3bfb652f946ea3745c812ae1ea399faa</code>
+      <button class="copy" data-copy="3c2b15478a19d954f876639255259cde3bfb652f946ea3745c812ae1ea399faa" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="A">
+            <th scope="row"><a href="#gallery" data-atlas="destrieux2009">Destrieux 2009 ↘</a>
+              <small>MNI152NLin6Asym · 148 区</small>
+              <small>A. 原网格零形变</small>
+            </th>
+            <td><b>0 / 537,168</b>
+    <small>100.000% · Dice 1.0000</small>
+    <small class="good">FSL fslmaths · 1 层零差异</small><small>Nilearn 缓存的侧化体积</small></td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/destrieux2009/destrieux2009.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://www.nitrc.org/frs/download.php/11942/destrieux2009.tgz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>521e92addfc41493cd3eb884c7624be92b2dd48ef4ac2ed4b2f22c7e5a8a44fc</code>
+      <button class="copy" data-copy="521e92addfc41493cd3eb884c7624be92b2dd48ef4ac2ed4b2f22c7e5a8a44fc" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="A">
+            <th scope="row"><a href="#gallery" data-atlas="anatomical-mni152">Harvard–Oxford 解剖组合 ↘</a>
+              <small>MNI152NLin6Asym · 139 区</small>
+              <small>A. 原网格零形变</small>
+            </th>
+            <td><b>0 / 2,707,887</b>
+    <small>100.000% · Dice 1.0000</small>
+    <small class="good">FSL fslmaths · 3 层零差异</small><small>还原上游编号并筛选皮层下标签后比较</small></td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/anatomical-mni152/cortex.nii.gz" download>皮层 ↓</a>
+      <a href="https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/HarvardOxford/HarvardOxford-cort-maxprob-thr25-2mm.nii.gz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>03ac66c4305da48ca8a29e3313b14d0ec5ce82a2b07d907d45f3b2628bd09b0f</code>
+      <button class="copy" data-copy="03ac66c4305da48ca8a29e3313b14d0ec5ce82a2b07d907d45f3b2628bd09b0f" aria-label="复制 皮层 SHA-256">复制</button>
+    </div>
+  </div>
+<div class="file">
+    <div><a href="./atlases/anatomical-mni152/subcortex.nii.gz" download>皮层下 ↓</a>
+      <a href="https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/HarvardOxford/HarvardOxford-sub-maxprob-thr25-2mm.nii.gz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>0948b4dbbd24302337e659fffe16bb98ce419865759bebb89fc5790aa91f0a00</code>
+      <button class="copy" data-copy="0948b4dbbd24302337e659fffe16bb98ce419865759bebb89fc5790aa91f0a00" aria-label="复制 皮层下 SHA-256">复制</button>
+    </div>
+  </div>
+<div class="file">
+    <div><a href="./atlases/anatomical-mni152/cerebellum.nii.gz" download>小脑 ↓</a>
+      <a href="https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/raw/0710b98b574ac89f91cfac0a47eb95cc21f034a9/Cerebellum/Cerebellum-MNIfnirt-maxprob-thr25-2mm.nii.gz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>d3680660df03366edc7e1552d5717240c27204b3551656ae7a6b7dc744644394</code>
+      <button class="copy" data-copy="d3680660df03366edc7e1552d5717240c27204b3551656ae7a6b7dc744644394" aria-label="复制 小脑 SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="B">
+            <th scope="row"><a href="#gallery" data-atlas="brainnetome246">Brainnetome 246 ↘</a>
+              <small>MNI152NLin6Asym · 246 区</small>
+              <small>B. 仿射最近邻降采样</small>
+            </th>
+            <td><b>0 / 902,629</b>
+    <small>100.000% · Dice 1.0000</small>
+    </td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/brainnetome246/brainnetome246.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://scalablebrainatlas.incf.org/templates/BNA/source/BN_Atlas_274_noCb_uint16.nii.gz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>dd7ed6992d456a08500c1d0b355996cfcf50a714e0bb37d06bdaea4be68fb0e3</code>
+      <button class="copy" data-copy="dd7ed6992d456a08500c1d0b355996cfcf50a714e0bb37d06bdaea4be68fb0e3" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="B">
+            <th scope="row"><a href="#gallery" data-atlas="desikan-killiany">Desikan–Killiany ↘</a>
+              <small>MNI152NLin6Asym · 83 区</small>
+              <small>B. 仿射最近邻降采样</small>
+            </th>
+            <td><b>0 / 902,629</b>
+    <small>100.000% · Dice 1.0000</small>
+    </td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/desikan-killiany/desikan-killiany.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://raw.githubusercontent.com/rmarkello/abagen/main/abagen/data/atlas-desikankilliany.nii.gz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>b65be89366b80f0595839266c3021bb8581e4bff2f4c33d6324c397f78bf6853</code>
+      <button class="copy" data-copy="b65be89366b80f0595839266c3021bb8581e4bff2f4c33d6324c397f78bf6853" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="C">
+            <th scope="row"><a href="#gallery" data-atlas="glasser360">Glasser 360 ↘</a>
+              <small>MNI152NLin6Asym · 360 区</small>
+              <small>C. 跨模板非线性</small>
+            </th>
+            <td><b>0 / 902,629</b>
+    <small>100.000% · Dice 1.0000</small>
+    </td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/glasser360/glasser360.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://github.com/mbedini/The-HCP-MMP1.0-atlas-in-FSL" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>a880a0d28222a60dc8bf7fc8fbe644ced1b123d670b050f6afa8dd4d968cb240</code>
+      <button class="copy" data-copy="a880a0d28222a60dc8bf7fc8fbe644ced1b123d670b050f6afa8dd4d968cb240" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="C">
+            <th scope="row"><a href="#gallery" data-atlas="brodmann">Brodmann ↘</a>
+              <small>MNI152NLin6Asym · 78 区</small>
+              <small>C. 跨模板非线性</small>
+            </th>
+            <td><b>0 / 902,629</b>
+    <small>100.000% · Dice 1.0000</small>
+    </td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/brodmann/brodmann.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://afni.nimh.nih.gov/pub/dist/atlases/afni_atlases_dist/Brodmann_pijn_afni.nii.gz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>4b33ee2579f705f0c5397c89b4a7488a210797acff004ecce2c9cbc62134dabf</code>
+      <button class="copy" data-copy="4b33ee2579f705f0c5397c89b4a7488a210797acff004ecce2c9cbc62134dabf" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="D">
+            <th scope="row"><a href="#gallery" data-atlas="mouse-ccfv3">小鼠 Allen CCFv3 ↘</a>
+              <small>AllenCCFv3-Bregma · 146 区</small>
+              <small>D. 动物脑与流线</small>
+            </th>
+            <td><b>0 / 1,203,840</b>
+    <small>100.000% · Dice 1.0000</small>
+    <small>按结构树合并，剔除 67 个零散体素后比较</small></td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/mouse-ccfv3/atlas.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://download.alleninstitute.org/informatics-archive/current-release/mouse_ccf/annotation/ccf_2017/annotation_100.nrrd" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>c7a5cc3f0fa32a6a3fd49c61ddb7b52fb40f88269f4aeee48b081e8c3a186e48</code>
+      <button class="copy" data-copy="c7a5cc3f0fa32a6a3fd49c61ddb7b52fb40f88269f4aeee48b081e8c3a186e48" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="D">
+            <th scope="row"><a href="#gallery" data-atlas="macaque-nmt2">猕猴 NMT v2.1 ↘</a>
+              <small>NMTv2.1-EBZ · 174 区</small>
+              <small>D. 动物脑与流线</small>
+            </th>
+            <td><b>0 / 1,673,140</b>
+    <small>100.000%（官方四级表映射） · Dice 1.0000</small>
+    <small class="warning">99.976%
+      （未过滤原图。排除 409 个官方表未收录体素，编号 45 / 545）</small></td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/macaque-nmt2/atlas.nii.gz" download>.nii.gz ↓</a>
+      <a href="https://afni.nimh.nih.gov/pub/dist/atlases/macaque/nmt/NMT_v2.1_sym.tgz" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>c8fb81af143131baa17d69a6d593cb8e3758283711fe348e2b9af0c9610ad2b2</code>
+      <button class="copy" data-copy="c8fb81af143131baa17d69a6d593cb8e3758283711fe348e2b9af0c9610ad2b2" aria-label="复制 .nii.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr>
+<tr data-class="D">
+            <th scope="row"><a href="#gallery" data-atlas="hcp1065-tracts">HCP-1065 白质纤维束 ↘</a>
+              <small>MNI152NLin6Asym · 46 束</small>
+              <small>D. 动物脑与流线</small>
+            </th>
+            <td><b>46/46 束 · 9,844 流线</b>
+      <small class="warning">包围盒检查未通过。33 / 278,284 采样点（0.012%）轻度超出玻璃脑包围盒，最大约 1.50 mm。</small></td>
+            <td colspan="2">
+              <div class="file">
+    <div><a href="./atlases/hcp1065-tracts/tracts.bin.gz" download>.bin.gz ↓</a>
+      <a href="https://github.com/data-others/atlas/releases/download/hcp1065/hcp1065_avg_tracts_tt.zip" target="_blank" rel="noreferrer">上游 ↗</a>
+    </div>
+    <div class="digest"><code>b1106b8f1a1659fb940d90bea8b437dff29a8bea5e22119f025bc01d65426f2e</code>
+      <button class="copy" data-copy="b1106b8f1a1659fb940d90bea8b437dff29a8bea5e22119f025bc01d65426f2e" aria-label="复制 .bin.gz SHA-256">复制</button>
+    </div>
+  </div>
+              
+            </td>
+          </tr></tbody>
+      </table>
+    </div>
+  </section>
+    <section id="gallery">
+    <div class="gallery-head">
+      <h2>交互式同色系四引擎对照画廊</h2>
+      <div class="picker">
+        <label for="choice">选择图谱</label>
+        <select id="choice"><option value="anatomical-mni152">Harvard–Oxford 139 · 实拍</option>
+<option value="aal3">AAL3 166 · 实拍</option>
+<option value="schaefer100">Schaefer 100 · 实拍</option>
+<option value="glasser360">HCP-MMP1.0 Glasser 360 · 实拍</option>
+<option value="brainnetome246">Brainnetome 246 · 实拍</option>
+<option value="mouse-ccfv3">Mouse Allen CCFv3 · 实拍</option>
+<option value="macaque-nmt2">Macaque NMT v2.1 · 实拍</option>
+<option value="schaefer200">Schaefer 200</option>
+<option value="destrieux2009">Destrieux 2009</option>
+<option value="desikan-killiany">Desikan–Killiany</option>
+<option value="brodmann">Brodmann</option>
+<option value="hcp1065-tracts">HCP-1065 白质纤维束</option></select>
+        <button data-step="-1" aria-label="上一套">←</button>
+        <button data-step="1" aria-label="下一套">→</button>
+      </div>
+    </div>
+    <article class="panel" id="plate-anatomical-mni152" >
+        <h3>Harvard–Oxford 139<span class="subtitle">同色系多视角 3D 与多切片实拍对照</span></h3>
+    <div class="legend">
+      <div>
+        <i style="background: #3B6CF6" aria-hidden="true"></i>
+        <div><code>#3B6CF6</code> <b>左侧海马</b>
+          <small>(Left Hippocampus, ID 109)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #E05A47" aria-hidden="true"></i>
+        <div><code>#E05A47</code> <b>右侧中央前回</b>
+          <small>(Right Precentral Gyrus, ID 14)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #1FA97C" aria-hidden="true"></i>
+        <div><code>#1FA97C</code> <b>左侧额下回三角部</b>
+          <small>(Left IFG pars triangularis, ID 9)</small>
+        </div>
+      </div>
+    </div>
+    <p class="orientation">三款软件使用同一套底层 .nii.gz，固定 RGB 配色 100% 一致
+      （#3B6CF6 / #E05A47 / #1FA97C，100% 不透明像素实测通过）。
+      MRIcroGL 与 FSLeyes 加载从图谱提取的脑区掩膜，轴向和冠状切片采用放射学视角（R 在左、L 在右）。
+      点击任意图片可高清放大。</p>
+    <figure class="four-views">
+      <figcaption><b>3D_brain 四视角立体实拍</b><small>左外侧 · 右外侧 · 背侧俯视 · 3/4 立体透视</small></figcaption>
+      <button class="zoom" aria-label="放大 Harvard–Oxford 139 · 3D_brain 四视角立体实拍">
+    <img src="./verify-assets/anatomical-mni152-unified_3d.webp" alt="Harvard–Oxford 139 · 3D_brain 四视角立体实拍">
+  </button>
+    </figure>
+    <div class="viewers">
+      <figure>
+        <figcaption><b>MRIcroGL 同色系 12 层多切面灯箱</b>
+          <small>6 轴向 + 4 冠状 + 2 矢状</small>
+          <small><span>轴向 Z　-18 至 66 mm</span> · <span>冠状 Y　-24 至 30 mm</span> · <span>矢状 X　-52 至 40 mm</span></small>
+        </figcaption>
+        <div>
+          <button class="zoom" aria-label="放大 Harvard–Oxford 139 · MRIcroGL 同色系 12 层多切面灯箱">
+    <img src="./verify-assets/anatomical-mni152-unified_mricrogl.webp" alt="Harvard–Oxford 139 · MRIcroGL 同色系 12 层多切面灯箱">
+  </button>
+          <div class="positions">
+    <b>按位置对照切片</b>
+    <small>两款软件共用 10 个切面。按从左到右、从上到下的顺序，在各自切面内从 1 开始编号。</small>
+    <table>
+      <caption>轴向 Z · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-18</td>
+<td>4.909</td>
+<td>12.545</td>
+<td>50.727</td>
+<td>58.364</td>
+<td>66</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>4</td>
+<td>5</td>
+<td>10</td>
+<td>11</td>
+<td>12</td>
+      </tr></tbody>
+    </table>
+<table>
+      <caption>冠状 Y · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-24</td>
+<td>-13.2</td>
+<td>-2.4</td>
+<td>30</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>2</td>
+<td>3</td>
+<td>6</td>
+      </tr></tbody>
+    </table>
+    <small>矢状 X 仅见于 MRIcroGL，两层分别为 -52、40 mm。</small>
+  </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>FSLeyes 0.34.2 同色系 18 层多切面灯箱</b>
+          <small>12 轴向 + 6 冠状 · FSL 6.0.4 无头实拍</small>
+          <small><span>轴向 Z　-18 至 66 mm</span> · <span>冠状 Y　-24 至 30 mm</span></small>
+        </figcaption>
+        <button class="zoom" aria-label="放大 Harvard–Oxford 139 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+    <img src="./verify-assets/anatomical-mni152-unified_fsleyes.webp" alt="Harvard–Oxford 139 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+  </button>
+      </figure>
+    </div>
+        <h3>Harvard–Oxford 解剖组合 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Harvard–Oxford 139 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/anatomical-mni152-triptychs.webp" alt="Harvard–Oxford 139 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果、RGB 像素计数</summary>
+    <p>按原编号反向映射，皮层按左右拆分，皮层下只保留 4–11 和 15–21。三层分开计数。</p>
+    <p>dims 91 × 109 × 91 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                   -2                     0                     0                    90
+                    0                     2                     0                  -126
+                    0                     0                     2                   -72
+                    0                     0                     0                     1</pre><small>fslmaths / fslstats · 皮层 · 差异体素 0
+        · 0.000000 mm³ · 范围 [0, 0]</small>
+<small>fslmaths / fslstats · 皮层下 · 差异体素 0
+        · 0.000000 mm³ · 范围 [0, 0]</small>
+<small>fslmaths / fslstats · 小脑 · 差异体素 0
+        · 0.000000 mm³ · 范围 [0, 0]</small>
+    <h3>原始截图中的固定 RGB 像素数</h3>
+    <p>统计不透明度设为 100% 时与各色值完全相同的像素，不计图例。
+      光照、边缘混色和缩放会影响像素值。网页使用压缩的 WebP，计数以原始 PNG 为准。
+      像素数不能换算成脑区体积。</p>
+    <div class="scroll"><table class="numbers">
+      <thead><tr><th>实拍范围</th><th>#3B6CF6</th>
+<th>#E05A47</th>
+<th>#1FA97C</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">3D_brain 四视角</th>
+        <td>3,636</td>
+<td>11,540</td>
+<td>2,402</td>
+      </tr>
+<tr>
+        <th scope="row">MRIcroGL 全部切片</th>
+        <td>5,400</td>
+<td>40,488</td>
+<td>8,824</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 轴向</th>
+        <td>1,336</td>
+<td>8,215</td>
+<td>1,403</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 冠状</th>
+        <td>2,510</td>
+<td>21,860</td>
+<td>2,767</td>
+      </tr></tbody>
+    </table></div>
+  </details>
+      </article>
+<article class="panel" id="plate-aal3" hidden>
+        <h3>AAL3 166<span class="subtitle">同色系多视角 3D 与多切片实拍对照</span></h3>
+    <div class="legend">
+      <div>
+        <i style="background: #3B6CF6" aria-hidden="true"></i>
+        <div><code>#3B6CF6</code> <b>左侧海马</b>
+          <small>(Hippocampus_L, ID 41)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #E05A47" aria-hidden="true"></i>
+        <div><code>#E05A47</code> <b>右侧中央前回</b>
+          <small>(Precentral_R, ID 2)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #1FA97C" aria-hidden="true"></i>
+        <div><code>#1FA97C</code> <b>左侧角回</b>
+          <small>(Angular_L, ID 69)</small>
+        </div>
+      </div>
+    </div>
+    <p class="orientation">三款软件使用同一套底层 .nii.gz，固定 RGB 配色 100% 一致
+      （#3B6CF6 / #E05A47 / #1FA97C，100% 不透明像素实测通过）。
+      MRIcroGL 与 FSLeyes 加载从图谱提取的脑区掩膜，轴向和冠状切片采用放射学视角（R 在左、L 在右）。
+      点击任意图片可高清放大。</p>
+    <figure class="four-views">
+      <figcaption><b>3D_brain 四视角立体实拍</b><small>左外侧 · 右外侧 · 背侧俯视 · 3/4 立体透视</small></figcaption>
+      <button class="zoom" aria-label="放大 AAL3 166 · 3D_brain 四视角立体实拍">
+    <img src="./verify-assets/aal3-unified_3d.webp" alt="AAL3 166 · 3D_brain 四视角立体实拍">
+  </button>
+    </figure>
+    <div class="viewers">
+      <figure>
+        <figcaption><b>MRIcroGL 同色系 12 层多切面灯箱</b>
+          <small>6 轴向 + 4 冠状 + 2 矢状</small>
+          <small><span>轴向 Z　-20 至 64 mm</span> · <span>冠状 Y　-62 至 4 mm</span> · <span>矢状 X　-30 至 42 mm</span></small>
+        </figcaption>
+        <div>
+          <button class="zoom" aria-label="放大 AAL3 166 · MRIcroGL 同色系 12 层多切面灯箱">
+    <img src="./verify-assets/aal3-unified_mricrogl.webp" alt="AAL3 166 · MRIcroGL 同色系 12 层多切面灯箱">
+  </button>
+          <div class="positions">
+    <b>按位置对照切片</b>
+    <small>两款软件共用 10 个切面。按从左到右、从上到下的顺序，在各自切面内从 1 开始编号。</small>
+    <table>
+      <caption>轴向 Z · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-20</td>
+<td>-12.364</td>
+<td>33.455</td>
+<td>41.091</td>
+<td>48.727</td>
+<td>64</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>2</td>
+<td>8</td>
+<td>9</td>
+<td>10</td>
+<td>12</td>
+      </tr></tbody>
+    </table>
+<table>
+      <caption>冠状 Y · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-62</td>
+<td>-35.6</td>
+<td>-9.2</td>
+<td>4</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>3</td>
+<td>5</td>
+<td>6</td>
+      </tr></tbody>
+    </table>
+    <small>矢状 X 仅见于 MRIcroGL，两层分别为 -30、42 mm。</small>
+  </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>FSLeyes 0.34.2 同色系 18 层多切面灯箱</b>
+          <small>12 轴向 + 6 冠状 · FSL 6.0.4 无头实拍</small>
+          <small><span>轴向 Z　-20 至 64 mm</span> · <span>冠状 Y　-62 至 4 mm</span></small>
+        </figcaption>
+        <button class="zoom" aria-label="放大 AAL3 166 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+    <img src="./verify-assets/aal3-unified_fsleyes.webp" alt="AAL3 166 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+  </button>
+      </figure>
+    </div>
+        <h3>AAL3 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 AAL3 166 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/aal3-triptychs.webp" alt="AAL3 166 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果、RGB 像素计数</summary>
+    <p>直接比较上游与发布文件的原网格标签。</p>
+    <p>dims 91 × 109 × 91 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                   -2                     0                     0                    90
+                    0                     2                     0                  -126
+                    0                     0                     2                   -72
+                    0                     0                     0                     1</pre><small>fslmaths / fslstats · aal3 · 差异体素 0
+        · 0.000000 mm³ · 范围 [0, 0]</small>
+    <h3>原始截图中的固定 RGB 像素数</h3>
+    <p>统计不透明度设为 100% 时与各色值完全相同的像素，不计图例。
+      光照、边缘混色和缩放会影响像素值。网页使用压缩的 WebP，计数以原始 PNG 为准。
+      像素数不能换算成脑区体积。</p>
+    <div class="scroll"><table class="numbers">
+      <thead><tr><th>实拍范围</th><th>#3B6CF6</th>
+<th>#E05A47</th>
+<th>#1FA97C</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">3D_brain 四视角</th>
+        <td>6,346</td>
+<td>9,483</td>
+<td>4,870</td>
+      </tr>
+<tr>
+        <th scope="row">MRIcroGL 全部切片</th>
+        <td>12,188</td>
+<td>33,428</td>
+<td>10,904</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 轴向</th>
+        <td>2,197</td>
+<td>6,770</td>
+<td>2,781</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 冠状</th>
+        <td>4,960</td>
+<td>14,636</td>
+<td>3,991</td>
+      </tr></tbody>
+    </table></div>
+  </details>
+      </article>
+<article class="panel" id="plate-schaefer100" hidden>
+        <h3>Schaefer 100<span class="subtitle">同色系多视角 3D 与多切片实拍对照</span></h3>
+    <div class="legend">
+      <div>
+        <i style="background: #3B6CF6" aria-hidden="true"></i>
+        <div><code>#3B6CF6</code> <b>左侧背外侧前额叶控制区</b>
+          <small>(7Networks_LH_Cont_PFCl_1, ID 35)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #E05A47" aria-hidden="true"></i>
+        <div><code>#E05A47</code> <b>右侧躯体运动皮层</b>
+          <small>(7Networks_RH_SomMot_1, ID 59)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #1FA97C" aria-hidden="true"></i>
+        <div><code>#1FA97C</code> <b>左侧初级视觉区</b>
+          <small>(7Networks_LH_Vis_1, ID 1)</small>
+        </div>
+      </div>
+    </div>
+    <p class="orientation">三款软件使用同一套底层 .nii.gz，固定 RGB 配色 100% 一致
+      （#3B6CF6 / #E05A47 / #1FA97C，100% 不透明像素实测通过）。
+      MRIcroGL 与 FSLeyes 加载从图谱提取的脑区掩膜，轴向和冠状切片采用放射学视角（R 在左、L 在右）。
+      点击任意图片可高清放大。</p>
+    <figure class="four-views">
+      <figcaption><b>3D_brain 四视角立体实拍</b><small>左外侧 · 右外侧 · 背侧俯视 · 3/4 立体透视</small></figcaption>
+      <button class="zoom" aria-label="放大 Schaefer 100 · 3D_brain 四视角立体实拍">
+    <img src="./verify-assets/schaefer100-unified_3d.webp" alt="Schaefer 100 · 3D_brain 四视角立体实拍">
+  </button>
+    </figure>
+    <div class="viewers">
+      <figure>
+        <figcaption><b>MRIcroGL 同色系 12 层多切面灯箱</b>
+          <small>6 轴向 + 4 冠状 + 2 矢状</small>
+          <small><span>轴向 Z　-24 至 32 mm</span> · <span>冠状 Y　-38 至 38 mm</span> · <span>矢状 X　-34 至 48 mm</span></small>
+        </figcaption>
+        <div>
+          <button class="zoom" aria-label="放大 Schaefer 100 · MRIcroGL 同色系 12 层多切面灯箱">
+    <img src="./verify-assets/schaefer100-unified_mricrogl.webp" alt="Schaefer 100 · MRIcroGL 同色系 12 层多切面灯箱">
+  </button>
+          <div class="positions">
+    <b>按位置对照切片</b>
+    <small>两款软件共用 10 个切面。按从左到右、从上到下的顺序，在各自切面内从 1 开始编号。</small>
+    <table>
+      <caption>轴向 Z · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-24</td>
+<td>-13.818</td>
+<td>6.545</td>
+<td>11.636</td>
+<td>21.818</td>
+<td>32</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>3</td>
+<td>7</td>
+<td>8</td>
+<td>10</td>
+<td>12</td>
+      </tr></tbody>
+    </table>
+<table>
+      <caption>冠状 Y · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-38</td>
+<td>-22.8</td>
+<td>22.8</td>
+<td>38</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>2</td>
+<td>5</td>
+<td>6</td>
+      </tr></tbody>
+    </table>
+    <small>矢状 X 仅见于 MRIcroGL，两层分别为 -34、48 mm。</small>
+  </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>FSLeyes 0.34.2 同色系 18 层多切面灯箱</b>
+          <small>12 轴向 + 6 冠状 · FSL 6.0.4 无头实拍</small>
+          <small><span>轴向 Z　-24 至 32 mm</span> · <span>冠状 Y　-38 至 38 mm</span></small>
+        </figcaption>
+        <button class="zoom" aria-label="放大 Schaefer 100 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+    <img src="./verify-assets/schaefer100-unified_fsleyes.webp" alt="Schaefer 100 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+  </button>
+      </figure>
+    </div>
+        <h3>Schaefer 100 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Schaefer 100 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/schaefer100-triptychs.webp" alt="Schaefer 100 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果、RGB 像素计数</summary>
+    <p>直接比较上游与发布文件的原网格标签。</p>
+    <p>dims 91 × 109 × 91 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                   -2                     0                     0                    90
+                    0                     2                     0                  -126
+                    0                     0                     2                   -72
+                    0                     0                     0                     1</pre><small>fslmaths / fslstats · schaefer100 · 差异体素 0
+        · 0.000000 mm³ · 范围 [0, 0]</small>
+    <h3>原始截图中的固定 RGB 像素数</h3>
+    <p>统计不透明度设为 100% 时与各色值完全相同的像素，不计图例。
+      光照、边缘混色和缩放会影响像素值。网页使用压缩的 WebP，计数以原始 PNG 为准。
+      像素数不能换算成脑区体积。</p>
+    <div class="scroll"><table class="numbers">
+      <thead><tr><th>实拍范围</th><th>#3B6CF6</th>
+<th>#E05A47</th>
+<th>#1FA97C</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">3D_brain 四视角</th>
+        <td>5,365</td>
+<td>10,979</td>
+<td>5,747</td>
+      </tr>
+<tr>
+        <th scope="row">MRIcroGL 全部切片</th>
+        <td>23,004</td>
+<td>16,084</td>
+<td>10,492</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 轴向</th>
+        <td>6,420</td>
+<td>5,512</td>
+<td>2,548</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 冠状</th>
+        <td>6,193</td>
+<td>5,592</td>
+<td>3,244</td>
+      </tr></tbody>
+    </table></div>
+  </details>
+      </article>
+<article class="panel" id="plate-glasser360" hidden>
+        <h3>HCP-MMP1.0 Glasser 360<span class="subtitle">同色系多视角 3D 与多切片实拍对照</span></h3>
+    <div class="legend">
+      <div>
+        <i style="background: #3B6CF6" aria-hidden="true"></i>
+        <div><code>#3B6CF6</code> <b>左侧额下皮层 44 区 (Broca)</b>
+          <small>(L_44, ID 74)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #E05A47" aria-hidden="true"></i>
+        <div><code>#E05A47</code> <b>右侧初级视觉皮层 (V1)</b>
+          <small>(R_V1, ID 181)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #1FA97C" aria-hidden="true"></i>
+        <div><code>#1FA97C</code> <b>左侧海马 (H)</b>
+          <small>(L_H, ID 120)</small>
+        </div>
+      </div>
+    </div>
+    <p class="orientation">三款软件使用同一套底层 .nii.gz，固定 RGB 配色 100% 一致
+      （#3B6CF6 / #E05A47 / #1FA97C，100% 不透明像素实测通过）。
+      MRIcroGL 与 FSLeyes 加载从图谱提取的脑区掩膜，轴向和冠状切片采用放射学视角（R 在左、L 在右）。
+      点击任意图片可高清放大。</p>
+    <figure class="four-views">
+      <figcaption><b>3D_brain 四视角立体实拍</b><small>左外侧 · 右外侧 · 背侧俯视 · 3/4 立体透视</small></figcaption>
+      <button class="zoom" aria-label="放大 HCP-MMP1.0 Glasser 360 · 3D_brain 四视角立体实拍">
+    <img src="./verify-assets/glasser360-unified_3d.webp" alt="HCP-MMP1.0 Glasser 360 · 3D_brain 四视角立体实拍">
+  </button>
+    </figure>
+    <div class="viewers">
+      <figure>
+        <figcaption><b>MRIcroGL 同色系 12 层多切面灯箱</b>
+          <small>6 轴向 + 4 冠状 + 2 矢状</small>
+          <small><span>轴向 Z　-22 至 18 mm</span> · <span>冠状 Y　-74 至 16 mm</span> · <span>矢状 X　-54 至 4 mm</span></small>
+        </figcaption>
+        <div>
+          <button class="zoom" aria-label="放大 HCP-MMP1.0 Glasser 360 · MRIcroGL 同色系 12 层多切面灯箱">
+    <img src="./verify-assets/glasser360-unified_mricrogl.webp" alt="HCP-MMP1.0 Glasser 360 · MRIcroGL 同色系 12 层多切面灯箱">
+  </button>
+          <div class="positions">
+    <b>按位置对照切片</b>
+    <small>两款软件共用 10 个切面。按从左到右、从上到下的顺序，在各自切面内从 1 开始编号。</small>
+    <table>
+      <caption>轴向 Z · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-22</td>
+<td>-18.364</td>
+<td>3.455</td>
+<td>7.091</td>
+<td>10.727</td>
+<td>18</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>2</td>
+<td>8</td>
+<td>9</td>
+<td>10</td>
+<td>12</td>
+      </tr></tbody>
+    </table>
+<table>
+      <caption>冠状 Y · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-74</td>
+<td>-38</td>
+<td>-20</td>
+<td>16</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>3</td>
+<td>4</td>
+<td>6</td>
+      </tr></tbody>
+    </table>
+    <small>矢状 X 仅见于 MRIcroGL，两层分别为 -54、4 mm。</small>
+  </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>FSLeyes 0.34.2 同色系 18 层多切面灯箱</b>
+          <small>12 轴向 + 6 冠状 · FSL 6.0.4 无头实拍</small>
+          <small><span>轴向 Z　-22 至 18 mm</span> · <span>冠状 Y　-74 至 16 mm</span></small>
+        </figcaption>
+        <button class="zoom" aria-label="放大 HCP-MMP1.0 Glasser 360 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+    <img src="./verify-assets/glasser360-unified_fsleyes.webp" alt="HCP-MMP1.0 Glasser 360 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+  </button>
+      </figure>
+    </div>
+        <h3>Glasser 360 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 HCP-MMP1.0 Glasser 360 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/glasser360-triptychs.webp" alt="HCP-MMP1.0 Glasser 360 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果、RGB 像素计数</summary>
+    <p>按 2009c 来源假设投影至 NLin6。右半球编号从 1001–1180 改为 181–360。</p>
+    <p>dims 91 × 109 × 91 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                   -2                     0                     0                    90
+                    0                     2                     0                  -126
+                    0                     0                     2                   -72
+                    0                     0                     0                     1</pre><p>2009c → NLin6 · T1 相关 r = 0.9112 ·
+      Brain Mask Dice = 0.9729 ·
+      Jacobian 行列式 0.5865–1.9418。
+      往返平均误差从 NLin6 出发为 3.4 × 10⁻⁸ mm，从 2009c 出发为
+      0.0092 mm。</p>
+    <h3>原始截图中的固定 RGB 像素数</h3>
+    <p>统计不透明度设为 100% 时与各色值完全相同的像素，不计图例。
+      光照、边缘混色和缩放会影响像素值。网页使用压缩的 WebP，计数以原始 PNG 为准。
+      像素数不能换算成脑区体积。</p>
+    <div class="scroll"><table class="numbers">
+      <thead><tr><th>实拍范围</th><th>#3B6CF6</th>
+<th>#E05A47</th>
+<th>#1FA97C</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">3D_brain 四视角</th>
+        <td>391</td>
+<td>5,131</td>
+<td>5,284</td>
+      </tr>
+<tr>
+        <th scope="row">MRIcroGL 全部切片</th>
+        <td>6,948</td>
+<td>22,624</td>
+<td>5,732</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 轴向</th>
+        <td>1,254</td>
+<td>7,658</td>
+<td>2,287</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 冠状</th>
+        <td>1,845</td>
+<td>2,725</td>
+<td>1,989</td>
+      </tr></tbody>
+    </table></div>
+  </details>
+      </article>
+<article class="panel" id="plate-brainnetome246" hidden>
+        <h3>Brainnetome 246<span class="subtitle">同色系多视角 3D 与多切片实拍对照</span></h3>
+    <div class="legend">
+      <div>
+        <i style="background: #3B6CF6" aria-hidden="true"></i>
+        <div><code>#3B6CF6</code> <b>左侧吻侧海马</b>
+          <small>(Hipp_L_2_1, ID 215)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #E05A47" aria-hidden="true"></i>
+        <div><code>#E05A47</code> <b>右侧中央前回 · 头面部4区</b>
+          <small>(PrG_R_6_1, ID 54)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #1FA97C" aria-hidden="true"></i>
+        <div><code>#1FA97C</code> <b>左侧楔前叶 · 内侧7区</b>
+          <small>(PCun_L_4_1, ID 147)</small>
+        </div>
+      </div>
+    </div>
+    <p class="orientation">三款软件使用同一套底层 .nii.gz，固定 RGB 配色 100% 一致
+      （#3B6CF6 / #E05A47 / #1FA97C，100% 不透明像素实测通过）。
+      MRIcroGL 与 FSLeyes 加载从图谱提取的脑区掩膜，轴向和冠状切片采用放射学视角（R 在左、L 在右）。
+      点击任意图片可高清放大。</p>
+    <figure class="four-views">
+      <figcaption><b>3D_brain 四视角立体实拍</b><small>左外侧 · 右外侧 · 背侧俯视 · 3/4 立体透视</small></figcaption>
+      <button class="zoom" aria-label="放大 Brainnetome 246 · 3D_brain 四视角立体实拍">
+    <img src="./verify-assets/brainnetome246-unified_3d.webp" alt="Brainnetome 246 · 3D_brain 四视角立体实拍">
+  </button>
+    </figure>
+    <div class="viewers">
+      <figure>
+        <figcaption><b>MRIcroGL 同色系 12 层多切面灯箱</b>
+          <small>6 轴向 + 4 冠状 + 2 矢状</small>
+          <small><span>轴向 Z　-22 至 50 mm</span> · <span>冠状 Y　-58 至 -4 mm</span> · <span>矢状 X　-20 至 58 mm</span></small>
+        </figcaption>
+        <div>
+          <button class="zoom" aria-label="放大 Brainnetome 246 · MRIcroGL 同色系 12 层多切面灯箱">
+    <img src="./verify-assets/brainnetome246-unified_mricrogl.webp" alt="Brainnetome 246 · MRIcroGL 同色系 12 层多切面灯箱">
+  </button>
+          <div class="positions">
+    <b>按位置对照切片</b>
+    <small>两款软件共用 10 个切面。按从左到右、从上到下的顺序，在各自切面内从 1 开始编号。</small>
+    <table>
+      <caption>轴向 Z · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-22</td>
+<td>-15.455</td>
+<td>23.818</td>
+<td>30.364</td>
+<td>36.909</td>
+<td>50</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>2</td>
+<td>8</td>
+<td>9</td>
+<td>10</td>
+<td>12</td>
+      </tr></tbody>
+    </table>
+<table>
+      <caption>冠状 Y · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-58</td>
+<td>-25.6</td>
+<td>-14.8</td>
+<td>-4</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>4</td>
+<td>5</td>
+<td>6</td>
+      </tr></tbody>
+    </table>
+    <small>矢状 X 仅见于 MRIcroGL，两层分别为 -20、58 mm。</small>
+  </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>FSLeyes 0.34.2 同色系 18 层多切面灯箱</b>
+          <small>12 轴向 + 6 冠状 · FSL 6.0.4 无头实拍</small>
+          <small><span>轴向 Z　-22 至 50 mm</span> · <span>冠状 Y　-58 至 -4 mm</span></small>
+        </figcaption>
+        <button class="zoom" aria-label="放大 Brainnetome 246 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+    <img src="./verify-assets/brainnetome246-unified_fsleyes.webp" alt="Brainnetome 246 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+  </button>
+      </figure>
+    </div>
+        <h3>Brainnetome 246 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Brainnetome 246 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/brainnetome246-triptychs.webp" alt="Brainnetome 246 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果、RGB 像素计数</summary>
+    <p>以最近邻插值对齐至 2 mm，保留编号 1–246。</p>
+    <p>dims 91 × 109 × 91 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                   -2                     0                     0                    90
+                    0                     2                     0                  -126
+                    0                     0                     2                   -72
+                    0                     0                     0                     1</pre><p>原网格至发布版的分区质心偏移，均值 0.2983 mm，
+      最大 1.2975 mm。对齐后的参照与发布版质心偏移为 0 mm。</p>
+    <h3>原始截图中的固定 RGB 像素数</h3>
+    <p>统计不透明度设为 100% 时与各色值完全相同的像素，不计图例。
+      光照、边缘混色和缩放会影响像素值。网页使用压缩的 WebP，计数以原始 PNG 为准。
+      像素数不能换算成脑区体积。</p>
+    <div class="scroll"><table class="numbers">
+      <thead><tr><th>实拍范围</th><th>#3B6CF6</th>
+<th>#E05A47</th>
+<th>#1FA97C</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">3D_brain 四视角</th>
+        <td>2,672</td>
+<td>1,704</td>
+<td>1,188</td>
+      </tr>
+<tr>
+        <th scope="row">MRIcroGL 全部切片</th>
+        <td>8,948</td>
+<td>8,312</td>
+<td>4,208</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 轴向</th>
+        <td>1,308</td>
+<td>1,372</td>
+<td>958</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 冠状</th>
+        <td>2,996</td>
+<td>2,564</td>
+<td>1,936</td>
+      </tr></tbody>
+    </table></div>
+  </details>
+      </article>
+<article class="panel" id="plate-mouse-ccfv3" hidden>
+        <h3>Mouse Allen CCFv3<span class="subtitle">同色系多视角 3D 与多切片实拍对照</span></h3>
+    <div class="legend">
+      <div>
+        <i style="background: #3B6CF6" aria-hidden="true"></i>
+        <div><code>#3B6CF6</code> <b>左侧海马 CA1 区</b>
+          <small>(L_CA1, ID 55)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #E05A47" aria-hidden="true"></i>
+        <div><code>#E05A47</code> <b>右侧初级运动皮层 (M1)</b>
+          <small>(R_MOp, ID 4)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #1FA97C" aria-hidden="true"></i>
+        <div><code>#1FA97C</code> <b>左侧初级视觉皮层 (V1)</b>
+          <small>(L_VISp, ID 19)</small>
+        </div>
+      </div>
+    </div>
+    <p class="orientation">三款软件使用同一套底层 .nii.gz，固定 RGB 配色 100% 一致
+      （#3B6CF6 / #E05A47 / #1FA97C，100% 不透明像素实测通过）。
+      MRIcroGL 与 FSLeyes 加载从图谱提取的脑区掩膜，轴向和冠状切片采用放射学视角（R 在左、L 在右）。
+      点击任意图片可高清放大。</p>
+    <figure class="four-views">
+      <figcaption><b>3D_brain 四视角立体实拍</b><small>左外侧 · 右外侧 · 背侧俯视 · 3/4 立体透视</small></figcaption>
+      <button class="zoom" aria-label="放大 Mouse Allen CCFv3 · 3D_brain 四视角立体实拍">
+    <img src="./verify-assets/mouse-ccfv3-unified_3d.webp" alt="Mouse Allen CCFv3 · 3D_brain 四视角立体实拍">
+  </button>
+    </figure>
+    <div class="viewers">
+      <figure>
+        <figcaption><b>MRIcroGL 同色系 12 层多切面灯箱</b>
+          <small>6 轴向 + 4 冠状 + 2 矢状</small>
+          <small><span>轴向 Z　-5.368 至 -0.268 mm</span> · <span>冠状 Y　-4.1 至 1.5 mm</span> · <span>矢状 X　-2.9 至 2.7 mm</span></small>
+        </figcaption>
+        <div>
+          <button class="zoom" aria-label="放大 Mouse Allen CCFv3 · MRIcroGL 同色系 12 层多切面灯箱">
+    <img src="./verify-assets/mouse-ccfv3-unified_mricrogl.webp" alt="Mouse Allen CCFv3 · MRIcroGL 同色系 12 层多切面灯箱">
+  </button>
+          <div class="positions">
+    <b>按位置对照切片</b>
+    <small>两款软件共用 10 个切面。按从左到右、从上到下的顺序，在各自切面内从 1 开始编号。</small>
+    <table>
+      <caption>轴向 Z · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-5.368</td>
+<td>-2.123</td>
+<td>-1.659</td>
+<td>-1.195</td>
+<td>-0.732</td>
+<td>-0.268</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>8</td>
+<td>9</td>
+<td>10</td>
+<td>11</td>
+<td>12</td>
+      </tr></tbody>
+    </table>
+<table>
+      <caption>冠状 Y · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-4.1</td>
+<td>-2.98</td>
+<td>0.38</td>
+<td>1.5</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>2</td>
+<td>5</td>
+<td>6</td>
+      </tr></tbody>
+    </table>
+    <small>矢状 X 仅见于 MRIcroGL，两层分别为 -2.9、2.7 mm。</small>
+  </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>FSLeyes 0.34.2 同色系 18 层多切面灯箱</b>
+          <small>12 轴向 + 6 冠状 · FSL 6.0.4 无头实拍</small>
+          <small><span>轴向 Z　-5.368 至 -0.268 mm</span> · <span>冠状 Y　-4.1 至 1.5 mm</span></small>
+        </figcaption>
+        <button class="zoom" aria-label="放大 Mouse Allen CCFv3 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+    <img src="./verify-assets/mouse-ccfv3-unified_fsleyes.webp" alt="Mouse Allen CCFv3 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+  </button>
+      </figure>
+    </div>
+        <h3>小鼠 Allen CCFv3 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Mouse Allen CCFv3 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/mouse-ccfv3-triptychs.webp" alt="Mouse Allen CCFv3 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果、RGB 像素计数</summary>
+    <p>按 Allen 结构树合并并拆分左右侧，去除 67 个零散体素后比较。</p>
+    <p>dims 114 × 132 × 80 · spacing 0.10000000149011612 × 0.10000000149011612 × 0.10000000149011612 mm
+      · max|Δaffine| = 1.9073486345888568e-7</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>  0.10000000149011612                     0                     0    -5.699999809265137
+                    0   0.10000000149011612                     0    -7.699999809265137
+                    0                     0   0.10000000149011612    -7.567999839782715
+                    0                     0                     0                     1</pre>
+    <h3>原始截图中的固定 RGB 像素数</h3>
+    <p>统计不透明度设为 100% 时与各色值完全相同的像素，不计图例。
+      光照、边缘混色和缩放会影响像素值。网页使用压缩的 WebP，计数以原始 PNG 为准。
+      像素数不能换算成脑区体积。</p>
+    <div class="scroll"><table class="numbers">
+      <thead><tr><th>实拍范围</th><th>#3B6CF6</th>
+<th>#E05A47</th>
+<th>#1FA97C</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">3D_brain 四视角</th>
+        <td>10,703</td>
+<td>7,291</td>
+<td>6,142</td>
+      </tr>
+<tr>
+        <th scope="row">MRIcroGL 全部切片</th>
+        <td>18,560</td>
+<td>24,624</td>
+<td>21,792</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 轴向</th>
+        <td>6,464</td>
+<td>7,184</td>
+<td>4,619</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 冠状</th>
+        <td>9,181</td>
+<td>8,909</td>
+<td>5,949</td>
+      </tr></tbody>
+    </table></div>
+  </details>
+      </article>
+<article class="panel" id="plate-macaque-nmt2" hidden>
+        <h3>Macaque NMT v2.1<span class="subtitle">同色系多视角 3D 与多切片实拍对照</span></h3>
+    <div class="legend">
+      <div>
+        <i style="background: #3B6CF6" aria-hidden="true"></i>
+        <div><code>#3B6CF6</code> <b>左侧海马结构</b>
+          <small>(SL_HF, ID 109)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #E05A47" aria-hidden="true"></i>
+        <div><code>#E05A47</code> <b>右侧背外侧前额叶 (dlPFC)</b>
+          <small>(CR_rostral_dlPFC, ID 66)</small>
+        </div>
+      </div>
+<div>
+        <i style="background: #1FA97C" aria-hidden="true"></i>
+        <div><code>#1FA97C</code> <b>左侧初级视觉皮层 (V1)</b>
+          <small>(CL_V1, ID 53)</small>
+        </div>
+      </div>
+    </div>
+    <p class="orientation">三款软件使用同一套底层 .nii.gz，固定 RGB 配色 100% 一致
+      （#3B6CF6 / #E05A47 / #1FA97C，100% 不透明像素实测通过）。
+      MRIcroGL 与 FSLeyes 加载从图谱提取的脑区掩膜，轴向和冠状切片采用放射学视角（R 在左、L 在右）。
+      点击任意图片可高清放大。</p>
+    <figure class="four-views">
+      <figcaption><b>3D_brain 四视角立体实拍</b><small>左外侧 · 右外侧 · 背侧俯视 · 3/4 立体透视</small></figcaption>
+      <button class="zoom" aria-label="放大 Macaque NMT v2.1 · 3D_brain 四视角立体实拍">
+    <img src="./verify-assets/macaque-nmt2-unified_3d.webp" alt="Macaque NMT v2.1 · 3D_brain 四视角立体实拍">
+  </button>
+    </figure>
+    <div class="viewers">
+      <figure>
+        <figcaption><b>MRIcroGL 同色系 12 层多切面灯箱</b>
+          <small>6 轴向 + 4 冠状 + 2 矢状</small>
+          <small><span>轴向 Z　4.625 至 30.125 mm</span> · <span>冠状 Y　-21.125 至 37.875 mm</span> · <span>矢状 X　-13.75 至 9.25 mm</span></small>
+        </figcaption>
+        <div>
+          <button class="zoom" aria-label="放大 Macaque NMT v2.1 · MRIcroGL 同色系 12 层多切面灯箱">
+    <img src="./verify-assets/macaque-nmt2-unified_mricrogl.webp" alt="Macaque NMT v2.1 · MRIcroGL 同色系 12 层多切面灯箱">
+  </button>
+          <div class="positions">
+    <b>按位置对照切片</b>
+    <small>两款软件共用 10 个切面。按从左到右、从上到下的顺序，在各自切面内从 1 开始编号。</small>
+    <table>
+      <caption>轴向 Z · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>4.625</td>
+<td>13.898</td>
+<td>16.216</td>
+<td>18.534</td>
+<td>27.807</td>
+<td>30.125</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>5</td>
+<td>6</td>
+<td>7</td>
+<td>11</td>
+<td>12</td>
+      </tr></tbody>
+    </table>
+<table>
+      <caption>冠状 Y · MRIcroGL 切片位置与 FSLeyes 层号</caption>
+      <tbody><tr><th scope="row">位置 (mm)</th>
+        <td>-21.125</td>
+<td>2.475</td>
+<td>14.275</td>
+<td>37.875</td>
+      </tr><tr><th scope="row">层号</th>
+        <td>1</td>
+<td>3</td>
+<td>4</td>
+<td>6</td>
+      </tr></tbody>
+    </table>
+    <small>矢状 X 仅见于 MRIcroGL，两层分别为 -13.75、9.25 mm。</small>
+  </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>FSLeyes 0.34.2 同色系 18 层多切面灯箱</b>
+          <small>12 轴向 + 6 冠状 · FSL 6.0.4 无头实拍</small>
+          <small><span>轴向 Z　4.625 至 30.125 mm</span> · <span>冠状 Y　-21.125 至 37.875 mm</span></small>
+        </figcaption>
+        <button class="zoom" aria-label="放大 Macaque NMT v2.1 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+    <img src="./verify-assets/macaque-nmt2-unified_fsleyes.webp" alt="Macaque NMT v2.1 · FSLeyes 0.34.2 同色系 18 层多切面灯箱">
+  </button>
+      </figure>
+    </div>
+        <h3>猕猴 NMT v2.1 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Macaque NMT v2.1 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/macaque-nmt2-triptychs.webp" alt="Macaque NMT v2.1 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果、RGB 像素计数</summary>
+    <p>合并 CHARM 四级与 SARM 三级。未收录编号 45 有 209 个体素，545 有 200 个。</p>
+    <p>dims 119 × 148 × 95 · spacing 0.5 × 0.5 × 0.5 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                  0.5                     0                     0                -29.75
+                    0                   0.5                     0               -26.625
+                    0                     0                   0.5                -7.875
+                    0                     0                     0                     1</pre>
+    <h3>原始截图中的固定 RGB 像素数</h3>
+    <p>统计不透明度设为 100% 时与各色值完全相同的像素，不计图例。
+      光照、边缘混色和缩放会影响像素值。网页使用压缩的 WebP，计数以原始 PNG 为准。
+      像素数不能换算成脑区体积。</p>
+    <div class="scroll"><table class="numbers">
+      <thead><tr><th>实拍范围</th><th>#3B6CF6</th>
+<th>#E05A47</th>
+<th>#1FA97C</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">3D_brain 四视角</th>
+        <td>12,448</td>
+<td>8,901</td>
+<td>18,185</td>
+      </tr>
+<tr>
+        <th scope="row">MRIcroGL 全部切片</th>
+        <td>15,456</td>
+<td>18,816</td>
+<td>53,632</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 轴向</th>
+        <td>3,184</td>
+<td>3,794</td>
+<td>16,387</td>
+      </tr>
+<tr>
+        <th scope="row">FSLeyes 冠状</th>
+        <td>4,481</td>
+<td>3,957</td>
+<td>14,481</td>
+      </tr></tbody>
+    </table></div>
+  </details>
+      </article>
+<article class="panel" id="plate-schaefer200" hidden>
+        
+        <h3>Schaefer 200 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Schaefer 200 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/schaefer200-triptychs.webp" alt="Schaefer 200 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果</summary>
+    <p>直接比较上游与发布文件的原网格标签。</p>
+    <p>dims 91 × 109 × 91 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                   -2                     0                     0                    90
+                    0                     2                     0                  -126
+                    0                     0                     2                   -72
+                    0                     0                     0                     1</pre><small>fslmaths / fslstats · schaefer200 · 差异体素 0
+        · 0.000000 mm³ · 范围 [0, 0]</small>
+    
+  </details>
+      </article>
+<article class="panel" id="plate-destrieux2009" hidden>
+        
+        <h3>Destrieux 2009 · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Destrieux 2009 · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/destrieux2009-triptychs.webp" alt="Destrieux 2009 · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果</summary>
+    <p>对照文件为 Nilearn 缓存中的官方侧化体积，未能重新下载 NITRC 压缩包。</p>
+    <p>dims 76 × 93 × 76 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                    2                     0                     0                   -76
+                    0                     2                     0                  -109
+                    0                     0                     2                   -64
+                    0                     0                     0                     1</pre><small>fslmaths / fslstats · destrieux2009 · 差异体素 0
+        · 0.000000 mm³ · 范围 [0, 0]</small>
+    
+  </details>
+      </article>
+<article class="panel" id="plate-desikan-killiany" hidden>
+        
+        <h3>Desikan–Killiany · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Desikan–Killiany · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/desikan-killiany-triptychs.webp" alt="Desikan–Killiany · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果</summary>
+    <p>以最近邻插值对齐至 2 mm。重采样会改变部分分区边界。</p>
+    <p>dims 91 × 109 × 91 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                   -2                     0                     0                    90
+                    0                     2                     0                  -126
+                    0                     0                     2                   -72
+                    0                     0                     0                     1</pre><p>原网格至发布版的分区质心偏移，均值 0.1841 mm，
+      最大 0.4636 mm。对齐后的参照与发布版质心偏移为 0 mm。</p>
+    
+  </details>
+      </article>
+<article class="panel" id="plate-brodmann" hidden>
+        
+        <h3>Brodmann · SimpleITK 2.4.1 逐体素差分图</h3>
+        <small class="caption">官方上游原图按本套规则生成的参照 | 3D_brain 底层 .nii.gz | 逐体素 Diff（红色标记差异）　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 Brodmann · SimpleITK 2.4.1 逐体素差分图">
+    <img src="./verify-assets/brodmann-triptychs.webp" alt="Brodmann · SimpleITK 2.4.1 逐体素差分图">
+  </button>
+        <details>
+    <summary>技术明细 · 网格、仿射矩阵与检验结果</summary>
+    <p>从 2009c 投影至 NLin6。右半球编号从 101 起减去 61。</p>
+    <p>dims 91 × 109 × 91 · spacing 2 × 2 × 2 mm
+      · max|Δaffine| = 0</p>
+    <small>4 × 4 sform 仿射矩阵 · 体素索引 → RAS 毫米坐标</small>
+    <pre>                   -2                     0                     0                    90
+                    0                     2                     0                  -126
+                    0                     0                     2                   -72
+                    0                     0                     0                     1</pre><p>2009c → NLin6 · T1 相关 r = 0.9112 ·
+      Brain Mask Dice = 0.9729 ·
+      Jacobian 行列式 0.5865–1.9418。
+      往返平均误差从 NLin6 出发为 3.4 × 10⁻⁸ mm，从 2009c 出发为
+      0.0092 mm。</p>
+    
+  </details>
+      </article>
+<article class="panel" id="plate-hcp1065-tracts" hidden>
+        
+        <h3>HCP-1065 白质纤维束 · 流线与玻璃脑三视图</h3>
+        <small class="caption">轴向、冠状、矢状正交投影。33 / 278,284 采样点（0.012%）轻度超出玻璃脑包围盒，最大约 1.50 mm。　点击图片放大 · Esc 关闭</small>
+        <button class="zoom" aria-label="放大 HCP-1065 白质纤维束 · 流线与玻璃脑三视图">
+    <img src="./verify-assets/hcp1065-tracts-triptychs.webp" alt="HCP-1065 白质纤维束 · 流线与玻璃脑三视图">
+  </button>
+        <details><summary>流线计数与空间包围盒</summary>
+      <p>上游 315,995 条流线，发布版保留 9,844 条。
+        31 条流线含越界点，仅前后轴越界，最大 1.5005732998251915 mm。
+        此项未逐点重建原始纤维追踪。</p></details>
+      </article>
+  </section>
+    <section id="probes">
+    <h2>2,480 点跨引擎坐标盲测</h2>
+    <p>SimpleITK 2.4.1 预先生成物理坐标与参照答案。
+      Node.js 调用网页实际使用的 <code>src/volume.js</code> 和
+      <code>src/coordinate-search.js</code>，按坐标独立读取体素索引和各层标签，再比对答案。</p>
+    <p>每套取 200 个随机前景点、10 个边界点、10 个背景点，另加人脑每套 6 个、动物脑每套 3 个地标。
+      随机种子为 20261213。左右翻转检查限有侧别的地标，核对物理坐标符号及命中标签的侧别。</p>
+    <small class="compact">左右滑动表格查看全部指标</small>
+    <div class="panel scroll">
+      <table class="numbers">
+        <thead><tr><th>体积图谱</th><th>点数</th><th>地标</th><th>体素误差</th>
+          <th>标签误差</th><th>左右翻转</th><th>一致率</th></tr></thead>
+        <tbody><tr><th scope="row">Schaefer 100</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">Schaefer 200</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">AAL3</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">Destrieux 2009</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">Harvard–Oxford 解剖组合</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">Brainnetome 246</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">Desikan–Killiany</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">Glasser 360</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">Brodmann</th><td>226</td>
+            <td>6</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">小鼠 Allen CCFv3</th><td>223</td>
+            <td>3</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr>
+<tr><th scope="row">猕猴 NMT v2.1</th><td>223</td>
+            <td>3</td><td>0</td>
+            <td>0</td><td>0</td>
+            <td>100.000%</td></tr></tbody>
+        <tfoot><tr><th>合计 · 11 套</th><td>2,480</td>
+          <td>60</td><td>0</td><td>0</td><td>0</td><td>100.000%</td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <details><summary>地标抽查 · 查看坐标、体素索引与实际脑区名称</summary>
+      <p>坐标单位为 mm，各图谱采用总表所列空间。索引从 0 开始，ID 0 表示背景。
+        表中列出实际采样名称，完整地标见审计数据。</p>
+      <small class="compact">左右滑动表格查看全部地标数据</small>
+      <div class="panel scroll"><table class="landmarks">
+        <thead><tr><th>图谱</th><th>物理坐标</th><th>SimpleITK 索引 / ID</th>
+          <th>JS 索引 / ID</th><th>实际命中</th></tr></thead>
+        <tbody><tr>
+    <th scope="row">Schaefer 100</th>
+    <td>-48, 18, 18</td>
+    <td>69, 72, 45 / 0</td>
+    <td>69, 72, 45 / 0</td>
+    <td>背景，未命中</td>
+  </tr>
+<tr>
+    <th scope="row">Schaefer 100</th>
+    <td>46, -60, 36</td>
+    <td>22, 33, 54 / 90</td>
+    <td>22, 33, 54 / 90</td>
+    <td>7Networks_RH_Default_Par_1</td>
+  </tr>
+<tr>
+    <th scope="row">Schaefer 100</th>
+    <td>-38, -22, 56</td>
+    <td>64, 52, 64 / 14</td>
+    <td>64, 52, 64 / 14</td>
+    <td>7Networks_LH_SomMot_5</td>
+  </tr>
+<tr>
+    <th scope="row">Schaefer 200</th>
+    <td>46, -60, 36</td>
+    <td>22, 33, 54 / 183</td>
+    <td>22, 33, 54 / 183</td>
+    <td>Right · Default mode Par_2</td>
+  </tr>
+<tr>
+    <th scope="row">Schaefer 200</th>
+    <td>-38, -22, 56</td>
+    <td>64, 52, 64 / 26</td>
+    <td>64, 52, 64 / 26</td>
+    <td>Left · Somatomotor 12</td>
+  </tr>
+<tr>
+    <th scope="row">AAL3</th>
+    <td>-48, 18, 18</td>
+    <td>69, 72, 45 / 9</td>
+    <td>69, 72, 45 / 9</td>
+    <td>Left Inferior frontal gyrus, triangular part</td>
+  </tr>
+<tr>
+    <th scope="row">AAL3</th>
+    <td>-26, -20, -16</td>
+    <td>58, 53, 28 / 41</td>
+    <td>58, 53, 28 / 41</td>
+    <td>Left Hippocampus</td>
+  </tr>
+<tr>
+    <th scope="row">Destrieux 2009</th>
+    <td>46, -60, 36</td>
+    <td>61, 25, 50 / 100</td>
+    <td>61, 25, 50 / 100</td>
+    <td>Right Angular gyrus</td>
+  </tr>
+<tr>
+    <th scope="row">Destrieux 2009</th>
+    <td>-38, -22, 56</td>
+    <td>19, 44, 60 / 29</td>
+    <td>19, 44, 60 / 29</td>
+    <td>Left Precentral gyrus</td>
+  </tr>
+<tr>
+    <th scope="row">Harvard–Oxford 解剖组合</th>
+    <td>-48, 18, 18</td>
+    <td>69, 72, 45 / 11</td>
+    <td>69, 72, 45 / 11</td>
+    <td>Left Inferior Frontal Gyrus, pars opercularis</td>
+  </tr>
+<tr>
+    <th scope="row">Harvard–Oxford 解剖组合</th>
+    <td>-26, -20, -16</td>
+    <td>58, 53, 28 / 109</td>
+    <td>58, 53, 28 / 109</td>
+    <td>Left Hippocampus</td>
+  </tr>
+<tr>
+    <th scope="row">Brainnetome 246</th>
+    <td>46, -60, 36</td>
+    <td>22, 33, 54 / 144</td>
+    <td>22, 33, 54 / 144</td>
+    <td>Right Inferior parietal lobule, part 5 (rostroventral area 39)</td>
+  </tr>
+<tr>
+    <th scope="row">Brainnetome 246</th>
+    <td>-26, -20, -16</td>
+    <td>58, 53, 28 / 217</td>
+    <td>58, 53, 28 / 217</td>
+    <td>Left Hippocampus, part 2 (caudal hippocampus)</td>
+  </tr>
+<tr>
+    <th scope="row">Brainnetome 246</th>
+    <td>26, -20, -16</td>
+    <td>32, 53, 28 / 218</td>
+    <td>32, 53, 28 / 218</td>
+    <td>Right Hippocampus, part 2 (caudal hippocampus)</td>
+  </tr>
+<tr>
+    <th scope="row">Desikan–Killiany</th>
+    <td>-26, -20, -16</td>
+    <td>58, 53, 28 / 40</td>
+    <td>58, 53, 28 / 40</td>
+    <td>Left Hippocampus</td>
+  </tr>
+<tr>
+    <th scope="row">Desikan–Killiany</th>
+    <td>26, -20, -16</td>
+    <td>32, 53, 28 / 81</td>
+    <td>32, 53, 28 / 81</td>
+    <td>Right Hippocampus</td>
+  </tr>
+<tr>
+    <th scope="row">Glasser 360</th>
+    <td>-48, 18, 18</td>
+    <td>69, 72, 45 / 0</td>
+    <td>69, 72, 45 / 0</td>
+    <td>背景，未命中</td>
+  </tr>
+<tr>
+    <th scope="row">Glasser 360</th>
+    <td>26, -20, -16</td>
+    <td>32, 53, 28 / 300</td>
+    <td>32, 53, 28 / 300</td>
+    <td>Right Hippocampus (H)</td>
+  </tr>
+<tr>
+    <th scope="row">Glasser 360</th>
+    <td>-38, -22, 56</td>
+    <td>64, 52, 64 / 8</td>
+    <td>64, 52, 64 / 8</td>
+    <td>Left Primary Motor Cortex (4)</td>
+  </tr>
+<tr>
+    <th scope="row">Brodmann</th>
+    <td>-38, -22, 56</td>
+    <td>64, 52, 64 / 3</td>
+    <td>64, 52, 64 / 3</td>
+    <td>Left Primary Motor Cortex (BA4)</td>
+  </tr>
+<tr>
+    <th scope="row">小鼠 Allen CCFv3</th>
+    <td>-1.8, -2, -1.4</td>
+    <td>39, 57, 62 / 55</td>
+    <td>39, 57, 62 / 55</td>
+    <td>Left Hippocampal Field CA1</td>
+  </tr>
+<tr>
+    <th scope="row">小鼠 Allen CCFv3</th>
+    <td>1.8, -2, -1.4</td>
+    <td>75, 57, 62 / 56</td>
+    <td>75, 57, 62 / 56</td>
+    <td>Right Hippocampal Field CA1</td>
+  </tr>
+<tr>
+    <th scope="row">猕猴 NMT v2.1</th>
+    <td>-14, 24, 18</td>
+    <td>32, 101, 52 / 113</td>
+    <td>32, 101, 52 / 113</td>
+    <td>Left Striatum (Caudate, Putamen &amp; NAc)</td>
+  </tr>
+<tr>
+    <th scope="row">猕猴 NMT v2.1</th>
+    <td>14, 24, 18</td>
+    <td>88, 101, 52 / 141</td>
+    <td>88, 101, 52 / 141</td>
+    <td>Right Lateral Pallium (Claustrum)</td>
+  </tr></tbody>
+      </table></div>
+    </details>
+  </section>
+    <section id="repeat">
+    <h2>3 步独立复验</h2>
+    <p>建议先选 Schaefer 100 或 200。以下命令要求两份文件的网格和标签编号相同。
+      组合图谱需先恢复编号并筛选标签，B、C 类需先重采样，动物脑需先按相同规则映射。</p>
+    <h3>1　下载文件并核对 SHA-256</h3>
+    <p>从 3D_brain「导出 / 图谱信息」或上方总表下载 .nii.gz，保存为 built.nii.gz。
+      将上游对应体积保存为 official.nii.gz。核对发布文件的哈希值，确认文件内容未改变。</p>
+    <div class="command">
+    <div><small>Windows · PowerShell</small>
+      <button class="copy" data-copy="Get-FileHash .\built.nii.gz -Algorithm SHA256">复制</button>
+    </div>
+    <pre><code>Get-FileHash .\built.nii.gz -Algorithm SHA256</code></pre>
+  </div>
+    <div class="command">
+    <div><small>Linux / 已安装 GNU coreutils 的 macOS</small>
+      <button class="copy" data-copy="sha256sum built.nii.gz">复制</button>
+    </div>
+    <pre><code>sha256sum built.nii.gz</code></pre>
+  </div>
+    <div class="command">
+    <div><small>macOS 自带命令</small>
+      <button class="copy" data-copy="shasum -a 256 built.nii.gz">复制</button>
+    </div>
+    <pre><code>shasum -a 256 built.nii.gz</code></pre>
+  </div>
+    <h3>2　用 FSL 计算差异</h3>
+    <p>取两份图像逐体素之差的绝对值。若完全一致，非零体素数、体积、最小值和最大值都为 0。</p>
+    <div class="command">
+    <div><small>FSL · fslmaths 与 fslstats</small>
+      <button class="copy" data-copy="fslmaths -dt float built.nii.gz -sub official.nii.gz -abs diff -odt float &amp;&amp; fslstats diff -V -R">复制</button>
+    </div>
+    <pre><code>fslmaths -dt float built.nii.gz -sub official.nii.gz -abs diff -odt float &amp;&amp; fslstats diff -V -R</code></pre>
+  </div>
+    <h3>3　用独立 Python 脚本核对坐标</h3>
+    <p>将<a href="./downloads/verify-atlases-standalone.py" download>复验脚本</a>
+      与两份图像放在同一目录。使用 Python 3.9 或更高版本，无需安装第三方库。
+      脚本要求两份文件均有有效 sform。示例点在 Schaefer 图谱中为背景，在 AAL3 中命中左侧海马。</p>
+    <div class="command">
+    <div><small>Python · 同网格 NIfTI-1</small>
+      <button class="copy" data-copy="python verify-atlases-standalone.py official.nii.gz built.nii.gz --coord -26 -20 -16">复制</button>
+    </div>
+    <pre><code>python verify-atlases-standalone.py official.nii.gz built.nii.gz --coord -26 -20 -16</code></pre>
+  </div>
+    <aside class="panel">
+      <h3>桌面阅片提示</h3>
+      <p><b>FSLeyes</b>　查看 Glasser 360、Brainnetome 246 或 AAL3 等超过 100 区的图谱时，
+        选择 Random (big) 色表（1,200 色）。</p>
+      <p><b>MRIcroGL</b>　部分旧版加载 uint16 与 NIFTI_INTENT_LABEL 组合较慢。
+        若整数标签均在 0–32767 内，可将显示副本转为 int16，保留原文件用于哈希核验。</p>
+      <div class="command">
+    <div><small>FSL · 仅生成显示副本</small>
+      <button class="copy" data-copy="fslmaths in.nii.gz out.nii.gz -odt short">复制</button>
+    </div>
+    <pre><code>fslmaths in.nii.gz out.nii.gz -odt short</code></pre>
+  </div>
+      <p>早期单切片兼容性测试中，Harvard–Oxford 皮层、皮层下及 Glasser 360 的显示副本只改写了
+        intent_code 和 datatype 两个头字段。解压后逐字节核验，仿射矩阵和体素数据均未改变。</p>
+    </aside>
+  </section>
+    <section id="limits">
+    <h2>已知边界与实测发现</h2>
+    <ol>
+      <li><b>猕猴 NMT v2.1 有 409 个体素被排除。</b>
+        CHARM 四级表未收录编号 45 和 545，占比较网格的 0.024%。
+        与未过滤原图的一致率为 99.976%，按表映射后为 100.000%。</li>
+      <li><b>HCP-1065 未通过严格包围盒检查。</b>
+        33 / 278,284 采样点（0.012%）轻度超出玻璃脑包围盒，最大约 1.50 mm，位于皮层玻璃脑前额极一侧。包围盒只描述整体范围，无法证明每条流线的解剖准确性。</li>
+      <li><b>三维外壳与体素标签分开处理。</b>
+        默认 smoothVox 和 Taubin 平滑改变显示外壳，坐标查询仍读取原始体素。
+        将平滑设为 0 可查看原始阶梯状边界。</li>
+      <li><b>模板和来源限制定位精度。</b>
+        跨模板可能有 1–3 mm 的局部差异。从表面投影到体积时，脑沟两侧尤其容易混淆，参见
+        <a href="https://doi.org/10.1073/pnas.1801582115">Coalson 等，2018，PNAS</a>。
+        C 类复验共用既定逆位移场，只检验流程的可重复性。NITRC 下载页返回反机器人校验，
+        Destrieux 2009 改用本地 Nilearn 缓存的官方侧化体素文件，未重新验证上游压缩包。</li>
+      <li><b>适用范围。</b>本报告供科研探索、定位参考和教学展示。3D_brain 非临床诊断工具。</li>
+    </ol>
+    <a href="#overview">返回总览 ↑</a>
+  </section>
+  </main>
+  <dialog aria-labelledby="zoom-title">
+    <div class="dialog-head">
+      <strong id="zoom-title"></strong>
+      <button class="scale">原始尺寸</button>
+      <button class="close">关闭</button>
+    </div>
+    <div class="frame"></div>
+  </dialog>
+  <script>(function bindReport() {
+  const choice = document.querySelector('#choice');
+  const preview = document.querySelector('#preview');
+  const firstImage = document.querySelector('.four-views img');
+  preview.append(firstImage.cloneNode());
+  function showAtlas(id) {
+    choice.value = id;
+    for (const article of document.querySelectorAll('article')) {
+      article.hidden = article.id !== 'plate-' + id;
+    }
+  }
+  choice.onchange = () => showAtlas(choice.value);
+  for (const button of document.querySelectorAll('[data-step]')) {
+    button.onclick = () => {
+      const index = choice.selectedIndex + Number(button.dataset.step);
+      choice.selectedIndex = (index + choice.length) % choice.length;
+      showAtlas(choice.value);
+    };
+  }
+  for (const link of document.querySelectorAll('[data-atlas]')) {
+    link.onclick = () => showAtlas(link.dataset.atlas);
+  }
+  const filters = document.querySelectorAll('[data-group]');
+  for (const filter of filters) {
+    filter.onclick = () => {
+      const key = filter.dataset.group;
+      for (const tab of filters) tab.setAttribute('aria-pressed', tab === filter);
+      for (const row of document.querySelectorAll('[data-class]')) {
+        row.hidden = Boolean(key && key !== row.dataset.class);
+      }
+    };
+  }
+  const dialog = document.querySelector('dialog');
+  const frame = dialog.querySelector('.frame');
+  const title = dialog.querySelector('strong');
+  const toggle = dialog.querySelector('.scale');
+  const close = dialog.querySelector('.close');
+  toggle.onclick = () => {
+    const expanded = frame.classList.toggle('expanded');
+    toggle.textContent = expanded ? '适应窗口' : '原始尺寸';
+  };
+  for (const button of document.querySelectorAll('.zoom')) {
+    button.onclick = () => {
+      const image = button.querySelector('img');
+      title.textContent = image.alt;
+      frame.replaceChildren(image.cloneNode());
+      frame.classList.remove('expanded');
+      toggle.textContent = '原始尺寸';
+      dialog.showModal();
+      close.focus();
+    };
+  }
+  close.onclick = () => dialog.close();
+  dialog.onclick = event => {
+    if (event.target === dialog) dialog.close();
+  };
+  for (const button of document.querySelectorAll('.copy')) {
+    button.onclick = async () => {
+      const value = button.dataset.copy;
+      let success = false;
+      try {
+        await navigator.clipboard.writeText(value);
+        success = true;
+      } catch {
+        const field = document.createElement('textarea');
+        field.value = value;
+        field.style.position = 'fixed';
+        field.style.top = '0';
+        document.body.append(field);
+        field.select();
+        success = document.execCommand('copy');
+        field.remove();
+        button.focus();
+      }
+      button.textContent = success ? '已复制' : '请手动复制';
+      setTimeout(() => { button.textContent = '复制'; }, 1800);
+    };
+  }
+  const links = [...document.querySelectorAll('nav a')];
+  function trackSections() {
+    const link = links.filter(item => {
+      return document.querySelector(item.hash).getBoundingClientRect().top <= 135;
+    }).at(-1) ?? links[0];
+    for (const item of links) item.toggleAttribute('data-current', item === link);
+  }
+  addEventListener('scroll', trackSections, { passive: true });
+  trackSections();
+})();</script>
+</body>
+</html>

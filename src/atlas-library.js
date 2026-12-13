@@ -7,6 +7,24 @@ import { decodeTractBinary, sampleStreamlineBundles } from './tract-layer.js';
 export const REFERENCE_SPACE = 'MNI152NLin6Asym';
 export const ANATOMICAL_ATLAS = 'anatomical-mni152';
 export const SCHAEFER_ATLAS = 'schaefer100';
+export const SCHAEFER_FILENAME = 'Schaefer100_2mm.nii.gz';
+
+// Keep the menu and download handler in sync without building a ZIP to render the menu.
+export function getAtlasExport(volume) {
+  const assets = volume?.verifiedAssets;
+  if (assets?.length === 1 && assets[0].kind === 'nifti') {
+    const name = assets[0].name;
+    const bytes = volume.originalFiles?.[name];
+    if (bytes) return { name, bytes, extension: '.nii.gz' };
+  }
+  if (volume?.demoOriginalBytes) {
+    return { name: SCHAEFER_FILENAME, bytes: volume.demoOriginalBytes, extension: '.nii.gz' };
+  }
+  if (volume?.originalFiles) {
+    return { name: `${volume.atlasEntry.id}.zip`, files: volume.originalFiles, extension: '.zip' };
+  }
+  return { name: 'brain_atlas.nii', extension: '.nii' };
+}
 
 export function createAtlasLibrary(
   entries,
@@ -38,12 +56,32 @@ export function createAtlasLibrary(
   const decodeText = bytes => new TextDecoder().decode(bytes);
   const readJSON = async asset => JSON.parse(decodeText(await readBytes(asset)));
 
+  async function readDataAsset(asset, kind, name) {
+    const bytes = await readBytes(asset);
+    const sha256 = asset.sha256 || await sha256Bytes(bytes);
+    const metadata = { name, file: asset.file, sha256, bytes: bytes.byteLength, kind };
+    return { bytes, metadata };
+  }
+
   async function readVolume(entry) {
     if (entry.id === SCHAEFER_ATLAS) {
-      const [bytes, table] = await Promise.all([readBytes(entry.grid), readBytes(entry.labels)]);
+      const [grid, table, sources, license] = await Promise.all([
+        readDataAsset(entry.grid, 'nifti', SCHAEFER_FILENAME),
+        readBytes(entry.labels),
+        entry.sources && readBytes(entry.sources),
+        entry.license && readBytes(entry.license),
+      ]);
+      const { bytes, metadata } = grid;
+      const originalFiles = {
+        [SCHAEFER_FILENAME]: bytes,
+        'Schaefer100_labels.txt': table,
+        ...(sources ? { 'sources.md': sources } : {}),
+        ...(license ? { 'CBIG-LICENSE.txt': license } : {}),
+      };
       const volume = await parseNifti(bytes, entry.title);
       volume.warnings.push('Schaefer 100 仅覆盖大脑皮层。');
-      return { entry, volume, labels: parseLabels(decodeText(table)) };
+      const labels = parseLabels(decodeText(table));
+      return { entry, volume, labels, originalFiles, verifiedAssets: [metadata] };
     }
 
     const [manifestBytes, sources, license] = await Promise.all([readBytes(entry.manifest), readBytes(entry.sources), readBytes(entry.license)]);
@@ -75,9 +113,13 @@ export function createAtlasLibrary(
     if (manifest.format === 'streamlines') {
       const trkMeta = manifest.streamlines;
       if (!trkMeta?.file || !trkMeta?.sha256) throw Error('纤维流线图谱清单缺少二进制文件描述。');
-      const trkBytes = await readBytes({ file: entry.directory + trkMeta.file, sha256: trkMeta.sha256 });
-      originalFiles[trkMeta.file] = trkBytes;
-      const decoded = decodeTractBinary(trkBytes);
+      const { bytes, metadata } = await readDataAsset(
+        { file: entry.directory + trkMeta.file, sha256: trkMeta.sha256 },
+        'streamlines',
+        trkMeta.file
+      );
+      originalFiles[trkMeta.file] = bytes;
+      const decoded = decodeTractBinary(bytes);
       const regions = manifest.labels.map((row) => ({
         id: row.id,
         count: row.streamline_count || decoded.bundles.get(row.id)?.length || 0,
@@ -104,18 +146,22 @@ export function createAtlasLibrary(
         hasSpatialTransform: true,
         hasDeclaredCoordinates: true,
       };
-      return { entry, volume, labels, originalFiles };
+      return { entry, volume, labels, originalFiles, verifiedAssets: [metadata] };
     }
 
     const loadedLayers = await Promise.all(manifest.layers.map(async layer => {
-      const bytes = await readBytes({ ...layer, file: entry.directory + layer.file });
+      const { bytes, metadata } = await readDataAsset(
+        { file: entry.directory + layer.file, sha256: layer.sha256 },
+        'nifti',
+        layer.file
+      );
       const parsed = await parseNifti(bytes, layer.file);
       const readIds = new Set(parsed.regions.map(region => region.id));
       if (readIds.size !== layer.label_ids.length || !layer.label_ids.every(id => readIds.has(id))) throw Error(`标签层编号与清单不一致：${layer.file}`);
-      return { file: layer.file, bytes, parsed };
+      return { metadata, bytes, parsed };
     }));
     const layers = loadedLayers.map(item => {
-      originalFiles[item.file] = item.bytes;
+      originalFiles[item.metadata.name] = item.bytes;
       return item.parsed;
     });
     const volume = composeLayeredVolume(entry.title, layers);
@@ -133,7 +179,8 @@ export function createAtlasLibrary(
             .filter(row => row.deep === true || ['subcortex', 'subcortical', 'brainstem'].includes(row.group))
             .map(row => row.id)
         );
-    return { entry, volume, labels, originalFiles };
+    const verifiedAssets = loadedLayers.map(item => item.metadata);
+    return { entry, volume, labels, originalFiles, verifiedAssets };
   }
 
   const getVolume = id => fromCache(volumes, id, readVolume);

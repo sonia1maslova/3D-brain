@@ -1,0 +1,214 @@
+{
+  "palette": [
+    {
+      "name": "cobalt",
+      "hex": "#3B6CF6"
+    },
+    {
+      "name": "coral",
+      "hex": "#E05A47"
+    },
+    {
+      "name": "emerald",
+      "hex": "#1FA97C"
+    }
+  ],
+  "atlases": {
+    "anatomical-mni152": {
+      "title": "Harvard–Oxford 139",
+      "space": "MNI152",
+      "animal": false,
+      "rois": [
+        {
+          "id": 109,
+          "source": "Left Hippocampus",
+          "zh": "左侧海马",
+          "en": "Left Hippocampus",
+          "volume": "atlases/anatomical-mni152/subcortex.nii.gz"
+        },
+        {
+          "id": 14,
+          "source": "Precentral Gyrus",
+          "zh": "右侧中央前回",
+          "en": "Right Precentral Gyrus",
+          "volume": "atlases/anatomical-mni152/cortex.nii.gz"
+        },
+        {
+          "id": 9,
+          "source": "Inferior Frontal Gyrus, pars triangularis",
+          "zh": "左侧额下回三角部",
+          "en": "Left IFG pars triangularis",
+          "volume": "atlases/anatomical-mni152/cortex.nii.gz"
+        }
+      ]
+    },
+    "aal3": {
+      "title": "AAL3 166",
+      "space": "MNI152",
+      "animal": false,
+      "rois": [
+        {
+          "id": 41,
+          "source": "Hippocampus_L",
+          "zh": "左侧海马",
+          "en": "Hippocampus_L",
+          "volume": "atlases/aal3/aal3.nii.gz"
+        },
+        {
+          "id": 2,
+          "source": "Precentral_R",
+          "zh": "右侧中央前回",
+          "en": "Precentral_R",
+          "volume": "atlases/aal3/aal3.nii.gz"
+        },
+        {
+          "id": 69,
+          "source": "Angular_L",
+          "zh": "左侧角回",
+          "en": "Angular_L",
+          "volume": "atlases/aal3/aal3.nii.gz"
+        }
+      ]
+    },
+    "schaefer100": {
+      "title": "Schaefer 100",
+      "space": "MNI152",
+      "animal": false,
+      "rois": [
+        {
+          "id": 35,
+          "source": "7Networks_LH_Cont_PFCl_1",
+          "zh": "左侧背外侧前额叶控制区",
+          "en": "7Networks_LH_Cont_PFCl_1",
+          "volume": "demo/Schaefer100_2mm.nii.gz"
+        },
+        {
+          "id": 59,
+          "source": "7Networks_RH_SomMot_1",
+          "zh": "右侧躯体运动皮层",
+          "en": "7Networks_RH_SomMot_1",
+          "volume": "demo/Schaefer100_2mm.nii.gz"
+        },
+        {
+          "id": 1,
+          "source": "7Networks_LH_Vis_1",
+          "zh": "左侧初级视觉区",
+          "en": "7Networks_LH_Vis_1",
+          "volume": "demo/Schaefer100_2mm.nii.gz"
+        }
+      ]
+    },
+    "glasser360": {
+      "title": "HCP-MMP1.0 Glasser 360",
+      "space": "MNI152",
+      "animal": false,
+      "rois": [
+        {
+          "id": 74,
+          "source": "L_44",
+          "zh": "左侧额下皮层 44 区 (Broca)",
+          "en": "L_44",
+          "volume": "atlases/glasser360/glasser360.nii.gz"
+        },
+        {
+          "id": 181,
+          "source": "R_V1",
+          "zh": "右侧初级视觉皮层 (V1)",
+          "en": "R_V1",
+          "volume": "atlases/glasser360/glasser360.nii.gz"
+        },
+        {
+          "id": 120,
+          "source": "L_H",
+          "zh": "左侧海马 (H)",
+          "en": "L_H",
+          "volume": "atlases/glasser360/glasser360.nii.gz"
+        }
+      ]
+    },
+    "brainnetome246": {
+      "title": "Brainnetome 246",
+      "space": "MNI152",
+      "animal": false,
+      "rois": [
+        {
+          "id": 215,
+          "source": "Hipp_L_2_1 (rHipp)",
+          "zh": "左侧吻侧海马",
+          "en": "Hipp_L_2_1",
+          "volume": "atlases/brainnetome246/brainnetome246.nii.gz"
+        },
+        {
+          "id": 54,
+          "source": "PrG_R_6_1 (4hf)",
+          "zh": "右侧中央前回 · 头面部4区",
+          "en": "PrG_R_6_1",
+          "volume": "atlases/brainnetome246/brainnetome246.nii.gz"
+        },
+        {
+          "id": 147,
+          "source": "PCun_L_4_1 (7m)",
+          "zh": "左侧楔前叶 · 内侧7区",
+          "en": "PCun_L_4_1",
+          "volume": "atlases/brainnetome246/brainnetome246.nii.gz"
+        }
+      ]
+    },
+    "mouse-ccfv3": {
+      "title": "Mouse Allen CCFv3",
+      "space": "Bregma",
+      "animal": true,
+      "rois": [
+        {
+          "id": 55,
+          "source": "L_CA1",
+          "zh": "左侧海马 CA1 区",
+          "en": "L_CA1",
+          "volume": "atlases/mouse-ccfv3/atlas.nii.gz"
+        },
+        {
+          "id": 4,
+          "source": "R_MOp",
+          "zh": "右侧初级运动皮层 (M1)",
+          "en": "R_MOp",
+          "volume": "atlases/mouse-ccfv3/atlas.nii.gz"
+        },
+        {
+          "id": 19,
+          "source": "L_VISp",
+          "zh": "左侧初级视觉皮层 (V1)",
+          "en": "L_VISp",
+          "volume": "atlases/mouse-ccfv3/atlas.nii.gz"
+        }
+      ]
+    },
+    "macaque-nmt2": {
+      "title": "Macaque NMT v2.1",
+      "space": "EBZ",
+      "animal": true,
+      "rois": [
+        {
+          "id": 109,
+          "source": "SL_HF",
+          "zh": "左侧海马结构",
+          "en": "SL_HF",
+          "volume": "atlases/macaque-nmt2/atlas.nii.gz"
+        },
+        {
+          "id": 66,
+          "source": "CR_rostral_dlPFC",
+          "zh": "右侧背外侧前额叶 (dlPFC)",
+          "en": "CR_rostral_dlPFC",
+          "volume": "atlases/macaque-nmt2/atlas.nii.gz"
+        },
+        {
+          "id": 53,
+          "source": "CL_V1",
+          "zh": "左侧初级视觉皮层 (V1)",
+          "en": "CL_V1",
+          "volume": "atlases/macaque-nmt2/atlas.nii.gz"
+        }
+      ]
+    }
+  }
+}
