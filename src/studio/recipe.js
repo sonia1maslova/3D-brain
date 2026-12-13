@@ -4,58 +4,181 @@
  */
 
 import { clampPThreshold, sanitizeCustomColormap } from './colormaps.js';
+import { CONNECTOME_DEFAULT_NEG_COLOR, CONNECTOME_DEFAULT_POS_COLOR } from './connectome.js';
 import { parseXML } from '../surface-format-xml.js';
 
 export function stripIllegalXmlChars(value) {
-  return String(value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '');
+  // Unicode mode matches lone surrogates without splitting valid supplementary characters.
+  const illegal = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]/gu;
+  return String(value ?? '').replace(illegal, '');
+}
+
+function sliceCodePoints(str, limit) {
+  return Array.from(str).slice(0, limit).join('');
 }
 
 export const MAX_ANNOTATIONS = 24;
 export const RECIPE_SCHEMA = '3d-brain-studio-recipe-v1';
 export const PNG_RECIPE_KEYWORD = 'BrainFigRecipe';
 
+export const VIEW_LAYOUTS = Object.freeze({
+  single: {
+    id: 'single',
+    name: '单视角',
+    desc: '可任选外/内/背/腹/前/后视角',
+    views: 'single',
+    cols: 1,
+    rows: 1,
+    widthMm: 89,
+    heightMm: 76,
+    fontPt: 7,
+    panelTagPt: 9,
+  },
+  dual: {
+    id: 'dual',
+    name: '双视角',
+    desc: '左右外侧或单侧外+内并排',
+    views: 'dual',
+    cols: 2,
+    rows: 1,
+    widthMm: 130,
+    heightMm: 66,
+    fontPt: 7,
+    panelTagPt: 9,
+  },
+  quad_row: {
+    id: 'quad_row',
+    name: '4 视角 · 横排',
+    desc: 'L 外/内 + R 外/内 紧凑横排',
+    views: '4view_row',
+    cols: 4,
+    rows: 1,
+    widthMm: 180,
+    heightMm: 70,
+    fontPt: 7,
+    panelTagPt: 9,
+  },
+  quad_grid: {
+    id: 'quad_grid',
+    name: '4 视角 · 田字',
+    desc: '2×2 外侧上排 + 内侧下排',
+    views: '4view_grid',
+    cols: 2,
+    rows: 2,
+    widthMm: 120,
+    heightMm: 96,
+    fontPt: 7,
+    panelTagPt: 9,
+  },
+  full_6: {
+    id: 'full_6',
+    name: '6 视角 · BrainNet 全脑',
+    desc: 'L外/背/R外 + L内/腹/R内 对称排布',
+    views: '6view_grid',
+    cols: 3,
+    rows: 2,
+    widthMm: 180,
+    heightMm: 124,
+    fontPt: 7,
+    panelTagPt: 9,
+  },
+  full_8: {
+    id: 'full_8',
+    name: '8 视角 · 全方位',
+    desc: '含正面 Anterior / 背面 Posterior',
+    views: '8view_grid',
+    cols: 4,
+    rows: 2,
+    widthMm: 180,
+    heightMm: 112,
+    fontPt: 7,
+    panelTagPt: 9,
+  },
+});
+
+export const LEGACY_PRESET_ALIASES = Object.freeze({
+  nature_single: 'quad_grid',
+  neuroimage_15: 'quad_row',
+  double_4view: 'quad_row',
+  double_6view: 'full_6',
+});
+
+// Retain the old physical sheet and key so imported figures can round-trip without resizing.
 export const JOURNAL_PRESETS = Object.freeze({
+  ...VIEW_LAYOUTS,
   nature_single: {
+    ...VIEW_LAYOUTS.quad_grid,
+    layoutId: LEGACY_PRESET_ALIASES.nature_single,
     id: 'nature_single',
     name: 'Nature 单栏',
     journal: 'Nature Single Column',
     widthMm: 89,
     heightMm: 78,
-    views: '4view_grid',
     fontPt: 6.5,
     panelTagPt: 8.5,
   },
   neuroimage_15: {
+    ...VIEW_LAYOUTS.quad_row,
+    layoutId: LEGACY_PRESET_ALIASES.neuroimage_15,
     id: 'neuroimage_15',
     name: '1.5 栏 130mm',
     journal: 'NeuroImage 1.5-Col',
     widthMm: 130,
     heightMm: 62,
-    views: '4view_row',
     fontPt: 6.5,
     panelTagPt: 8.5,
   },
   double_4view: {
+    ...VIEW_LAYOUTS.quad_row,
+    layoutId: LEGACY_PRESET_ALIASES.double_4view,
     id: 'double_4view',
     name: '双栏 180mm · 4视角',
     journal: 'Nature / NeuroImage Double',
     widthMm: 180,
     heightMm: 76,
-    views: '4view_row',
-    fontPt: 7,
-    panelTagPt: 9,
   },
   double_6view: {
+    ...VIEW_LAYOUTS.full_6,
+    layoutId: LEGACY_PRESET_ALIASES.double_6view,
     id: 'double_6view',
     name: '全脑 6视角 (+背/腹)',
     journal: 'Double Column 6-View',
     widthMm: 180,
     heightMm: 108,
-    views: '6view_grid',
-    fontPt: 7,
-    panelTagPt: 9,
   },
 });
+
+export const FONT_FAMILIES = Object.freeze({
+  arial: {
+    id: 'arial',
+    name: 'Arial · 期刊无衬线',
+    stack: "Arial, Helvetica, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+  },
+  times: {
+    id: 'times',
+    name: 'Times · 学术衬线',
+    stack: "'Times New Roman', Times, 'Songti SC', SimSun, serif",
+  },
+  georgia: {
+    id: 'georgia',
+    name: 'Georgia · 现代衬线',
+    stack: "Georgia, 'Times New Roman', 'Songti SC', SimSun, serif",
+  },
+  trebuchet: {
+    id: 'trebuchet',
+    name: 'Trebuchet · 紧凑无衬线',
+    stack: "'Trebuchet MS', Tahoma, Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+  },
+  courier: {
+    id: 'courier',
+    name: 'Courier · 等宽数据',
+    stack: "'Courier New', Courier, 'PingFang SC', 'Microsoft YaHei', monospace",
+  },
+});
+
+export const SINGLE_VIEW_IDS = Object.freeze([
+  'lh-lat', 'lh-med', 'rh-lat', 'rh-med', 'dorsal', 'ventral', 'anterior', 'posterior',
+]);
 
 export const BRAIN_STYLES = Object.freeze({
   midthickness: Object.freeze({
@@ -100,11 +223,11 @@ export const BRAIN_STYLES = Object.freeze({
   }),
   glass_brain: Object.freeze({
     id: 'glass_brain',
-    name: '玻璃透视脑',
-    desc: '磨砂半透明壳 · 凸显激活',
-    defaultInflation: 0.15,
+    name: '磨砂玻璃脑',
+    desc: '晶透轮廓壳 · 适配连接组',
+    defaultInflation: 0,
     defaultMaterial: 'glass',
-    defaultConcavity: 0.28,
+    defaultConcavity: 0.24,
   }),
 });
 
@@ -114,6 +237,8 @@ export function createDefaultEditState() {
     hiddenElements: [],
     textOverrides: {},
     colorbarOrientation: 'horizontal',
+    globalFont: 'arial',
+    elementStyles: {},
   };
 }
 
@@ -130,6 +255,105 @@ function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function validColor(value) {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+function validFont(value) {
+  return typeof value === 'string' && Object.hasOwn(FONT_FAMILIES, value);
+}
+
+export function createDefaultConnectomeState() {
+  return {
+    enabled: false,
+    sideViewScope: 'whole',
+    nodeScale: 1,
+    nodeColorMode: 'module',
+    nodeColor: '#0072B2',
+    edgeThresholdMode: 'abs',
+    edgeThreshold: 0,
+    edgeTopPct: 20,
+    edgeThickness: 1,
+    edgeColorMode: 'sign',
+    posColor: CONNECTOME_DEFAULT_POS_COLOR,
+    negColor: CONNECTOME_DEFAULT_NEG_COLOR,
+    edgeDashedNeg: true,
+    showLabels: false,
+    showLegend: true,
+  };
+}
+
+export function sanitizeConnectomeState(raw) {
+  const state = createDefaultConnectomeState();
+  if (!isRecord(raw)) return state;
+  const enums = {
+    sideViewScope: ['whole', 'ipsilateral'],
+    nodeColorMode: ['module', 'uniform'],
+    edgeColorMode: ['sign', 'uniform'],
+    edgeThresholdMode: ['abs', 'topPct'],
+  };
+  const ranges = {
+    nodeScale: [0.3, 3],
+    edgeThreshold: [0, 100],
+    edgeTopPct: [1, 100],
+    edgeThickness: [0.3, 3],
+  };
+  for (const key of Object.keys(state)) {
+    if (!Object.hasOwn(raw, key)) continue;
+    const value = raw[key];
+    if (Object.hasOwn(enums, key)) {
+      if (enums[key].includes(value)) state[key] = value;
+    } else if (Object.hasOwn(ranges, key)) {
+      state[key] = bounded(value, ...ranges[key], state[key]);
+    } else if (typeof state[key] === 'boolean') {
+      if (typeof value === 'boolean') state[key] = value;
+    } else if (validColor(value)) {
+      state[key] = value;
+    }
+  }
+  return state;
+}
+
+export function sanitizeElementStyles(raw) {
+  const styles = {};
+  if (!isRecord(raw)) return styles;
+  for (const [id, value] of Object.entries(raw)) {
+    if (!validEditId(id) || !isRecord(value)) continue;
+    const style = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === 'fontFamily' && validFont(entry)) style.fontFamily = entry;
+      if (key === 'fontPt' && Number.isFinite(entry)) style.fontPt = bounded(entry, 4.5, 24);
+      if (key === 'bold' && typeof entry === 'boolean') style.bold = entry;
+      if (key === 'italic' && typeof entry === 'boolean') style.italic = entry;
+      if (key === 'color' && validColor(entry)) style.color = entry;
+    }
+    if (!Object.keys(style).length) continue;
+    styles[id] = style;
+    if (Object.keys(styles).length === 32) break;
+  }
+  return styles;
+}
+
+function sanitizeElementOffsets(raw) {
+  const offsets = {};
+  if (!isRecord(raw)) return offsets;
+  for (const [id, offset] of Object.entries(raw)) {
+    if (!validEditId(id) || !isRecord(offset)) continue;
+    const clean = {
+      dx: bounded(offset.dx, -180, 180),
+      dy: bounded(offset.dy, -180, 180),
+    };
+    if (Number.isFinite(offset.scale)) {
+      if (id.startsWith('view:')) clean.scale = bounded(offset.scale, 0.55, 1.6);
+      if (['colorbar', 'dualLegend', 'connectomeLegend'].includes(id)) {
+        clean.scale = bounded(offset.scale, 0.65, 1.5);
+      }
+    }
+    offsets[id] = clean;
+  }
+  return offsets;
+}
+
 function sanitizeEditState(raw) {
   const state = createDefaultEditState();
   if (!isRecord(raw)) return state;
@@ -137,22 +361,14 @@ function sanitizeEditState(raw) {
   if (Array.isArray(raw.hiddenElements)) {
     state.hiddenElements = [...new Set(raw.hiddenElements.filter(validEditId))].slice(0, 32);
   }
-  if (isRecord(raw.elementOffsets)) {
-    for (const [id, offset] of Object.entries(raw.elementOffsets)) {
-      if (!validEditId(id) || !isRecord(offset)) continue;
-      const clean = {
-        dx: bounded(offset.dx, -180, 180),
-        dy: bounded(offset.dy, -180, 180),
-      };
-      if (Number.isFinite(offset.scale)) clean.scale = bounded(offset.scale, 0.55, 1.6);
-      state.elementOffsets[id] = clean;
-    }
-  }
+  if (validFont(raw.globalFont)) state.globalFont = raw.globalFont;
+  state.elementStyles = sanitizeElementStyles(raw.elementStyles);
+  state.elementOffsets = sanitizeElementOffsets(raw.elementOffsets);
   if (isRecord(raw.textOverrides)) {
     const semantic = /^(header:(title|panelTag)|colorbar:label|orient:[a-zA-Z0-9_-]+)$/;
     for (const [id, text] of Object.entries(raw.textOverrides)) {
       if (!validEditId(id) || !semantic.test(id) || typeof text !== 'string') continue;
-      state.textOverrides[id] = stripIllegalXmlChars(text.slice(0, 120));
+      state.textOverrides[id] = sliceCodePoints(stripIllegalXmlChars(text), 120);
       if (Object.keys(state.textOverrides).length === 24) break;
     }
   }
@@ -166,7 +382,14 @@ export function createDefaultRecipe() {
     panelTag: 'a',
     metricSymbol: 'd',
     metricLabel: 'Effect Size',
-    presetId: 'double_4view',
+    presetId: 'quad_row',
+    singleViewId: 'lh-lat',
+    viewSpacing: 1.6,
+    paperWidthMm: null,
+    glassOpacity: 0.45,
+    showSurfaceOverlay: true,
+    showLaterality: true,
+    connectome: createDefaultConnectomeState(),
     templateId: 'fsLR32k',
     atlasId: 'schaefer100',
     hemisphereFilter: 'both',
@@ -227,16 +450,39 @@ export function fingerprintData(source) {
   return [first, second].map(value => (value >>> 0).toString(16).padStart(8, '0')).join('');
 }
 
-export function dataMismatch(expected, current) {
+const graphSources = ['connectomeNodes', 'connectomeEdges'];
+
+export function dataMismatch(expected, current, { surfaceVisible = true } = {}) {
   if (!expected) return null;
+  for (const key of graphSources) {
+    const source = expected[key];
+    if (!source) continue;
+    const actual = current?.[key];
+    const fields = ['sourceName', 'contentHash', 'isDemo'];
+    if (!actual || fields.some(field => source[field] !== actual[field])) {
+      return { expectedName: source.sourceName, currentName: actual?.sourceName || '未加载' };
+    }
+  }
+  if (!surfaceVisible && graphSources.some(key => expected[key])) return null;
   const differs = ['mode', 'sourceName', 'contentHash', 'isDemo'].some(key =>
-    expected[key] != null && expected[key] !== '' && expected[key] !== current[key]
+    expected[key] != null && expected[key] !== '' && expected[key] !== current?.[key]
   );
   if (!differs) return null;
   return {
     expectedName: expected.sourceName || expected.mode || '未知来源',
-    currentName: current.sourceName || current.mode || '未加载',
+    currentName: current?.sourceName || current?.mode || '未加载',
   };
+}
+
+function sanitizeGraphSource(source) {
+  if (!isRecord(source)) return null;
+  const { sourceName, contentHash, count, isDemo } = source;
+  if (typeof sourceName !== 'string' || typeof isDemo !== 'boolean') return null;
+  if (!Number.isSafeInteger(count) || count < 0) return null;
+  if (typeof contentHash !== 'string' || !/^[a-f0-9]{1,64}$/i.test(contentHash)) return null;
+  const name = sliceCodePoints(stripIllegalXmlChars(sourceName), 120);
+  if (!name.trim()) return null;
+  return { sourceName: name, contentHash: contentHash.toLowerCase(), count, isDemo };
 }
 
 export function sanitizeDataIdentity(raw) {
@@ -249,7 +495,13 @@ export function sanitizeDataIdentity(raw) {
   if (raw.mode === 'csv' || raw.mode === 'nifti') out.mode = raw.mode;
   const limits = { sourceName: 120, regionCol: 64, effectCol: 64, pCol: 64 };
   for (const [key, length] of Object.entries(limits)) {
-    if (typeof raw[key] === 'string') out[key] = stripIllegalXmlChars(raw[key]).slice(0, length);
+    if (typeof raw[key] === 'string') {
+      out[key] = sliceCodePoints(stripIllegalXmlChars(raw[key]), length);
+    }
+  }
+  for (const key of graphSources) {
+    const source = sanitizeGraphSource(raw[key]);
+    if (source) out[key] = source;
   }
   return Object.keys(out).length ? out : null;
 }
@@ -290,7 +542,7 @@ export function sanitizeCustomViews(raw) {
     }
     if (views.some(other => other.id === id)) continue;
     const label = typeof view.label === 'string'
-      ? stripIllegalXmlChars(view.label).trim().slice(0, 28)
+      ? sliceCodePoints(stripIllegalXmlChars(view.label).trim(), 28)
       : '';
     views.push({ id, label: label || id, hemi: view.hemi, dir, up });
     if (views.length === 2) break;
@@ -306,7 +558,7 @@ export function safeSummaryText(value, limit) {
   if (sensitive.test(value) || rawData.test(value)) {
     return '';
   }
-  return value.trim().slice(0, limit);
+  return sliceCodePoints(value.trim(), limit);
 }
 
 function sanitizeAiHistory(raw) {
@@ -335,9 +587,22 @@ export function sanitizeRecipe(input) {
 
   const limits = { title: 140, panelTag: 8, metricSymbol: 16, metricLabel: 48 };
   for (const [key, length] of Object.entries(limits)) {
-    if (typeof input[key] === 'string') out[key] = stripIllegalXmlChars(input[key]).slice(0, length);
+    if (typeof input[key] === 'string') {
+      out[key] = sliceCodePoints(stripIllegalXmlChars(input[key]), length);
+    }
   }
-  if (Object.hasOwn(JOURNAL_PRESETS, input.presetId)) out.presetId = input.presetId;
+  if (typeof input.presetId === 'string' && Object.hasOwn(JOURNAL_PRESETS, input.presetId)) {
+    out.presetId = input.presetId;
+  }
+  if (SINGLE_VIEW_IDS.includes(input.singleViewId)) out.singleViewId = input.singleViewId;
+  out.viewSpacing = bounded(input.viewSpacing, 0.8, 8, base.viewSpacing);
+  out.paperWidthMm = bounded(input.paperWidthMm, 60, 260, null);
+  out.glassOpacity = bounded(input.glassOpacity, 0, 1, base.glassOpacity);
+  if (typeof input.showSurfaceOverlay === 'boolean') {
+    out.showSurfaceOverlay = input.showSurfaceOverlay;
+  }
+  if (typeof input.showLaterality === 'boolean') out.showLaterality = input.showLaterality;
+  out.connectome = sanitizeConnectomeState(input.connectome);
   if (input.templateId === 'fsLR32k' || input.templateId === 'fsaverage5') {
     out.templateId = input.templateId;
   }
@@ -426,7 +691,7 @@ export function sanitizeRecipe(input) {
           labelDx: bounded(a.labelDx, -120, 120),
           labelDy: bounded(a.labelDy, -120, 120),
           viewId: stripIllegalXmlChars(a.viewId),
-          label: stripIllegalXmlChars(String(a.label).slice(0, 42)),
+          label: sliceCodePoints(stripIllegalXmlChars(a.label), 42),
           hemi,
           vertexIndex,
           normX: Math.max(0.02, Math.min(0.98, Number(a.normX) || 0.5)),

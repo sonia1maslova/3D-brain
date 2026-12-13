@@ -21,6 +21,7 @@ import {
   validateAndApplyAiPatch,
 } from './ai-customizer.js';
 import {
+  applyCvdRgb,
   buildThreeStopCustomColormap,
   sampleColormap,
   clampPThreshold,
@@ -30,6 +31,10 @@ import {
 } from './colormaps.js';
 import {
   BRAIN_STYLES,
+  createDefaultConnectomeState,
+  FONT_FAMILIES,
+  LEGACY_PRESET_ALIASES,
+  SINGLE_VIEW_IDS,
   createDefaultRecipe,
   dataMismatch,
   fingerprintData,
@@ -41,6 +46,15 @@ import {
   sanitizeDataIdentity,
   sanitizeRecipe,
 } from './recipe.js';
+import {
+  buildDemoConnectome,
+  buildSampleEdgeText,
+  buildSampleNodeText,
+  filterConnectomeForView,
+  getModuleColor,
+  parseBrainNetEdge,
+  parseBrainNetNode,
+} from './connectome.js';
 import { mapTableToParcels, parseDelimitedTable } from './csv-mapper.js';
 import { initSubscribePrompt } from '../subscribe-prompt.js';
 import { detectInitialUiLanguage, MAIL_STRINGS } from '../i18n.js';
@@ -52,6 +66,7 @@ import {
   computeJournalLayout,
   exportViewDimensions,
   parseStudioSvg,
+  physicalRulerTicks,
   pickVisibleView,
   rasterizeHybridSvgToPngBytes,
 } from './svg-composer.js';
@@ -86,6 +101,11 @@ const subscribePrompt = initSubscribePrompt({
 const state = {
   recipe: createDefaultRecipe(),
   history: [],
+  redoStack: [],
+  connectomeData: null,
+  connectomeSelection: null,
+  viewMetrics: null,
+  pendingRender: {},
   mode: 'csv', // 'csv' | 'nifti'
   sourceName: 'Schaefer100_demo.csv',
   dataContentHash: '',
@@ -104,6 +124,7 @@ const state = {
   isSwitchingTemplate: false,
   comparing: false,
   viewImages: {},
+  annotationProjections: new Map(),
   isExporting: false,
   renderTimer: null,
   templateLoadSeq: 0,
@@ -120,7 +141,8 @@ function pushHistory(record) {
   record.id = ++nextHistoryId;
   state.history.push(record);
   if (state.history.length > 50) state.history.shift();
-  byId('editUndo').disabled = false;
+  state.redoStack = [];
+  syncHistoryButtons();
   if (companion.lastResult?.entryId && !activeAiRecord()) byId('aiActions').hidden = true;
   return record.id;
 }
@@ -153,6 +175,7 @@ function initStudioTools() {
     },
     record: saveVectorChange,
     undo: () => undoChange(),
+    redo: redoChange,
   });
   const soundButton = byId('soundToggleBtn');
   function syncSound() {
@@ -193,13 +216,14 @@ function initStudioTools() {
   });
 
   byId('reverseColormap').addEventListener('click', () => {
+    saveManualChange(['colormapReversed']);
     state.recipe.colormapReversed = !state.recipe.colormapReversed;
     sound.playLensSwitch();
     renderColormapGrid();
     scheduleRender();
   });
   for (const input of document.querySelectorAll('.st-picker input')) {
-    input.addEventListener('input', () => {
+    bindSlider(input.id, ['customColormap', 'colormap'], () => {
       state.recipe.customColormap = pickerColormap();
       state.recipe.colormap = 'custom';
       renderColormapGrid();
@@ -259,13 +283,18 @@ function downloadBytes(bytes, filename, mimeType) {
 }
 
 function buildPhysicalRuler(widthMm, heightMm, fontPt, dpi) {
+  if (![widthMm, heightMm].every(value => Number.isFinite(value) && value > 0)) return;
   byId('paperSheet').style.aspectRatio = widthMm + ' / ' + heightMm;
-  byId('rulerMeta').textContent =
-    `${widthMm} × ${heightMm} mm · ${dpi} DPI · Arial Bold ${fontPt} pt`;
+  const font = FONT_FAMILIES[state.recipe.editState.globalFont].name;
+  const dimensions = `${widthMm} × ${Number(heightMm.toFixed(1))} mm`;
+  byId('rulerMeta').textContent = `${dimensions} · ${dpi} DPI · ${font} ${fontPt} pt`;
+  const custom = state.recipe.customLayout || state.recipe.paperWidthMm;
+  byId('paperMeta').textContent = (custom ? '' : '默认 ') + dimensions;
+  byId('paperWidthInput').value = widthMm;
 
   const xHost = byId('rulerTicksX');
   xHost.textContent = '';
-  for (let mm = 0; mm <= widthMm; mm += 10) {
+  for (const mm of physicalRulerTicks(widthMm)) {
     const tick = document.createElement('div');
     const isMajor = mm % 20 === 0 || mm === widthMm;
     tick.className = isMajor ? 'st-tick-x major' : 'st-tick-x';
@@ -280,7 +309,7 @@ function buildPhysicalRuler(widthMm, heightMm, fontPt, dpi) {
 
   const yHost = byId('rulerTicksY');
   yHost.textContent = '';
-  for (let mm = 0; mm <= heightMm; mm += 10) {
+  for (const mm of physicalRulerTicks(heightMm)) {
     const tick = document.createElement('div');
     const isMajor = mm % 20 === 0;
     tick.className = isMajor ? 'st-tick-y major' : 'st-tick-y';
@@ -290,9 +319,6 @@ function buildPhysicalRuler(widthMm, heightMm, fontPt, dpi) {
 
   const frame = byId('artboardFrame');
   frame.style.setProperty('--sheet-ratio', String(widthMm / heightMm));
-  frame.style.maxWidth = state.recipe.customLayout
-    ? `calc((100vh - 195px) * ${widthMm / heightMm} + 24px)`
-    : '';
   frame.classList.toggle('narrow-single', widthMm <= 95);
   frame.classList.toggle('mid-15', widthMm > 95 && widthMm <= 145);
 }
@@ -329,6 +355,7 @@ function renderColormapGrid() {
     btn.append(bar, meta);
     btn.addEventListener('click', () => {
       sound.playNetworkGlow(index);
+      saveManualChange(['colormap']);
       state.recipe.colormap = cm.id;
       syncControlsFromRecipe();
       scheduleRender({ updateStyle: true });
@@ -482,6 +509,7 @@ function updateAuditUi() {
     stats.duplicateCount > 0 ||
     stats.coveragePct < 100;
 
+  byId('csvColumnsDetails').open = hasIssues || Boolean(warning);
   box.className = hasIssues ? 'st-audit st-audit-warn' : 'st-audit st-audit-ok';
   const prefix = hasIssues ? '请核验 · ' : '';
   summary.textContent =
@@ -552,7 +580,113 @@ function populateCsvColumnSelectors(mapping) {
   fill('colPSelect', headers, pCol || '', true);
 }
 
-function syncControlsFromRecipe() {
+function syncLayoutControls(recipe) {
+  byId('singleViewPicker').hidden = recipe.presetId !== 'single';
+  for (const button of document.querySelectorAll('[data-angle]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.angle === recipe.singleViewId));
+  }
+  for (const button of document.querySelectorAll('[data-width]')) {
+    const value = String(recipe.paperWidthMm ?? '');
+    const active = !recipe.customLayout && button.dataset.width === value;
+    button.setAttribute('aria-pressed', String(active));
+  }
+  byId('viewSpacingSlider').value = recipe.viewSpacing;
+  byId('viewSpacingVal').textContent = recipe.viewSpacing.toFixed(1) + ' mm';
+  const glass = recipe.material === 'glass' || recipe.brainStyle === 'glass_brain';
+  byId('glassOpacityWrap').hidden = !glass;
+  byId('glassOpacitySlider').value = Math.round(recipe.glassOpacity * 100);
+  byId('glassOpacityVal').textContent = byId('glassOpacitySlider').value + '%';
+  const hemisphere = { both: '双侧', left: '仅左', right: '仅右' }[recipe.hemisphereFilter];
+  const template = recipe.templateId === 'fsLR32k' ? 'fs_LR 32k' : 'fsaverage5';
+  byId('hemiMeta').textContent = hemisphere + ' · ' + template;
+  byId('showLateralityToggle').checked = recipe.showLaterality;
+  byId('showSurfaceOverlayToggle').checked = recipe.showSurfaceOverlay;
+  byId('globalFontSelect').value = recipe.editState.globalFont;
+  byId('fontMeta').textContent = FONT_FAMILIES[recipe.editState.globalFont].name;
+}
+
+const connectomeFields = {
+  connectomeEnabledToggle: 'enabled',
+  sideViewScope: 'sideViewScope',
+  edgeThresholdMode: 'edgeThresholdMode',
+  nodeScaleSlider: 'nodeScale',
+  nodeColorMode: 'nodeColorMode',
+  nodeColorInput: 'nodeColor',
+  edgeThicknessSlider: 'edgeThickness',
+  edgeColorMode: 'edgeColorMode',
+  edgePosColorInput: 'posColor',
+  edgeNegColorInput: 'negColor',
+  edgeDashedNegToggle: 'edgeDashedNeg',
+  connectomeLabelsToggle: 'showLabels',
+  showConnectomeLegToggle: 'showLegend',
+};
+
+function syncConnectomeControls() {
+  const { connectome, brainStyle } = state.recipe;
+  const data = state.connectomeData;
+  byId('connectomeEmpty').hidden = Boolean(data);
+  byId('connectomeActiveBody').hidden = !data;
+  byId('connectomeStyleGroup').hidden = !data;
+  byId('glassHint').hidden = brainStyle === 'glass_brain';
+  for (const [id, key] of Object.entries(connectomeFields)) {
+    const input = byId(id);
+    if (input.type === 'checkbox') input.checked = connectome[key];
+    else input.value = connectome[key];
+  }
+  if (!data) {
+    state.connectomeSelection = null;
+    return;
+  }
+  byId('nodeScaleVal').textContent = connectome.nodeScale.toFixed(1) + '×';
+  byId('edgeThicknessVal').textContent = connectome.edgeThickness.toFixed(1) + '×';
+  byId('nodeColorInput').hidden = connectome.nodeColorMode !== 'uniform';
+  byId('edgeNegColorInput').hidden = connectome.edgeColorMode === 'uniform';
+  state.connectomeSelection = filterConnectomeForView(data, connectome);
+  const { visibleEdges } = state.connectomeSelection;
+  updateConnectomeSummary();
+  const threshold = byId('edgeThresholdSlider');
+  const percent = connectome.edgeThresholdMode === 'topPct';
+  threshold.min = percent ? 1 : 0;
+  threshold.max = percent ? 100 : Math.max(data.maxWeight, connectome.edgeThreshold, 0.01);
+  threshold.step = percent ? '1' : 'any';
+  threshold.value = percent ? connectome.edgeTopPct : connectome.edgeThreshold;
+  const value = percent ? threshold.value + '%' : Number(threshold.value).toPrecision(3);
+  byId('edgeThresholdVal').textContent = `${value} · ${visibleEdges.length}/${data.edges.length} 条`;
+}
+
+function updateConnectomeSummary() {
+  const data = state.connectomeData;
+  if (!data || !state.connectomeSelection) return;
+  const { posCount, negCount, visibleEdges, truncatedEdges } = state.connectomeSelection;
+  const summary = byId('connectomeSummary');
+  const issues = [];
+  const { nodeStats, edgeStats } = data;
+  if (nodeStats.skippedCount) issues.push('跳过节点 ' + nodeStats.skippedCount);
+  if (edgeStats?.skippedEndpoints) issues.push('端点缺失，跳过边 ' + edgeStats.skippedEndpoints);
+  if (truncatedEdges) issues.push('按绝对权重截去 ' + truncatedEdges + ' 条边');
+  if (renderer.connectomeStats?.dashedFallback) issues.push('密集视图的负边改用实线');
+  if (edgeStats?.ignoredNan) issues.push('无效权重 ' + edgeStats.ignoredNan);
+  if (edgeStats?.ignoredDiag) issues.push('忽略自连接 ' + edgeStats.ignoredDiag);
+  if (edgeStats?.asymmetric) issues.push('非对称矩阵取绝对值较大项');
+  summary.className = issues.length ? 'st-audit st-audit-warn' : 'st-audit st-audit-ok';
+  summary.title = [data.nodeSourceName, data.edgeSourceName].filter(Boolean).join(' · ');
+  summary.textContent = [
+    `${data.nodes.length} 节点 · ${visibleEdges.length} 条边 (正 ${posCount} / 负 ${negCount})`,
+    ...issues,
+  ].join(' · ');
+  if (!state.recipe.showSurfaceOverlay) {
+    const enabled = state.recipe.connectome.enabled;
+    byId('topStatusText').textContent = enabled ? summary.textContent : '图层已隐藏';
+  }
+}
+
+function syncControlsFromRecipe({ vectorOnly = false } = {}) {
+  if (vectorOnly) {
+    renderAnnotationList();
+    return;
+  }
+  syncLayoutControls(state.recipe);
+  syncConnectomeControls();
   const recipe = state.recipe;
   document.body.dataset.stageBg = recipe.stageBg || 'porcelain';
   for (const card of document.querySelectorAll('[data-brain-style]')) {
@@ -581,7 +715,9 @@ function syncControlsFromRecipe() {
     btn.classList.toggle('active', btn.dataset.stageBg === recipe.stageBg);
   });
   document.querySelectorAll('#presetCardList .st-preset-card').forEach(card => {
-    const selected = !recipe.customLayout && card.dataset.preset === recipe.presetId;
+    const preset = LEGACY_PRESET_ALIASES[recipe.presetId] ?? recipe.presetId;
+    const selected = !recipe.customLayout && card.dataset.preset === preset;
+    card.setAttribute('aria-pressed', String(selected));
     card.classList.toggle('active', selected);
   });
   document.querySelectorAll('#hemiSeg button').forEach(btn => {
@@ -619,23 +755,98 @@ function syncControlsFromRecipe() {
   renderAnnotationList();
 }
 
-function projectAnnotationsForRecipe(recipe, dims = { widthPx: 640, heightPx: 480 }) {
+function projectAnnotationsForRecipe(recipe) {
   const map = new Map();
+  const cache = state.annotationProjections;
   for (const ann of recipe.annotations) {
-    if (ann.hemi && Number.isInteger(ann.vertexIndex)) {
-      const projected = renderer.projectAnnotationForView(ann, ann.viewId, {
-        ...dims, customViews: recipe.customViews,
-      });
-      if (projected) {
-        map.set(ann.id, projected);
-      }
+    if (!ann.hemi || !Number.isInteger(ann.vertexIndex)) continue;
+    // Text and offset edits never change the underlying 3D anchor.
+    const key = JSON.stringify([ann.viewId, ann.hemi, ann.vertexIndex, ann.regionId]);
+    if (!cache.has(key)) {
+      cache.set(key, renderer.projectAnnotationForView(ann, ann.viewId, {
+        customViews: recipe.customViews,
+      }));
     }
+    const projected = cache.get(key);
+    if (projected) map.set(ann.id, projected);
   }
   return map;
 }
 
+function legendColor(hex, mode) {
+  const [r, g, b] = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16) / 255);
+  return '#' + applyCvdRgb(r, g, b, mode)
+    .map(channel => Math.round(channel * 255).toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function buildConnectomeLegend(recipe) {
+  const data = state.connectomeData;
+  const settings = recipe.connectome;
+  if (!data || !settings.enabled || !settings.showLegend) return null;
+  const scopes = new Set();
+  for (const spec of getRecipeViews(recipe)) {
+    if (recipe.editState.hiddenElements.includes('view:' + spec.id)) continue;
+    scopes.add(renderer.effectiveViewHemi(spec));
+  }
+  const filtered = [...scopes].map(scope => renderer.connectomeSelection(scope)).filter(Boolean);
+  const negativeViews = filtered.filter(view => view.negCount > 0);
+  const moduleIds = new Set(filtered.flatMap(view => view.moduleIds));
+  const modules = [...moduleIds].sort((a, b) => a - b).map(id => ({
+    id,
+    name: data.moduleNames?.[id] ?? 'M' + id,
+    color: legendColor(getModuleColor(id), recipe.cvdMode),
+  }));
+  if (settings.nodeColorMode === 'uniform' && modules.length) {
+    modules.splice(0, modules.length, {
+      name: 'Nodes', color: legendColor(settings.nodeColor, recipe.cvdMode),
+    });
+  }
+  return {
+    modules,
+    hasPos: filtered.some(view => view.posCount > 0),
+    hasNeg: negativeViews.length > 0,
+    posColor: legendColor(settings.posColor, recipe.cvdMode),
+    negColor: legendColor(settings.negColor, recipe.cvdMode),
+    edgeDashedNeg: settings.edgeDashedNeg && negativeViews.some(view => !view.dashedFallback),
+    solidFallback: negativeViews.some(view => view.dashedFallback),
+    edgeColorMode: settings.edgeColorMode,
+  };
+}
+
+function composeFigure(recipe, images, layout, isPreview) {
+  const projectedAnnotations = projectAnnotationsForRecipe(recipe);
+  const projectedNodesByView = new Map();
+  if (recipe.connectome.enabled && recipe.connectome.showLabels) {
+    for (const id of layout.viewIds) {
+      projectedNodesByView.set(id, renderer.projectConnectomeNodesToView(id, recipe));
+    }
+  }
+  const svg = buildHybridSvg(recipe, images, {
+    hasPValues: Boolean(state.overlayData?.hasPValues),
+    projectedAnnotations,
+    viewMetrics: state.viewMetrics,
+    connectomeLegend: buildConnectomeLegend(recipe),
+    projectedNodesByView,
+    isPreview,
+  });
+  return { svg, projectedAnnotations };
+}
+
+function prepareViews(recipe, { updateMorph, updateStyle, updateConnectome }) {
+  state.annotationProjections.clear();
+  if (updateMorph) renderer.applyMorph(recipe.inflation, recipe.brainStyle);
+  if (updateStyle || updateMorph) renderer.applyOverlayAndStyle(state.overlayData, recipe);
+  if (updateConnectome || updateStyle || updateMorph) {
+    renderer.applyConnectome(state.connectomeData, recipe);
+  }
+  const ids = getRecipeViews(recipe).map(spec => spec.id);
+  state.viewMetrics = renderer.getViewMetrics(ids, recipe);
+  return ids;
+}
+
 function composeAndMountSvg() {
-  const layout = computeJournalLayout(state.recipe);
+  const layout = computeJournalLayout(state.recipe, state.viewMetrics);
   buildPhysicalRuler(
     layout.widthMm,
     layout.heightMm,
@@ -643,11 +854,9 @@ function composeAndMountSvg() {
     state.recipe.exportDpi
   );
 
-  const projected = projectAnnotationsForRecipe(state.recipe);
-  const svg = buildHybridSvg(state.recipe, state.viewImages, {
-    hasPValues: Boolean(state.overlayData?.hasPValues),
-    projectedAnnotations: projected,
-  });
+  const { svg, projectedAnnotations: projected } = composeFigure(
+    state.recipe, state.viewImages, layout, true
+  );
   let root;
   try {
     root = parseStudioSvg(svg);
@@ -670,43 +879,83 @@ function composeAndMountSvg() {
   byId('paperLoading').hidden = !state.isSwitchingTemplate;
 }
 
-function renderScene({ updateMorph = false, updateStyle = false } = {}) {
-  const tpl = renderer.getActiveTemplate();
-  if (!tpl) return;
-  if (updateMorph) renderer.applyMorph(state.recipe.inflation, state.recipe.brainStyle);
-  if (updateStyle || updateMorph) {
-    renderer.applyOverlayAndStyle(state.overlayData, state.recipe);
+// Keep the preview XML small. Repeated vector edits reuse the same decoded view
+// images while exported documents still embed their own high-resolution PNGs.
+function previewImageUrls(images) {
+  const urls = {};
+  for (const [id, dataUrl] of Object.entries(images)) {
+    const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    const bytes = Uint8Array.fromBase64
+      ? Uint8Array.fromBase64(encoded)
+      : Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+    urls[id] = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
   }
-  const { viewIds } = computeJournalLayout(state.recipe);
-  state.viewImages = renderer.renderViews(viewIds, state.recipe, {
-    widthPx: 640,
-    heightPx: 480,
-  });
-  composeAndMountSvg();
+  return urls;
 }
 
-function scheduleRender(opts = { updateStyle: true }) {
+function renderScene(options = {}) {
+  if (!renderer.getActiveTemplate()) return;
   clearTimeout(state.renderTimer);
-  state.renderTimer = setTimeout(() => renderScene(opts), 20);
+  const updates = { ...state.pendingRender, ...options };
+  state.pendingRender = {};
+  const ids = prepareViews(state.recipe, updates);
+  const previous = state.viewImages;
+  state.viewImages = previewImageUrls(renderer.renderViews(ids, state.recipe));
+  updateConnectomeSummary();
+  composeAndMountSvg();
+  for (const url of Object.values(previous)) URL.revokeObjectURL(url);
+}
+
+function scheduleRender(options = { updateStyle: true }) {
+  Object.assign(state.pendingRender, options);
+  clearTimeout(state.renderTimer);
+  state.renderTimer = setTimeout(() => renderScene(), 20);
 }
 
 function currentDataIdentity() {
-  return sanitizeDataIdentity({
+  const identity = {
     mode: state.mode,
     sourceName: state.sourceName,
     contentHash: state.dataContentHash,
     isDemo: state.isDemoData,
-  });
+  };
+  const data = state.connectomeData;
+  if (state.recipe.connectome.enabled && data) {
+    identity.connectomeNodes = {
+      sourceName: data.nodeSourceName,
+      contentHash: data.nodeContentHash,
+      count: data.nodes.length,
+      isDemo: data.nodeIsDemo,
+    };
+    if (data.edgeSource) {
+      identity.connectomeEdges = {
+        sourceName: data.edgeSourceName,
+        contentHash: data.edgeContentHash,
+        count: data.edges.length,
+        isDemo: data.edgeIsDemo,
+      };
+    }
+  }
+  return sanitizeDataIdentity(identity);
 }
 
 function updateDataIdentity() {
   const current = currentDataIdentity();
+  const surfaceVisible = state.recipe.showSurfaceOverlay;
+  state.dataMismatchWarning = dataMismatch(state.expectedIdentity, current, { surfaceVisible });
+  if (!state.dataMismatchWarning) state.expectedIdentity = null;
+  if (!surfaceVisible && current.connectomeNodes) {
+    // A glass-only figure should be reproducible without the hidden CSV or volume.
+    const { connectomeNodes, connectomeEdges } = current;
+    state.recipe.dataIdentity = state.expectedIdentity ?? sanitizeDataIdentity({
+      connectomeNodes, connectomeEdges,
+    });
+    return;
+  }
   if (state.mode === 'csv' && state.csvMapping) {
     const { regionCol, effectCol, pCol } = state.csvMapping.columns;
     Object.assign(current, { regionCol, effectCol, pCol: pCol || '' });
   }
-  state.dataMismatchWarning = dataMismatch(state.expectedIdentity, current);
-  if (!state.dataMismatchWarning) state.expectedIdentity = null;
   // Keep the expected source in saved recipes until the user accepts a mismatch.
   state.recipe.dataIdentity = state.expectedIdentity ?? current;
 }
@@ -715,6 +964,14 @@ function csvColumnsFromIdentity(identity) {
   if (identity?.mode !== 'csv' || !identity.regionCol) return currentCsvColumns();
   const { regionCol, effectCol, pCol } = identity;
   return { regionCol, effectCol, pCol: pCol || null };
+}
+
+function matchesExpectedSurface(current) {
+  const expected = state.expectedIdentity;
+  if (!expected?.mode) return false;
+  // Restore the original columns even if the graph files are still pending.
+  const { mode, sourceName, contentHash, isDemo } = expected;
+  return !dataMismatch({ mode, sourceName, contentHash, isDemo }, current);
 }
 
 function setDatasetLabels({ title, metricLabel, metricSymbol }) {
@@ -736,7 +993,7 @@ function applyCsvText(rawText, {
   const contentHash = fingerprintData(rawText);
   const current = sanitizeDataIdentity({ mode: 'csv', sourceName, contentHash, isDemo });
   if (state.expectedIdentity) {
-    if (!dataMismatch(state.expectedIdentity, current)) {
+    if (matchesExpectedSurface(current)) {
       columns = csvColumnsFromIdentity(state.expectedIdentity);
     }
     // Trying another file must not overwrite the imported scale while the guard is pending.
@@ -904,7 +1161,9 @@ function applyContinuousVolume(volume, {
 
 function getRecipeViews(recipe) {
   const preset = JOURNAL_PRESETS[recipe.presetId];
-  return resolveViewSpecs(preset.views, recipe.hemisphereFilter, recipe.customViews);
+  return resolveViewSpecs(
+    preset.views, recipe.hemisphereFilter, recipe.customViews, recipe.singleViewId
+  );
 }
 
 function reanchorViews(recipe, previousViews, templateChanged = false) {
@@ -996,9 +1255,9 @@ async function applyLoadedRecipe(importedRecipe, sourceLabel) {
   const projectionChanged = clean.projectionMode !== state.recipe.projectionMode;
   const restore = () => {
     resetAiResults();
-    state.dataMismatchWarning = dataMismatch(clean.dataIdentity, currentDataIdentity());
-    state.expectedIdentity = state.dataMismatchWarning ? clean.dataIdentity : null;
     state.recipe = clean;
+    state.expectedIdentity = clean.dataIdentity;
+    const restoreColumns = matchesExpectedSurface(currentDataIdentity());
     state.titleSource = 'user';
     state.metricLabelSource = 'user';
     state.metricSymbolSource = 'user';
@@ -1006,9 +1265,9 @@ async function applyLoadedRecipe(importedRecipe, sourceLabel) {
     if (state.mode === 'nifti' && state.activeVolume && (templateChanged || projectionChanged)) {
       applyContinuousVolume(state.activeVolume, { autoRange: false });
     } else if (state.mode === 'csv' && state.rawCsvText) {
-      const columns = state.dataMismatchWarning
-        ? currentCsvColumns()
-        : csvColumnsFromIdentity(clean.dataIdentity);
+      const columns = restoreColumns
+        ? csvColumnsFromIdentity(clean.dataIdentity)
+        : currentCsvColumns();
       applyCsvText(state.rawCsvText, { autoRange: false, keepTitle: true, columns });
     } else {
       updateDataIdentity();
@@ -1031,6 +1290,121 @@ async function applyLoadedRecipe(importedRecipe, sourceLabel) {
     return;
   }
   showToast('已从 ' + sourceLabel + ' 还原全部出图配方');
+}
+
+function classifyGraphFile(file, text) {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.node')) return 'node';
+  if (name.endsWith('.edge')) return 'edge';
+  const first = text.split(/\r?\n/).find(line => line.trim() && !line.trimStart().startsWith('#'));
+  const fields = first?.toLowerCase().split(/[,\t]/).map(field => field.trim().replaceAll('"', ''));
+  if (['x', 'y', 'z'].every(key => fields?.includes(key))) return 'node';
+  if (['source', 'target', 'weight'].every(key => fields?.includes(key))) return 'edge';
+  return null;
+}
+
+function commitConnectome(nodeFile, edgeFile, demo = null) {
+  const previous = state.connectomeData;
+  const target = nodeFile ? parseBrainNetNode(nodeFile.text, nodeFile.name) : previous;
+  if (!target) throw new Error('请同时选择 .node 与 .edge，或先载入节点文件。');
+  const { nodes, rowToIndex, totalSourceRows } = target;
+  if (!nodes.length) throw new Error('节点文件没有有效的 x、y、z 坐标。');
+
+  // Reparse the original edge source when replacing nodes. A size mismatch must leave
+  // the currently displayed pair intact, including its label-to-index mapping.
+  const edgeSource = edgeFile ?? previous?.edgeSource;
+  const parsed = edgeSource ? parseBrainNetEdge(edgeSource.text, target, edgeSource.name) : null;
+  const edges = parsed?.edges ?? [];
+  // Replacing just one file must not relabel the retained demo file as user data.
+  const nodeIsDemo = nodeFile ? Boolean(demo) : previous.nodeIsDemo;
+  const edgeIsDemo = edgeFile ? Boolean(demo) : previous?.edgeIsDemo ?? false;
+  const maxWeight = edges.reduce((peak, edge) => Math.max(peak, Math.abs(edge.weight)), 0);
+  state.connectomeData = {
+    nodes,
+    rowToIndex,
+    totalSourceRows,
+    edges,
+    moduleNames: demo?.moduleNames ?? (nodeFile ? {} : previous.moduleNames),
+    nodeSourceName: nodeFile?.name ?? previous.nodeSourceName,
+    edgeSourceName: edgeSource?.name,
+    nodeStats: nodeFile ? target.stats : previous.nodeStats,
+    nodeContentHash: nodeFile ? fingerprintData(nodeFile.text) : previous.nodeContentHash,
+    edgeContentHash: edgeFile ? fingerprintData(edgeFile.text) : previous?.edgeContentHash ?? null,
+    isConnectomeDemo: nodeIsDemo && (!edgeSource || edgeIsDemo),
+    nodeIsDemo,
+    edgeIsDemo,
+    edgeStats: parsed?.stats,
+    edgeSource,
+    maxWeight: Math.min(100, maxWeight),
+  };
+  state.recipe.connectome.enabled = true;
+  resetAiResults();
+  updateDataIdentity();
+  updateAuditUi();
+}
+
+async function importFiles(files) {
+  if (!files?.length) return;
+  if (!renderer.getActiveTemplate()) return showToast('请等待脑表面加载完成后再导入文件');
+  const graph = {};
+  const other = [];
+  try {
+    for (const file of Array.from(files)) {
+      if (/\.(node|edge|csv|tsv|txt)$/i.test(file.name)) {
+        const text = await file.text();
+        const kind = classifyGraphFile(file, text);
+        if (kind) {
+          if (graph[kind]) throw new Error('每次请选择一组节点与连边文件。');
+          graph[kind] = { text, name: file.name };
+          continue;
+        }
+      }
+      other.push(file);
+    }
+    for (const file of other) await handleDroppedOrSelectedFile(file);
+    if (!graph.node && !graph.edge) return;
+    commitConnectome(graph.node, graph.edge);
+    syncControlsFromRecipe();
+    renderScene({ updateConnectome: true });
+    sound.playHeatmapActivate();
+    showToast('已导入连接组 · ' + byId('connectomeSummary').textContent);
+  } catch (error) {
+    showToast('导入失败：' + error.message, 4200);
+  }
+}
+
+function setGlassStyle() {
+  const style = BRAIN_STYLES.glass_brain;
+  Object.assign(state.recipe, {
+    brainStyle: style.id,
+    material: 'glass',
+    inflation: style.defaultInflation,
+    concavityStrength: style.defaultConcavity,
+  });
+}
+
+function loadGlassDemo() {
+  commitConnectome(
+    { name: 'demo.node', text: buildSampleNodeText() },
+    { name: 'demo.edge', text: buildSampleEdgeText() },
+    buildDemoConnectome()
+  );
+  const recipe = state.recipe;
+  setGlassStyle();
+  recipe.connectome = { ...createDefaultConnectomeState(), enabled: true };
+  recipe.showSurfaceOverlay = false;
+  updateDataIdentity();
+  updateAuditUi();
+  recipe.presetId = 'full_6';
+  recipe.customViews = [];
+  recipe.customLayout = null;
+  recipe.paperWidthMm = null;
+  recipe.hemisphereFilter = 'both';
+  if (state.titleSource === 'auto') recipe.title = 'MNI152 · Connectome';
+  recipe.annotations = recipe.annotations.filter(item => !item.id.startsWith('demo_'));
+  syncControlsFromRecipe();
+  renderScene({ updateMorph: true });
+  showToast('已载入磨砂玻璃脑 · 18 个节点 · 4 个网络 · 模拟连边');
 }
 
 async function handleDroppedOrSelectedFile(file) {
@@ -1116,21 +1490,14 @@ async function handleDroppedOrSelectedFile(file) {
 function prepareFrozenExport() {
   endComparison();
   const frozenRecipe = sanitizeRecipe(structuredClone(state.recipe));
-  const layout = computeJournalLayout(frozenRecipe);
-  const { viewBoxes, viewIds } = layout;
+  // Flush pending style, morph and connectome changes before measuring the export.
+  const viewIds = prepareViews(frozenRecipe, { updateMorph: true });
+  const layout = computeJournalLayout(frozenRecipe, state.viewMetrics);
   const dims = exportViewDimensions(
-    viewBoxes, frozenRecipe.exportDpi, renderer.getMaxTextureSize()
+    layout.viewBoxes, frozenRecipe.exportDpi, renderer.getMaxTextureSize()
   );
-
-  // A pending slider update or comparison can leave the GPU buffers one frame behind.
-  renderer.applyMorph(frozenRecipe.inflation, frozenRecipe.brainStyle);
-  renderer.applyOverlayAndStyle(state.overlayData, frozenRecipe);
-  const hiImages = renderer.renderViews(viewIds, frozenRecipe, dims);
-  const projected = projectAnnotationsForRecipe(frozenRecipe, dims);
-  const svg = buildHybridSvg(frozenRecipe, hiImages, {
-    hasPValues: Boolean(state.overlayData?.hasPValues),
-    projectedAnnotations: projected,
-  });
+  const images = renderer.renderViews(viewIds, frozenRecipe, { perView: dims.perView });
+  const { svg } = composeFigure(frozenRecipe, images, layout, false);
   parseStudioSvg(svg);
   const safeName = (frozenRecipe.title || 'brain-figure')
     .replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '_')
@@ -1210,7 +1577,7 @@ function handleCanvasClick(event) {
   const rect = svgEl.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
 
-  const layout = computeJournalLayout(state.recipe);
+  const layout = computeJournalLayout(state.recipe, state.viewMetrics);
   const mmX = ((event.clientX - rect.left) / rect.width) * layout.widthMm;
   const mmY = ((event.clientY - rect.top) / rect.height) * layout.heightMm;
 
@@ -1279,6 +1646,8 @@ function loadDemo(demoKey, { silent = false } = {}) {
   byId('demoMenuBtn').setAttribute('aria-expanded', 'false');
 
   cancelTemplateSwitch();
+  if (demoKey === 'connectome_glass') return loadGlassDemo();
+  state.recipe.showSurfaceOverlay = true;
   if (demoKey === 'mni_tmap') {
     const vol = buildSyntheticMniStatVolume();
     if (!state.expectedIdentity) state.recipe.annotations = [];
@@ -1331,6 +1700,8 @@ function resetAiResults() {
   editor.cancelDrag();
   companion.pending?.abort();
   state.history = [];
+  state.redoStack = [];
+  syncHistoryButtons();
   companion.lastResult = null;
   state.comparing = false;
   byId('aiResults').hidden = true;
@@ -1339,9 +1710,26 @@ function resetAiResults() {
 }
 
 function studioSummary() {
+  const { connectome, showSurfaceOverlay } = state.recipe;
+  const summary = {};
+  if (connectome.enabled && state.connectomeData && state.connectomeSelection) {
+    const { visibleNodes, visibleEdges, posCount, negCount, moduleIds } = state.connectomeSelection;
+    summary.connectome = {
+      nodeCount: visibleNodes.length,
+      activeEdgeCount: visibleEdges.length,
+      posCount,
+      negCount,
+      moduleCount: moduleIds.length,
+      sideViewScope: connectome.sideViewScope,
+      edgeThresholdMode: connectome.edgeThresholdMode,
+    };
+  }
+  if (!showSurfaceOverlay) {
+    return { mode: 'connectome', surfaceVisible: false, hasPValues: false, ...summary };
+  }
   const overlay = state.overlayData;
   if (overlay?.type !== 'parcel') {
-    return { mode: state.mode, hasPValues: false, effectRange: overlay?.effectRange };
+    return { mode: state.mode, hasPValues: false, effectRange: overlay?.effectRange, ...summary };
   }
   const { regions } = renderer.getActiveTemplate();
   const topRegions = [];
@@ -1369,6 +1757,7 @@ function studioSummary() {
   }
   const effects = topRegions.map(region => region.effect);
   return {
+    ...summary,
     mode: 'csv',
     hasPValues,
     matchedCount: topRegions.length,
@@ -1385,7 +1774,7 @@ function prepareAiRequest() {
   const source = state.mode === 'nifti' ? state.activeVolume?.name : state.sourceName;
   const context = buildCompactStudioContext({
     ...state.recipe,
-    dataIdentity: { mode: state.mode, sourceName: source },
+    dataIdentity: { ...currentDataIdentity(), mode: state.mode, sourceName: source },
   }, summary);
   const messages = buildCustomizerMessages(byId('aiPrompt').value.trim(), context);
   const body = { model: byId('aiModel').value.trim(), messages, temperature: 0.2 };
@@ -1563,6 +1952,8 @@ function applyStudioSnapshot(recipe) {
   editor.cancelDrag();
   clearTimeout(state.renderTimer);
   state.recipe = recipe;
+  updateDataIdentity();
+  updateAuditUi();
   syncControlsFromRecipe();
   renderScene({ updateMorph: true });
 }
@@ -1572,31 +1963,63 @@ function activeAiRecord() {
   return state.history.find(entry => entry.type === 'ai' && entry.id === id);
 }
 
-function undoChange(entryId = null) {
-  if (state.isSwitchingTemplate) return;
-  editor.cancelDrag();
-  endComparison();
-  const change = undoStudioChange(state.recipe, state.history, entryId);
-  if (!change) return;
-  const { recipe, record } = change;
-  reconcileStyleAndMaterial(recipe);
-  if (record.type !== 'ai') {
-    applyStudioSnapshot(recipe);
-    return;
+function syncHistoryButtons() {
+  byId('editUndo').disabled = !state.history.length;
+  byId('editRedo').disabled = !state.redoStack.length;
+}
+
+function restoreChange(recipe, record, result) {
+  if (record.type === 'vector') {
+    state.recipe = recipe;
+    syncControlsFromRecipe({ vectorOnly: true });
+    composeAndMountSvg();
+  } else {
+    applyStudioSnapshot(reconcileStyleAndMaterial(recipe));
   }
-  state.templateLoadSeq++;
-  if (record.changedKeys.includes('customViews') && !record.touchedAnnotations) {
-    reanchorViews(recipe, state.recipe.customViews);
-  }
-  applyStudioSnapshot(recipe);
-  companion.lastResult = record.previousResult;
-  if (companion.lastResult) {
-    renderAiResults(companion.lastResult.prompt, companion.lastResult.result);
+  syncHistoryButtons();
+  if (record.type !== 'ai') return;
+  companion.lastResult = result;
+  if (result) {
+    renderAiResults(result.prompt, result.result);
   } else {
     byId('aiResults').hidden = true;
     byId('aiStarters').open = true;
   }
-  showToast('已撤销 AI 改动');
+}
+
+function undoChange(entryId = null) {
+  if (state.isSwitchingTemplate) return;
+  editor.cancelDrag();
+  endComparison();
+  const index = entryId == null
+    ? state.history.length - 1
+    : state.history.findIndex(entry => entry.id === entryId);
+  if (index < 0) return;
+  // Selective AI undo rebases later snapshots. Preserve their originals for redo.
+  const later = structuredClone(state.history.slice(index + 1));
+  const change = undoStudioChange(state.recipe, state.history, entryId);
+  if (!change) return;
+  const { recipe, record } = change;
+  const keys = record.type === 'ai' ? Object.keys(state.recipe) : Object.keys(record.before);
+  const after = Object.fromEntries(keys.map(key => [key, structuredClone(state.recipe[key])]));
+  state.redoStack.push({ record, index, later, after, result: companion.lastResult });
+  if (record.type === 'ai') {
+    state.templateLoadSeq++;
+    if (record.changedKeys.includes('customViews') && !record.touchedAnnotations) {
+      reanchorViews(recipe, state.recipe.customViews);
+    }
+    showToast('已撤销 AI 改动');
+  }
+  restoreChange(recipe, record, record.previousResult);
+}
+
+function redoChange() {
+  if (state.isSwitchingTemplate || !state.redoStack.length) return;
+  editor.cancelDrag();
+  endComparison();
+  const { record, index, later, after, result } = state.redoStack.pop();
+  state.history.splice(index, later.length, record, ...later);
+  restoreChange({ ...state.recipe, ...after }, record, result);
 }
 
 function beginComparison(event) {
@@ -1849,6 +2272,10 @@ function handleStudioShortcut(event) {
   } else if (modified && key === 'enter' && event.target === byId('aiPrompt')) {
     event.preventDefault();
     if (!event.repeat && !companion.pending) runAiCustomization();
+  } else if (!typing && (event.ctrlKey || event.metaKey) && !event.altKey &&
+      ((key === 'z' && event.shiftKey) || key === 'y')) {
+    event.preventDefault();
+    redoChange();
   } else if (modified && key === 'z' && !typing && state.history.length) {
     event.preventDefault();
     undoChange();
@@ -1860,8 +2287,132 @@ function handleStudioShortcut(event) {
   }
 }
 
+function bindLayerControls() {
+  byId('importConnectomeBtn').addEventListener('click', () => byId('fileInput').click());
+  byId('loadConnectomeDemoBtn').addEventListener('click', () => loadDemo('connectome_glass'));
+  byId('switchToGlassBtn').addEventListener('click', () => {
+    saveBrainStyle();
+    setGlassStyle();
+    syncControlsFromRecipe();
+    renderScene({ updateMorph: true });
+  });
+  byId('clearConnectomeBtn').addEventListener('click', () => {
+    resetAiResults();
+    state.connectomeData = null;
+    state.recipe.connectome.enabled = false;
+    updateDataIdentity();
+    updateAuditUi();
+    syncControlsFromRecipe();
+    renderScene({ updateConnectome: true });
+  });
+  byId('jumpConnectomeStyleBtn').addEventListener('click', () => {
+    document.querySelector('[data-tab="style"]').click();
+    byId('connectomeStyleGroup').scrollIntoView({ block: 'nearest' });
+  });
+  const downloadNode = () => downloadBytes(buildSampleNodeText(), 'sample.node', 'text/plain');
+  const downloadEdge = () => downloadBytes(buildSampleEdgeText(), 'sample.edge', 'text/plain');
+  byId('downloadSampleNodeBtn').addEventListener('click', downloadNode);
+  byId('downloadSampleEdgeBtn').addEventListener('click', downloadEdge);
+  byId('downloadConnectomeBtn').addEventListener('click', () => {
+    downloadNode();
+    downloadEdge();
+    byId('demoMenu').hidden = true;
+    byId('demoMenuBtn').setAttribute('aria-expanded', 'false');
+  });
+  byId('showSurfaceOverlayToggle').addEventListener('change', event => {
+    saveManualChange(['showSurfaceOverlay']);
+    state.recipe.showSurfaceOverlay = event.target.checked;
+    updateDataIdentity();
+    updateAuditUi();
+    syncConnectomeControls();
+    scheduleRender();
+  });
+
+  for (const [id, key] of Object.entries(connectomeFields)) {
+    const input = byId(id);
+    if (input.type === 'range') continue;
+    input.addEventListener('change', () => {
+      saveManualChange(['connectome']);
+      state.recipe.connectome[key] = input.type === 'checkbox' ? input.checked : input.value;
+      if (key === 'enabled') {
+        updateDataIdentity();
+        updateAuditUi();
+      }
+      syncConnectomeControls();
+      scheduleRender({ updateConnectome: true });
+    });
+  }
+  for (const id of ['edgeThresholdSlider', 'nodeScaleSlider', 'edgeThicknessSlider']) {
+    bindSlider(id, ['connectome'], value => {
+      const settings = state.recipe.connectome;
+      const thresholdKey = settings.edgeThresholdMode === 'topPct' ? 'edgeTopPct' : 'edgeThreshold';
+      settings[connectomeFields[id] ?? thresholdKey] = value;
+      syncConnectomeControls();
+      scheduleRender({ updateConnectome: true });
+    });
+  }
+}
+
+// Record a continuous slider gesture once, while rendering every input change.
+function bindSlider(id, keys, apply) {
+  const input = byId(id);
+  let recording = false;
+  input.addEventListener('input', () => {
+    if (!recording) saveManualChange(keys);
+    recording = true;
+    apply(input.valueAsNumber);
+  });
+  input.addEventListener('change', () => {
+    recording = false;
+  });
+}
+
+function bindLayoutControls() {
+  for (const button of document.querySelectorAll('[data-angle]')) {
+    button.addEventListener('click', () => {
+      if (!SINGLE_VIEW_IDS.includes(button.dataset.angle)) return;
+      saveManualChange(['singleViewId']);
+      state.recipe.singleViewId = button.dataset.angle;
+      syncLayoutControls(state.recipe);
+      renderScene();
+    });
+  }
+  function setWidth(width) {
+    saveManualChange(['customLayout', 'paperWidthMm']);
+    state.recipe.customLayout = null;
+    state.recipe.paperWidthMm = width;
+    syncControlsFromRecipe();
+    composeAndMountSvg();
+  }
+  for (const button of document.querySelectorAll('[data-width]')) {
+    button.addEventListener('click', () => setWidth(Number(button.dataset.width) || null));
+  }
+  byId('paperWidthInput').addEventListener('change', event => {
+    const value = event.target.valueAsNumber;
+    if (!Number.isFinite(value)) return setWidth(null);
+    setWidth(Math.max(60, Math.min(260, value)));
+  });
+  bindSlider('viewSpacingSlider', ['viewSpacing'], value => {
+    state.recipe.viewSpacing = value;
+    syncLayoutControls(state.recipe);
+    composeAndMountSvg();
+  });
+  bindSlider('glassOpacitySlider', ['glassOpacity'], value => {
+    state.recipe.glassOpacity = value / 100;
+    syncLayoutControls(state.recipe);
+    scheduleRender();
+  });
+  byId('showLateralityToggle').addEventListener('change', event => {
+    saveManualChange(['showLaterality']);
+    state.recipe.showLaterality = event.target.checked;
+    composeAndMountSvg();
+  });
+}
+
 function bindEvents() {
   initStudioTools();
+  bindLayerControls();
+  bindLayoutControls();
   const workspace = byId('workspace');
   const drawer = matchMedia('(max-width: 1220px)');
   workspace.classList.toggle('inspector-collapsed', drawer.matches);
@@ -1943,8 +2494,7 @@ function bindEvents() {
     }
   });
   byId('fileInput').addEventListener('change', event => {
-    const file = event.target.files?.[0];
-    if (file) handleDroppedOrSelectedFile(file);
+    importFiles(event.target.files);
     event.target.value = '';
   });
 
@@ -1963,8 +2513,7 @@ function bindEvents() {
     event.preventDefault();
     dragDepth = 0;
     byId('dropOverlay').hidden = true;
-    const file = event.dataTransfer?.files?.[0];
-    if (file) handleDroppedOrSelectedFile(file);
+    importFiles(event.dataTransfer?.files);
   });
 
   byId('acceptCurrentData').addEventListener('click', () => {
@@ -2006,20 +2555,23 @@ function bindEvents() {
     downloadBytes(state.rawCsvText, 'brain_stats.csv', 'text/csv;charset=utf-8');
   });
 
-  byId('inflationSlider').addEventListener('input', event => {
-    state.recipe.inflation = Number(event.target.value) / 100;
-    byId('inflationVal').textContent = `${event.target.value}%`;
+  bindSlider('inflationSlider', ['inflation'], value => {
+    state.recipe.inflation = value / 100;
+    byId('inflationVal').textContent = `${value}%`;
     scheduleRender({ updateMorph: true, updateStyle: true });
   });
   byId('cvdSelect').addEventListener('change', event => {
+    saveManualChange(['cvdMode']);
     state.recipe.cvdMode = event.target.value;
     renderColormapGrid();
     scheduleRender({ updateStyle: true });
   });
   document.querySelectorAll('.st-hud-seg button').forEach(btn => {
     btn.addEventListener('click', () => {
+      saveManualChange(['stageBg']);
       state.recipe.stageBg = btn.dataset.stageBg;
       syncControlsFromRecipe();
+      composeAndMountSvg();
     });
   });
 
@@ -2029,14 +2581,15 @@ function bindEvents() {
       state.recipe.customLayout = null;
       state.recipe.presetId = card.dataset.preset;
       syncControlsFromRecipe();
-      renderScene({ updateStyle: false });
+      renderScene();
     });
   });
   document.querySelectorAll('#hemiSeg button').forEach(btn => {
     btn.addEventListener('click', () => {
+      saveManualChange(['hemisphereFilter']);
       state.recipe.hemisphereFilter = btn.dataset.hemi;
       syncControlsFromRecipe();
-      renderScene({ updateStyle: false });
+      renderScene();
     });
   });
   byId('templateSelect').addEventListener('change', async event => {
@@ -2053,6 +2606,24 @@ function bindEvents() {
       }
     });
   });
+  const textFields = {
+    panelTagInput: 'panelTag',
+    titleInput: 'title',
+    metricSymInput: 'metricSymbol',
+    metricLabelInput: 'metricLabel',
+  };
+  for (const [id, key] of Object.entries(textFields)) {
+    const input = byId(id);
+    let lastEdit = null;
+    input.addEventListener('input', () => {
+      if (lastEdit && state.history.at(-1) === lastEdit) return;
+      saveManualChange([key, 'editState']);
+      lastEdit = state.history.at(-1);
+    });
+    input.addEventListener('blur', () => {
+      lastEdit = null;
+    });
+  }
   byId('panelTagInput').addEventListener('input', event => {
     delete state.recipe.editState.textOverrides['header:panelTag'];
     state.recipe.panelTag = event.target.value;
@@ -2078,14 +2649,17 @@ function bindEvents() {
   });
 
   byId('dualCodingToggle').addEventListener('change', event => {
+    saveManualChange(['dualCoding']);
     state.recipe.dualCoding = event.target.checked;
     scheduleRender({ updateStyle: true });
   });
   byId('contourToggle').addEventListener('change', event => {
+    saveManualChange(['contourEnabled']);
     state.recipe.contourEnabled = event.target.checked;
     scheduleRender({ updateStyle: true });
   });
   byId('pThreshInput').addEventListener('change', event => {
+    saveManualChange(['pThreshold']);
     state.recipe.pThreshold = clampPThreshold(event.target.value, state.recipe.pThreshold);
     event.target.value = String(state.recipe.pThreshold);
     scheduleRender({ updateStyle: true });
@@ -2093,11 +2667,13 @@ function bindEvents() {
   byId('effThreshInput').addEventListener('change', event => {
     const value = Number(event.target.value);
     if (Number.isFinite(value) && value >= 0) {
+      saveManualChange(['effectThreshold']);
       state.recipe.effectThreshold = value;
       scheduleRender({ updateStyle: true });
     }
   });
   byId('zeroLockToggle').addEventListener('change', event => {
+    saveManualChange(['zeroLock', 'vmin', 'vmax']);
     state.recipe.zeroLock = event.target.checked;
     if (state.recipe.zeroLock) {
       const peak = Math.max(Math.abs(state.recipe.vmin), Math.abs(state.recipe.vmax)) || 1;
@@ -2111,6 +2687,7 @@ function bindEvents() {
   byId('vminInput').addEventListener('change', event => {
     const value = Number(event.target.value);
     if (Number.isFinite(value) && value < state.recipe.vmax) {
+      saveManualChange(['vmin']);
       state.recipe.vmin = value;
       scheduleRender({ updateStyle: true });
     }
@@ -2118,6 +2695,7 @@ function bindEvents() {
   byId('vmaxInput').addEventListener('change', event => {
     const value = Number(event.target.value);
     if (Number.isFinite(value) && value > state.recipe.vmin) {
+      saveManualChange(['vmax']);
       state.recipe.vmax = value;
       scheduleRender({ updateStyle: true });
     }
@@ -2131,9 +2709,9 @@ function bindEvents() {
       scheduleRender({ updateStyle: true });
     });
   });
-  byId('aoSlider').addEventListener('input', event => {
-    state.recipe.concavityStrength = Number(event.target.value) / 100;
-    byId('aoVal').textContent = `${event.target.value}%`;
+  bindSlider('aoSlider', ['concavityStrength'], value => {
+    state.recipe.concavityStrength = value / 100;
+    byId('aoVal').textContent = `${value}%`;
     scheduleRender({ updateStyle: true });
   });
 
@@ -2146,23 +2724,28 @@ function bindEvents() {
     composeAndMountSvg();
   });
   byId('showOrientToggle').addEventListener('change', event => {
+    saveManualChange(['showOrientation']);
     state.recipe.showOrientation = event.target.checked;
     composeAndMountSvg();
   });
   byId('showCbarToggle').addEventListener('change', event => {
+    saveManualChange(['showColorbar']);
     state.recipe.showColorbar = event.target.checked;
     composeAndMountSvg();
   });
   byId('showDualLegToggle').addEventListener('change', event => {
+    saveManualChange(['showDualLegend']);
     state.recipe.showDualLegend = event.target.checked;
     composeAndMountSvg();
   });
   byId('transparentBgToggle').addEventListener('change', event => {
+    saveManualChange(['transparentBg']);
     state.recipe.transparentBg = event.target.checked;
     composeAndMountSvg();
   });
   document.querySelectorAll('#dpiSeg button').forEach(btn => {
     btn.addEventListener('click', () => {
+      saveManualChange(['exportDpi']);
       state.recipe.exportDpi = Number(btn.dataset.dpi);
       syncControlsFromRecipe();
       composeAndMountSvg();

@@ -38,7 +38,7 @@ function splitDelimitedLine(line, delimiter) {
   return cells;
 }
 
-export function parseDelimitedTable(rawText) {
+export function parseDelimitedTable(rawText, { keepEmptyRows = false } = {}) {
   if (typeof rawText !== 'string' || !rawText.trim()) {
     throw new Error('CSV / TSV 表格内容为空。');
   }
@@ -60,7 +60,7 @@ export function parseDelimitedTable(rawText) {
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
     const cells = splitDelimitedLine(lines[i], delimiter);
-    if (cells.every(cell => cell === '')) continue;
+    if (!keepEmptyRows && cells.every(cell => cell === '')) continue;
     const row = {};
     for (let col = 0; col < headers.length; col++) {
       row[headers[col]] = cells[col] ?? '';

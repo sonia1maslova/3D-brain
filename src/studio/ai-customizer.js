@@ -2,8 +2,9 @@
 import { COLORMAPS } from './colormaps.js';
 import {
   BRAIN_STYLES,
-  JOURNAL_PRESETS,
   MAX_ANNOTATIONS,
+  SINGLE_VIEW_IDS,
+  VIEW_LAYOUTS,
   reconcileStyleAndMaterial,
   safeSummaryText,
   sanitizeRecipe,
@@ -138,7 +139,10 @@ const fields = {
   layout: {
     brainStyle: '脑表面风格',
     inflation: '皮层展开度',
-    presetId: '期刊预设',
+    presetId: '视角布局',
+    singleViewId: '单视角方向',
+    viewSpacing: '视角间距（毫米）',
+    paperWidthMm: '画布宽度（毫米）',
     customLayout: '尺寸与字号',
     customViews: '自定义视角',
     hemisphereFilter: '半球',
@@ -158,12 +162,15 @@ const fields = {
     contourEnabled: '轮廓',
     contourColor: '轮廓色',
     material: '材质',
+    glassOpacity: '玻璃脑不透明度',
+    showSurfaceOverlay: '显示皮层数据',
     concavityStrength: '沟回阴影',
     cvdMode: '色觉模拟',
     stageBg: '画布背景',
   },
   annotate: {
     showOrientation: '方位标',
+    showLaterality: '左右侧标记',
     showColorbar: '色条',
     showDualLegend: '双编码图例',
     transparentBg: '透明背景',
@@ -193,16 +200,37 @@ function displayedValue(recipe, key) {
   return recipe.editState.textOverrides[semanticIds[key]] ?? recipe[key];
 }
 
+function compactConnectomeSummary(summary) {
+  if (!summary || typeof summary !== 'object') return {};
+  const { sideViewScope, edgeThresholdMode } = summary;
+  return {
+    connectomeSummary: {
+      nodeCount: countOrNull(summary.nodeCount),
+      activeEdgeCount: countOrNull(summary.activeEdgeCount),
+      posCount: countOrNull(summary.posCount),
+      negCount: countOrNull(summary.negCount),
+      moduleCount: countOrNull(summary.moduleCount),
+      sideViewScope: ['whole', 'ipsilateral'].includes(sideViewScope) ? sideViewScope : null,
+      edgeThresholdMode: ['abs', 'topPct'].includes(edgeThresholdMode) ? edgeThresholdMode : null,
+    },
+  };
+}
+
 export function buildCompactStudioContext(recipe, dataSummary = {}) {
   const clean = sanitizeRecipe(recipe);
   const visual = {};
-  const source = recipe.dataIdentity?.sourceName;
-  const basename = typeof source === 'string' ? source.split(/[\\/]/).pop() : '';
-  const stem = basename.replace(/\.(nii(\.gz)?|csv|tsv|txt)$/i, '');
+  const sources = [
+    recipe.dataIdentity?.sourceName,
+    recipe.dataIdentity?.connectomeNodes?.sourceName,
+    recipe.dataIdentity?.connectomeEdges?.sourceName,
+  ];
+  const extension = /\.(nii(\.gz)?|csv|tsv|txt|node|edge)$/i;
+  const stems = sources.filter(source => typeof source === 'string')
+    .map(source => source.split(/[\\/]/).pop().replace(extension, ''));
   const safeText = value => {
     const text = safeSummaryText(value, 140);
-    if (stem && (text === stem || (stem.length >= 4 && text.includes(stem)))) return '';
-    if (/[\\/]/.test(text)) return '';
+    if (stems.some(stem => text === stem || (stem.length >= 4 && text.includes(stem)))) return '';
+    if (/[\\/]|\.(node|edge)\b/i.test(text)) return '';
     return text;
   };
   for (const key of ALLOWED_PATCH_KEYS) {
@@ -220,6 +248,22 @@ export function buildCompactStudioContext(recipe, dataSummary = {}) {
     };
   }
   visual.customViews = clean.customViews.map(view => ({ ...view, label: safeText(view.label) }));
+  const graph = compactConnectomeSummary(dataSummary.connectomeSummary ?? dataSummary.connectome);
+  if (!clean.showSurfaceOverlay) {
+    // Automatic color limits can disclose the hidden effect range too.
+    delete visual.vmin;
+    delete visual.vmax;
+    const identity = { mode: 'connectome', surfaceVisible: false, hasPValues: false };
+    return {
+      recipe: { ...visual, dataIdentity: identity },
+      dataSummary: {
+        effectRange: [null, null],
+        significantCount: null,
+        topRegions: [],
+        ...graph,
+      },
+    };
+  }
   visual.pThreshold = clean.pThreshold;
   visual.effectThreshold = clean.effectThreshold;
   const hasPValues = dataSummary.hasPValues === true;
@@ -253,6 +297,7 @@ export function buildCompactStudioContext(recipe, dataSummary = {}) {
       effectRange: [rounded(range?.[0]), rounded(range?.[1])],
       significantCount: hasPValues ? countOrNull(dataSummary.significantCount) : null,
       topRegions,
+      ...graph,
     },
   };
 }
@@ -269,7 +314,13 @@ const instructions = [
   '"auditNotes":[],"figureLegend":""}',
   'recipePatch 只列用户要求修改的字段，其余省略。仅审图或写图注时用空补丁。',
   '可写字段 ' + [...ALLOWED_PATCH_KEYS].join(', '),
-  'presetId ' + Object.keys(JOURNAL_PRESETS).join('|'),
+  'presetId ' + Object.keys(VIEW_LAYOUTS).join('|'),
+  'singleViewId 控制单视角方向，可选 ' + SINGLE_VIEW_IDS.join('|'),
+  'viewSpacing 为视角间距 0.8..8.0 毫米。paperWidthMm 为 60..260 毫米或 null（恢复预设）。',
+  'customLayout 优先于 paperWidthMm。仅指定宽度时，设 customLayout 为 null，自动计算高度。',
+  'glassOpacity 为玻璃脑不透明度 0..1。showSurfaceOverlay 控制皮层数据与轮廓的显示。',
+  'showSurfaceOverlay 为 false 时，禁止引用或推测隐藏的皮层数据，只用可见的连接组摘要。',
+  'showLaterality 控制背面、腹面、前面和后面视角的左右标记。',
   'brainStyle ' + Object.keys(BRAIN_STYLES).join('|') + '，colormapReversed 为布尔值。',
   'brainnet_smooth 为当前模板的 BrainNet 风格平滑，保留原始顶点索引。',
   'colormap ' + Object.keys(COLORMAPS).join('|') + '|custom',
@@ -370,6 +421,14 @@ function validatePatch(recipe, patch, rejectedKeys) {
       continue;
     }
 
+    if (key === 'paperWidthMm') {
+      if (value === null || (Number.isFinite(value) && value >= 60 && value <= 260)) {
+        accepted[key] = value;
+      } else {
+        rejectedKeys.push(key);
+      }
+      continue;
+    }
     if (typeof value !== typeof recipe[key] || value === null || typeof value === 'object') {
       rejectedKeys.push(key);
       continue;
@@ -545,11 +604,14 @@ function restoreAnnotations(current, record) {
   return structuredClone([...restored, ...current.filter(item => !applied.has(item.id))]);
 }
 
-export function recipeBeforeAiChange(current, record) {
+export function recipeBeforeAiChange(
+  current, record, { restoreClearedOverrides = true, liveRecipe = current } = {}
+) {
   const recipe = structuredClone(current);
   for (const { key, id, value } of record.clearedOverrides) {
     const overrides = recipe.editState?.textOverrides;
-    if (overrides && (recipe[key] === undefined || recipe[key] === record.afterValues[key])) {
+    const currentValue = Object.hasOwn(current, key) ? current[key] : liveRecipe[key];
+    if (restoreClearedOverrides && overrides && currentValue === record.afterValues[key]) {
       overrides[id] ??= value;
     }
   }
@@ -575,10 +637,27 @@ export function undoStudioChange(current, history, entryId = null) {
   if (record.type !== 'ai') {
     return { record, recipe: { ...current, ...record.before } };
   }
-  const recipe = recipeBeforeAiChange(current, record);
+  const editedKeys = new Set();
+  const remainingChange = () => ({
+    ...record,
+    changedKeys: record.changedKeys.filter(key => !editedKeys.has(key)),
+    clearedOverrides: record.clearedOverrides.filter(({ key, id }) => {
+      // A manual symbol edit also clears the shared colorbar label.
+      if (id === 'colorbar:label' && editedKeys.has('metricSymbol')) return false;
+      return !editedKeys.has(key);
+    }),
+  });
   for (const later of history.slice(index)) {
-    if (later.before) later.before = recipeBeforeAiChange(later.before, record);
+    if (later.before) {
+      // A font/drag snapshot has no title of its own. Never let it revive an override
+      // cleared by an intervening text edit, even when the user typed the AI value again.
+      later.before = recipeBeforeAiChange(later.before, remainingChange(), { liveRecipe: current });
+    }
+    for (const key of later.changedKeys ?? Object.keys(later.before ?? {})) {
+      if (Object.hasOwn(semanticIds, key) || key === 'metricSymbol') editedKeys.add(key);
+    }
   }
+  const recipe = recipeBeforeAiChange(current, remainingChange());
   return { record, recipe };
 }
 

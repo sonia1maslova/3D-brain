@@ -1,7 +1,18 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { parseXML } from '../src/surface-format-xml.js';
-import { createVectorEditor } from '../src/studio/vector-editor.js';
+import { createVectorEditor, resizeFromCorner } from '../src/studio/vector-editor.js';
+import {
+  buildDemoConnectome,
+  buildSampleEdgeText,
+  buildSampleNodeText,
+  filterConnectomeForView,
+  getModuleColor,
+  MAX_EDGE_INSTANCES,
+  MAX_RENDERED_EDGES,
+  parseBrainNetEdge,
+  parseBrainNetNode,
+} from '../src/studio/connectome.js';
 import { crc32 } from 'node:zlib';
 import assert from 'node:assert/strict';
 
@@ -22,11 +33,15 @@ import {
 } from '../src/studio/colormaps.js';
 import {
   BRAIN_STYLES,
+  SINGLE_VIEW_IDS,
+  VIEW_LAYOUTS,
   createDefaultEditState,
   createDefaultRecipe,
   dataMismatch,
   fingerprintData,
   reconcileStyleAndMaterial,
+  safeSummaryText,
+  sanitizeDataIdentity,
   stripIllegalXmlChars,
   embedPngPhysDpi,
   embedRecipeInPng,
@@ -55,8 +70,10 @@ import {
 import {
   buildHybridSvg,
   computeJournalLayout,
+  fitImageRectInBox,
   layoutAnnotationsForView,
   parseStudioSvg,
+  physicalRulerTicks,
   pickVisibleView,
   exportViewDimensions,
 } from '../src/studio/svg-composer.js';
@@ -432,7 +449,7 @@ test('SVG and PNG round-trip all L2 fields including non-axis-aligned cameras', 
 test('standard views remain first, duplicates are ignored, and extra rows fit the canvas', () => {
   const specs = resolveViewSpecs('6view_grid', 'both', [customViews[0], ...customViews]);
   assert.deepEqual(specs.map(view => view.id), [
-    'lh-lat', 'lh-med', 'rh-lat', 'rh-med', 'dorsal', 'ventral', 'custom_back', 'custom_2',
+    'lh-lat', 'dorsal', 'rh-lat', 'lh-med', 'ventral', 'rh-med', 'custom_back', 'custom_2',
   ]);
   for (const count of [5, 6, 7, 8]) {
     const layout = computeJournalLayout({
@@ -444,7 +461,7 @@ test('standard views remain first, duplicates are ignored, and extra rows fit th
     assert.equal(layout.fontPt, 7);
     assert.equal(layout.panelTagPt, 9);
     assert.equal(layout.viewBoxes.length, count);
-    const firstRow = layout.viewBoxes.filter(box => box.y === layout.viewBoxes[0].y);
+    const firstRow = layout.viewBoxes.filter(box => box.cellY === layout.viewBoxes[0].cellY);
     assert.equal(firstRow.length, Math.ceil(count / 2));
     for (const box of layout.viewBoxes) {
       assert.ok(box.h > 0 && box.y + box.h <= box.cellY + box.cellH);
@@ -985,6 +1002,8 @@ test('strict edit schema rejects prototype keys, arbitrary text and unbounded of
     },
     hiddenElements: ['a'],
     colorbarOrientation: 'horizontal',
+    globalFont: 'arial',
+    elementStyles: {},
     textOverrides: { 'header:title': 'a'.repeat(120), 'colorbar:label': 'Correct' },
   });
   assert.equal({}.polluted, undefined);
@@ -1129,9 +1148,9 @@ test('AI applies style defaults, keeps explicit overrides and rejects unknown st
   assert.deepEqual(rejected.rejectedKeys, Object.keys(invalid));
 });
 
-test('hemisphere morph caches stay local, update bounds and preserve significant glass alpha', () => {
+function corticalRendererFixture() {
   const { positions, indices } = noisyClosedMesh();
-  function hemisphere() {
+  function hemisphere(side) {
     const count = positions.length / 3;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions.slice(), 3));
@@ -1150,20 +1169,31 @@ test('hemisphere morph caches stay local, update bounds and preserve significant
       parcelIds,
       sigMask: new Uint8Array(count),
       material,
-      ...createCorticalMeshes(geometry, material, 'left'),
+      ...createCorticalMeshes(geometry, material, side),
       contour: {},
     };
   }
-  const template = { left: hemisphere(), right: hemisphere() };
+  const template = { left: hemisphere('left'), right: hemisphere('right') };
   const renderer = Object.create(StudioBrainRenderer.prototype);
   Object.assign(renderer, {
     getActiveTemplate: () => template,
-    keyLight: {},
-    fillLight: {},
-    hemiLight: {},
-    rimLight: {},
+    camera: new THREE.OrthographicCamera(),
+    keyLight: new THREE.DirectionalLight(),
+    fillLight: new THREE.DirectionalLight(),
+    hemiLight: new THREE.HemisphereLight(),
+    rimLight: new THREE.DirectionalLight(),
+    connectomeGroup: new THREE.Group(),
+    _connectomeViews: new Map(),
+    _viewFrustums: new Map(),
+    _unitSphereGeo: new THREE.SphereGeometry(1),
+    _unitCylinderGeo: new THREE.CylinderGeometry(1, 1, 1),
     contourMaterial: { color: new THREE.Color() },
   });
+  return { renderer, template, positions, indices };
+}
+
+test('hemisphere morph caches stay local and preserve significant glass alpha', () => {
+  const { renderer, template, positions, indices } = corticalRendererFixture();
   const { left, right } = template;
   const base = { ...createDefaultRecipe(), contourEnabled: false, inflation: 0 };
   renderer.applyOverlayAndStyle(null, base);
@@ -1193,10 +1223,18 @@ test('hemisphere morph caches stay local, update bounds and preserve significant
     renderer.applyOverlayAndStyle(data, { ...base, ...option });
     const { mesh, sigMesh, material, geometry } = left;
     assert.equal(mesh.renderOrder, 2);
-    assert.equal(material.opacity, 0.34);
-    assert.equal(material.transparent, true);
-    assert.equal(material.depthWrite, false);
-    assert.equal(material.depthTest, true);
+    const { glassShellMesh, glassPrepassMesh, glassShaderMaterial } = left;
+    assert.equal(mesh.visible, false);
+    assert.equal(glassShellMesh.visible, true);
+    assert.equal(glassPrepassMesh.visible, true);
+    assert.equal(glassPrepassMesh.material.colorWrite, false);
+    assert.equal(glassPrepassMesh.material.depthWrite, true);
+    assert.equal(glassPrepassMesh.material.vertexShader, glassShaderMaterial.vertexShader);
+    assert.equal(glassShaderMaterial.uniforms.uGlassOpacity.value, 0.45);
+    assert.equal(glassShaderMaterial.transparent, true);
+    assert.equal(glassShaderMaterial.depthWrite, false);
+    assert.equal(glassShaderMaterial.depthTest, true);
+    assert.equal(glassShaderMaterial.blendSrcAlpha, THREE.OneFactor);
     assert.equal(sigMesh.visible, true);
     assert.equal(sigMesh.renderOrder, 1);
     assert.equal(sigMesh.material.opacity, 1);
@@ -1221,6 +1259,9 @@ test('hemisphere morph caches stay local, update bounds and preserve significant
       /opaque \+ contour/);
     renderer.applyOverlayAndStyle(null, base);
     assert.equal(sigMesh.visible, false);
+    assert.equal(mesh.visible, true);
+    assert.equal(glassShellMesh.visible, false);
+    assert.equal(glassPrepassMesh.visible, false);
     assert.equal(material.opacity, 1);
     assert.equal(material.transparent, false);
     assert.equal(material.depthWrite, true);
@@ -1408,18 +1449,22 @@ test('tiny ticks, asymmetric scales and narrow ranges preserve five distinct lab
   }
 });
 
-test('native export sizes use fitted transformed boxes, 4:3 alignment and actual GPU limits', () => {
+test('native export uses each view aspect, legacy 4:3 alignment and both GPU limits', () => {
   const recipe = sanitizeRecipe({
     customLayout: { widthMm: 260, heightMm: 180 }, hemisphereFilter: 'left',
   });
   const { viewBoxes } = computeJournalLayout(recipe);
   const large = exportViewDimensions(viewBoxes, 600, 8192);
-  assert.equal(large.widthPx, 2920);
-  assert.equal(large.heightPx, 2190);
+  assert.equal(large.widthPx, 2946);
+  assert.equal(large.heightPx, Math.round(2946 * 130 / 177));
+  assert.deepEqual(large.perView['lh-lat'], { widthPx: large.widthPx, heightPx: large.heightPx });
   assert.equal(large.effectiveDpi, 600);
   const capped = exportViewDimensions(viewBoxes, 600, 2048);
   assert.equal(capped.widthPx, 2048);
-  assert.equal(capped.effectiveDpi, Math.floor(2048 * 25.4 / 123.5));
+  assert.equal(capped.effectiveDpi, Math.floor(2048 * 25.4 / 124.7));
+  const portrait = [{ id: 'dorsal', w: 150, h: 178, aspect: 150 / 178 }];
+  const dorsal = exportViewDimensions(portrait, 600, 2048).perView.dorsal;
+  assert.deepEqual(dorsal, { widthPx: Math.round(2048 * 150 / 178), heightPx: 2048 });
   const wide = [{ w: 240, h: 30 }, { w: 260, h: 260, hidden: true }];
   assert.equal(exportViewDimensions(wide, 600, 8192).widthPx, 948);
   assert.equal(exportViewDimensions([{ w: 220, h: 200 }], 600, 8192).widthPx, 3600);
@@ -1612,3 +1657,964 @@ test('the persistent vector host releases capture on abort, blur and remount, re
     windowStub.emit('resize');
     assert.equal(input.removed, true);
   });
+
+test('BrainNet nodes accept comments, missing labels and reject nonfinite coordinates', () => {
+  const input = [
+    '# MNI152',
+    '-12 3 4 2 3 -',
+    '3 4 Infinity 1 3 bad',
+    '0 NaN 7 2 4 bad',
+    '  # second module',
+    '10 5 6 4 -1 Right insula',
+  ].join('\n');
+  const { nodes, stats, sourceName } = parseBrainNetNode(input, 'example.node');
+  assert.equal(sourceName, 'example.node');
+  assert.deepEqual(nodes.map(node => [node.id, node.label, node.size]), [
+    [0, '', 3], [1, 'Right insula', 1],
+  ]);
+  assert.deepEqual(stats, { totalCount: 4, skippedCount: 2, moduleCount: 2, hasLabels: true });
+});
+
+test('node CSV identifies reordered headers, named networks and blank coordinates', () => {
+  const { nodes } = parseBrainNetNode([
+    'label,network,z,y,x',
+    'A,Visual,3,2,-1',
+    'B,Default,5,6,1',
+    'C,Visual,5,6,3',
+    'D,Visual,,7,4',
+  ].join('\n'));
+  assert.deepEqual(nodes.map(node => [node.label, node.x, node.module]), [
+    ['A', -1, 1], ['B', 1, 2], ['C', 3, 1],
+  ]);
+  assert.throws(() => parseBrainNetNode('x,y,label\n1,2,A'), /x、y、z/);
+});
+
+test('edge matrix drops diagonal and NaN, resolves asymmetry by signed magnitude', () => {
+  const matrix = '2 0.3 NaN\n-0.7 0 -0.5\n0 0.5 1';
+  const { edges, stats } = parseBrainNetEdge(matrix, 3);
+  assert.deepEqual(edges, [{ i: 0, j: 1, weight: -0.7 }, { i: 1, j: 2, weight: -0.5 }]);
+  assert.equal(stats.ignoredDiag, 2);
+  assert.equal(stats.ignoredNan, 1);
+  assert.equal(stats.asymmetric, true);
+  assert.equal(stats.negCount, 2);
+  assert.throws(() => parseBrainNetEdge(matrix, 2), /矩阵/);
+  assert.throws(() => parseBrainNetEdge('1 2\n0', 2), /矩阵/);
+});
+
+test('edge list resolves labels and one-based indices without accepting ambiguous endpoints', () => {
+  const rows = [
+    'source,target,weight',
+    'A,B,0.2',
+    '2,1,-0.9',
+    'X,B,0.8',
+    'A,3,0.4',
+    'B,B,1',
+    'A,4,NaN',
+    '0,A,0.3',
+  ];
+  const { edges, stats } = parseBrainNetEdge(rows.join('\n'), ['A', 'B', 'X', 'X']);
+  assert.deepEqual(edges, [{ i: 0, j: 1, weight: -0.9 }, { i: 0, j: 2, weight: 0.4 }]);
+  assert.equal(stats.ignoredDiag, 1);
+  assert.equal(stats.ignoredNan, 1);
+  assert.equal(stats.posCount, 1);
+  assert.equal(stats.negCount, 1);
+});
+
+test('ipsilateral filtering keeps midline nodes and applies Top % after hemisphere filtering', () => {
+  const nodes = [-9, 0, 6, 8].map((x, id) => ({ x, id, module: id + 1 }));
+  const edges = [
+    { i: 0, j: 1, weight: 0.1 },
+    { i: 0, j: 2, weight: 0.9 },
+    { i: 1, j: 2, weight: -0.6 },
+    { i: 2, j: 3, weight: 0.5 },
+  ];
+  const data = { nodes, edges };
+  const settings = { edgeThresholdMode: 'topPct', edgeTopPct: 50 };
+  const filter = scope => filterConnectomeForView(data, settings, scope);
+  assert.deepEqual(filter('left').visibleEdges, [edges[0]]);
+  assert.deepEqual(filter('right').visibleEdges, [edges[2]]);
+  assert.deepEqual(filter('right').moduleIds, [2, 3, 4]);
+  assert.deepEqual(filter('both').visibleEdges, [edges[1], edges[2]]);
+  settings.edgeThresholdMode = 'abs';
+  settings.edgeThreshold = 0.5;
+  assert.deepEqual(filter('both').visibleEdges, edges.slice(1));
+  assert.equal(filter('left').visibleEdges.length, 0);
+  assert.equal(filter('right').negCount, 1);
+});
+
+test('demo matches both downloadable BrainNet files without sign or index loss', () => {
+  const demo = buildDemoConnectome();
+  const { nodes, stats } = parseBrainNetNode(buildSampleNodeText());
+  const parsed = parseBrainNetEdge(buildSampleEdgeText(), nodes);
+  assert.deepEqual(nodes, demo.nodes);
+  assert.deepEqual(parsed.edges, demo.edges);
+  assert.equal(nodes.length, 18);
+  assert.equal(stats.moduleCount, 4);
+  assert.equal(parsed.stats.validCount, 26);
+  assert.equal(parsed.stats.posCount, 21);
+  assert.equal(parsed.stats.negCount, 5);
+  assert.equal(getModuleColor(9), getModuleColor(1));
+});
+
+test('all BrainNet layouts preserve row and column counts and single view directions', () => {
+  const recipe = createDefaultRecipe();
+  const counts = { single: 1, dual: 2, quad_row: 4, quad_grid: 4, full_6: 6, full_8: 8 };
+  assert.deepEqual(Object.keys(VIEW_LAYOUTS), Object.keys(counts));
+  for (const [presetId, count] of Object.entries(counts)) {
+    recipe.presetId = presetId;
+    const { viewBoxes, widthMm, heightMm } = computeJournalLayout(recipe);
+    const preset = VIEW_LAYOUTS[presetId];
+    assert.equal(widthMm, preset.widthMm);
+    assert.equal(heightMm, preset.heightMm);
+    assert.equal(viewBoxes.length, count);
+    assert.equal(new Set(viewBoxes.map(box => box.centerY)).size, preset.rows);
+    assert.equal(new Set(viewBoxes.map(box => box.centerX)).size, preset.cols);
+  }
+  recipe.presetId = 'single';
+  assert.equal(SINGLE_VIEW_IDS.length, 8);
+  for (const id of SINGLE_VIEW_IDS) {
+    recipe.singleViewId = id;
+    assert.deepEqual(computeJournalLayout(sanitizeRecipe(recipe)).viewIds, [id]);
+  }
+});
+
+test('automatic sheet height accounts for real spans, margins, spacing and labels', () => {
+  const recipe = createDefaultRecipe();
+  recipe.presetId = 'dual';
+  recipe.paperWidthMm = 130;
+  recipe.viewSpacing = 4;
+  recipe.showSurfaceOverlay = false;
+  const metrics = {
+    'lh-lat': { spanU: 100, spanV: 70 },
+    'rh-lat': { spanU: 110, spanV: 90 },
+  };
+  const { viewBoxes, heightMm } = computeJournalLayout(recipe, metrics);
+  const sigma = (130 - 9 - 4) / 210;
+  assert.ok(Math.abs(heightMm - (8 + 4 + 2.5 + 90 * sigma)) < 1e-9);
+  const [left, right] = viewBoxes;
+  assert.ok(Math.abs(right.x - left.x - left.w - 4) < 1e-9);
+  assert.equal(sanitizeRecipe({ viewSpacing: 0 }).viewSpacing, 0.8);
+  assert.equal(sanitizeRecipe({ viewSpacing: 22 }).viewSpacing, 8);
+  assert.equal(sanitizeRecipe({ paperWidthMm: 800 }).paperWidthMm, 260);
+});
+
+test('anterior and dorsal views share one true physical scale and brain width', () => {
+  const recipe = { ...createDefaultRecipe(), presetId: 'full_8', paperWidthMm: 180 };
+  const metrics = {
+    anterior: { spanU: 154, spanV: 132 },
+    dorsal: { spanU: 154, spanV: 181 },
+  };
+  const { viewBoxes } = computeJournalLayout(recipe, metrics);
+  const anterior = viewBoxes.find(box => box.id === 'anterior');
+  const dorsal = viewBoxes.find(box => box.id === 'dorsal');
+  assert.equal(anterior.scaleMmPerBrainMm, dorsal.scaleMmPerBrainMm);
+  assert.equal(anterior.w, dorsal.w);
+  assert.notEqual(anterior.h, dorsal.h);
+  for (const box of viewBoxes) {
+    assert.ok(Math.abs(box.w / box.spanU - anterior.scaleMmPerBrainMm) < 1e-9);
+    assert.ok(Math.abs(box.h / box.spanV - anterior.scaleMmPerBrainMm) < 1e-9);
+  }
+  const { perView } = exportViewDimensions(viewBoxes, 600);
+  assert.equal(perView.anterior.widthPx, perView.dorsal.widthPx);
+  assert.ok(perView.dorsal.heightPx > perView.anterior.heightPx);
+});
+
+test('laterality letters reverse in ventral and anterior views and can be hidden', () => {
+  const recipe = { ...createDefaultRecipe(), presetId: 'single' };
+  const expected = { dorsal: 'LR', ventral: 'RL', anterior: 'RL', posterior: 'LR' };
+  for (const [id, letters] of Object.entries(expected)) {
+    recipe.singleViewId = id;
+    const images = { [id]: 'data:image/png;base64,AA==' };
+    const markers = svg => [...svg.matchAll(/>([LR])<\/text>/g)].map(match => match[1]).join('');
+    assert.equal(markers(buildHybridSvg(recipe, images)), letters);
+    assert.equal(markers(buildHybridSvg({ ...recipe, showLaterality: false }, images)), '');
+  }
+});
+
+test('global type and element overrides render independently and reject unsafe properties', () => {
+  const recipe = createDefaultRecipe();
+  recipe.editState.globalFont = 'georgia';
+  recipe.editState.elementStyles['header:title'] = {
+    fontFamily: 'times', fontPt: 10, bold: false, italic: true, color: '#b91c1c',
+  };
+  const svg = buildHybridSvg(recipe, {});
+  const title = svg.match(/<text data-semantic="header:title"[^>]+>/)[0];
+  assert.match(title, /Times New Roman/);
+  assert.match(title, /font-size="3\.528/);
+  assert.match(title, /font-weight="400" font-style="italic" fill="#b91c1c"/);
+  assert.match(svg, /data-semantic="header:panelTag"[^>]+font-family="Georgia/);
+  recipe.editState.globalFont = 'constructor';
+  recipe.editState.elementStyles = JSON.parse(
+    '{"__proto__":{"bold":true},"ann:prototype":{"italic":true},' +
+    '"header:title":{"fontFamily":"constructor","color":"url(javascript:bad)","fontPt":500}}'
+  );
+  const clean = sanitizeRecipe(recipe);
+  assert.equal(clean.editState.globalFont, 'arial');
+  assert.deepEqual(clean.editState.elementStyles, { 'header:title': { fontPt: 24 } });
+  assert.doesNotMatch(buildHybridSvg(recipe, {}), /javascript:bad/);
+});
+
+test('connectome legend and projected labels escape XML and honor visibility switches', () => {
+  const recipe = createDefaultRecipe();
+  recipe.connectome.enabled = true;
+  recipe.connectome.showLabels = true;
+  recipe.showSurfaceOverlay = false;
+  const options = {
+    connectomeLegend: {
+      modules: [{ name: 'A<bad>', color: '#123456' }],
+      hasPos: true,
+      hasNeg: true,
+      posColor: '#112233',
+      negColor: '#445566',
+      edgeDashedNeg: true,
+    },
+    projectedNodesByView: {
+      'lh-lat': [{ label: '<script>', color: '#445566', imgNormX: 0.5, imgNormY: 0.3 }],
+    },
+  };
+  const images = { 'lh-lat': 'data:image/png;base64,AA==' };
+  const svg = buildHybridSvg(recipe, images, options);
+  assert.match(svg, /data-edit-id="connectomeLegend"/);
+  assert.match(svg, /A&lt;bad&gt;/);
+  assert.match(svg, /&lt;script&gt;/);
+  assert.match(svg, /stroke="#445566"[^>]+stroke-dasharray/);
+  assert.doesNotMatch(svg, /id="layer-colorbar"|<script>/);
+  options.connectomeLegend.solidFallback = true;
+  const mixed = buildHybridSvg(recipe, images, options);
+  const negatives = mixed.match(/<line [^>]*stroke="#445566"[^>]*\/>/g);
+  assert.equal(negatives.length, 2);
+  assert.doesNotMatch(negatives[0], /stroke-dasharray/);
+  assert.match(negatives[1], /stroke-dasharray/);
+  options.connectomeLegend.edgeDashedNeg = false;
+  const dense = buildHybridSvg(recipe, images, options);
+  assert.doesNotMatch(dense, /stroke="#445566"[^>]+stroke-dasharray/);
+  recipe.connectome.showLegend = false;
+  assert.doesNotMatch(buildHybridSvg(recipe, images, options), /data-edit-id="connectomeLegend"/);
+});
+
+test('checkerboard suppresses preview paper without forcing transparent exports', () => {
+  const recipe = { ...createDefaultRecipe(), stageBg: 'checker' };
+  const paper = /<rect width="180" height="70" fill="#ffffff"/;
+  assert.doesNotMatch(buildHybridSvg(recipe, {}, { isPreview: true }), paper);
+  assert.match(buildHybridSvg(recipe, {}, { isPreview: false }), paper);
+  recipe.transparentBg = true;
+  assert.doesNotMatch(buildHybridSvg(recipe, {}), paper);
+});
+
+test('all four corner projections preserve the opposite corner or the Alt centre', () => {
+  const box = { width: 40, height: 20 };
+  for (const corner of ['nw', 'ne', 'sw', 'se']) {
+    const x = corner.endsWith('e') ? 1 : -1;
+    const y = corner.startsWith('s') ? 1 : -1;
+    const move = resizeFromCorner(box, corner, 1, 'view', 10 * x, 5 * y, {});
+    assert.equal(move.ratio, 1.25);
+    assert.equal(move.dx - x * 20 * move.ratio, -20 * x);
+    assert.equal(move.dy - y * 10 * move.ratio, -10 * y);
+    const alt = resizeFromCorner(box, corner, 1, 'view', 10 * x, 5 * y, { altKey: true });
+    assert.equal(alt.value, 1.5);
+    assert.equal(alt.dx, 0);
+    assert.equal(alt.dy, 0);
+  }
+});
+
+test('resize quantizes before compensation and obeys type-specific bounds', () => {
+  const resize = (kind, start, x, shiftKey = false) => resizeFromCorner(
+    { width: 40, height: 20 }, 'se', start, kind, x, x / 2, { shiftKey }
+  );
+  assert.equal(resize('view', 1, 7, true).value, 1.2);
+  assert.equal(resize('view', 1, 200).value, 1.6);
+  assert.equal(resize('view', 1, -200).value, 0.55);
+  for (const kind of ['colorbar', 'dualLegend', 'connectomeLegend']) {
+    assert.equal(resize(kind, 1, 100).value, 1.5);
+    assert.equal(resize(kind, 1, -100).value, 0.65);
+  }
+  for (const kind of ['annotation', 'header', 'orient']) {
+    assert.equal(resize(kind, 8, 3, true).value, 8.5);
+    assert.equal(resize(kind, 8, 100).value, 24);
+    assert.equal(resize(kind, 8, -100).value, 4.5);
+  }
+});
+
+// Exercise the real editor event handlers without depending on an installed browser.
+function editorFixture(context) {
+  function element() {
+    const attributes = new Map();
+    const listeners = new Map();
+    return {
+      isConnected: true,
+      dataset: {},
+      style: {},
+      children: [],
+      classList: { toggle() {} },
+      setAttribute(key, value) { attributes.set(key, String(value)); },
+      removeAttribute(key) { attributes.delete(key); },
+      getAttribute(key) { return attributes.get(key) ?? null; },
+      get valueAsNumber() { return Number(this.value); },
+      getBoundingClientRect() { return { left: 0, top: 0, width: 40, height: 20 }; },
+      append(child) { this.children.push(child); },
+      remove() { this.isConnected = false; },
+      select() {},
+      blur() { this.emit('blur'); },
+      matches() { return false; },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      addEventListener(name, listener) { listeners.set(name, listener); },
+      emit(name, options = {}) {
+        listeners.get(name)?.({
+          type: name,
+          target: this,
+          preventDefault() {},
+          stopPropagation() {},
+          ...options,
+        });
+      },
+    };
+  }
+  const controls = new Map();
+  function control(id) {
+    if (!controls.has(id)) controls.set(id, element());
+    return controls.get(id);
+  }
+  const host = control('svgHost');
+  host.setPointerCapture = () => {};
+  host.hasPointerCapture = () => false;
+  const svg = element();
+  svg.viewBox = { baseVal: { width: 40, height: 20 } };
+  const mode = element();
+  mode.dataset.editorMode = 'edit';
+  const doc = element();
+  const win = element();
+  doc.getElementById = control;
+  doc.body = element();
+  doc.querySelectorAll = selector => selector === '[data-editor-mode]' ? [mode] : [];
+  doc.createElementNS = element;
+  doc.createElement = element;
+  win.getComputedStyle = () => ({ fontFamily: 'Georgia', fontWeight: '700', fontStyle: 'italic' });
+  const globals = {
+    window: win,
+    document: doc,
+    innerWidth: 800,
+    ResizeObserver: class { observe() {} },
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, name);
+    context.after(() => {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    });
+    globalThis[name] = value;
+  }
+  const groups = ['header:title', 'view:lh-lat', 'view:rh-lat'].map(id => {
+    const group = element();
+    group.ownerSVGElement = svg;
+    group.dataset = { editId: id, editKind: id.split(':')[0] };
+    group.closest = selector => selector === '[data-edit-id]' ? group : null;
+    return group;
+  });
+  const [header, view] = groups;
+  const text = element();
+  text.textContent = 'Initial';
+  text.dataset.semantic = 'header:title';
+  text.setAttribute('font-size', 8 * 0.3528);
+  text.setAttribute('font-weight', 700);
+  text.setAttribute('transform', 'translate(0 0)');
+  text.closest = selector => selector === '[data-edit-id]' ? header : text;
+  header.querySelector = selector => selector.includes('text') || selector.includes('semantic')
+    ? text
+    : null;
+  host.querySelectorAll = () => groups;
+  const state = { recipe: createDefaultRecipe(), history: [], redoStack: [] };
+  const editor = createVectorEditor({
+    state,
+    compose: () => editor.updateSelection(),
+    record(before) {
+      state.history.push({ type: 'vector', before });
+      state.redoStack = [];
+    },
+    undo() {
+      const { record, recipe } = undoStudioChange(state.recipe, state.history);
+      state.redoStack.push({ record, after: state.recipe });
+      state.recipe = recipe;
+      editor.updateSelection();
+    },
+    redo() {
+      const { record, after } = state.redoStack.pop();
+      state.history.push(record);
+      state.recipe = after;
+      editor.updateSelection();
+    },
+    sound: { playLensSwitch() {} },
+  });
+  mode.emit('click');
+  const pointer = { pointerId: 1, button: 0, isPrimary: true, clientX: 0, clientY: 0 };
+  function select(target) {
+    host.emit('pointerdown', { ...pointer, target });
+    host.emit('pointerup', pointer);
+  }
+  function inline() {
+    host.emit('dblclick', { target: text });
+    return doc.body.children.at(-1);
+  }
+  return { state, control, select, header, view, host, svg, pointer, inline, doc, element, groups };
+}
+
+test('four real hit targets resize in preview, then commit one reversible edit', context => {
+  const { state, control, select, view, host, svg, pointer } = editorFixture(context);
+  select(view);
+  const handles = svg.children.at(-1).children.filter(
+    node => node.getAttribute('data-resize-handle')
+  );
+  assert.deepEqual(handles.map(node => node.getAttribute('data-resize-handle')), [
+    'nw', 'ne', 'sw', 'se',
+  ]);
+  assert.equal(handles[0].getAttribute('width'), '14');
+  assert.equal(handles[0].getAttribute('pointer-events'), 'all');
+  const target = handles.at(-1);
+  target.dataset.resizeHandle = 'se';
+  target.closest = selector => selector === '[data-resize-handle]' ? target : null;
+  host.emit('pointerdown', { ...pointer, target });
+  host.emit('pointermove', { ...pointer, clientX: 6, clientY: 3 });
+  host.emit('pointermove', { ...pointer, clientX: 10, clientY: 5 });
+  assert.equal(state.history.length, 0);
+  assert.match(view.getAttribute('transform'), /scale\(1\.25\)/);
+  assert.equal(svg.children.at(-1).children.at(-1).textContent, '125%');
+  host.emit('pointerup', pointer);
+  const offsets = () => state.recipe.editState.elementOffsets;
+  assert.deepEqual(offsets()['view:lh-lat'], { dx: 5, dy: 2.5, scale: 1.25 });
+  assert.equal(state.history.length, 1);
+  control('syncAllViewsScale').emit('click');
+  assert.equal(state.history.length, 2);
+  assert.equal(offsets()['view:rh-lat'].scale, 1.25);
+  control('editUndo').emit('click');
+  assert.equal(offsets()['view:rh-lat'], undefined);
+  assert.equal(control('editRedo').disabled, false);
+  control('editRedo').emit('click');
+  assert.equal(offsets()['view:rh-lat'].scale, 1.25);
+  assert.equal(control('editRedo').disabled, true);
+});
+
+test('inline input copies typography, commits blur or Enter once and cancels Escape', context => {
+  const { state, inline } = editorFixture(context);
+  const value = () => state.recipe.editState.textOverrides['header:title'];
+  const first = inline();
+  assert.equal(first.style.fontFamily, 'Georgia');
+  assert.equal(first.style.fontWeight, '700');
+  assert.equal(first.style.fontStyle, 'italic');
+  first.value = 'Blur';
+  first.blur();
+  assert.equal(value(), 'Blur');
+  const second = inline();
+  second.value = 'Cancel';
+  second.emit('keydown', { key: 'Escape' });
+  second.blur();
+  assert.equal(value(), 'Blur');
+  const third = inline();
+  third.value = 'Enter';
+  third.emit('keydown', { key: 'Enter' });
+  third.blur();
+  assert.equal(value(), 'Enter');
+  assert.equal(state.history.length, 2);
+});
+
+test('context controls edit global and local type, shortcuts and fine nudges', context => {
+  const { state, control, select, header, doc } = editorFixture(context);
+  const change = (id, value) => {
+    control(id).value = value;
+    control(id).emit('change');
+  };
+  change('editFontFamily', 'courier');
+  assert.equal(control('globalFontSelect').value, 'courier');
+  select(header);
+  change('editFontFamily', 'times');
+  control('editFontInc').emit('click');
+  control('editBoldBtn').emit('click');
+  doc.emit('keydown', { key: 'i', metaKey: true });
+  change('editTextColor', '#1d4ed8');
+  const edits = state.recipe.editState;
+  assert.deepEqual(edits.elementStyles['header:title'], {
+    fontFamily: 'times', fontPt: 8.5, bold: false, italic: true, color: '#1d4ed8',
+  });
+  assert.equal(edits.globalFont, 'courier');
+  doc.emit('keydown', { key: 'ArrowDown', altKey: true });
+  doc.emit('keydown', { key: 'ArrowRight', shiftKey: true });
+  doc.emit('keydown', { key: 'ArrowLeft' });
+  assert.deepEqual(edits.elementOffsets['header:title'], { dx: 1.5, dy: 0.1 });
+  doc.emit('keydown', { key: 'b', ctrlKey: true, target: { matches: () => true } });
+  assert.equal(edits.elementStyles['header:title'].bold, false);
+});
+
+test('connectome file identity survives SVG restore and isolates hidden surface data', () => {
+  const connectomeNodes = {
+    sourceName: 'study.node', contentHash: fingerprintData('node bytes'), count: 2, isDemo: false,
+  };
+  const connectomeEdges = {
+    sourceName: 'study.edge', contentHash: fingerprintData('edge bytes'), count: 1, isDemo: false,
+  };
+  const expected = { mode: 'csv', sourceName: 'effect.csv', connectomeNodes, connectomeEdges };
+  const recipe = { ...glassRecipe(), dataIdentity: expected };
+  const restored = extractRecipeFromSvg(buildHybridSvg(recipe, testImages)).dataIdentity;
+  assert.deepEqual(restored, expected);
+  assert.equal(dataMismatch(restored, expected), null);
+  const graphOnly = { connectomeNodes, connectomeEdges };
+  assert.equal(dataMismatch(restored, graphOnly, { surfaceVisible: false }), null);
+  assert.equal(dataMismatch(restored, graphOnly).expectedName, 'effect.csv');
+  assert.equal(dataMismatch({ mode: 'csv' }, expected), null);
+  for (const key of ['connectomeNodes', 'connectomeEdges']) {
+    const other = { ...graphOnly };
+    delete other[key];
+    assert.deepEqual(dataMismatch(restored, other, { surfaceVisible: false }), {
+      expectedName: restored[key].sourceName,
+      currentName: '未加载',
+    });
+    for (const change of [
+      { sourceName: 'replacement' }, { contentHash: fingerprintData('other') }, { isDemo: true },
+    ]) {
+      const changed = { ...expected[key], ...change };
+      assert.deepEqual(dataMismatch(restored, { ...expected, [key]: changed }), {
+        expectedName: expected[key].sourceName, currentName: changed.sourceName,
+      });
+    }
+    for (const invalid of [
+      { count: -1 }, { count: 1.5 }, { sourceName: '' }, { isDemo: 1 }, { contentHash: 'invalid' },
+    ]) {
+      assert.equal(sanitizeDataIdentity({ [key]: { ...expected[key], ...invalid } }), null);
+    }
+  }
+});
+
+test('hidden cortex is excluded before AI serialization even with a stale parcel summary', () => {
+  const recipe = glassRecipe();
+  recipe.showSurfaceOverlay = false;
+  recipe.vmin = -1234;
+  recipe.vmax = 4321;
+  recipe.title = 'participant-private';
+  recipe.dataIdentity = { connectomeNodes: { sourceName: 'participant-private.node' } };
+  const graph = {
+    nodeCount: 20,
+    activeEdgeCount: 30,
+    posCount: 23,
+    negCount: 7,
+    moduleCount: 3,
+    sideViewScope: 'whole',
+    edgeThresholdMode: 'abs',
+  };
+  const summary = {
+    mode: 'csv',
+    hasPValues: true,
+    matchedCount: 71,
+    totalRegions: 100,
+    significantCount: 34,
+    effectRange: [-1234, 4321],
+    topRegions: [{ id: 1, name: 'sensitive region', effect: 0.457, p: 0.01 }],
+    connectome: { ...graph, file: 'private.edge', coordinates: [122, 333, 555] },
+  };
+  const context = buildCompactStudioContext(recipe, summary);
+  assert.deepEqual(context.recipe.dataIdentity, {
+    mode: 'connectome', surfaceVisible: false, hasPValues: false,
+  });
+  assert.deepEqual(context.dataSummary, {
+    topRegions: [], effectRange: [null, null], significantCount: null, connectomeSummary: graph,
+  });
+  const messages = buildCustomizerMessages('检查图注', context);
+  assert.match(messages[0].content, /禁止引用或推测隐藏的皮层数据/);
+  assert.doesNotMatch(JSON.stringify(messages[1]), /1234|4321|private|sensitive|coordinates/);
+  const mixed = buildCompactStudioContext({ ...recipe, showSurfaceOverlay: true }, summary);
+  assert.deepEqual(mixed.dataSummary.connectomeSummary, graph);
+  assert.equal(mixed.dataSummary.topRegions.length, 1);
+});
+
+test('vector title, AI edit, typed title, font change and both undos keep manual text', context => {
+  const { state, control, inline } = editorFixture(context);
+  const input = inline();
+  input.value = 'Vector title';
+  input.blur();
+  const before = state.recipe;
+  assert.equal(before.editState.textOverrides['header:title'], 'Vector title');
+  const result = validateAndApplyAiPatch(before, { recipePatch: { title: 'AI title' } });
+  const record = { type: 'ai', id: 2, ...createAiUndoRecord(before, result, null) };
+  state.history.push(record);
+  state.recipe = result.nextRecipe;
+  const snapshot = {
+    title: state.recipe.title,
+    editState: structuredClone(state.recipe.editState),
+  };
+  state.history.push({ type: 'manual', before: snapshot });
+  state.recipe.title = 'Typed title';
+  delete state.recipe.editState.textOverrides['header:title'];
+  control('globalFontSelect').value = 'georgia';
+  control('globalFontSelect').emit('change');
+  assert.equal(state.recipe.editState.globalFont, 'georgia');
+  const undone = undoStudioChange(state.recipe, state.history, 2).recipe;
+  assert.equal(undone.title, 'Typed title');
+  const fontUndone = undoStudioChange(undone, state.history).recipe;
+  assert.equal(fontUndone.title, 'Typed title');
+  assert.equal(fontUndone.editState.globalFont, before.editState.globalFont);
+  assert.equal(fontUndone.editState.textOverrides['header:title'], undefined);
+  assert.equal(computeJournalLayout(fontUndone).title, 'Typed title');
+  const typingUndone = undoStudioChange(fontUndone, state.history).recipe;
+  assert.equal(computeJournalLayout(typingUndone).title, 'Vector title');
+});
+
+test('partial AI undo checks live and intervening edits separately for each text field', () => {
+  const before = createDefaultRecipe();
+  before.editState.textOverrides = { 'header:title': 'Vector title', 'header:panelTag': 'B' };
+  const patch = { title: 'AI', panelTag: 'C' };
+  const result = validateAndApplyAiPatch(before, { recipePatch: patch });
+  const record = { type: 'ai', id: 1, ...createAiUndoRecord(before, result, null) };
+  const current = result.nextRecipe;
+  const partial = { editState: structuredClone(current.editState) };
+  const liveRecipe = { ...current, title: 'Typed' };
+  const rebased = recipeBeforeAiChange(partial, record, { liveRecipe });
+  assert.deepEqual(rebased.editState.textOverrides, { 'header:panelTag': 'B' });
+  const disabled = recipeBeforeAiChange(current, record, { restoreClearedOverrides: false });
+  assert.deepEqual(disabled.editState.textOverrides, {});
+  const history = [
+    record,
+    { type: 'manual', before: { title: 'AI' } },
+    { type: 'vector', before: partial },
+  ];
+  const undone = undoStudioChange(current, history, 1).recipe;
+  const fontUndone = undoStudioChange(undone, history).recipe;
+  assert.equal(fontUndone.title, 'AI');
+  assert.deepEqual(fontUndone.editState.textOverrides, { 'header:panelTag': 'B' });
+});
+
+test('manual metric symbol input keeps the shared label clear after selective AI undo', () => {
+  const before = createDefaultRecipe();
+  before.editState.textOverrides['colorbar:label'] = 'Old override';
+  const result = validateAndApplyAiPatch(before, { recipePatch: { metricLabel: 'AI label' } });
+  const current = { ...result.nextRecipe, metricSymbol: 'z' };
+  const history = [
+    { type: 'ai', id: 1, ...createAiUndoRecord(before, result, null) },
+    { type: 'manual', before: { metricSymbol: 'd', editState: result.nextRecipe.editState } },
+    { type: 'vector', before: { editState: result.nextRecipe.editState } },
+  ];
+  const undone = undoStudioChange(current, history, 1).recipe;
+  const fontUndone = undoStudioChange(undone, history).recipe;
+  assert.equal(fontUndone.metricSymbol, 'z');
+  assert.equal(fontUndone.metricLabel, before.metricLabel);
+  assert.equal(fontUndone.editState.textOverrides['colorbar:label'], undefined);
+});
+
+test('live view resize scales pins once, translates text and matches committed layout', context => {
+  const { select, view, element, groups, host, pointer, svg, state } = editorFixture(context);
+  const group = element();
+  group.ownerSVGElement = svg;
+  group.dataset = { editKind: 'annotation', editId: 'ann:pin', parentView: 'lh-lat' };
+  const circle = element();
+  const text = element();
+  const polyline = element();
+  group.querySelector = selector => ({ circle, text, polyline })[selector] ?? null;
+  groups.push(group);
+  const pin = { id: 'pin', viewId: 'lh-lat', label: 'A', normX: 0.3, normY: 0.4 };
+  const base = { x: 0, y: 0, w: 40, h: 20 };
+  const box = {
+    ...base, base, id: 'lh-lat', centerX: 20, centerY: 10, dx: 0, dy: 0, scale: 1,
+    cellX: 0, cellY: 0, cellW: 40, aspect: 2,
+  };
+  const [start] = layoutAnnotationsForView([pin], box, 3);
+  circle.setAttribute('cx', start.px);
+  circle.setAttribute('cy', start.py);
+  text.setAttribute('x', start.tx);
+  text.setAttribute('y', start.ty);
+  text.setAttribute('font-size', 3);
+  polyline.setAttribute('points', '12,8 12,3.6');
+  select(view);
+  const target = element();
+  target.dataset.resizeHandle = 'se';
+  target.closest = () => target;
+  host.emit('pointerdown', { ...pointer, target });
+  host.emit('pointermove', { ...pointer, clientX: 6, clientY: 3 });
+  host.emit('pointermove', { ...pointer, clientX: 10, clientY: 5 });
+  const zoomed = { ...box, dx: 5, dy: 2.5, cellX: 5, cellY: 2.5, scale: 1.25, w: 50, h: 25 };
+  const [end] = layoutAnnotationsForView([pin], zoomed, 3);
+  assert.equal(group.getAttribute('transform'), null);
+  assert.equal(Number(circle.getAttribute('cx')), end.px);
+  assert.equal(Number(circle.getAttribute('cy')), end.py);
+  assert.equal(text.getAttribute('font-size'), '3');
+  assert.equal(text.getAttribute('transform'), 'translate(5 2.5)');
+  assert.equal(polyline.getAttribute('points'), [end.px, end.py] + ' ' + [end.tx, end.elbowY]);
+  host.emit('pointerup', pointer);
+  assert.deepEqual(state.recipe.editState.elementOffsets['view:lh-lat'], {
+    dx: 5, dy: 2.5, scale: 1.25,
+  });
+  assert.equal(text.getAttribute('transform'), null);
+  assert.equal(polyline.getAttribute('points'), '12,8 12,3.6');
+  assert.equal(circle.getAttribute('cx'), '12');
+});
+
+test('dragging in a compressed footer uses the parent scale relative to the root', context => {
+  const { state, host, pointer, view, svg } = editorFixture(context);
+  view.dataset = { editId: 'colorbar', editKind: 'colorbar' };
+  svg.getCTM = () => ({ a: 4, b: 0, e: 8, f: 12 });
+  view.parentElement = { getCTM: () => ({ a: 2, b: 0, e: 24, f: 90 }) };
+  host.emit('pointerdown', { ...pointer, target: view });
+  host.emit('pointermove', { ...pointer, clientX: 7, clientY: 5, altKey: true });
+  assert.match(view.getAttribute('transform'), /translate\(14 10\)/);
+  host.emit('pointerup', pointer);
+  assert.deepEqual(state.recipe.editState.elementOffsets.colorbar, { dx: 14, dy: 10 });
+});
+
+test('XML strips unpaired surrogates without cutting emoji at any recipe limit', () => {
+  const value = limit => 'a'.repeat(limit - 1) + '🧠x';
+  const clean = limit => 'a'.repeat(limit - 1) + '🧠';
+  assert.equal(stripIllegalXmlChars('\ud800 A🧠B \udc00'), ' A🧠B ');
+  const recipe = sanitizeRecipe({
+    title: value(140),
+    panelTag: value(8),
+    metricLabel: value(48),
+    metricSymbol: value(16),
+    editState: { textOverrides: { 'header:title': value(120) } },
+    annotations: [{ id: 'pin', viewId: 'lh-lat', label: value(42) }],
+    dataIdentity: { sourceName: value(120) },
+    customViews: [{ hemi: 'both', dir: [1, 0, 0], label: value(28) }],
+  });
+  assert.equal(recipe.title, clean(140));
+  assert.equal(recipe.panelTag, clean(8));
+  assert.equal(recipe.metricLabel, clean(48));
+  assert.equal(recipe.metricSymbol, clean(16));
+  assert.equal(recipe.editState.textOverrides['header:title'], clean(120));
+  assert.equal(recipe.annotations[0].label, clean(42));
+  assert.equal(recipe.dataIdentity.sourceName, clean(120));
+  assert.equal(recipe.customViews[0].label, clean(28));
+  assert.equal(safeSummaryText(value(20), 20), clean(20));
+  const svg = buildHybridSvg(recipe, testImages);
+  assert.doesNotMatch(svg, /[\ud800-\udfff]/u);
+  assert.deepEqual(extractRecipeFromSvg(svg), recipe);
+});
+
+test('light primary button gradients keep white text above 4.5 at each stop', () => {
+  const css = readFileSync(new URL('../src/studio/studio.css', import.meta.url), 'utf8');
+  const contrast = hex => {
+    const [red, green, blue] = hex.match(/[\da-f]{2}/gi).map(channel => {
+      const value = parseInt(channel, 16) / 255;
+      if (value <= 0.04045) return value / 12.92;
+      return ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 1.05 / (0.05 + 0.2126 * red + 0.7152 * green + 0.0722 * blue);
+  };
+  for (const suffix of ['', '-hover']) {
+    const rule = css.split('--tactile-primary-bg' + suffix + ':')[1].split(';')[0];
+    const stops = rule.match(/#[\da-f]{6}/gi);
+    assert.equal(stops.length, 2);
+    for (const stop of stops) assert.ok(contrast(stop) >= 4.5);
+  }
+});
+
+test('glass card and contextual font labels keep compact readable text', context => {
+  assert.equal(BRAIN_STYLES.glass_brain.desc, '晶透轮廓壳 · 适配连接组');
+  const css = readFileSync(new URL('../src/studio/studio.css', import.meta.url), 'utf8');
+  assert.match(css, /#editFontFamily\s*\{[^}]*min-width:\s*132px/);
+  const { control } = editorFixture(context);
+  const options = control('editFontFamily').children.map(option => option.textContent);
+  assert.deepEqual(options, ['Arial', 'Times', 'Georgia', 'Trebuchet', 'Courier']);
+});
+
+
+test('node coordinate limits include ±1000 mm and reject extreme values on every axis', () => {
+  const source = [
+    '1000 -1000 0',
+    '1000.01 0 0',
+    '0 -1001 0',
+    '0 0 1e308',
+    '0 0 Infinity',
+    '-1 2 3',
+  ];
+  const parsed = parseBrainNetNode(source.join('\n'));
+  assert.equal(parsed.stats.skippedCount, 4);
+  assert.equal(parsed.totalSourceRows, 6);
+  assert.deepEqual(parsed.nodes.map(node => node.originalRow), [1, 6]);
+  assert.deepEqual([...parsed.rowToIndex], [[1, 0], [6, 1]]);
+});
+
+test('source row IDs survive skipped records in both numeric and labelled edge lists', () => {
+  const nodes = parseBrainNetNode('x,y,z,label\n-1,0,0,A\n,,,\n2,1,0,C\n3,2,1,D');
+  const rows = ['source,target,weight', '1,3,0.8', '2,4,0.9', '5,A,1', 'C,D,-0.4'];
+  assert.equal(nodes.stats.skippedCount, 1);
+  const indices = [undefined, 0, undefined, 1, 2];
+  for (const target of [nodes, nodes.nodes, { ...nodes, rowToIndex: indices }]) {
+    for (const delimiter of [',', '\t']) {
+      const text = rows.join('\n').replaceAll(',', delimiter);
+      const parsed = parseBrainNetEdge(text, target);
+      assert.deepEqual(parsed.edges, [{ i: 0, j: 1, weight: 0.8 }, { i: 1, j: 2, weight: -0.4 }]);
+      assert.equal(parsed.stats.skippedEndpoints, 2);
+    }
+  }
+  const numeric = parseBrainNetEdge('source,target,weight\n1,2,0.25', 2);
+  assert.deepEqual(numeric.edges, [{ i: 0, j: 1, weight: 0.25 }]);
+});
+
+test('matrix mapping drops exactly one undirected edge per invalid source pair', () => {
+  const nodes = parseBrainNetNode('# MNI\n-1 0 0\nNaN 1 0\n0 2 0\n3 3 1\n0 0 2000');
+  const matrix = [
+    '0 7 2 0 0',
+    '7 0 0 0 0',
+    '-3 0 0 4 0',
+    '0 0 4 0 5',
+    '0 0 0 5 0',
+  ];
+  const parsed = parseBrainNetEdge(matrix.join('\n'), nodes);
+  assert.equal(parsed.stats.skippedEndpoints, 2);
+  assert.deepEqual(parsed.edges, [{ i: 0, j: 1, weight: -3 }, { i: 1, j: 2, weight: 4 }]);
+  assert.throws(() => parseBrainNetEdge('0 1 0\n1 0 0\n0 0 0', nodes), /矩阵/);
+  const fourRows = matrix.slice(0, 4).map(row => row.slice(0, -2)).join('\n');
+  assert.deepEqual(parseBrainNetEdge(fourRows, nodes.nodes).edges, parsed.edges);
+});
+
+test('pathological spans cannot blow up auto paper size, aspect ratios or physical rulers', () => {
+  const recipe = { ...createDefaultRecipe(), presetId: 'single', paperWidthMm: 260 };
+  const layout = (spanU, spanV) => computeJournalLayout(recipe, { 'lh-lat': { spanU, spanV } });
+  assert.equal(layout(Number.MIN_VALUE, Number.MAX_VALUE).heightMm, 320);
+  recipe.paperWidthMm = 60;
+  assert.equal(layout(Number.MAX_VALUE, Number.MIN_VALUE).heightMm, 45);
+  for (const span of [0, -1, NaN, Infinity, Number.MAX_VALUE, Number.MIN_VALUE]) {
+    for (const sheet of [layout(span, 100), layout(100, span), layout(span, span)]) {
+      assert.ok(sheet.heightMm >= 45 && sheet.heightMm <= 320);
+      const [box] = sheet.viewBoxes;
+      assert.ok(box.aspect >= 0.1 && box.aspect <= 10);
+      for (const value of [box.spanU, box.spanV, box.w, box.h]) {
+        assert.ok(Number.isFinite(value) && value > 0);
+      }
+    }
+    const ticks = physicalRulerTicks(span);
+    assert.ok(ticks.length <= 60 && ticks.every(Number.isFinite));
+    if (!Number.isFinite(span) || span <= 0) assert.deepEqual(ticks, []);
+  }
+  assert.deepEqual(physicalRulerTicks(30), [0, 10, 20, 30]);
+  assert.equal(physicalRulerTicks(1000)[1], 30);
+});
+
+test('invalid boxes cannot enter SVG placement, picking or pixel allocation', () => {
+  const valid = { id: 'valid', x: 0, y: 0, w: 20, h: 20, aspect: 1 };
+  for (const key of ['w', 'h', 'aspect']) {
+    for (const value of [0, -1, NaN, Infinity, -Infinity]) {
+      const box = { ...valid, id: 'invalid', [key]: value };
+      assert.equal(fitImageRectInBox(box), null);
+      assert.deepEqual(layoutAnnotationsForView([], box, 3), []);
+      assert.equal(pickVisibleView([valid, box], 10, 10, id => id), 'valid');
+      assert.deepEqual(exportViewDimensions([valid, box], 300), exportViewDimensions([valid], 300));
+    }
+  }
+  assert.equal(pickVisibleView([valid], NaN, 10, () => assert.fail()), null);
+});
+
+function glassRecipe() {
+  const recipe = createDefaultRecipe();
+  recipe.brainStyle = 'glass_brain';
+  recipe.material = 'glass';
+  recipe.contourEnabled = false;
+  recipe.presetId = 'full_6';
+  recipe.connectome.enabled = true;
+  return recipe;
+}
+
+test('six glass views keep medial cameras, shells, labels and edges ipsilateral', () => {
+  const { renderer, template } = corticalRendererFixture();
+  const recipe = glassRecipe();
+  const { nodes } = parseBrainNetNode('-5 0 1\n-7 5 6\n6 50 0\n7 60 3');
+  const edges = [
+    { i: 0, j: 1, weight: 1 },
+    { i: 2, j: 3, weight: 1 },
+    { i: 0, j: 3, weight: 1 },
+  ];
+  renderer.applyOverlayAndStyle(null, recipe);
+  renderer.applyConnectome({ nodes, edges }, recipe);
+  const cameras = new Set();
+  for (const spec of resolveViewSpecs('6view_grid')) {
+    const medial = spec.id.endsWith('-med');
+    const hemi = medial ? spec.hemi : 'both';
+    const frustum = renderer.computeViewFrustum(spec.id);
+    const labels = renderer.projectConnectomeNodesToView(spec.id, recipe);
+    const ids = labels.map(node => node.id);
+    if (hemi === 'both') assert.deepEqual(ids, [0, 1, 2, 3]);
+    if (hemi === 'left') assert.deepEqual(ids, [0, 1]);
+    if (hemi === 'right') assert.deepEqual(ids, [2, 3]);
+    assert.equal(template.left.glassShellMesh.visible, hemi !== 'right');
+    assert.equal(template.right.glassShellMesh.visible, hemi !== 'left');
+    assert.equal(renderer.connectomeGroup.children[1].count, medial ? 1 : 3);
+    assert.equal(renderer.camera.right - renderer.camera.left, frustum.spanU);
+    assert.ok(labels.every(node => node.imgNormX >= 0 && node.imgNormX <= 1));
+    cameras.add(JSON.stringify(renderer.camera.matrixWorld.elements));
+  }
+  assert.equal(cameras.size, 6);
+  const medialSpan = renderer.computeViewFrustum('lh-med').spanU;
+  assert.ok(medialSpan < renderer.computeViewFrustum('rh-lat').spanU);
+  recipe.connectome.sideViewScope = 'ipsilateral';
+  renderer.applyConnectome({ nodes, edges }, recipe);
+  assert.equal(renderer.projectConnectomeNodesToView('lh-lat', recipe).length, 2);
+  recipe.connectome.sideViewScope = 'whole';
+  renderer.applyOverlayAndStyle(null, { ...createDefaultRecipe(), contourEnabled: false });
+  renderer.applyConnectome({ nodes, edges }, recipe);
+  assert.equal(renderer.projectConnectomeNodesToView('rh-lat', recipe).length, 2);
+});
+
+test('glass shader reads subthreshold color and clears all washes when the layer is hidden', () => {
+  const { renderer, template } = corticalRendererFixture();
+  const recipe = glassRecipe();
+  const data = {
+    type: 'parcel',
+    hasPValues: true,
+    effectById: new Map([[1, 0.8], [2, 1]]),
+    statById: new Map([[1, 0.2], [2, 0.01]]),
+  };
+  renderer.applyOverlayAndStyle(data, recipe);
+  const { geometry, glassShellMesh, sigMesh } = template.left;
+  const strength = glassShellMesh.geometry.getAttribute('aSubStrength');
+  const color = geometry.getAttribute('color');
+  const tinted = color.getY(1);
+  assert.equal(strength.getX(0), 0);
+  assert.ok(strength.getX(1) > 0 && strength.getX(1) < 1);
+  assert.equal(sigMesh.renderOrder, 1);
+  assert.ok(sigMesh.visible);
+  const { vertexShader, fragmentShader } = glassShellMesh.material;
+  assert.match(vertexShader, /vColor = color\.rgb/);
+  assert.match(vertexShader, /vSubStrength = aSubStrength/);
+  assert.match(fragmentShader, /mix\(col, vColor, vSubStrength \* 0\.52\)/);
+  assert.match(fragmentShader, /\+ vSubStrength \* 0\.18/);
+  renderer.applyOverlayAndStyle(data, { ...recipe, showSurfaceOverlay: false });
+  assert.equal(sigMesh.visible, false);
+  assert.ok(strength.array.every(value => value === 0));
+  assert.notEqual(color.getY(1), tinted);
+  renderer.applyOverlayAndStyle(data, { ...recipe, dualCoding: false });
+  assert.ok(strength.array.every(value => value === 0));
+});
+
+test('a 1000-node complete negative graph caps sorted edges before GPU allocation', () => {
+  const { renderer } = corticalRendererFixture();
+  const recipe = glassRecipe();
+  const nodes = Array.from({ length: 1000 }, (_, id) => ({
+    id, module: 1, size: 1, x: id - 500, y: 0, z: 0,
+  }));
+  const edges = [];
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      edges.push({ i, j, weight: -(j - i) });
+    }
+  }
+  assert.equal(edges.length, 499500);
+  renderer.applyConnectome({ nodes, edges }, recipe);
+  renderer._showConnectome('both');
+  const view = renderer.connectomeSelection('both');
+  assert.equal(MAX_RENDERED_EDGES, 4000);
+  assert.equal(MAX_EDGE_INSTANCES, 12000);
+  assert.equal(view.negCount, MAX_RENDERED_EDGES);
+  assert.equal(view.truncatedEdges, 495500);
+  assert.equal(view.visibleEdges[0].weight, -999);
+  assert.ok(view.visibleEdges.every((edge, index, sorted) =>
+    !index || Math.abs(edge.weight) <= Math.abs(sorted[index - 1].weight)
+  ));
+  assert.equal(renderer.connectomeStats.dashedFallback, true);
+  const cylinders = renderer.connectomeGroup.children[1];
+  assert.equal(cylinders.count, MAX_RENDERED_EDGES);
+  assert.ok(cylinders.instanceMatrix.array.byteLength +
+    cylinders.instanceColor.array.byteLength < 1024 ** 2);
+  const top = filterConnectomeForView({ nodes, edges }, {
+    edgeThresholdMode: 'topPct', edgeTopPct: 1,
+  });
+  assert.equal(top.truncatedEdges, 995);
+  assert.equal(top.visibleEdges.length, MAX_RENDERED_EDGES);
+  renderer.applyConnectome({ nodes, edges: [view.visibleEdges[0]] }, recipe);
+  renderer._showConnectome('both');
+  assert.equal(renderer.connectomeStats.dashedFallback, false);
+  assert.ok(renderer.connectomeGroup.children[1].count > 1);
+});

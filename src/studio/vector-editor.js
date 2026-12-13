@@ -1,5 +1,5 @@
 /** Direct manipulation in paper millimetres. Only committed edits reach the recipe. */
-import { createDefaultEditState } from './recipe.js';
+import { createDefaultEditState, FONT_FAMILIES } from './recipe.js';
 
 const byId = id => document.getElementById(id);
 const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
@@ -14,6 +14,7 @@ const directions = {
 function describe(id) {
   const names = {
     colorbar: 'Colorbar 色条',
+    connectomeLegend: '连接组图例',
     dualLegend: '双编码图例',
     'header:panelTag': '面板标号',
     'header:title': '图题',
@@ -41,20 +42,61 @@ function bounds(group, sheet, unit) {
     const point = new DOMPoint(0, Number(text.getAttribute('y')));
     baseline = (point.matrixTransform(text.getScreenCTM()).y - sheet.top) * unit;
   }
-  return { x, y, width, height, cx: x + width / 2, cy: y + height / 2, baseline };
+  return {
+    x, y, width, height, cx: x + width / 2, cy: y + height / 2, baseline,
+    kind: group.dataset.editKind,
+  };
 }
 
-function nearestGuide(delta, origin, candidates) {
+const fontKinds = new Set(['header', 'orient', 'annotation']);
+const scaleKinds = new Set(['view', 'colorbar', 'dualLegend', 'connectomeLegend']);
+
+function fontSize(group, style) {
+  const size = Number(group.querySelector('text')?.getAttribute('font-size'));
+  return style?.fontPt ?? (size / 0.3528 || 7);
+}
+
+function nearestGuide(delta, pairs, disabled) {
   let guide = null;
-  let distance = 1.6;
-  for (const position of candidates) {
-    const difference = Math.abs(position - origin - delta);
-    if (difference < distance) {
-      guide = position;
-      distance = difference;
+  let correction = 0;
+  let distance = disabled ? 0 : 1.6;
+  for (const [origin, candidates] of pairs) {
+    for (const position of candidates) {
+      const difference = position - origin - delta;
+      if (Math.abs(difference) < distance) {
+        guide = position;
+        correction = difference;
+        distance = Math.abs(difference);
+      }
     }
   }
-  return { guide, delta: guide === null ? delta : guide - origin };
+  return { guide, delta: delta + correction };
+}
+
+// Project the pointer displacement onto the diagonal. Clamping precedes compensation,
+// so the opposite corner stays fixed even when the pointer crosses the anchor.
+export function resizeFromCorner(box, corner, start, kind, deltaX, deltaY, modifiers) {
+  const font = fontKinds.has(kind);
+  const centered = modifiers.altKey;
+  const x = box.width * (corner.endsWith('e') ? 1 : -1);
+  const y = box.height * (corner.startsWith('s') ? 1 : -1);
+  const projection = (x * deltaX + y * deltaY) / (x * x + y * y || 1);
+  let value = start * (1 + projection * (centered ? 2 : 1));
+  const step = font ? 0.5 : 0.05;
+  if (modifiers.shiftKey) value = Math.round(value / step) * step;
+  let limits = [0.65, 1.5];
+  if (font) limits = [4.5, 24];
+  if (kind === 'view') limits = [0.55, 1.6];
+  value = round(Math.min(limits[1], Math.max(limits[0], value)));
+  const ratio = value / start;
+  return {
+    dx: centered ? 0 : x * (ratio - 1) / 2,
+    dy: centered ? 0 : y * (ratio - 1) / 2,
+    ratio,
+    value,
+    font,
+    badge: font ? value.toFixed(1) + ' pt' : Math.round(value * 100) + '%',
+  };
 }
 
 function drawSelection(svg, box, unit, move) {
@@ -70,15 +112,32 @@ function drawSelection(svg, box, unit, move) {
   const y = box.y - unit * 3;
   const width = box.width + unit * 6;
   const height = box.height + unit * 6;
-  overlay.append(svgNode('rect', { x, y, width, height }));
-  for (const left of [x, x + width]) {
-    for (const top of [y, y + height]) {
+  const frame = { x, y, width, height, 'pointer-events': 'none' };
+  overlay.append(svgNode('rect', { ...frame, stroke: '#ffffff', 'stroke-width': 2.6 * unit }));
+  overlay.append(svgNode('rect', frame));
+  if (fontKinds.has(box.kind) || scaleKinds.has(box.kind)) {
+    for (const corner of ['nw', 'ne', 'sw', 'se']) {
+      const left = corner.endsWith('e') ? x + width : x;
+      const top = corner.startsWith('s') ? y + height : y;
+      const cursor = ['nw', 'se'].includes(corner) ? 'nwse-resize' : 'nesw-resize';
       overlay.append(svgNode('rect', {
-        x: left - 2.5 * unit,
-        y: top - 2.5 * unit,
-        width: 5 * unit,
-        height: 5 * unit,
-        fill: 'white',
+        x: left - 3 * unit,
+        y: top - 3 * unit,
+        width: 6 * unit,
+        height: 6 * unit,
+        fill: '#ffffff',
+        'pointer-events': 'none',
+      }));
+      overlay.append(svgNode('rect', {
+        x: left - 7 * unit,
+        y: top - 7 * unit,
+        width: 14 * unit,
+        height: 14 * unit,
+        fill: 'transparent',
+        stroke: 'none',
+        'data-resize-handle': corner,
+        'pointer-events': 'all',
+        style: 'cursor:' + cursor,
       }));
     }
   }
@@ -87,49 +146,130 @@ function drawSelection(svg, box, unit, move) {
 
   const dash = { 'stroke-dasharray': 4 * unit, 'stroke-width': unit };
   const { guideX, guideY, dx, dy } = move;
-  if (guideX !== null) {
+  if (guideX != null) {
     overlay.append(svgNode('line', { ...dash, x1: guideX, x2: guideX, y1: 0, y2: '100%' }));
   }
-  if (guideY !== null) {
+  if (guideY != null) {
     overlay.append(svgNode('line', { ...dash, y1: guideY, y2: guideY, x1: 0, x2: '100%' }));
   }
+  const badgeWidth = (move.badge ? 60 : 158) * unit;
+  const badgeX = Math.max(0, Math.min(x, svg.viewBox.baseVal.width - badgeWidth));
+  const badgeY = y > 25 * unit ? y - 25 * unit : y + 6 * unit;
+  overlay.append(svgNode('rect', {
+    x: badgeX, y: badgeY, width: badgeWidth, height: 18 * unit, rx: 4 * unit, fill: '#285af5',
+  }));
   const label = svgNode('text', {
-    x: Math.max(unit, Math.min(x, svg.viewBox.baseVal.width - 155 * unit)),
-    y: Math.max(12 * unit, y - 6 * unit),
+    x: badgeX + 6 * unit,
+    y: badgeY + 13 * unit,
     'font-size': 11 * unit,
-    fill: '#285af5',
-    stroke: 'white',
-    'stroke-width': 2 * unit,
-    'paint-order': 'stroke',
+    fill: '#ffffff',
+    stroke: 'none',
   });
-  label.textContent = `ΔX ${dx.toFixed(1)}  ΔY ${dy.toFixed(1)} mm`;
+  label.textContent = move.badge ?? `ΔX ${dx.toFixed(1)}  ΔY ${dy.toFixed(1)} mm`;
   overlay.append(label);
 }
 
-function previewMove(group, svg, dx, dy, offset) {
-  const { editKind, editId } = group.dataset;
-  if (editKind === 'annotation') {
+// The SVG composer scales legends around their nominal box and text at its baseline.
+// Convert from the visual centre to the actual local pivot before storing the offset.
+function resizePivot(group, box, sheet, unit) {
+  const kind = group.dataset.editKind;
+  const center = { x: box.cx, y: box.cy };
+  if (!group.getScreenCTM) return center;
+  const point = (node, x, y) => {
+    const screen = new DOMPoint(x, y).matrixTransform(node.getScreenCTM());
+    return { x: (screen.x - sheet.left) * unit, y: (screen.y - sheet.top) * unit };
+  };
+  if (fontKinds.has(kind)) {
     const text = group.querySelector('text');
-    text.setAttribute('transform', `translate(${dx} ${dy})`);
-    const dot = group.querySelector('circle');
-    const px = dot.getAttribute('cx');
-    const py = Number(dot.getAttribute('cy'));
-    const x = Number(text.getAttribute('x')) + dx;
-    const y = Number(text.getAttribute('y')) + dy;
-    const elbow = y < py ? y + 1.1 : y - 2.1;
-    group.querySelector('polyline').setAttribute('points', `${px},${py} ${x},${elbow}`);
-    return;
+    return point(text, Number(text.getAttribute('x')), Number(text.getAttribute('y')));
   }
-  group.setAttribute('transform', `translate(${offset.dx + dx} ${offset.dy + dy})`);
-  if (editKind !== 'view') return;
-  for (const label of svg.querySelectorAll('[data-parent-view]')) {
-    if ('view:' + label.dataset.parentView === editId) {
-      label.setAttribute('transform', `translate(${dx} ${dy})`);
-    }
+  if (kind === 'view' || kind === 'colorbar') {
+    const shape = group.querySelector(kind === 'view' ? 'image' : 'rect');
+    const rect = shape.getBBox();
+    return point(shape, rect.x + rect.width / 2, rect.y + rect.height / 2);
   }
+  const inner = group.querySelector('g');
+  const left = point(inner, 0, kind === 'dualLegend' ? -0.8 : 0);
+  const page = group.ownerSVGElement;
+  const centerX = point(group, page.viewBox.baseVal.width / 2, 0).x;
+  return { x: centerX, y: left.y };
 }
 
-export function createVectorEditor({ state, compose, record, undo, sound, notify }) {
+// Guides and selection boxes use paper mm. Footer children store pre-compression offsets.
+function parentFrame(group, svg) {
+  const parent = group.parentElement?.getCTM?.();
+  const root = svg.getCTM?.();
+  const identity = { scale: 1, x: 0, y: 0 };
+  if (!parent || !root) return identity;
+  const rootScale = Math.hypot(root.a, root.b ?? 0);
+  const scale = Math.hypot(parent.a, parent.b ?? 0) / rootScale;
+  if (!Number.isFinite(scale) || scale <= 0) return identity;
+  return {
+    scale,
+    x: ((parent.e ?? 0) - (root.e ?? 0)) / rootScale,
+    y: ((parent.f ?? 0) - (root.f ?? 0)) / rootScale,
+  };
+}
+
+function captureAnnotation(group) {
+  const dot = group.querySelector('circle');
+  const text = group.querySelector('text');
+  const line = group.querySelector('polyline');
+  return {
+    dot, text, line,
+    px: Number(dot.getAttribute('cx')),
+    py: Number(dot.getAttribute('cy')),
+    tx: Number(text.getAttribute('x')),
+    ty: Number(text.getAttribute('y')),
+    points: line.getAttribute('points'),
+    transform: text.getAttribute('transform'),
+  };
+}
+
+function previewAnnotation(label, center, dx, dy, ratio) {
+  const px = center.x + dx + (label.px - center.x) * ratio;
+  const py = center.y + dy + (label.py - center.y) * ratio;
+  const tx = label.tx + dx;
+  const ty = label.ty + dy;
+  const elbow = ty < py ? ty + 1.1 : ty - 2.1;
+  label.dot.setAttribute('cx', px);
+  label.dot.setAttribute('cy', py);
+  label.text.setAttribute('transform', `translate(${dx} ${dy})`);
+  label.line.setAttribute('points', `${px},${py} ${tx},${elbow}`);
+}
+
+function restoreAnnotation(label) {
+  label.dot.setAttribute('cx', label.px);
+  label.dot.setAttribute('cy', label.py);
+  label.line.setAttribute('points', label.points);
+  if (label.transform) label.text.setAttribute('transform', label.transform);
+  else label.text.removeAttribute('transform');
+}
+
+function previewTransform(drag, move) {
+  const { dx, dy, ratio = 1 } = move;
+  const { box, target, original, group, frame, pivot } = drag;
+  const x = (dx + (1 - ratio) * (box.cx - frame.x)) / frame.scale;
+  const y = (dy + (1 - ratio) * (box.cy - frame.y)) / frame.scale;
+  target.setAttribute('transform', `translate(${x} ${y}) scale(${ratio}) ${original}`);
+  // View labels stay at nominal font size. Only their cortical pins follow the zoom.
+  const center = pivot ?? { x: box.cx, y: box.cy };
+  move.localDx = (dx + (center.x - box.cx) * (ratio - 1)) / frame.scale;
+  move.localDy = (dy + (center.y - box.cy) * (ratio - 1)) / frame.scale;
+  for (const label of drag.labels) {
+    previewAnnotation(label, center, move.localDx, move.localDy, ratio);
+  }
+  if (box.kind !== 'annotation') return;
+  const dot = group.querySelector('circle');
+  const px = dot.getAttribute('cx');
+  const py = Number(dot.getAttribute('cy'));
+  const tx = Number(target.getAttribute('x')) * ratio + x;
+  const ty = Number(target.getAttribute('y')) * ratio + y;
+  const elbow = ty < py ? ty + 1.1 : ty - 2.1;
+  group.querySelector('polyline').setAttribute('points', `${px},${py} ${tx},${elbow}`);
+}
+
+export function createVectorEditor({ state, compose, record, undo, redo, sound, notify }) {
   const host = byId('svgHost');
   const edits = () => state.recipe.editState;
   const groups = () => [...host.querySelectorAll('[data-edit-id]')];
@@ -137,6 +277,7 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
   let mode = 'annotate';
   let drag = null;
   let inlineInput = null;
+  let cancelInline = null;
   let scaleStart = null;
 
   const selectedGroup = () => groups().find(group => group.dataset.editId === selected);
@@ -178,11 +319,11 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
   function updateSelection() {
     const group = mode === 'edit' && selectedGroup();
     if (!group) selected = null;
-    byId('editSelectionCard').hidden = !group;
-    byId('editStatus').textContent = selected
-      ? '矢量编辑 · 已选 ' + describe(selected)
-      : '点击画布元素拖动排布或双击改字';
+    syncTextTools(group);
+    if (!group) closeMenus();
+    byId('editStatus').textContent = selected ? describe(selected) : '全局字体';
     byId('editUndo').disabled = !state.history.length;
+    byId('editRedo').disabled = !state.redoStack?.length;
     const count = edits().hiddenElements.length;
     byId('restoreHidden').disabled = !count;
     byId('restoreHidden').textContent = `恢复隐藏 (${count})`;
@@ -196,7 +337,6 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
       input.max = limit;
       input.value = value;
     }
-    byId('selectionName').textContent = describe(selected);
     byId('scaleField').hidden = group.dataset.editKind !== 'view';
     byId('viewScale').value = Math.round(scale * 100);
     byId('scaleValue').textContent = byId('viewScale').value + '%';
@@ -225,7 +365,7 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
     selected = null;
     document.body.dataset.mode = mode;
     byId('editContextBar').hidden = mode !== 'edit';
-    byId('restoreMenu').hidden = true;
+    closeMenus();
     byId('paperSheet').title = mode === 'edit' ? '' : '点击脑区添加矢量引线标注';
     for (const button of document.querySelectorAll('[data-editor-mode]')) {
       const active = button.dataset.editorMode === mode;
@@ -262,6 +402,12 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
     const input = document.createElement('input');
     inlineInput = input;
     input.className = 'st-inline-editor';
+    const computed = window.getComputedStyle?.(text);
+    if (computed) {
+      input.style.fontFamily = computed.fontFamily;
+      input.style.fontWeight = computed.fontWeight;
+      input.style.fontStyle = computed.fontStyle;
+    }
     input.setAttribute('aria-label', '编辑显示文字');
     input.maxLength = annotation() ? 42 : 120;
     input.value = text.textContent;
@@ -272,80 +418,128 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
     const finish = save => {
       if (!inlineInput) return;
       inlineInput = null;
+      cancelInline = null;
       input.remove();
       if (save) setText(input.value);
     };
+    cancelInline = () => finish(false);
     input.addEventListener('keydown', key => {
       if (key.isComposing) return;
-      if (key.key === 'Enter') {
+      if (key.key === 'Escape') {
+        key.stopPropagation();
+        key.preventDefault();
+        finish(false);
+      } else if (key.key === 'Enter') {
         key.stopPropagation();
         key.preventDefault();
         finish(true);
       }
     });
-    input.addEventListener('blur', () => finish(false));
+    input.addEventListener('blur', () => finish(true));
     document.body.append(input);
     input.select();
   }
 
   function startDrag(event) {
     if (mode !== 'edit' || busy() || event.button !== 0 || !event.isPrimary || drag) return;
-    const group = event.target.closest('[data-edit-id]');
-    selected = group?.dataset.editId ?? null;
+    const corner = event.target.closest('[data-resize-handle]')?.dataset.resizeHandle;
+    const clicked = corner ? selectedGroup() : event.target.closest('[data-edit-id]');
+    // Blur may recompose the sheet. Resolve the clicked group again on the new SVG.
+    const id = clicked?.dataset.editId;
+    inlineInput?.blur();
+    selected = id ?? null;
+    const group = selectedGroup() ?? clicked;
     updateSelection();
     if (!group) return;
     const svg = group.ownerSVGElement;
     const sheet = svg.getBoundingClientRect();
-    const unit = svg.viewBox.baseVal.width / sheet.width;
+    if (!sheet.width) return;
+    const { width, height } = svg.viewBox.baseVal;
+    const unit = width / sheet.width;
     const box = bounds(group, sheet, unit);
     const siblings = groups().filter(other => other !== group &&
       'view:' + other.dataset.parentView !== selected);
     const targets = siblings.map(other => bounds(other, sheet, unit));
-    host.setPointerCapture(event.pointerId);
+    const target = box.kind === 'annotation' ? group.querySelector('text') : group;
+    const labels = groups()
+      .filter(item => item.dataset.editKind === 'annotation' &&
+        'view:' + item.dataset.parentView === selected)
+      .map(captureAnnotation);
+    const offset = currentOffset();
+    const start = fontKinds.has(box.kind)
+      ? fontSize(group, edits().elementStyles[selected])
+      : offset.scale ?? 1;
+    const horizontal = [
+      [box.cx, [width / 2, ...targets.map(item => item.cx)]],
+      [box.x, [4.5, ...targets.map(item => item.x)]],
+      [box.x + box.width, [width - 4.5, ...targets.map(item => item.x + item.width)]],
+    ];
+    const vertical = [
+      [box.cy, [height / 2, ...targets.map(item => item.cy)]],
+      [box.y, [4.5, ...targets.map(item => item.y)]],
+      [box.y + box.height, [height - 4.5, ...targets.map(item => item.y + item.height)]],
+    ];
+    if (box.baseline != null) {
+      const baselines = targets.map(item => item.baseline).filter(value => value != null);
+      vertical.push([box.baseline, baselines]);
+    }
     drag = {
-      group, svg, unit, box,
+      group, svg, unit, box, offset, corner, start, target, labels, horizontal, vertical,
+      frame: parentFrame(group, svg),
       startX: event.clientX,
       startY: event.clientY,
       pointer: event.pointerId,
-      offset: currentOffset(),
-      xs: [svg.viewBox.baseVal.width / 2, ...targets.map(target => target.cx)],
-      ys: targets.map(target => target.cy),
-      baselines: targets.map(target => target.baseline).filter(value => value !== null),
+      original: target.getAttribute?.('transform') ?? '',
+      points: group.querySelector('polyline')?.getAttribute('points'),
+      pivot: corner ? resizePivot(group, box, sheet, unit) : null,
     };
+    host.setPointerCapture(event.pointerId);
   }
 
   function moveDrag(event) {
     if (!drag || drag.pointer !== event.pointerId) return;
-    const { startX, startY, box, offset, group, svg, unit } = drag;
+    const { startX, startY, box, offset, svg, unit, corner, start } = drag;
     const diffX = event.clientX - startX;
     const diffY = event.clientY - startY;
     if (!drag.move && Math.hypot(diffX, diffY) < 3) return;
-    const horizontal = nearestGuide(diffX * unit, box.cx, drag.xs);
-    let vertical = nearestGuide(diffY * unit, box.cy, drag.ys);
-    if (box.baseline !== null) {
-      const baseline = nearestGuide(diffY * unit, box.baseline, drag.baselines);
-      if (baseline.guide !== null && (vertical.guide === null ||
-          Math.abs(baseline.delta - diffY * unit) < Math.abs(vertical.delta - diffY * unit))) {
-        vertical = baseline;
-      }
+    if (corner) {
+      drag.move = resizeFromCorner(box, corner, start, box.kind, diffX * unit, diffY * unit, event);
+    } else {
+      const horizontal = nearestGuide(diffX * unit, drag.horizontal, event.altKey);
+      const vertical = nearestGuide(diffY * unit, drag.vertical, event.altKey);
+      const limit = annotation() ? 120 : 180;
+      const { scale } = drag.frame;
+      drag.move = {
+        dx: (clamp(offset.dx + horizontal.delta / scale, limit) - offset.dx) * scale,
+        dy: (clamp(offset.dy + vertical.delta / scale, limit) - offset.dy) * scale,
+        guideX: horizontal.guide,
+        guideY: vertical.guide,
+      };
     }
-    const limit = annotation() ? 120 : 180;
-    const dx = clamp(offset.dx + horizontal.delta, limit) - offset.dx;
-    const dy = clamp(offset.dy + vertical.delta, limit) - offset.dy;
-    drag.move = { dx, dy, guideX: horizontal.guide, guideY: vertical.guide };
-    previewMove(group, svg, dx, dy, offset);
-    drawSelection(svg, { ...box, x: box.x + dx, y: box.y + dy }, unit, drag.move);
+    previewTransform(drag, drag.move);
+    const { dx, dy, ratio = 1 } = drag.move;
+    const width = box.width * ratio;
+    const height = box.height * ratio;
+    drawSelection(svg, {
+      kind: box.kind,
+      x: box.cx + dx - width / 2,
+      y: box.cy + dy - height / 2,
+      width,
+      height,
+    }, unit, drag.move);
   }
 
   function cancelDrag() {
     if (!drag) return;
-    const { pointer, move, group, svg, offset } = drag;
+    const { pointer, move, group, target, original, labels, points } = drag;
     drag = null;
     if (host.hasPointerCapture(pointer)) host.releasePointerCapture(pointer);
-    if (move && group.isConnected) {
-      previewMove(group, svg, 0, 0, offset);
-      updateSelection();
-    }
+    if (!move || !group.isConnected) return;
+    if (original) target.setAttribute('transform', original);
+    else target.removeAttribute('transform');
+    if (points) group.querySelector('polyline').setAttribute('points', points);
+    for (const label of labels) restoreAnnotation(label);
+    updateSelection();
   }
 
   function endDrag(event) {
@@ -353,11 +547,20 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
     const { move, offset, group } = drag;
     cancelDrag();
     if (!move || !group.isConnected || event.type !== 'pointerup' || busy()) return;
-    commit(() => setOffset(offset.dx + move.dx, offset.dy + move.dy));
+    commit(() => {
+      const dx = offset.dx + move.localDx;
+      const dy = offset.dy + move.localDy;
+      if (move.font) {
+        const styles = edits().elementStyles;
+        styles[selected] = { ...styles[selected], fontPt: move.value };
+      }
+      setOffset(dx, dy, move.font ? undefined : move.value);
+    });
   }
 
   function hide() {
     if (!selected || busy()) return;
+    closeMenus();
     const item = annotation();
     if (!item && edits().hiddenElements.length >= 32) {
       notify('最多隐藏 32 个元素，请先恢复部分元素');
@@ -374,17 +577,15 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
     sound.playDrawerToggle(false);
   }
 
-  function toggleRestore() {
+  function populateRestore() {
     const menu = byId('restoreMenu');
-    menu.hidden = !menu.hidden;
-    if (menu.hidden) return;
     menu.replaceChildren();
     for (const id of [null, ...edits().hiddenElements]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = id ? '恢复 ' + describe(id) : '全部恢复';
       button.addEventListener('click', () => {
-        menu.hidden = true;
+        closeMenus();
         commit(() => {
           edits().hiddenElements = id ? edits().hiddenElements.filter(item => item !== id) : [];
           selected = id;
@@ -396,7 +597,9 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
   }
 
   function resetSelected() {
+    closeMenus();
     commit(() => {
+      delete edits().elementStyles[selected];
       const item = annotation();
       if (item) {
         item.labelDx = 0;
@@ -421,10 +624,19 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
   }
 
   function shortcut(event) {
-    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+    if (event.isComposing ||
         event.target.matches('input, textarea, select') || event.target.isContentEditable ||
         busy() || drag) return;
     const key = event.key.toLowerCase();
+    if (event.ctrlKey || event.metaKey) {
+      if (mode === 'edit' && selected && !selected.startsWith('view:') &&
+          (key === 'b' || key === 'i')) {
+        event.preventDefault();
+        toggleStyle(key === 'b' ? 'bold' : 'italic');
+      }
+      return;
+    }
+    if (event.altKey && !Object.hasOwn(directions, event.key)) return;
     if (key === 'a' || key === 'v') {
       event.preventDefault();
       setMode(key === 'a' ? 'annotate' : 'edit');
@@ -433,7 +645,7 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
     if (mode !== 'edit') return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      if (!byId('restoreMenu').hidden) byId('restoreMenu').hidden = true;
+      if (document.querySelector('.st-edit-menu:not([hidden])')) closeMenus();
       else if (!selected) setMode('annotate');
       else {
         selected = null;
@@ -451,9 +663,172 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
     event.preventDefault();
     const [x, y] = directions[event.key];
     const { dx, dy } = currentOffset();
-    const step = event.shiftKey ? 2 : 0.5;
+    let step = event.shiftKey ? 2 : 0.5;
+    if (event.altKey) step = 0.1;
     commit(() => setOffset(dx + x * step, dy + y * step));
   }
+
+  function format(patch) {
+    const group = selectedGroup();
+    if (!group || group.dataset.editKind === 'view') return;
+    commit(() => {
+      const styles = edits().elementStyles;
+      styles[selected] = { ...styles[selected], ...patch };
+    });
+  }
+
+  function changeSize(value) {
+    if (!Number.isFinite(value)) return updateSelection();
+    format({ fontPt: Math.min(24, Math.max(4.5, Math.round(value * 2) / 2)) });
+  }
+
+  function toggleStyle(key) {
+    const button = byId(key === 'bold' ? 'editBoldBtn' : 'editItalicBtn');
+    format({ [key]: button.getAttribute('aria-pressed') !== 'true' });
+  }
+
+  function syncTextTools(group) {
+    const kind = group?.dataset?.editKind;
+    const view = kind === 'view';
+    const style = edits().elementStyles[selected] ?? {};
+    const family = byId('editFontFamily');
+    family.value = style.fontFamily ?? edits().globalFont;
+    family.disabled = view;
+    family.title = selected && !view ? '所选元素字体' : '全局字体';
+    byId('globalFontSelect').value = edits().globalFont;
+    byId('fontMeta').textContent = FONT_FAMILIES[edits().globalFont].name;
+    byId('selectionTools').hidden = !group;
+    byId('scaleField').hidden = !view;
+    byId('orientationField').hidden = kind !== 'colorbar';
+    byId('textTools').hidden = !group || view;
+    for (const button of document.querySelectorAll('[data-align]')) {
+      button.hidden = !view && ['row', 'distribute'].includes(button.dataset.align);
+    }
+    if (!group || view) return;
+    const text = group.querySelector('text');
+    const bold = style.bold ?? (Number(text?.getAttribute('font-weight')) >= 700);
+    const color = style.color ?? text?.getAttribute('fill') ?? '#0f172a';
+    byId('editFontSize').value = round(fontSize(group, style));
+    byId('editBoldBtn').setAttribute('aria-pressed', String(bold));
+    byId('editItalicBtn').setAttribute('aria-pressed', String(style.italic ?? false));
+    byId('editTextColor').value = color;
+    byId('editColorBtn').style.borderBottomColor = color;
+  }
+
+  function align(action) {
+    const group = selectedGroup();
+    if (!group) return;
+    const svg = group.ownerSVGElement;
+    const sheet = svg.getBoundingClientRect();
+    const { width, height } = svg.viewBox.baseVal;
+    const unit = width / sheet.width;
+    const box = bounds(group, sheet, unit);
+    const { dx, dy } = currentOffset();
+    if (action === 'horizontal') return commit(() => setOffset(dx + width / 2 - box.cx, dy));
+    if (action === 'vertical') return commit(() => setOffset(dx, dy + height / 2 - box.cy));
+    // Recover the original lane from each image, independent of prior nudges.
+    const views = groups().filter(item => item.dataset.editKind === 'view').map(item => {
+      const id = item.dataset.editId;
+      const offset = edits().elementOffsets[id] ?? { dx: 0, dy: 0 };
+      const rect = bounds(item, sheet, unit);
+      const image = item.querySelector('image');
+      const lane = Number(image.getAttribute('y')) + Number(image.getAttribute('height')) / 2;
+      return { id, offset, rect, lane };
+    });
+    const lane = views.find(view => view.id === selected)?.lane;
+    const row = views.filter(view => Math.abs(view.lane - lane) < 0.01);
+    if (row.length < 2) return;
+    row.sort((first, second) => first.rect.cx - second.rect.cx);
+    const last = row.at(-1).rect;
+    let x = row[0].rect.x;
+    const occupied = row.reduce((sum, item) => sum + item.rect.width, 0);
+    const gap = (last.x + last.width - x - occupied) / (row.length - 1);
+    commit(() => {
+      for (const { id, offset, rect } of row) {
+        const next = { ...offset };
+        if (action === 'row') next.dy = round(clamp(offset.dy + box.cy - rect.cy, 180));
+        else next.dx = round(clamp(offset.dx + x - rect.x, 180));
+        edits().elementOffsets[id] = next;
+        x += rect.width + gap;
+      }
+    });
+  }
+
+  function closeMenus() {
+    for (const button of document.querySelectorAll('[data-menu]')) {
+      byId(button.dataset.menu).hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function toggleMenu(button) {
+    const menu = byId(button.dataset.menu);
+    const open = menu.hidden;
+    closeMenus();
+    if (!open) return;
+    if (menu.id === 'restoreMenu') populateRestore();
+    menu.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    const rect = button.getBoundingClientRect();
+    const left = Math.max(8, Math.min(rect.left, innerWidth - menu.offsetWidth - 8));
+    const top = Math.max(8, Math.min(rect.bottom + 6, innerHeight - menu.offsetHeight - 8));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+  }
+
+  for (const id of ['globalFontSelect', 'editFontFamily']) {
+    const select = byId(id);
+    for (const font of Object.values(FONT_FAMILIES)) {
+      const option = document.createElement('option');
+      option.value = font.id;
+      option.textContent = id === 'editFontFamily' ? font.name.split(' · ')[0] : font.name;
+      select.append(option);
+    }
+    select.addEventListener('change', () => {
+      const fontFamily = select.value;
+      if (!Object.hasOwn(FONT_FAMILIES, fontFamily)) return;
+      if (id === 'editFontFamily' && selected) return format({ fontFamily });
+      commit(() => {
+        edits().globalFont = fontFamily;
+      });
+    });
+  }
+
+  for (const button of document.querySelectorAll('[data-menu]')) {
+    button.setAttribute('aria-controls', button.dataset.menu);
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('click', () => toggleMenu(button));
+  }
+  for (const button of document.querySelectorAll('[data-align]')) {
+    button.addEventListener('click', () => {
+      closeMenus();
+      align(button.dataset.align);
+    });
+  }
+  for (const button of document.querySelectorAll('[data-ink]')) {
+    button.addEventListener('click', () => {
+      closeMenus();
+      format({ color: button.dataset.ink });
+    });
+  }
+  byId('editTextColor').addEventListener('change', event => format({ color: event.target.value }));
+  byId('editBoldBtn').addEventListener('click', () => toggleStyle('bold'));
+  byId('editItalicBtn').addEventListener('click', () => toggleStyle('italic'));
+  const sizeInput = byId('editFontSize');
+  sizeInput.addEventListener('change', () => changeSize(sizeInput.valueAsNumber));
+  byId('editFontDec').addEventListener('click', () => changeSize(sizeInput.valueAsNumber - 0.5));
+  byId('editFontInc').addEventListener('click', () => changeSize(sizeInput.valueAsNumber + 0.5));
+  byId('syncAllViewsScale').addEventListener('click', () => {
+    const scale = currentOffset().scale ?? 1;
+    commit(() => {
+      const offsets = edits().elementOffsets;
+      for (const { dataset } of groups()) {
+        if (dataset.editKind !== 'view') continue;
+        const id = dataset.editId;
+        offsets[id] = { dx: 0, dy: 0, ...offsets[id], scale };
+      }
+    });
+  });
 
   for (const button of document.querySelectorAll('[data-editor-mode]')) {
     button.addEventListener('click', () => setMode(button.dataset.editorMode));
@@ -489,7 +864,7 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
   byId('editText').addEventListener('change', event => setText(event.target.value));
   byId('hideElement').addEventListener('click', hide);
   byId('resetElement').addEventListener('click', resetSelected);
-  byId('restoreHidden').addEventListener('click', toggleRestore);
+  byId('editRedo').addEventListener('click', () => redo?.());
   byId('resetLayout').addEventListener('click', resetLayout);
   byId('editUndo').addEventListener('click', undo);
   byId('editDone').addEventListener('click', () => setMode('annotate'));
@@ -505,16 +880,18 @@ export function createVectorEditor({ state, compose, record, undo, sound, notify
     if (mode !== 'edit' || event.key !== 'Escape' || event.isComposing) return;
     if (inlineInput) {
       event.preventDefault();
-      inlineInput.blur();
+      cancelInline();
     } else {
       shortcut(event);
     }
     if (event.defaultPrevented) event.stopPropagation();
   }, true);
   document.addEventListener('pointerdown', event => {
-    if (!event.target.closest('#restoreWrap')) byId('restoreMenu').hidden = true;
+    if (!event.target.closest('.st-edit-menu, [data-menu]')) closeMenus();
   });
   function handleResize() {
+    cancelDrag();
+    closeMenus();
     inlineInput?.blur();
     if (selected && !drag) updateSelection();
   }

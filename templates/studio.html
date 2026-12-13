@@ -18,7 +18,7 @@
     </div>
 
     <div class="st-top-right st-hud-cluster">
-      <button id="importBtn" class="st-btn st-btn-ghost" type="button" title="导入 CSV/TSV、MNI NIfTI、.brainfig.json 或旧图 PNG/SVG">导入数据 / 旧图</button>
+      <button id="importBtn" class="st-btn st-btn-ghost" type="button" title="导入 CSV/TSV、NIfTI、.node/.edge、.brainfig.json 或旧图 PNG/SVG">导入数据 / 旧图</button>
       <div class="st-menu-wrap">
         <button id="demoMenuBtn" class="st-btn st-btn-ghost" type="button" aria-expanded="false">示例 ▾</button>
         <div id="demoMenu" class="st-popover" hidden>
@@ -34,15 +34,23 @@
             <strong>MNI152 3D 统计图（模拟 fMRI t-map）</strong>
             <span>演示多深度灰质带三线性体素→皮层投影</span>
           </button>
+          <button type="button" data-demo="connectome_glass">
+            <strong>玻璃脑连接组示例</strong>
+            <span>18 节点 4 网络 MNI152 · 磨砂玻璃脑 + 3D 连边</span>
+          </button>
           <div class="st-pop-sep"></div>
           <button type="button" id="downloadSampleCsvBtn">
             <strong>下载标准 CSV 模板</strong>
             <span>直接替换自己的脑区数值即可拖回出图</span>
           </button>
+          <button type="button" id="downloadConnectomeBtn">
+            <strong>下载连接组模板 (.node / .edge)</strong>
+          </button>
         </div>
       </div>
       <button id="exportPngBtn" class="st-btn st-btn-ghost" type="button" title="导出高清 PNG（已自动内嵌可复现配方）">保存 PNG</button>
-      <button id="exportSvgBtn" class="st-btn st-btn-primary" type="button" title="导出 Hybrid SVG（600 DPI 透明脑图 + 纯矢量色条文字，进 AI 可二次编辑）">导出 Hybrid SVG</button>
+      <button id="exportSvgBtn" class="st-btn st-btn-primary" type="button"
+        title="AI/PPT 可编辑文字与图例 · 600 DPI 脑图">导出矢量图 (SVG)</button>
       <button id="soundToggleBtn" type="button" class="st-btn st-btn-icon"
         aria-label="交互音效" aria-pressed="true">
         <svg class="icon-sound-on" viewBox="0 0 20 20" aria-hidden="true">
@@ -64,23 +72,79 @@
 
   <main class="st-workspace" id="workspace">
     <section class="st-stage" id="stage">
-      <div class="st-artboard-frame" id="artboardFrame">
-        <div id="editContextBar" hidden>
-          <span id="editStatus" role="status"></span>
-          <button class="st-btn" id="editUndo" type="button" disabled>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M3 9h9a5 5 0 0 1 0 10M7 5 3 9l4 4" />
-            </svg>撤销
+      <div id="editContextBar" class="st-context-bar" role="toolbar" aria-label="矢量编辑" hidden>
+        <span id="editStatus" role="status"></span>
+        <select id="editFontFamily" aria-label="字体"></select>
+        <div id="textTools" hidden>
+          <button type="button" id="editFontDec" aria-label="减小字号">−</button>
+          <input id="editFontSize" aria-label="字号 (pt)" type="number" step="0.5"
+            min="4.5" max="24" />
+          <button type="button" id="editFontInc" aria-label="增大字号">+</button>
+          <button type="button" id="editBoldBtn" aria-pressed="false" title="粗体 (Ctrl+B)">
+            <b>B</b>
           </button>
-          <div id="restoreWrap" class="st-menu-wrap">
-            <button class="st-btn" id="restoreHidden" type="button" disabled>恢复隐藏 (0)</button>
-            <div id="restoreMenu" class="st-popover" hidden></div>
+          <button type="button" id="editItalicBtn" aria-pressed="false" title="斜体 (Ctrl+I)">
+            <i>I</i>
+          </button>
+          <button id="editColorBtn" type="button" aria-label="文字颜色" data-menu="colorMenu">
+            A
+          </button>
+          <div id="colorMenu" class="st-edit-menu" hidden>
+            <input type="color" id="editTextColor" aria-label="自定义文字颜色" />
+            <button type="button" data-ink="#0f172a" aria-label="#0f172a"
+              style="background: #0f172a"></button>
+            <button type="button" data-ink="#334155" aria-label="#334155"
+              style="background: #334155"></button>
+            <button type="button" data-ink="#64748b" aria-label="#64748b"
+              style="background: #64748b"></button>
+            <button type="button" data-ink="#b91c1c" aria-label="#b91c1c"
+              style="background: #b91c1c"></button>
+            <button type="button" data-ink="#1d4ed8" aria-label="#1d4ed8"
+              style="background: #1d4ed8"></button>
           </div>
-          <button class="st-btn" id="resetLayout" type="button">重置排布</button>
-          <button class="st-btn st-btn-primary" id="editDone" type="button">完成</button>
         </div>
+        <div id="scaleField" hidden>
+          <input type="range" id="viewScale" aria-label="视图缩放" min="55" max="160" step="1" />
+          <output id="scaleValue"></output>
+          <button type="button" id="syncAllViewsScale">统一全视角缩放</button>
+        </div>
+        <div id="orientationField" hidden>
+          <button type="button" data-orientation="horizontal">横排</button>
+          <button type="button" data-orientation="vertical">竖排</button>
+        </div>
+        <div id="selectionTools" hidden>
+          <button type="button" id="editAlignBtn" data-menu="alignMenu">对齐 ▾</button>
+          <div id="alignMenu" class="st-edit-menu" hidden>
+            <button type="button" data-align="horizontal">画布水平居中</button>
+            <button type="button" data-align="vertical">画布垂直居中</button>
+            <button type="button" data-align="row">对齐同行中线</button>
+            <button type="button" data-align="distribute">等距重排本行</button>
+          </div>
+          <button type="button" id="editPosBtn" data-menu="posMenu">坐标 ▾</button>
+          <div id="posMenu" class="st-edit-menu" hidden>
+            <div class="st-two-col">
+              <label class="st-field">ΔX (mm)<input id="editDx" type="number" step="0.1" /></label>
+              <label class="st-field">ΔY (mm)<input id="editDy" type="number" step="0.1" /></label>
+            </div>
+            <label id="textField" class="st-field" hidden>
+              编辑文字<input type="text" id="editText" maxlength="120" />
+            </label>
+            <div class="st-btn-row">
+              <button type="button" id="resetElement">重置此元素</button>
+              <button type="button" id="hideElement">隐藏此元素</button>
+            </div>
+          </div>
+        </div>
+        <button id="editUndo" type="button" title="撤销 (Ctrl+Z)" disabled>撤销</button>
+        <button id="editRedo" type="button" title="重做 (Ctrl+Shift+Z)" disabled>重做</button>
+        <button id="restoreHidden" type="button" data-menu="restoreMenu" disabled>恢复隐藏</button>
+        <div id="restoreMenu" class="st-edit-menu" hidden></div>
+        <button id="resetLayout" type="button">重置排布</button>
+        <button class="st-btn st-btn-primary" id="editDone" type="button">完成</button>
+      </div>
+      <div class="st-artboard-frame" id="artboardFrame">
         <div class="st-ruler-bar" id="topRuler">
-          <div class="st-ruler-meta" id="rulerMeta">180 × 76 mm · 600 DPI · Arial Bold 7 pt</div>
+          <div class="st-ruler-meta" id="rulerMeta">180 × 70 mm · 600 DPI · Arial 7 pt</div>
           <div class="st-ruler-ticks" id="rulerTicksX" aria-hidden="true"></div>
         </div>
         <div class="st-sheet-row">
@@ -135,91 +199,202 @@
           data-tab="ai" title="AI 自然语言定制 (Ctrl+K)">AI</button>
       </div>
 
-      <section id="editSelectionCard" class="st-group" hidden>
-        <strong id="selectionName"></strong>
-        <div class="st-two-col">
-          <label class="st-field">ΔX (mm)<input id="editDx" type="number" step="0.5" /></label>
-          <label class="st-field">ΔY (mm)<input id="editDy" type="number" step="0.5" /></label>
-        </div>
-        <label id="scaleField" class="st-range-field" hidden>
-          <span class="st-range-head">缩放 (%)<output id="scaleValue"></output></span>
-          <input type="range" id="viewScale" min="55" max="160" step="1" />
-        </label>
-        <div id="orientationField" class="st-seg" hidden>
-          <button type="button" data-orientation="horizontal">横排</button>
-          <button type="button" data-orientation="vertical">竖排</button>
-        </div>
-        <label id="textField" class="st-field" hidden>
-          显示文字<input type="text" id="editText" maxlength="120" />
-        </label>
-        <div class="st-btn-row">
-          <button type="button" id="resetElement" class="st-btn st-btn-sm">重置此项</button>
-          <button type="button" id="hideElement" class="st-btn st-btn-sm">隐藏此元素</button>
-        </div>
-      </section>
       <div class="st-tab-panels">
         <!-- TAB 1: DATA -->
         <div class="st-panel active" data-panel="data">
           <div class="st-dropzone" id="dropzone" tabindex="0" role="button" aria-label="点击或拖入数据文件">
-            <strong>拖入 CSV / MNI NIfTI / 旧图 PNG·SVG</strong>
-            <span>100% 浏览器本地计算不上传 · 拖回旧图自动还原全部参数</span>
-            <input id="fileInput" type="file" accept=".csv,.tsv,.txt,.nii,.nii.gz,.gz,.json,.png,.svg" hidden />
+            <strong>拖入 CSV / NIfTI / .node·.edge / 旧图 PNG·SVG</strong>
+            <span>在浏览器内处理 · 可同时选择节点和连边文件</span>
           </div>
-
-          <div id="matchAuditBox" class="st-audit st-audit-ok">
-            <div id="dataMismatchBanner" role="alert" hidden>
-              <strong id="dataMismatchText"></strong>
-              <button type="button" class="st-btn" id="acceptCurrentData">
-                仍以当前数据继续导出
+          <input id="fileInput" type="file" multiple
+            accept=".csv,.tsv,.txt,.nii,.nii.gz,.gz,.json,.png,.svg,.node,.edge" hidden />
+          <div id="dataMismatchBanner" role="alert" hidden>
+            <strong id="dataMismatchText"></strong>
+            <button type="button" class="st-btn" id="acceptCurrentData">
+              仍以当前数据继续导出
+            </button>
+          </div>
+          <section class="st-group">
+            <div class="st-group-title">
+              皮层统计图图层
+              <label class="st-switch-row">
+                显示皮层统计<input type="checkbox" id="showSurfaceOverlayToggle" checked />
+              </label>
+            </div>
+            <div id="matchAuditBox" class="st-audit st-audit-ok">
+              <div class="st-audit-head">
+                <span id="auditSummary">已匹配 100 / 100 脑区 (100%)</span>
+                <button id="toggleAuditDetailBtn" class="st-link-btn" type="button" hidden>查看异常 ▾</button>
+              </div>
+              <div id="auditDetail" class="st-audit-detail" hidden></div>
+            </div>
+            <div id="csvColumnGroup">
+              <details class="st-disclosure" id="csvColumnsDetails">
+                <summary>表格列映射</summary>
+                <label class="st-field">
+                  <span>脑区名称 / ID 列</span>
+                  <select id="colRegionSelect"></select>
+                </label>
+                <label class="st-field">
+                  <span>主统计量（颜色）</span>
+                  <select id="colEffectSelect"></select>
+                </label>
+                <label class="st-field">
+                  <span>显著性 p / q 列（可选）</span>
+                  <select id="colPSelect"></select>
+                </label>
+              </details>
+            </div>
+            <div id="niftiProjectGroup" class="st-group" hidden>
+              <div class="st-group-title">MNI152 体素 → 表面投影（实验性近似）</div>
+              <label class="st-field">
+                <span>灰质带采样算法</span>
+                <select id="projectionModeSelect">
+                  <option value="trilinear">灰质中层多深度三线性（推荐连续统计图）</option>
+                  <option value="maxabs">灰质带最大绝对值（保留峰值簇）</option>
+                  <option value="nearest">离散最近邻众数（适合 ROI 掩膜）</option>
+                </select>
+              </label>
+              <p class="st-hint">实验性功能：沿顶点法向在 [-1.5, -0.5, 0, +0.5, +1.5] mm 近似采样（不含非线性 Registration Fusion）；正式精确定位推荐使用分区 CSV 映射。</p>
+            </div>
+          </section>
+          <section class="st-group" id="connectomeDataCard">
+            <div class="st-group-title">
+              3D 连接组 (.node / .edge)
+              <div>
+                <button type="button" class="st-link-btn" id="loadConnectomeDemoBtn">载入示例</button>
+                <button type="button" class="st-link-btn" id="importConnectomeBtn">导入文件</button>
+              </div>
+            </div>
+            <p class="st-hint" id="connectomeEmpty">未加载 · 可独立玻璃脑或叠加</p>
+            <div id="connectomeActiveBody" hidden>
+              <div class="st-field-row">
+                <label class="st-switch-row">
+                  显示连接组<input type="checkbox" id="connectomeEnabledToggle" />
+                </label>
+                <button type="button" class="st-link-btn" id="clearConnectomeBtn">清除</button>
+              </div>
+              <div id="connectomeSummary" class="st-audit" role="status"></div>
+              <p id="glassHint" class="st-hint">
+                当前为不透明皮层 ·
+                <button type="button" class="st-link-btn" id="switchToGlassBtn">
+                  一键切换磨砂玻璃脑
+                </button>
+              </p>
+              <label class="st-field">
+                边筛选模式
+                <select id="edgeThresholdMode">
+                  <option value="topPct">Top %</option>
+                  <option value="abs">|权重| ≥</option>
+                </select>
+              </label>
+              <label class="st-range-field">
+                <span class="st-range-head">筛选阈值<output id="edgeThresholdVal"></output></span>
+                <input id="edgeThresholdSlider" type="range" />
+              </label>
+              <label class="st-field">
+                侧视范围
+                <select id="sideViewScope">
+                  <option value="whole">全脑透视</option>
+                  <option value="ipsilateral">仅同侧半球</option>
+                </select>
+              </label>
+              <button type="button" class="st-link-btn" id="jumpConnectomeStyleBtn">
+                调节节点与连边颜色 →
               </button>
             </div>
-            <div class="st-audit-head">
-              <span id="auditSummary">已匹配 100 / 100 脑区 (100%)</span>
-              <button id="toggleAuditDetailBtn" class="st-link-btn" type="button" hidden>查看异常 ▾</button>
+          </section>
+          <details class="st-disclosure">
+            <summary>配方与模板文件</summary>
+            <div class="st-downloads">
+              <button id="saveRecipeBtn" type="button">保存出图配方 .brainfig.json</button>
+              <button id="downloadCsvBtn" type="button">下载当前 CSV</button>
+              <button id="downloadSampleNodeBtn" type="button">下载 .node 模板</button>
+              <button id="downloadSampleEdgeBtn" type="button">下载 .edge 模板</button>
             </div>
-            <div id="auditDetail" class="st-audit-detail" hidden></div>
-          </div>
-
-          <div id="csvColumnGroup" class="st-group">
-            <div class="st-group-title">表格列映射（防止静默错列）</div>
-            <label class="st-field">
-              <span>脑区名称 / ID 列</span>
-              <select id="colRegionSelect"></select>
-            </label>
-            <label class="st-field">
-              <span>主统计量（颜色）</span>
-              <select id="colEffectSelect"></select>
-            </label>
-            <label class="st-field">
-              <span>显著性 p / q 列（可选）</span>
-              <select id="colPSelect"></select>
-            </label>
-          </div>
-
-          <div id="niftiProjectGroup" class="st-group" hidden>
-            <div class="st-group-title">MNI152 体素 → 表面投影（实验性近似）</div>
-            <label class="st-field">
-              <span>灰质带采样算法</span>
-              <select id="projectionModeSelect">
-                <option value="trilinear">灰质中层多深度三线性（推荐连续统计图）</option>
-                <option value="maxabs">灰质带最大绝对值（保留峰值簇）</option>
-                <option value="nearest">离散最近邻众数（适合 ROI 掩膜）</option>
-              </select>
-            </label>
-            <p class="st-hint">实验性功能：沿顶点法向在 [-1.5, -0.5, 0, +0.5, +1.5] mm 近似采样（不含非线性 Registration Fusion）；正式精确定位推荐使用分区 CSV 映射。</p>
-          </div>
-
-          <div class="st-group">
-            <div class="st-group-title">快捷配方复现</div>
-            <div class="st-btn-row">
-              <button id="saveRecipeBtn" class="st-btn st-btn-ghost st-btn-sm" type="button">保存 .brainfig.json</button>
-              <button id="downloadCsvBtn" class="st-btn st-btn-ghost st-btn-sm" type="button">下载当前 CSV</button>
-            </div>
-          </div>
+          </details>
         </div>
 
         <!-- TAB 2: LAYOUT -->
         <div class="st-panel" data-panel="layout">
+          <div id="customLayoutBanner" class="st-field-row ai-card" hidden>
+            <span id="customLayoutInfo"></span>
+            <button id="resetCustomLayout" type="button" class="st-link-btn">恢复标准预设</button>
+          </div>
+          <section class="st-group">
+            <div class="st-group-title">BrainNet 多视角拼接</div>
+            <div id="presetCardList" class="st-layout-grid">
+              <button class="st-preset-card" type="button" data-preset="single">
+                <svg viewBox="0 0 48 24" aria-hidden="true">
+                  <rect x="12" y="4" width="24" height="16" rx="2" />
+                </svg>
+                单视角
+              </button>
+              <button class="st-preset-card" type="button" data-preset="dual">
+                <svg viewBox="0 0 48 24" aria-hidden="true">
+                  <rect x="1.5" y="4" width="21" height="16" rx="2" />
+                  <rect x="25.5" y="4" width="21" height="16" rx="2" />
+                </svg>
+                双视角
+              </button>
+              <button class="st-preset-card" type="button" data-preset="quad_row">
+                <svg viewBox="0 0 48 24" aria-hidden="true">
+                  <rect x="1.5" y="4" width="9" height="16" rx="2" />
+                  <rect x="13.5" y="4" width="9" height="16" rx="2" />
+                  <rect x="25.5" y="4" width="9" height="16" rx="2" />
+                  <rect x="37.5" y="4" width="9" height="16" rx="2" />
+                </svg>
+                4 视角 · 横排
+              </button>
+              <button class="st-preset-card" type="button" data-preset="quad_grid">
+                <svg viewBox="0 0 48 24" aria-hidden="true">
+                  <rect x="1.5" y="1.5" width="21" height="9" rx="2" />
+                  <rect x="25.5" y="1.5" width="21" height="9" rx="2" />
+                  <rect x="1.5" y="13.5" width="21" height="9" rx="2" />
+                  <rect x="25.5" y="13.5" width="21" height="9" rx="2" />
+                </svg>
+                4 视角 · 田字
+              </button>
+              <button class="st-preset-card" type="button" data-preset="full_6">
+                <svg viewBox="0 0 48 24" aria-hidden="true">
+                  <rect x="1.5" y="1.5" width="13" height="9" rx="2" />
+                  <rect x="17.5" y="1.5" width="13" height="9" rx="2" />
+                  <rect x="33.5" y="1.5" width="13" height="9" rx="2" />
+                  <rect x="1.5" y="13.5" width="13" height="9" rx="2" />
+                  <rect x="17.5" y="13.5" width="13" height="9" rx="2" />
+                  <rect x="33.5" y="13.5" width="13" height="9" rx="2" />
+                </svg>
+                6 视角 · 全脑
+              </button>
+              <button class="st-preset-card" type="button" data-preset="full_8">
+                <svg viewBox="0 0 48 24" aria-hidden="true">
+                  <rect x="1.5" y="1.5" width="9" height="9" rx="2" />
+                  <rect x="13.5" y="1.5" width="9" height="9" rx="2" />
+                  <rect x="25.5" y="1.5" width="9" height="9" rx="2" />
+                  <rect x="37.5" y="1.5" width="9" height="9" rx="2" />
+                  <rect x="1.5" y="13.5" width="9" height="9" rx="2" />
+                  <rect x="13.5" y="13.5" width="9" height="9" rx="2" />
+                  <rect x="25.5" y="13.5" width="9" height="9" rx="2" />
+                  <rect x="37.5" y="13.5" width="9" height="9" rx="2" />
+                </svg>
+                8 视角 · 含前后
+              </button>
+            </div>
+            <div id="singleViewPicker" class="st-choices" hidden>
+              <button type="button" data-angle="lh-lat">L 外侧</button>
+              <button type="button" data-angle="lh-med">L 内侧</button>
+              <button type="button" data-angle="rh-lat">R 外侧</button>
+              <button type="button" data-angle="rh-med">R 内侧</button>
+              <button type="button" data-angle="dorsal">背侧</button>
+              <button type="button" data-angle="ventral">腹侧</button>
+              <button type="button" data-angle="anterior">正面</button>
+              <button type="button" data-angle="posterior">背面</button>
+            </div>
+            <label class="st-range-field">
+              <span class="st-range-head">视图间距<output id="viewSpacingVal">1.6 mm</output></span>
+              <input id="viewSpacingSlider" type="range" min="0.8" max="8" step="0.2" value="1.6" />
+            </label>
+          </section>
           <div class="st-group">
             <div class="st-group-title">脑表面风格</div>
             <div id="brainStyleGrid"></div>
@@ -227,35 +402,25 @@
               <span class="st-range-head">皮层展开度<output id="inflationVal">42%</output></span>
               <input id="inflationSlider" type="range" min="0" max="100" step="1" value="42" />
             </label>
+            <label class="st-range-field" id="glassOpacityWrap" hidden>
+              <span class="st-range-head">玻璃壳体雾度<output id="glassOpacityVal">45%</output></span>
+              <input id="glassOpacitySlider" type="range" min="0" max="100" value="45" />
+            </label>
           </div>
-          <div id="customLayoutBanner" class="st-field-row ai-card" hidden>
-            <span id="customLayoutInfo"></span>
-            <button id="resetCustomLayout" type="button" class="st-link-btn">恢复标准预设</button>
-          </div>
-          <div class="st-group">
-            <div class="st-group-title">期刊物理尺寸模板</div>
-            <div class="st-preset-list" id="presetCardList">
-              <button type="button" class="st-preset-card" data-preset="nature_single">
-                <strong>Nature 单栏 · 89 × 78 mm</strong>
-                <span>2×2 四视角紧凑网格 · 6.5 pt 粗体</span>
-              </button>
-              <button type="button" class="st-preset-card" data-preset="neuroimage_15">
-                <strong>NeuroImage 1.5 栏 · 130 × 62 mm</strong>
-                <span>1×4 四视角横排 · 6.5 pt 粗体</span>
-              </button>
-              <button type="button" class="st-preset-card active" data-preset="double_4view">
-                <strong>双栏标准 4 视角 · 180 × 76 mm</strong>
-                <span>左右外/内侧横排 · 7 pt 粗体</span>
-              </button>
-              <button type="button" class="st-preset-card" data-preset="double_6view">
-                <strong>全脑 6 视角 (+背/腹) · 180 × 108 mm</strong>
-                <span>3×2 完整覆盖外/内/背/腹面</span>
-              </button>
+          <details class="st-disclosure">
+            <summary>物理画幅尺寸<span id="paperMeta"></span></summary>
+            <div class="st-choices">
+              <button type="button" data-width="">默认</button>
+              <button type="button" data-width="89">单栏 89mm</button>
+              <button type="button" data-width="130">1.5栏 130mm</button>
+              <button type="button" data-width="180">双栏 180mm</button>
             </div>
-          </div>
-
-          <div class="st-group">
-            <div class="st-group-title">半球与皮层几何</div>
+            <label class="st-field">
+              画幅宽度 (mm)<input id="paperWidthInput" type="number" min="60" max="260" step="any" />
+            </label>
+          </details>
+          <details class="st-disclosure">
+            <summary>半球与表面精度<span id="hemiMeta"></span></summary>
             <div class="st-field-row">
               <span>显示半球</span>
               <div class="st-seg" id="hemiSeg">
@@ -271,55 +436,23 @@
                 <option value="fsaverage5">fsaverage5 10k（轻快兼容）</option>
               </select>
             </label>
-          </div>
-
-          <div class="st-group">
-            <div class="st-group-title">标题与统计符号（自动加粗/斜体）</div>
-            <div class="st-two-col">
-              <label class="st-field">
-                <span>Panel 标号</span>
-                <input id="panelTagInput" type="text" maxlength="6" value="a" />
-              </label>
-              <label class="st-field">
-                <span>统计符号（斜体）</span>
-                <input id="metricSymInput" type="text" maxlength="12" value="d" />
-              </label>
-            </div>
-            <label class="st-field">
-              <span>图题</span>
-              <input id="titleInput" type="text" maxlength="120" value="Cortical Effect Size Map" />
-            </label>
-            <label class="st-field">
-              <span>色条指标名称</span>
-              <input id="metricLabelInput" type="text" maxlength="40" value="Effect Size" />
-            </label>
-          </div>
+          </details>
         </div>
 
         <!-- TAB 3: STYLE & COLOR -->
         <div class="st-panel" data-panel="style">
           <div class="st-group">
             <div class="st-group-title">
-              色带工具
+              期刊推荐色带
               <button type="button" id="reverseColormap" class="st-btn" aria-pressed="false">
                 <svg viewBox="0 0 20 20" aria-hidden="true">
                   <path d="M3 6h14l-3-3M17 14H3l3 3" />
                 </svg>反转色带
               </button>
             </div>
-            <div class="st-picker">
-              <label>低<input type="color" id="colorLow" value="#2166ac" /></label>
-              <label>中点<input type="color" id="colorMid" value="#f7f7f7" /></label>
-              <label>高<input type="color" id="colorHigh" value="#b2182b" /></label>
-            </div>
-            <div id="customGradient" class="st-swatch-bar"></div>
-          </div>
-
-          <div class="st-group">
-            <div class="st-group-title">感知均匀期刊色带（无彩虹 Jet）</div>
             <div class="st-swatch-grid" id="colormapGrid"></div>
             <label class="st-switch-row" style="margin-top:10px;">
-              <span>零点居中锁定（双向统计推荐）</span>
+              <span>零点居中锁定</span>
               <input id="zeroLockToggle" type="checkbox" checked />
             </label>
             <div class="st-two-col">
@@ -333,11 +466,19 @@
               </label>
             </div>
           </div>
-
+          <details class="st-disclosure">
+            <summary>自定义三色渐变</summary>
+            <div class="st-picker">
+              <label>低<input type="color" id="colorLow" value="#2166ac" /></label>
+              <label>中点<input type="color" id="colorMid" value="#f7f7f7" /></label>
+              <label>高<input type="color" id="colorHigh" value="#b2182b" /></label>
+            </div>
+            <div id="customGradient" class="st-swatch-bar"></div>
+          </details>
           <div class="st-group">
-            <div class="st-group-title">Taylor (2023) 透明阈值双编码</div>
+            <div class="st-group-title">亚阈值淡出显示<span>Taylor 2023 双编码</span></div>
             <label class="st-switch-row">
-              <span>透明阈值映射（亚阈值淡出不隐藏）</span>
+              <span>淡出亚阈值区域</span>
               <input id="dualCodingToggle" type="checkbox" checked />
             </label>
             <label class="st-switch-row">
@@ -357,9 +498,46 @@
               </div>
             </div>
           </div>
-
-          <div class="st-group">
-            <div class="st-group-title">出版材质与脑沟回光影</div>
+          <section class="st-group" id="connectomeStyleGroup" hidden>
+            <div class="st-group-title">3D 连接组配色与大小</div>
+            <label class="st-range-field">
+              <span class="st-range-head">节点大小<output id="nodeScaleVal"></output></span>
+              <input id="nodeScaleSlider" type="range" min="0.3" max="3" step="0.1" />
+            </label>
+            <div class="st-field-row">
+              <label class="st-field">
+                节点配色
+                <select id="nodeColorMode">
+                  <option value="module">按网络模块 · Okabe-Ito 8 色</option>
+                  <option value="uniform">统一色</option>
+                </select>
+              </label>
+              <input id="nodeColorInput" type="color" aria-label="节点统一色" />
+            </div>
+            <label class="st-range-field">
+              <span class="st-range-head">连边粗细<output id="edgeThicknessVal"></output></span>
+              <input id="edgeThicknessSlider" type="range" min="0.3" max="3" step="0.1" />
+            </label>
+            <div class="st-field-row">
+              <label class="st-field">
+                连边配色
+                <select id="edgeColorMode">
+                  <option value="sign">正负红蓝</option>
+                  <option value="uniform">统一色</option>
+                </select>
+              </label>
+              <input id="edgePosColorInput" type="color" aria-label="正连接或统一色" />
+              <input id="edgeNegColorInput" type="color" aria-label="负连接颜色" />
+            </div>
+            <label class="st-switch-row">
+              负连接虚线区分<input id="edgeDashedNegToggle" type="checkbox" />
+            </label>
+            <label class="st-switch-row">
+              显示 3D 节点标签<input id="connectomeLabelsToggle" type="checkbox" />
+            </label>
+          </section>
+          <details class="st-disclosure">
+            <summary>材质与光影</summary>
             <div class="st-seg" id="materialSeg">
               <button type="button" data-mat="porcelain" class="active">瓷感哑光</button>
               <button type="button" data-mat="clay">期刊陶土</button>
@@ -372,25 +550,52 @@
               </div>
               <input id="aoSlider" type="range" min="0" max="100" step="1" value="52" />
             </label>
-          </div>
+          </details>
         </div>
 
         <!-- TAB 4: ANNOTATE & EXPORT SETTINGS -->
         <div class="st-panel" data-panel="annotate">
           <div class="st-group">
+            <div class="st-group-title">标题与统计文字</div>
+            <div class="st-two-col">
+              <label class="st-field">
+                <span>Panel 标号</span>
+                <input id="panelTagInput" type="text" maxlength="6" value="a" />
+              </label>
+              <label class="st-field">
+                <span>统计符号（斜体）</span>
+                <input id="metricSymInput" type="text" maxlength="12" value="d" />
+              </label>
+            </div>
+            <label class="st-field">
+              <span>图题</span>
+              <input id="titleInput" type="text" maxlength="120" value="Cortical Effect Size Map" />
+            </label>
+            <label class="st-field">
+              <span>色条指标名称</span>
+              <input id="metricLabelInput" type="text" maxlength="40" value="Effect Size" />
+            </label>
+          </div>
+          <div class="st-group">
             <div class="st-group-title">
-              <span>矢量引线标注（防重叠自动排布）</span>
+              <span>矢量引线标注</span>
               <button id="clearAnnBtn" class="st-link-btn" type="button">清空</button>
             </div>
             <p class="st-hint">直接在中央纸面画布上点击任意脑区，即可自动识别分区名并生成不重叠的矢量引线标注。</p>
             <div id="annotationList" class="st-ann-list"></div>
           </div>
-
+          <details class="st-disclosure">
+            <summary>全局字体与排印<span id="fontMeta"></span></summary>
+            <label class="st-field">全局字体<select id="globalFontSelect"></select></label>
+          </details>
           <div class="st-group">
-            <div class="st-group-title">图件元素与导出精度</div>
+            <div class="st-group-title">图件组件与出版导出</div>
             <label class="st-switch-row">
               <span>显示视角方位标（L · Lateral 等）</span>
               <input id="showOrientToggle" type="checkbox" checked />
+            </label>
+            <label class="st-switch-row">
+              背/腹/前/后 L·R 方位标<input id="showLateralityToggle" type="checkbox" checked />
             </label>
             <label class="st-switch-row">
               <span>显示矢量色条与刻度</span>
@@ -399,6 +604,9 @@
             <label class="st-switch-row">
               <span>显示 Taylor (2023) 双编码图例</span>
               <input id="showDualLegToggle" type="checkbox" checked />
+            </label>
+            <label class="st-switch-row">
+              显示连接组图例<input id="showConnectomeLegToggle" type="checkbox" checked />
             </label>
             <label class="st-switch-row">
               <span>透明背景导出（去白纸底色）</span>
@@ -411,7 +619,7 @@
                 <button type="button" data-dpi="600" class="active">600 DPI</button>
               </div>
             </div>
-            <p class="st-hint" style="margin-top:8px;">导出的 PNG 与 Hybrid SVG 均自动内嵌完整 <code>.brainfig.json</code> 配方；审稿返修时直接把旧图拖回本页即可 100% 还原参数。</p>
+            <p class="st-hint">PNG 和 SVG 内嵌排版配方。复现时请重新载入原始数据和连接组文件。</p>
           </div>
         </div>
         <div class="st-panel ai-panel" data-panel="ai">
@@ -487,6 +695,7 @@
             </div>
             <details id="aiStarters" open>
               <summary>常用指令</summary>
+              <button type="button">切换磨砂玻璃脑 6 视角紧凑排布</button>
               <button type="button">Nature 单栏 + 蓝橙色带</button>
               <button type="button">莫兰迪低饱和自定义色带</button>
               <button type="button">标出效应量 Top 3 脑区</button>
@@ -517,7 +726,7 @@
   <div class="st-drop-overlay" id="dropOverlay" hidden>
     <div class="st-drop-card">
       <strong>松手导入科研数据或旧图配方</strong>
-      <span>支持 CSV / TSV · MNI NIfTI (.nii/.nii.gz) · 旧图 PNG / SVG · .brainfig.json</span>
+      <span>支持 CSV / TSV · NIfTI · .node / .edge · 旧图 PNG / SVG · .brainfig.json</span>
     </div>
   </div>
 

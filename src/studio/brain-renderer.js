@@ -11,7 +11,8 @@
  *   to the exact cortical vertex across every layout preset and inflation morph.
  */
 
-import { sanitizeCustomViews } from './recipe.js';
+import { sanitizeConnectomeState, sanitizeCustomViews } from './recipe.js';
+import { filterConnectomeForView, getModuleColor, MAX_EDGE_INSTANCES } from './connectome.js';
 import * as THREE from 'three';
 import { decodeSurfaceTemplate } from '../surface-data.js';
 import { parseSurfaceLabelFile } from '../surface-formats.js';
@@ -55,8 +56,8 @@ const MATERIAL_CONFIGS = Object.freeze({
   glass: {
     roughness: 0.36,
     metalness: 0.05,
-    opacity: 0.34,
-    transparent: true,
+    opacity: 1,
+    transparent: false,
     concavityScale: 0.34,
     keyIntensity: 0.88,
     fillIntensity: 0.65,
@@ -69,25 +70,49 @@ export const VIEW_SPECS = Object.freeze({
   'lh-med': { id: 'lh-med', label: 'L · Medial', hemi: 'left', dir: [1, 0, 0], up: [0, 0, 1] },
   'rh-lat': { id: 'rh-lat', label: 'R · Lateral', hemi: 'right', dir: [1, 0, 0], up: [0, 0, 1] },
   'rh-med': { id: 'rh-med', label: 'R · Medial', hemi: 'right', dir: [-1, 0, 0], up: [0, 0, 1] },
-  dorsal: { id: 'dorsal', label: 'Dorsal', hemi: 'both', dir: [0, 0, 1], up: [0, 1, 0] },
-  ventral: { id: 'ventral', label: 'Ventral', hemi: 'both', dir: [0, 0, -1], up: [0, 1, 0] },
+  dorsal: {
+    id: 'dorsal', label: 'Dorsal', hemi: 'both',
+    dir: [0, 0, 1], up: [0, 1, 0], laterality: ['L', 'R'],
+  },
+  ventral: {
+    id: 'ventral', label: 'Ventral', hemi: 'both',
+    dir: [0, 0, -1], up: [0, 1, 0], laterality: ['R', 'L'],
+  },
+  anterior: {
+    id: 'anterior', label: 'Anterior', hemi: 'both',
+    dir: [0, 1, 0], up: [0, 0, 1], laterality: ['R', 'L'],
+  },
+  posterior: {
+    id: 'posterior', label: 'Posterior', hemi: 'both',
+    dir: [0, -1, 0], up: [0, 0, 1], laterality: ['L', 'R'],
+  },
 });
 
-export function getActiveViewIds(viewsPreset, hemisphereFilter = 'both') {
-  if (hemisphereFilter === 'left') {
-    return ['lh-lat', 'lh-med'];
+export function getActiveViewIds(viewsPreset, hemisphereFilter = 'both', singleViewId = 'lh-lat') {
+  if (viewsPreset === 'single') {
+    return [Object.hasOwn(VIEW_SPECS, singleViewId) ? singleViewId : 'lh-lat'];
   }
-  if (hemisphereFilter === 'right') {
-    return ['rh-lat', 'rh-med'];
+  if (hemisphereFilter === 'left') return ['lh-lat', 'lh-med'];
+  if (hemisphereFilter === 'right') return ['rh-lat', 'rh-med'];
+  if (viewsPreset === 'dual') return ['lh-lat', 'rh-lat'];
+  if (viewsPreset === '4view_grid') return ['lh-lat', 'rh-lat', 'lh-med', 'rh-med'];
+  if (viewsPreset === '8view_grid') {
+    return [
+      'lh-lat', 'dorsal', 'anterior', 'rh-lat',
+      'lh-med', 'ventral', 'posterior', 'rh-med',
+    ];
   }
   if (viewsPreset === '6view_grid') {
-    return ['lh-lat', 'lh-med', 'rh-lat', 'rh-med', 'dorsal', 'ventral'];
+    return ['lh-lat', 'dorsal', 'rh-lat', 'lh-med', 'ventral', 'rh-med'];
   }
   return ['lh-lat', 'lh-med', 'rh-lat', 'rh-med'];
 }
 
-export function resolveViewSpecs(viewsPreset, hemisphereFilter = 'both', customViews = []) {
-  const standard = getActiveViewIds(viewsPreset, hemisphereFilter).map(id => VIEW_SPECS[id]);
+export function resolveViewSpecs(
+  viewsPreset, hemisphereFilter = 'both', customViews = [], singleViewId = 'lh-lat'
+) {
+  const ids = getActiveViewIds(viewsPreset, hemisphereFilter, singleViewId);
+  const standard = ids.map(id => VIEW_SPECS[id]);
   const custom = sanitizeCustomViews(customViews).filter(
     view => hemisphereFilter === 'both' || view.hemi === hemisphereFilter
   );
@@ -272,6 +297,10 @@ export function computeTaubinSmoothedPositions(
 
 function morphSource(bundle, style) {
   const { basePositions, indices } = bundle;
+  if (style === 'glass_brain') {
+    bundle.glassPositions ??= computeTaubinSmoothedPositions(basePositions, indices, 24);
+    return bundle.glassPositions;
+  }
   if (style === 'brainnet_smooth') {
     bundle.smoothedPositions ??= computeTaubinSmoothedPositions(basePositions, indices);
     return bundle.smoothedPositions;
@@ -298,8 +327,117 @@ function parcelEdges({ basePositions, indices, parcelIds }) {
   return mask;
 }
 
+// Both depth and color passes must calculate clip coordinates with identical rounding.
+const GLASS_VERTEX_SHADER = `
+  attribute float concavity;
+  attribute vec4 color;
+  attribute float aSubStrength;
+  varying vec3 vColor;
+  varying float vSubStrength;
+  varying vec3 vNormal;
+  varying float vConc;
+
+  void main() {
+    vNormal = normalMatrix * normal;
+    vConc = concavity;
+    vColor = color.rgb;
+    vSubStrength = aSubStrength;
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const GLASS_FRAGMENT_SHADER = `
+  uniform vec3 uBaseColor;
+  uniform vec3 uRimColor;
+  uniform vec3 uSpecColor;
+  uniform float uGlassOpacity;
+  varying vec3 vColor;
+  varying float vSubStrength;
+  varying vec3 vNormal;
+  varying float vConc;
+
+  void main() {
+    vec3 N = normalize(vNormal);
+    // Orthographic rays are parallel in view space, including at the frame edges.
+    vec3 V = vec3(0.0, 0.0, 1.0);
+    float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
+    float t = clamp(uGlassOpacity, 0.0, 1.0);
+    float fadeOut = smoothstep(0.0, 0.03, t);
+    float minA = mix(0.02, 0.22, pow(t, 1.65));
+    float maxA = mix(0.26, 0.80, pow(t, 0.75));
+    float rimPow = mix(2.85, 1.55, t);
+    float sulcK = mix(0.05, 0.22, t);
+    float specK = mix(0.14, 0.30, smoothstep(0.0, 0.85, t));
+    float sulcusMask = smoothstep(0.42, 0.84, vConc);
+    float rimAtten = mix(1.0, 0.32, sulcusMask);
+    float fresnel = pow(1.0 - ndotv, rimPow) * rimAtten;
+
+    vec3 L1 = normalize(vec3(-0.35, 0.65, 0.72));
+    vec3 L2 = normalize(vec3(0.45, -0.35, 0.65));
+    float highlight = pow(max(dot(N, normalize(L1 + V)), 0.0), 36.0)
+      + 0.5 * pow(max(dot(N, normalize(L2 + V)), 0.0), 52.0);
+    float specular = specK * highlight * rimAtten;
+    vec3 col = mix(uBaseColor, uRimColor, fresnel);
+    col *= 1.0 - sulcK * sulcusMask;
+    col = mix(col, uSpecColor, specular);
+    col = mix(col, vColor, vSubStrength * 0.52);
+    float alpha = mix(minA, maxA, fresnel) + specular * 0.24 + vSubStrength * 0.18;
+    gl_FragColor = vec4(col, fadeOut * clamp(alpha, 0.0, 1.0));
+    #include <colorspace_fragment>
+  }
+`;
+
+function createGlassPasses(geometry, hemi) {
+  const glassPrepassMaterial = new THREE.ShaderMaterial({
+    vertexShader: GLASS_VERTEX_SHADER,
+    fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }',
+    colorWrite: false,
+    depthWrite: true,
+    depthTest: true,
+    side: THREE.FrontSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 0.5,
+    polygonOffsetUnits: 1,
+  });
+  const glassShaderMaterial = new THREE.ShaderMaterial({
+    vertexShader: GLASS_VERTEX_SHADER,
+    fragmentShader: GLASS_FRAGMENT_SHADER,
+    uniforms: {
+      uBaseColor: { value: new THREE.Color('#c4d5e6') },
+      uRimColor: { value: new THREE.Color('#6c85a1') },
+      uSpecColor: { value: new THREE.Color('#e2eefb') },
+      uGlassOpacity: { value: 0.45 },
+    },
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    depthFunc: THREE.LessEqualDepth,
+    side: THREE.FrontSide,
+    // Straight RGB must be weighted by alpha only once when exporting a transparent PNG.
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendEquationAlpha: THREE.AddEquation,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+  const glassPrepassMesh = new THREE.Mesh(geometry, glassPrepassMaterial);
+  const glassShellMesh = new THREE.Mesh(geometry, glassShaderMaterial);
+  glassPrepassMesh.renderOrder = 3;
+  glassShellMesh.renderOrder = 4;
+  for (const pass of [glassPrepassMesh, glassShellMesh]) {
+    pass.userData.hemi = hemi;
+    pass.visible = false;
+  }
+  return { glassPrepassMesh, glassShellMesh, glassShaderMaterial };
+}
+
 // Keep the full topology for morph normals. Reuse both GPU index buffers across edits.
 export function createCorticalMeshes(geometry, material, hemi) {
+  const strengths = new Float32Array(geometry.getAttribute('position').count);
+  geometry.setAttribute('aSubStrength', new THREE.BufferAttribute(strengths, 1));
   const indices = geometry.index.array;
   const fullIndex = geometry.index;
   const renderIndex = new THREE.BufferAttribute(indices.slice(), 1);
@@ -323,15 +461,27 @@ export function createCorticalMeshes(geometry, material, hemi) {
   const opaque = new THREE.BufferAttribute(new indices.constructor(indices.length), 1);
   sigGeometry.setIndex(opaque.setUsage(THREE.DynamicDrawUsage));
   sigGeometry.setDrawRange(0, 0);
-  return { mesh, sigMesh, fullIndex };
+  return { mesh, sigMesh, fullIndex, ...createGlassPasses(geometry, hemi) };
 }
 
-function updateGlassPasses(bundle, glass) {
+function setSurfaceVisibility(bundle, visible, contoursOn) {
+  const glass = Boolean(bundle.glass);
+  bundle.mesh.visible = visible && !glass;
+  bundle.sigMesh.visible = visible && glass && bundle.sigMesh.geometry.drawRange.count > 0;
+  if (bundle.glassShellMesh) {
+    bundle.glassPrepassMesh.visible = visible && glass;
+    bundle.glassShellMesh.visible = visible && glass;
+  }
+  bundle.contour.visible = Boolean(visible && contoursOn &&
+    bundle.contour.geometry.getAttribute('position').count > 0);
+}
+
+function updateGlassPasses(bundle, glass, opacity) {
   const { geometry, sigMesh, indices, sigMask } = bundle;
   const hullIndex = geometry.index;
   const wasGlass = bundle.glass;
-  sigMesh.visible = glass;
   bundle.glass = glass;
+  bundle.contour.renderOrder = glass ? 2 : 3;
   if (!glass) {
     if (wasGlass) {
       hullIndex.array.set(indices);
@@ -341,6 +491,7 @@ function updateGlassPasses(bundle, glass) {
     return;
   }
 
+  bundle.glassShaderMaterial.uniforms.uGlassOpacity.value = opacity;
   const opaque = sigMesh.geometry.index;
   let opaqueCount = 0;
   let hullCount = 0;
@@ -420,6 +571,154 @@ function buildRaycastGrid(template, camera, spec) {
   };
 }
 
+function cameraBasis(spec) {
+  const direction = new THREE.Vector3(...spec.dir).normalize();
+  const upVec = new THREE.Vector3(...spec.up).normalize();
+  if (Math.abs(direction.dot(upVec)) > 0.98) {
+    upVec.set(0, 1, 0);
+    if (Math.abs(direction.y) > 0.98) upVec.set(1, 0, 0);
+  }
+  const forward = direction.clone().negate();
+  const rightVec = new THREE.Vector3().crossVectors(forward, upVec).normalize();
+  upVec.crossVectors(rightVec, forward).normalize();
+  return { direction, rightVec, upVec };
+}
+
+// Pad the shorter axis instead of stretching the image. The 4 m cap accommodates
+// even the diagonal of the accepted ±1000 mm cube, including node radii.
+export function boundedViewSpans(spanU, spanV) {
+  const width = Math.min(4000, Math.max(0.001, spanU));
+  const height = Math.min(4000, Math.max(0.001, spanV));
+  return { spanU: Math.max(width, height / 10), spanV: Math.max(height, width / 10) };
+}
+
+function projectedBounds(template, spec, nodes) {
+  const { direction, rightVec, upVec } = cameraBasis(spec);
+  const bounds = new THREE.Box3();
+  const point = new THREE.Vector3();
+  const projected = new THREE.Vector3();
+  const project = () => projected.set(point.dot(rightVec), point.dot(upVec), point.dot(direction));
+  for (const side of ['left', 'right']) {
+    if (spec.hemi !== 'both' && spec.hemi !== side) continue;
+    const positions = template[side].geometry.getAttribute('position');
+    for (let index = 0; index < positions.count; index++) {
+      point.fromBufferAttribute(positions, index);
+      bounds.expandByPoint(project());
+    }
+  }
+  for (const node of nodes) {
+    const radius = node.radius ?? node.nodeRadius ?? 0;
+    point.set(node.x, node.y, node.z);
+    bounds.expandByPoint(project().addScalar(radius));
+    bounds.expandByPoint(projected.addScalar(-2 * radius));
+  }
+
+  // One world-space margin for the entire template preserves scale between hemispheres.
+  const left = template.left.bounds;
+  const right = template.right.bounds;
+  const spans = [0, 1, 2].map(axis =>
+    Math.max(left.max[axis], right.max[axis]) - Math.min(left.min[axis], right.min[axis])
+  );
+  const margin = 0.02 * Math.max(1, ...spans.filter(Number.isFinite));
+  const mid = bounds.getCenter(new THREE.Vector3());
+  const center = rightVec.clone().multiplyScalar(mid.x)
+    .addScaledVector(upVec, mid.y)
+    .addScaledVector(direction, mid.z);
+  const size = bounds.getSize(new THREE.Vector3());
+  const { spanU, spanV } = boundedViewSpans(size.x + 2 * margin, size.y + 2 * margin);
+  const aspect = spanU / Math.max(1e-3, spanV);
+  return { center, spanU, spanV, aspect, depth: size.z, direction, rightVec, upVec };
+}
+
+function simulatedColor(hex, mode) {
+  const rgb = new THREE.Color(hex).convertLinearToSRGB();
+  const [r, g, b] = applyCvdRgb(rgb.r, rgb.g, rgb.b, mode);
+  return new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
+}
+
+function prepareNodes(nodes, settings, mode) {
+  return nodes.map(node => {
+    const hex = settings.nodeColorMode === 'uniform'
+      ? settings.nodeColor
+      : getModuleColor(node.module);
+    const radius = settings.nodeScale * Math.min(10, Math.max(1, node.size ?? 1));
+    return { ...node, radius, color: simulatedColor(hex, mode) };
+  });
+}
+
+function buildNodeInstances(geometry, nodes) {
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.30, metalness: 0.06 });
+  const spheres = new THREE.InstancedMesh(geometry, material, nodes.length);
+  spheres.renderOrder = 2;
+  const matrix = new THREE.Matrix4();
+  nodes.forEach(({ x, y, z, radius, color }, index) => {
+    matrix.makeScale(radius, radius, radius).setPosition(x, y, z);
+    spheres.setMatrixAt(index, matrix);
+    spheres.setColorAt(index, color);
+  });
+  return spheres;
+}
+
+const DASH_LENGTH = 3.2;
+const DASH_GAP = 2.2;
+
+function segmentCount(edge, positions, settings) {
+  const length = positions[edge.i].distanceTo(positions[edge.j]);
+  if (!Number.isFinite(length) || length < 1e-6) return 0;
+  if (edge.weight > 0 || !settings.edgeDashedNeg) return 1;
+  // Bound work on malformed coordinates far outside MNI space.
+  return Math.min(128, Math.ceil(length / (DASH_LENGTH + DASH_GAP)));
+}
+
+function buildEdgeInstances(geometry, edges, nodes, settings, mode) {
+  const positions = nodes.map(node => new THREE.Vector3(node.x, node.y, node.z));
+  const counts = edges.map(edge => segmentCount(edge, positions, settings));
+  let count = counts.reduce((sum, value) => sum + value, 0);
+  const dashedFallback = count > MAX_EDGE_INSTANCES;
+  if (dashedFallback) {
+    count = 0;
+    for (let index = 0; index < counts.length; index++) {
+      if (!counts[index]) continue;
+      counts[index] = 1;
+      count++;
+    }
+  }
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.05 });
+  const cylinders = new THREE.InstancedMesh(geometry, material, count);
+  cylinders.renderOrder = 1;
+  const positive = simulatedColor(settings.posColor, mode);
+  const negative = settings.edgeColorMode === 'uniform'
+    ? positive
+    : simulatedColor(settings.negColor, mode);
+  const matrix = new THREE.Matrix4();
+  const axis = new THREE.Vector3(0, 1, 0);
+  const direction = new THREE.Vector3();
+  const rotation = new THREE.Quaternion();
+  const center = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+  let instance = 0;
+  edges.forEach(({ i, j, weight }, index) => {
+    const segments = counts[index];
+    if (!segments) return;
+    const start = positions[i];
+    direction.subVectors(positions[j], start);
+    const length = direction.length();
+    direction.normalize();
+    rotation.setFromUnitVectors(axis, direction);
+    const radius = settings.edgeThickness * (0.32 + 0.66 * Math.min(1, Math.abs(weight)));
+    const segmentLength = (length - (segments - 1) * DASH_GAP) / segments;
+    scale.set(radius, segmentLength, radius);
+    for (let segment = 0; segment < segments; segment++) {
+      const distance = segment * (segmentLength + DASH_GAP) + segmentLength / 2;
+      center.copy(start).addScaledVector(direction, distance);
+      cylinders.setMatrixAt(instance, matrix.compose(center, rotation, scale));
+      cylinders.setColorAt(instance, weight < 0 ? negative : positive);
+      instance++;
+    }
+  });
+  return { cylinders, dashedFallback };
+}
+
 export class StudioBrainRenderer {
   constructor({ surfaceBaseUrl = '../surface/' } = {}) {
     this.surfaceBaseUrl = surfaceBaseUrl;
@@ -432,6 +731,15 @@ export class StudioBrainRenderer {
     this._contoursOn = true;
 
     this.scene = new THREE.Scene();
+    this.connectomeGroup = new THREE.Group();
+    this.connectomeGroup.visible = false;
+    this.scene.add(this.connectomeGroup);
+    this.connectomeData = null;
+    this.connectomeSettings = null;
+    this._unitSphereGeo = new THREE.SphereGeometry(1, 20, 16);
+    this._unitCylinderGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
+    this._connectomeViews = new Map();
+    this._viewFrustums = new Map();
     this.camera = new THREE.OrthographicCamera(-90, 90, 75, -75, 1, 1000);
     this.raycaster = new THREE.Raycaster();
 
@@ -660,7 +968,9 @@ export class StudioBrainRenderer {
     if (this.activeTemplateId === templateId) return;
     for (const side of ['left', 'right']) {
       const previous = this.getActiveTemplate()?.[side];
-      if (previous) this.scene.remove(previous.sigMesh);
+      if (previous) {
+        this.scene.remove(previous.sigMesh, previous.glassPrepassMesh, previous.glassShellMesh);
+      }
       if (this.hemiMeshes[side]) this.scene.remove(this.hemiMeshes[side]);
       if (this.contourLines[side]) this.scene.remove(this.contourLines[side]);
     }
@@ -670,6 +980,7 @@ export class StudioBrainRenderer {
       this.hemiMeshes[side] = tpl[side].mesh;
       this.contourLines[side] = tpl[side].contour;
       this.scene.add(tpl[side].mesh, tpl[side].sigMesh);
+      this.scene.add(tpl[side].glassPrepassMesh, tpl[side].glassShellMesh);
       this.scene.add(tpl[side].contour);
     }
   }
@@ -690,6 +1001,7 @@ export class StudioBrainRenderer {
 
     this.currentBrainStyle = brainStyle;
     this.raycastGrid = null;
+    this._viewFrustums?.clear();
     const sources = {
       left: morphSource(tpl.left, brainStyle),
       right: morphSource(tpl.right, brainStyle),
@@ -766,6 +1078,8 @@ export class StudioBrainRenderer {
       this.applyMorph(inflation, style);
     }
     this.activeData = overlayData;
+    if (recipe.showSurfaceOverlay === false) overlayData = null;
+    this._contoursOn = Boolean(recipe.contourEnabled && recipe.showSurfaceOverlay !== false);
     const glass = style === 'glass_brain' || recipe.material === 'glass';
     const block = style === 'porcelain_block';
     const satin = style === 'brainnet_smooth';
@@ -800,6 +1114,8 @@ export class StudioBrainRenderer {
 
       const vCount = h.basePositions.length / 3;
       const colors = h.geometry.getAttribute('color').array;
+      const subStrength = h.geometry.getAttribute('aSubStrength');
+      subStrength.array.fill(0);
       const sigMask = h.sigMask;
       sigMask.fill(0);
 
@@ -847,6 +1163,7 @@ export class StudioBrainRenderer {
 
           if (alpha > 0.001) {
             colored = true;
+            if (!significant) subStrength.array[v] = alpha;
             const u = normalizeEffectValue(eff, {
               vmin: recipe.vmin,
               vmax: recipe.vmax,
@@ -862,7 +1179,7 @@ export class StudioBrainRenderer {
         }
 
         const seam = block && !colored && h.parcelEdgeMask[v] ? 0.93 : 1;
-        const shade = (1 - aoStrength * concavityAttr[v]) * seam;
+        const shade = glass && sigMask[v] ? 1 : (1 - aoStrength * concavityAttr[v]) * seam;
         const at = v * 4;
         colors[at + 3] = 1;
         colors[at] = r * shade;
@@ -871,9 +1188,10 @@ export class StudioBrainRenderer {
       }
 
       h.geometry.getAttribute('color').needsUpdate = true;
-      updateGlassPasses(h, glass);
+      subStrength.needsUpdate = true;
+      updateGlassPasses(h, glass, recipe.glassOpacity ?? 0.45);
 
-      if (recipe.contourEnabled) {
+      if (this._contoursOn) {
         const pos = h.geometry.getAttribute('position').array;
         const norm = h.geometry.getAttribute('normal').array;
         const segVerts = buildSignificanceContours(pos, norm, h.indices, sigMask, 0.34);
@@ -881,115 +1199,180 @@ export class StudioBrainRenderer {
         const nextGeo = new THREE.BufferGeometry();
         nextGeo.setAttribute('position', new THREE.BufferAttribute(segVerts, 3));
         h.contour.geometry = nextGeo;
-        h.contour.visible = segVerts.length > 0;
-      } else {
-        h.contour.visible = false;
       }
+      setSurfaceVisibility(h, true, this._contoursOn);
     }
   }
 
-  _configureCameraForView(viewId, widthPx, heightPx, customViews = []) {
+  _clearConnectome() {
+    this.connectomeGroup.clear();
+    for (const view of this._connectomeViews.values()) {
+      for (const mesh of view.meshes ?? []) {
+        mesh.material.dispose();
+        mesh.dispose();
+      }
+    }
+    this._connectomeViews.clear();
+    this._viewFrustums.clear();
+    this.raycastGrid = null;
+  }
+
+  applyConnectome(connectomeData, recipe) {
+    this._clearConnectome();
+    this.connectomeStats = { dashedFallback: false, truncatedEdges: 0 };
+    this.connectomeData = connectomeData;
+    this.connectomeSettings = sanitizeConnectomeState(recipe.connectome);
+    this._connectomeCvd = recipe.cvdMode ?? 'none';
+    this.connectomeGroup.visible = Boolean(
+      this.connectomeSettings.enabled && connectomeData?.nodes?.length
+    );
+  }
+
+  effectiveViewHemi(spec) {
+    // A medial view must expose the ipsilateral wall, even in whole-brain X-ray mode.
+    if (spec.id !== 'lh-lat' && spec.id !== 'rh-lat') return spec.hemi;
+    const whole = this.connectomeGroup?.visible &&
+      this.connectomeSettings?.sideViewScope === 'whole' && this.getActiveTemplate()?.left.glass;
+    return whole ? 'both' : spec.hemi;
+  }
+
+  _activeViewSpec(viewId, customViews) {
     const spec = viewSpecForId(viewId, customViews);
-    const tpl = this.getActiveTemplate();
-    if (!spec || !tpl) return null;
-    if (!tpl.left.bounds || !tpl.right.bounds) {
+    if (!spec) return null;
+    return { ...spec, hemi: this.effectiveViewHemi(spec) };
+  }
+
+  _connectomeForView(hemi) {
+    if (!this.connectomeGroup?.visible || !this.connectomeData) return null;
+    if (!this._connectomeViews.has(hemi)) {
+      const settings = this.connectomeSettings;
+      const selection = filterConnectomeForView(this.connectomeData, settings, hemi);
+      const nodes = prepareNodes(selection.visibleNodes, settings, this._connectomeCvd);
+      this._connectomeViews.set(hemi, { nodes, edges: selection.visibleEdges, selection });
+    }
+    return this._connectomeViews.get(hemi);
+  }
+
+  connectomeSelection(hemi) {
+    const view = this._connectomeForView(hemi);
+    if (!view) return null;
+    return { ...view.selection, dashedFallback: Boolean(view.dashedFallback) };
+  }
+
+  _showConnectome(hemi) {
+    const view = this._connectomeForView(hemi);
+    if (!view) return;
+    // A top-percent cutoff depends on the hemisphere. Cache the three possible selections.
+    if (!view.meshes) {
+      view.meshes = [];
+      if (view.nodes.length) view.meshes.push(buildNodeInstances(this._unitSphereGeo, view.nodes));
+      if (view.edges.length) {
+        const { cylinders, dashedFallback } = buildEdgeInstances(
+          this._unitCylinderGeo,
+          view.edges,
+          this.connectomeData.nodes,
+          this.connectomeSettings,
+          this._connectomeCvd
+        );
+        view.dashedFallback = dashedFallback;
+        view.meshes.push(cylinders);
+      }
+    }
+    this.connectomeStats.dashedFallback ||= Boolean(view.dashedFallback);
+    this.connectomeStats.truncatedEdges = Math.max(
+      this.connectomeStats.truncatedEdges, view.selection.truncatedEdges
+    );
+    this.connectomeGroup.clear();
+    for (const mesh of view.meshes) this.connectomeGroup.add(mesh);
+  }
+
+  computeViewFrustum(viewId, customViews = [], connectomeBounds = null) {
+    const spec = this._activeViewSpec(viewId, customViews);
+    const template = this.getActiveTemplate();
+    if (!spec || !template) return null;
+    if (!template.left.bounds || !template.right.bounds) {
       this.applyMorph(this.currentInflation, this.currentBrainStyle);
     }
+    if (connectomeBounds) return projectedBounds(template, spec, connectomeBounds);
+    const key = JSON.stringify([spec.hemi, spec.dir, spec.up]);
+    const cached = this._viewFrustums?.get(key);
+    if (cached) return cached;
+    const nodes = this._connectomeForView(spec.hemi)?.nodes ?? [];
+    const frustum = projectedBounds(template, spec, nodes);
+    this._viewFrustums?.set(key, frustum);
+    return frustum;
+  }
 
-    const showLeft = spec.hemi === 'left' || spec.hemi === 'both';
-    const showRight = spec.hemi === 'right' || spec.hemi === 'both';
-    tpl.left.mesh.visible = showLeft;
-    tpl.right.mesh.visible = showRight;
-    tpl.left.sigMesh.visible = showLeft && Boolean(tpl.left.glass);
-    tpl.right.sigMesh.visible = showRight && Boolean(tpl.right.glass);
-    tpl.left.contour.visible =
-      showLeft && tpl.left.contour.geometry.getAttribute('position').count > 0 && this._contoursOn;
-    tpl.right.contour.visible =
-      showRight && tpl.right.contour.geometry.getAttribute('position').count > 0 && this._contoursOn;
-
-    let cx = 0;
-    let cy = 0;
-    let cz = 0;
-    let halfH = 74;
-
-    if (spec.hemi === 'left') {
-      [cx, cy, cz] = tpl.left.bounds.center;
-      halfH = Math.max(tpl.left.bounds.spanZ, tpl.right.bounds.spanZ) * 0.62;
-    } else if (spec.hemi === 'right') {
-      [cx, cy, cz] = tpl.right.bounds.center;
-      halfH = Math.max(tpl.left.bounds.spanZ, tpl.right.bounds.spanZ) * 0.62;
-    } else {
-      cy = (tpl.left.bounds.center[1] + tpl.right.bounds.center[1]) * 0.5;
-      cz = (tpl.left.bounds.center[2] + tpl.right.bounds.center[2]) * 0.5;
-      const totalX = tpl.right.bounds.max[0] - tpl.left.bounds.min[0];
-      const totalY = Math.max(tpl.left.bounds.spanY, tpl.right.bounds.spanY);
-      halfH = Math.max(totalY * 0.56, (totalX / Math.max(0.5, widthPx / heightPx)) * 0.56);
+  getViewMetrics(viewIds, recipe) {
+    const metrics = {};
+    for (const viewId of viewIds) {
+      const frustum = this.computeViewFrustum(viewId, recipe.customViews);
+      if (!frustum) continue;
+      const { spanU, spanV, aspect } = frustum;
+      metrics[viewId] = { spanU, spanV, aspect };
     }
+    return metrics;
+  }
 
-    const aspect = widthPx / Math.max(1, heightPx);
-    if (spec.hemi !== 'both') {
-      const spanY = Math.max(tpl.left.bounds.spanY, tpl.right.bounds.spanY);
-      const minHalfH = (spanY * 0.56) / Math.max(0.5, aspect);
-      halfH = Math.max(halfH, minHalfH);
+  _configureCameraForView(viewId, widthPx, heightPx, customViews = []) {
+    // Pixel dimensions are retained for existing callers. Only world coordinates define the camera.
+    const spec = this._activeViewSpec(viewId, customViews);
+    const frustum = this.computeViewFrustum(viewId, customViews);
+    if (!frustum) return null;
+    const template = this.getActiveTemplate();
+    for (const side of ['left', 'right']) {
+      const visible = spec.hemi === 'both' || spec.hemi === side;
+      setSurfaceVisibility(template[side], visible, this._contoursOn);
     }
+    this._showConnectome(spec.hemi);
 
-    const direction = new THREE.Vector3(...spec.dir).normalize();
-    const upVec = new THREE.Vector3(...spec.up).normalize();
-    if (Math.abs(direction.dot(upVec)) > 0.98) {
-      upVec.set(0, 1, 0);
-      if (Math.abs(direction.y) > 0.98) upVec.set(1, 0, 0);
-    }
-    const forward = direction.clone().negate();
-    const rightVec = new THREE.Vector3().crossVectors(forward, upVec).normalize();
-    upVec.crossVectors(rightVec, forward).normalize();
-
-    if (!Object.hasOwn(VIEW_SPECS, viewId)) {
-      // Oblique views can exceed both standard axis spans. Fit the projected mesh itself.
-      const offset = new THREE.Vector3();
-      const center = new THREE.Vector3(cx, cy, cz);
-      halfH = 1;
-      for (const side of [tpl.left, tpl.right]) {
-        if (!side.mesh.visible) continue;
-        const positions = side.geometry.getAttribute('position');
-        for (let index = 0; index < positions.count; index++) {
-          offset.fromBufferAttribute(positions, index).sub(center);
-          halfH = Math.max(halfH, Math.abs(offset.dot(upVec)), Math.abs(offset.dot(rightVec)) / aspect);
-        }
-      }
-      halfH *= 1.1;
-    }
-
-    const halfW = halfH * aspect;
-    this.camera.left = -halfW;
-    this.camera.right = halfW;
-    this.camera.top = halfH;
-    this.camera.bottom = -halfH;
+    const { center, spanU, spanV, direction, rightVec, upVec, depth } = frustum;
+    const distance = Math.max(340, depth / 2 + 20);
+    this.camera.left = -spanU / 2;
+    this.camera.right = spanU / 2;
+    this.camera.top = spanV / 2;
+    this.camera.bottom = -spanV / 2;
     this.camera.near = 1;
-    this.camera.far = 900;
-
-    const dist = 340;
-    this.camera.position.set(cx, cy, cz).addScaledVector(direction, dist);
+    this.camera.far = distance + depth / 2 + 20;
+    this.camera.position.copy(center).addScaledVector(direction, distance);
     this.camera.up.copy(upVec);
-    this.camera.lookAt(cx, cy, cz);
+    this.camera.lookAt(center);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
 
-    const keyPos = new THREE.Vector3(cx, cy, cz)
-      .addScaledVector(forward, -280)
+    this.keyLight.position.copy(center)
+      .addScaledVector(direction, 280)
       .addScaledVector(upVec, 190)
       .addScaledVector(rightVec, -130);
-    const fillPos = new THREE.Vector3(cx, cy, cz)
-      .addScaledVector(forward, -220)
+    this.fillLight.position.copy(center)
+      .addScaledVector(direction, 220)
       .addScaledVector(upVec, -90)
       .addScaledVector(rightVec, 210);
-    const rimPos = new THREE.Vector3(cx, cy, cz)
-      .addScaledVector(forward, 180)
+    this.rimLight.position.copy(center)
+      .addScaledVector(direction, -180)
       .addScaledVector(upVec, 150);
-
-    this.keyLight.position.copy(keyPos);
-    this.fillLight.position.copy(fillPos);
-    this.rimLight.position.copy(rimPos);
     return spec;
+  }
+
+  projectConnectomeNodesToView(viewId, recipe, options = {}) {
+    if (!recipe.connectome?.enabled || !this.connectomeData) return [];
+    const { widthPx, heightPx, customViews = recipe.customViews } = options;
+    const spec = this._configureCameraForView(viewId, widthPx, heightPx, customViews);
+    if (!spec) return [];
+    const view = this._connectomeForView(spec.hemi);
+    if (!view) return [];
+    const point = new THREE.Vector3();
+    return view.nodes.map(({ id, label, x, y, z, module, color }) => {
+      point.set(x, y, z).project(this.camera);
+      return {
+        id,
+        label,
+        imgNormX: (point.x + 1) / 2,
+        imgNormY: (1 - point.y) / 2,
+        module,
+        color: '#' + color.getHexString(),
+      };
+    });
   }
 
   /**
@@ -1041,7 +1424,7 @@ export class StudioBrainRenderer {
     if (!regionId || !bundle.parcelIds) return null;
 
     // Test nearby anchors first. A hidden parcel can require checking every vertex.
-    const spec = viewSpecForId(viewId, options.customViews);
+    const spec = this._activeViewSpec(viewId, options.customViews);
     const position = bundle.geometry.getAttribute('position');
     const original = new THREE.Vector3().fromBufferAttribute(position, vertexIndex);
     const point = new THREE.Vector3();
@@ -1052,7 +1435,9 @@ export class StudioBrainRenderer {
       candidates.push({ index, distance: point.distanceToSquared(original) });
     }
     candidates.sort((first, second) => first.distance - second.distance);
-    const key = JSON.stringify([spec, this.camera.projectionMatrix.elements]);
+    const key = JSON.stringify([
+      spec, this.camera.projectionMatrix.elements, this.camera.matrixWorldInverse.elements,
+    ]);
     if (this.raycastGrid?.key !== key) {
       const grid = buildRaycastGrid(this.getActiveTemplate(), this.camera, spec);
       this.raycastGrid = { key, grid };
@@ -1073,7 +1458,7 @@ export class StudioBrainRenderer {
    */
   findParcelAnchorVertex(parcelId, viewId, customViews = []) {
     const tpl = this.getActiveTemplate();
-    const spec = viewSpecForId(viewId, customViews);
+    const spec = this._activeViewSpec(viewId, customViews);
     if (!tpl || !spec) return null;
     let hemi = spec.hemi;
     if (hemi === 'both') {
@@ -1166,13 +1551,23 @@ export class StudioBrainRenderer {
    * Render all requested views offscreen using the single WebGLRenderer.
    */
   renderViews(viewIds, recipe, options = {}) {
-    const { widthPx = 640, heightPx = 480, customViews = recipe.customViews } = options;
-    this._contoursOn = Boolean(recipe.contourEnabled);
+    this.connectomeStats = { dashedFallback: false, truncatedEdges: 0 };
+    const { customViews = recipe.customViews, viewDims = options.perView } = options;
+    this._contoursOn = Boolean(recipe.contourEnabled && recipe.showSurfaceOverlay !== false);
+    const metrics = this.getViewMetrics(viewIds, { customViews });
+    const longestSpan = Math.max(1, ...Object.values(metrics).map(
+      metric => Math.max(metric.spanU, metric.spanV)
+    ));
+    const maxPixels = Math.max(options.widthPx ?? 0, options.heightPx ?? 0) || 640;
+    const pixels = span => Math.max(2, 2 * Math.round(span * maxPixels / longestSpan / 2));
     this.renderer.setPixelRatio(1);
-    this.renderer.setSize(widthPx, heightPx, false);
 
     const images = {};
     for (const viewId of viewIds) {
+      if (!metrics[viewId]) continue;
+      const widthPx = viewDims?.[viewId]?.widthPx ?? pixels(metrics[viewId].spanU);
+      const heightPx = viewDims?.[viewId]?.heightPx ?? pixels(metrics[viewId].spanV);
+      this.renderer.setSize(widthPx, heightPx, false);
       this._configureCameraForView(viewId, widthPx, heightPx, customViews);
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
@@ -1182,7 +1577,7 @@ export class StudioBrainRenderer {
   }
 
   /**
-   * Raycast a normalized click (0..1, 0..1) inside a rendered 4:3 view image.
+   * Raycast a normalized click (0..1, 0..1) inside the view's natural image rectangle.
    */
   pickAtNormalizedPoint(viewId, normX, normY, options = {}, configuredView = null, grid = null) {
     const { widthPx = 640, heightPx = 480, customViews = [] } = options;
@@ -1197,7 +1592,7 @@ export class StudioBrainRenderer {
     const targets = [];
     for (const side of ['left', 'right']) {
       if (spec.hemi !== 'both' && spec.hemi !== side) continue;
-      targets.push(tpl[side].mesh);
+      targets.push(tpl[side].glass ? tpl[side].glassShellMesh : tpl[side].mesh);
       if (tpl[side].sigMesh.visible) targets.push(tpl[side].sigMesh);
     }
 
@@ -1253,11 +1648,17 @@ export class StudioBrainRenderer {
   }
 
   dispose() {
+    this._clearConnectome();
+    this._unitSphereGeo.dispose();
+    this._unitCylinderGeo.dispose();
+    this.scene.remove(this.connectomeGroup);
     for (const tpl of this.templates.values()) {
       for (const side of ['left', 'right']) {
         const bundle = tpl[side];
         bundle.sigMesh.geometry.dispose();
         bundle.sigMesh.material.dispose();
+        bundle.glassPrepassMesh.material.dispose();
+        bundle.glassShellMesh.material.dispose();
         bundle.geometry.dispose();
         tpl[side].material.dispose();
         tpl[side].contour.geometry.dispose();
