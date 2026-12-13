@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Yuhao Duan (3D_brain)
+Copyright (c) 2026 Yuhao Duan
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-Party Data, Atlases, Templates, and Libraries Notice:
-The MIT License above applies to the original source code and scripts of 3D_brain.
-Bundled neuroimaging atlases, anatomical templates, surface meshes, tractography
-datasets, and third-party open-source packages remain governed by their respective
-upstream licenses and attribution requirements. See `docs/THIRD_PARTY_LICENSES.txt`
-and each atlas directory's `SOURCES.md` / `LICENSE.txt` for full details.
