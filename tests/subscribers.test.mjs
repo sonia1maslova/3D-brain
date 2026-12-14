@@ -14,6 +14,10 @@ import { ACCENT_PRESETS } from '../src/accent-theme.js';
 import { MAIL_STRINGS } from '../src/i18n.js';
 import { createSubscribeDwellController } from '../src/subscribe-dwell.js';
 import { handleSubscribeRequest } from '../functions/api/subscribe.js';
+import {
+  handleSubscribeStatsRequest,
+  recordSubscriptionStat,
+} from '../functions/api/subscribe-stats.js';
 import { handleUnsubscribeRequest } from '../functions/api/unsubscribe.js';
 import {
   csvSafeCell,
@@ -21,9 +25,11 @@ import {
   hashEmail,
   normalizeEmail,
   PrivateStorageRequiredError,
+  subscribe,
   subscriberStorage,
   timingSafeTokenEqual,
   UnconfiguredSubscriberStorage,
+  unsubscribe,
 } from '../lib/subscribers.js';
 import {
   getSubscribeState,
@@ -194,6 +200,212 @@ test('feedback settings alone never cause a GitHub request', async () => {
   assert.equal(response.status, 503);
   assert.equal(calls, 0);
   assert.equal((await handleSubscribeRequest(post())).status, 503);
+});
+
+const statsUrl = origin + '/api/subscribe-stats';
+const zeroSources = {
+  dwell_30s: 0,
+  zotero_download: 0,
+  pwa_install: 0,
+  downloads_menu: 0,
+  help_dialog: 0,
+  studio_export: 0,
+  animal_download: 0,
+  other: 0,
+};
+
+function createStatsFixture() {
+  const env = {
+    SUBSCRIBERS_KV: createKv(),
+    VISITS_KV: createKv(),
+    FEEDBACK_GITHUB_REPO: 'example/3D-brain-ops',
+    FEEDBACK_GITHUB_TOKEN: 'test-only-ops-token',
+  };
+  const calls = [];
+  const issue = {};
+  async function github(url, options) {
+    calls.push({ url, ...options });
+    if (options.method === 'GET') return Response.json(issue.number ? [issue] : []);
+    if (options.method === 'POST') Object.assign(issue, { number: 42, state: 'open' });
+    Object.assign(issue, JSON.parse(options.body));
+    return Response.json(issue);
+  }
+  async function summary(date = now) {
+    const response = await handleSubscribeStatsRequest(new Request(statsUrl), env, github, date);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return response.json();
+  }
+  return { env, calls, issue, github, summary };
+}
+
+test('only anonymous subscription aggregates reach the ops issue and public GET', async () => {
+  const { env, calls, issue, github, summary } = createStatsFixture();
+  const request = post({ email, source: 'dwell_30s' });
+  const ip = '192.0.2.15';
+  request.headers.set('CF-Connecting-IP', ip);
+  const result = await handleSubscribeRequest(request, env, github, now);
+  assert.deepEqual(await result.json(), { ok: true, subscribed: true });
+  assert.equal(issue.title, '[系统] 网站邮件订阅统计（请勿删除）');
+  assert.deepEqual(issue.labels, ['site-stats']);
+  assert.equal(issue.state, 'closed');
+  assert.match(issue.body, /<!-- 3D_BRAIN_SUBSCRIPTIONS_JSON:/);
+  assert.ok(issue.body.includes(now.toISOString()));
+  const sources = { ...zeroSources, dwell_30s: 1 };
+  const stats = await summary();
+  assert.deepEqual(stats, {
+    ok: true,
+    total: 1,
+    unsubscribed: 0,
+    active: 1,
+    sources,
+    today: { subscribed: 1, unsubscribed: 0, sources },
+  });
+  const record = JSON.parse(await env.SUBSCRIBERS_KV.get(recordKey));
+  const serialized = JSON.stringify({ calls, stats });
+  for (const value of [email, record.emailHash, record.unsubToken, ip]) {
+    assert.ok(!serialized.includes(value));
+  }
+  const issues = 'https://api.github.com/repos/example/3D-brain-ops/issues';
+  assert.ok(calls.every(call => call.url.startsWith(issues)));
+  assert.ok(calls.every(call => call.headers.Authorization === 'Bearer test-only-ops-token'));
+  assert.deepEqual(calls.map(call => call.method), ['GET', 'GET', 'POST', 'PATCH', 'GET']);
+  assert.equal(env.VISITS_KV.values.size, 0);
+});
+
+test('only state changes count, including reactivation after Beijing midnight', async () => {
+  const { env, calls, github, summary } = createStatsFixture();
+  const tasks = [];
+  const waitUntil = task => tasks.push(task);
+  const midnight = new Date('2026-12-12T16:00:00Z');
+  const first = post({ email, source: 'help_dialog' });
+  await handleSubscribeRequest(first, env, github, now, waitUntil);
+  assert.equal(tasks.length, 1);
+  await tasks[0];
+  const beforeDuplicate = calls.length;
+  const duplicate = await handleSubscribeRequest(post(), env, github, now, waitUntil);
+  assert.deepEqual(await duplicate.json(), { ok: true, subscribed: true });
+  assert.equal(calls.length, beforeDuplicate);
+  assert.equal(tasks.length, 1);
+  assert.equal((await summary()).total, 1);
+
+  const record = JSON.parse(await env.SUBSCRIBERS_KV.get(recordKey));
+  const cancel = token => handleUnsubscribeRequest(
+    post({ token, confirm: true }, unsubscribeUrl), env, github, midnight, waitUntil,
+  );
+  const response = await cancel(record.unsubToken);
+  assert.deepEqual(await response.json(), { ok: true, unsubscribed: true });
+  assert.equal(tasks.length, 2);
+  await tasks[1];
+  const beforeRepeat = calls.length;
+  assert.equal((await cancel(record.unsubToken)).status, 200);
+  assert.equal((await cancel('a'.repeat(64))).status, 200);
+  assert.equal((await cancel('invalid')).status, 400);
+  assert.equal(calls.length, beforeRepeat);
+  assert.equal(tasks.length, 2);
+  assert.deepEqual(await summary(midnight), {
+    ok: true,
+    total: 1,
+    unsubscribed: 1,
+    active: 0,
+    sources: { ...zeroSources, help_dialog: 1 },
+    today: { subscribed: 0, unsubscribed: 1, sources: zeroSources },
+  });
+
+  await handleSubscribeRequest(post({ email, source: email }), env, github, midnight);
+  const stats = await summary(later);
+  assert.deepEqual(stats, {
+    ok: true,
+    total: 2,
+    unsubscribed: 1,
+    active: 1,
+    sources: { ...zeroSources, help_dialog: 1, other: 1 },
+    today: { subscribed: 1, unsubscribed: 1, sources: { ...zeroSources, other: 1 } },
+  });
+  const serialized = JSON.stringify({ calls, stats });
+  for (const value of [email, record.emailHash, record.unsubToken]) {
+    assert.ok(!serialized.includes(value));
+  }
+  assert.equal(env.VISITS_KV.values.size, 0);
+});
+
+test('a storage retry that finds the requested state does not report a change', async () => {
+  const token = 'a'.repeat(64);
+  const active = { active: true, unsubToken: token };
+  const storage = {
+    async update(key, change) {
+      const previous = key.token ? active : null;
+      const concurrent = change(previous);
+      assert.ok(concurrent);
+      assert.ok(!change(concurrent));
+    },
+  };
+  assert.equal((await subscribe(storage, { email }, now)).changed, false);
+  assert.equal((await unsubscribe(storage, token, now)).changed, false);
+});
+
+test('GitHub errors never fail subscription or cancellation', async () => {
+  for (const failure of [502, 429, 'offline']) {
+    const { env } = createStatsFixture();
+    let calls = 0;
+    const unavailable = () => {
+      calls++;
+      if (failure === 'offline') throw new Error('offline');
+      return new Response(null, { status: failure });
+    };
+    const response = await handleSubscribeRequest(post(), env, unavailable, now);
+    assert.equal(response.status, 200);
+    const { unsubToken } = JSON.parse(await env.SUBSCRIBERS_KV.get(recordKey));
+    const request = post({ token: unsubToken, confirm: true }, unsubscribeUrl);
+    assert.equal((await handleUnsubscribeRequest(request, env, unavailable, later)).status, 200);
+    assert.equal(JSON.parse(await env.SUBSCRIBERS_KV.get(recordKey)).active, false);
+    assert.equal(calls, 2);
+    assert.equal(env.VISITS_KV.values.size, 0);
+  }
+});
+
+test('stats GET cannot write and missing credentials never fall back to visits KV', async () => {
+  const { env, github, calls, summary } = createStatsFixture();
+  for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']) {
+    const request = new Request(statsUrl, { method });
+    assert.equal((await handleSubscribeStatsRequest(request, env, github)).status, 405);
+  }
+  assert.equal(await recordSubscriptionStat('invalid', email, env, github), null);
+  for (const key of ['FEEDBACK_GITHUB_REPO', 'FEEDBACK_GITHUB_TOKEN']) {
+    const missing = { ...env, [key]: '  ' };
+    assert.equal(await recordSubscriptionStat('subscribe', null, missing, github), null);
+    const response = await handleSubscribeStatsRequest(new Request(statsUrl), missing, github);
+    assert.equal(response.status, 503);
+  }
+  assert.equal(calls.length, 0);
+  assert.deepEqual((await summary()).today, {
+    subscribed: 0, unsubscribed: 0, sources: zeroSources,
+  });
+  assert.ok(calls.every(call => call.method === 'GET'));
+  assert.equal(env.VISITS_KV.values.size, 0);
+  const failed = await handleSubscribeStatsRequest(new Request(statsUrl), env, () => {
+    throw new Error(email);
+  });
+  assert.equal(failed.status, 502);
+  assert.ok(!(await failed.text()).includes(email));
+});
+
+test('the issue retains 90 Beijing days and displays only the latest 30 days', async () => {
+  const { env, github, issue } = createStatsFixture();
+  const end = new Date('2026-12-12T16:00:00Z');
+  for (const offset of [90, 89, 30, 29, 0]) {
+    const date = new Date(end.getTime() - offset * 86400000);
+    await recordSubscriptionStat('subscribe', 'pwa_install', env, github, date);
+  }
+  const [table, hidden] = issue.body.split('<!-- 3D_BRAIN_SUBSCRIPTIONS_JSON:');
+  const stats = JSON.parse(hidden.split('-->')[0]);
+  assert.equal(stats.total, 5);
+  assert.deepEqual(Object.keys(stats.days), [
+    '2026-12-13', '2026-11-14', '2026-11-13', '2026-09-15',
+  ]);
+  assert.ok(table.includes('| 2026-12-13 | 1 | 0 |'));
+  assert.ok(table.includes('| 2026-11-14 | 1 | 0 |'));
+  assert.ok(!table.includes('2026-11-13'));
 });
 
 function checkPageHeaders(response) {

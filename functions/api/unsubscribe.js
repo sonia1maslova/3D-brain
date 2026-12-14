@@ -4,6 +4,7 @@ import {
   subscriberStorage,
   unsubscribe,
 } from '../../lib/subscribers.js';
+import { recordSubscriptionStat } from './subscribe-stats.js';
 
 function validToken(value) {
   return typeof value === 'string' && /^[0-9a-f]{32,128}$/i.test(value);
@@ -118,7 +119,7 @@ function confirmationPage(token, complete = false) {
 }
 
 export async function handleUnsubscribeRequest(
-  request, env = {}, fetchImpl = globalThis.fetch, now = new Date(),
+  request, env = {}, fetchImpl = globalThis.fetch, now = new Date(), waitUntil,
 ) {
   if (!['GET', 'POST'].includes(request.method)) return jsonResponse({ ok: false }, 405);
   try {
@@ -127,7 +128,15 @@ export async function handleUnsubscribeRequest(
     }
     const action = await readAction(request);
     if (!validToken(action?.token)) return jsonResponse({ ok: false }, 400);
-    await unsubscribe(subscriberStorage(env, fetchImpl), action.token.toLowerCase(), now);
+    const storage = subscriberStorage(env, fetchImpl);
+    const result = await unsubscribe(storage, action.token.toLowerCase(), now);
+    if (result.changed) {
+      const task = Promise.resolve()
+        .then(() => recordSubscriptionStat('unsubscribe', null, env, fetchImpl, now))
+        .catch(() => null);
+      if (typeof waitUntil === 'function') waitUntil(task);
+      else await task;
+    }
     if (action.human) return confirmationPage(null, true);
     return jsonResponse({ ok: true, unsubscribed: true });
   } catch {
@@ -136,7 +145,9 @@ export async function handleUnsubscribeRequest(
 }
 
 export function onRequest(context) {
-  return handleUnsubscribeRequest(context.request, context.env);
+  return handleUnsubscribeRequest(
+    context.request, context.env, globalThis.fetch, new Date(), context.waitUntil?.bind(context),
+  );
 }
 
 export { onRequest as onRequestGet, onRequest as onRequestPost };

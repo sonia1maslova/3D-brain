@@ -9,19 +9,11 @@ import {
   subscriberStorage,
   timingSafeTokenEqual,
 } from '../../lib/subscribers.js';
+import { recordSubscriptionStat, SUBSCRIPTION_SOURCES } from './subscribe-stats.js';
 
-const sources = new Set([
-  'dwell_30s',
-  'zotero_download',
-  'pwa_install',
-  'downloads_menu',
-  'help_dialog',
-  'studio_export',
-  'animal_download',
-  'other',
-]);
+const sources = new Set(SUBSCRIPTION_SOURCES);
 
-async function handlePost(request, env, fetchImpl, now) {
+async function handlePost(request, env, fetchImpl, now, waitUntil) {
   const contentType = request.headers.get('content-type') ?? '';
   if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
     return jsonResponse({ ok: false, error: '请使用 JSON 格式提交。' }, 415);
@@ -45,7 +37,14 @@ async function handlePost(request, env, fetchImpl, now) {
   const source = sources.has(payload.source) ? payload.source : 'other';
   const lang = payload.lang === 'en' ? 'en' : 'zh';
   const storage = subscriberStorage(env, fetchImpl);
-  await subscribe(storage, { email, source, lang }, now);
+  const result = await subscribe(storage, { email, source, lang }, now);
+  if (result.changed) {
+    const task = Promise.resolve()
+      .then(() => recordSubscriptionStat('subscribe', source, env, fetchImpl, now))
+      .catch(() => null);
+    if (typeof waitUntil === 'function') waitUntil(task);
+    else await task;
+  }
   return jsonResponse(success);
 }
 
@@ -84,11 +83,13 @@ async function handleExport(request, env, fetchImpl) {
 }
 
 export async function handleSubscribeRequest(
-  request, env = {}, fetchImpl = globalThis.fetch, now = new Date(),
+  request, env = {}, fetchImpl = globalThis.fetch, now = new Date(), waitUntil,
 ) {
   try {
     if (request.method === 'GET') return await handleExport(request, env, fetchImpl);
-    if (request.method === 'POST') return await handlePost(request, env, fetchImpl, now);
+    if (request.method === 'POST') {
+      return await handlePost(request, env, fetchImpl, now, waitUntil);
+    }
     return jsonResponse({ ok: false }, 405);
   } catch {
     return jsonResponse({ ok: false, error: '订阅服务暂不可用，请稍后重试。' }, 503);
@@ -96,7 +97,9 @@ export async function handleSubscribeRequest(
 }
 
 export function onRequest(context) {
-  return handleSubscribeRequest(context.request, context.env);
+  return handleSubscribeRequest(
+    context.request, context.env, globalThis.fetch, new Date(), context.waitUntil?.bind(context),
+  );
 }
 
 export { onRequest as onRequestGet, onRequest as onRequestPost };
