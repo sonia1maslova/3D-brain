@@ -1081,6 +1081,31 @@ test('envelope icons retain 4.5:1 contrast on the dark button across all accents
   }
 });
 
+test('download cards share porcelain surfaces and inherit the dark menu palette', async () => {
+  const [appCss, workbenchCss] = await Promise.all([
+    readFile('src/styles.css', 'utf8'),
+    readFile('src/taste-workbench.css', 'utf8'),
+  ]);
+  const layout = workbenchCss.match(/^\.download-menu-item\s*\{([^}]+)\}/m)?.[1];
+  assert.ok(layout, 'downloads card layout');
+
+  const porcelain = workbenchCss.match(/^\.download-menu-item,[^{}]*\{([^}]+)\}/m)?.[1];
+  assert.ok(porcelain, 'shared porcelain rule for download cards');
+  assert.doesNotMatch(`${layout}\n${porcelain}`, /\bbackground(?:-color)?:\s*white\b/i);
+  assert.match(porcelain, /background-color:\s*var\(--tactile-bg-color\)/);
+  assert.match(porcelain, /background-image:\s*var\(--tactile-bg\)/);
+  assert.match(porcelain, /box-shadow:\s*var\(--tactile-shadow\)/);
+
+  const darkMenuSelector = /html\[data-canvas-tone="dark"\]\s+:is\([^)]*#downloadsMenu[^)]*\)/;
+  const darkMenuStart = appCss.match(darkMenuSelector)?.index;
+  assert.notEqual(darkMenuStart, undefined, 'dark palette selector includes the downloads menu');
+  const darkPalette = appCss.slice(darkMenuStart).split('}', 1)[0];
+  for (const token of ['text', 'muted', 'border', 'control']) {
+    assert.match(darkPalette, new RegExp(`--${token}:\\s*[^;]+;`));
+  }
+  assert.match(darkPalette, /--accent-ink:\s*var\(--accent-dark-ink\)/);
+});
+
 const browserPath = [
   chromium.executablePath(),
   'C:/Program Files/Google/Chrome/Application/chrome.exe',

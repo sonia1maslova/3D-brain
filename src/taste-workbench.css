@@ -1027,17 +1027,14 @@ html[data-embed=true] .mobile-more-btn { display: none !important; }
   width: 100%;
   height: auto;
   padding: 11px 12px;
-  border: 1px solid var(--border);
   border-radius: 10px;
-  background: white;
   text-align: left;
-  color: var(--text);
   text-decoration: none;
 }
 
-.download-menu-item:is(:hover, :focus-visible) {
-  background: var(--accent-soft);
-  border-color: var(--accent-ring);
+.download-menu-item:focus-visible {
+  border-color: var(--tactile-border-hover);
+  box-shadow: var(--tactile-shadow-hover);
 }
 
 .download-menu-icon {
@@ -1076,7 +1073,7 @@ html[data-embed=true] .mobile-more-btn { display: none !important; }
 
 .download-menu-desc,
 .download-client-guide,
-.download-menu-footnote {
+#downloadsMenu .download-menu-footnote {
   font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
@@ -1595,7 +1592,7 @@ html[data-canvas-tone=dark] {
 .popover-head button,
 .dialog-head button,
 .sidebar-head button,
-#downloadsSubscribeBtn,
+.download-menu-item,
 #helpSubscribeBtn,
 .subscribe-snooze-btn,
 .help-app-head button {
@@ -1632,7 +1629,7 @@ html[data-canvas-tone=dark] {
 .popover-head button:hover:not(:disabled),
 .dialog-head button:hover:not(:disabled),
 .sidebar-head button:hover:not(:disabled),
-#downloadsSubscribeBtn:hover,
+.download-menu-item:hover,
 #helpSubscribeBtn:hover,
 .subscribe-snooze-btn:hover,
 .subscribe-close-btn:hover,
@@ -1664,7 +1661,7 @@ html[data-canvas-tone=dark] {
 .popover-head button:active:not(:disabled),
 .dialog-head button:active:not(:disabled),
 .sidebar-head button:active:not(:disabled),
-#downloadsSubscribeBtn:active,
+.download-menu-item:active,
 #helpSubscribeBtn:active,
 .subscribe-snooze-btn:active,
 .subscribe-close-btn:active,
@@ -1674,7 +1671,7 @@ html[data-canvas-tone=dark] {
   box-shadow: var(--tactile-shadow-active);
 }
 
-#downloadsSubscribeBtn:hover:not(:active) {
+.download-menu-item:hover:not(:active) {
   background-image: var(--tactile-soft-bg);
 }
 

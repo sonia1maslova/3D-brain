@@ -440,7 +440,7 @@ html[data-embed="true"] #subscribePromptBar {
   max-width: 560px;
 }
 
-html[data-canvas-tone="dark"] :is(#infoDialog, #helpDialog, #exportMenu) {
+html[data-canvas-tone="dark"] :is(#infoDialog, #helpDialog, #exportMenu, #downloadsMenu) {
   --surface: #1c2228;
   --raised: #303840;
   --active: #343f49;
