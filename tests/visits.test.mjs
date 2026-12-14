@@ -117,7 +117,7 @@ test('visits worker falls back to private closed GitHub stats issue when KV is n
 
   const res = await handleVisitsRequest(
     new Request('https://3d-brain.pages.dev/api/visits', { method: 'POST', headers: { 'User-Agent': 'Mozilla/5.0' } }),
-    { FEEDBACK_GITHUB_TOKEN: 'github_pat_test', FEEDBACK_GITHUB_REPO: 'owner/private-repo' },
+    { FEEDBACK_GITHUB_TOKEN: 'mock-token', FEEDBACK_GITHUB_REPO: 'owner/private-repo' },
     fakeFetch,
     now
   );

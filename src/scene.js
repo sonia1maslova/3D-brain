@@ -39,6 +39,7 @@ export class BrainScene {
     this.hovered = null;
     this.networkRegions = new Set();
     this.networkColors = null;
+    this.networkMeta = null;
     this.networkDimOthers = false;
     this.functionColors = null;
     this.coordinate = null;
@@ -301,6 +302,7 @@ export class BrainScene {
     }
     this.networkRegions?.clear();
     this.networkColors = null;
+    this.networkMeta = null;
     this.networkDimOthers = false;
     this.functionColors = null;
     this.setCoordinateMarker(null);
@@ -370,6 +372,7 @@ export class BrainScene {
 
   setNetworkRegions(ids, meta = null) {
     const next = new Set(ids);
+    this.networkMeta = null;
     if (meta?.dimOthers && next.size) {
       this.networkRegions = next;
       this.networkColors = null;
@@ -385,6 +388,7 @@ export class BrainScene {
       }
       this.networkRegions = next;
       this.networkColors = map;
+      this.networkMeta = { color: meta.color, weights: new Map(meta.weights) };
       this.networkDimOthers = false;
       this._updateAppearance();
       return;

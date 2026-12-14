@@ -20,7 +20,10 @@ test('feedback worker relays valid feedback to GitHub Issues silently without le
       html_url: 'https://github.com/private-owner/private-repo/issues/42',
     }), { status: 201 });
   };
-  const env = { FEEDBACK_GITHUB_TOKEN: 'ghp_secret_test', FEEDBACK_GITHUB_REPO: 'private-owner/private-repo' };
+  const env = {
+    FEEDBACK_GITHUB_TOKEN: 'mock-token',
+    FEEDBACK_GITHUB_REPO: 'private-owner/private-repo',
+  };
 
   const res = await handleFeedbackRequest(makeReq({
     category: 'atlas',
@@ -38,7 +41,7 @@ test('feedback worker relays valid feedback to GitHub Issues silently without le
   assert.doesNotMatch(JSON.stringify(json), /private-owner|private-repo|github/i);
 
   assert.equal(upstreamCall.url, 'https://api.github.com/repos/private-owner/private-repo/issues');
-  assert.equal(upstreamCall.init.headers.Authorization, 'Bearer ghp_secret_test');
+  assert.equal(upstreamCall.init.headers.Authorization, 'Bearer mock-token');
   assert.equal(upstreamCall.payload.title, '[图谱与译名] AAL3 小脑译名建议');
   assert.deepEqual(upstreamCall.payload.labels, ['atlas']);
   assert.match(upstreamCall.payload.body, /AAL3 解剖图谱/);

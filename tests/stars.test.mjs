@@ -172,7 +172,10 @@ test('handleStarsRequest falls back to private closed GitHub stats issue with de
     return new Response('{}', { status: 404 });
   };
 
-  const env = { FEEDBACK_GITHUB_TOKEN: 'ghp_fake', FEEDBACK_GITHUB_REPO: 'owner/private-repo' };
+  const env = {
+    FEEDBACK_GITHUB_TOKEN: 'mock-token',
+    FEEDBACK_GITHUB_REPO: 'owner/private-repo',
+  };
   const postRes = await handleStarsRequest(new Request('https://3d-brain.pages.dev/api/stars', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.55', 'user-agent': 'Mozilla/5.0' },
@@ -180,7 +183,7 @@ test('handleStarsRequest falls back to private closed GitHub stats issue with de
   }), env, fakeFetch, new Date('2026-11-28T06:00:00Z'));
 
   const text = await postRes.text();
-  assert.doesNotMatch(text, /github|owner|private-repo|ghp_fake|203\.0\.113\.55|events/i);
+  assert.doesNotMatch(text, /github|owner|private-repo|mock-token|203\.0\.113\.55|events/i);
   assert.deepEqual(JSON.parse(text), { ok: true, count: 1, uniqueCount: 1, incremented: true, alreadyStarred: false });
   assert.match(issueBody, /2026-11-28 14:00:00/);
   assert.match(issueBody, /`203\.0\.113\.55`/);

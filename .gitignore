@@ -2,6 +2,7 @@ node_modules/
 .taste-skill/
 .openai/
 dist/
+submission/
 test-results/
 /index.html
 *.log

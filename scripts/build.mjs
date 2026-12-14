@@ -34,7 +34,8 @@ const rawCss=(await readFile('src/styles.css','utf8'))+'\n'+(await readFile('src
 const font=await readFile('public/fonts/plex-sans.ttf');
 const css=rawCss.replace("url('./fonts/plex-sans.woff2') format('woff2')",`url('data:font/ttf;base64,${font.toString('base64')}') format('truetype')`);
 const webCss=(await transform(rawCss.replace("url('./fonts/plex-sans.woff2') format('woff2')","url('../fonts/plex-sans.ttf') format('truetype')"),{loader:'css',minify:true})).code;
-let template=await readFile('templates/app.html','utf8');
+// Windows checkouts can use CRLF, but docs HTML is tracked byte for byte.
+let template = (await readFile('templates/app.html', 'utf8')).replaceAll('\r\n', '\n');
 // The source template redirects accidental browser opens to the built entry.
 // Remove its fallback UI and navigation before embedding the real application.
 template=template.replace(/<!--__TEMPLATE_ONLY_START__-->[\s\S]*?<!--__TEMPLATE_ONLY_END__-->/g,'');
@@ -403,6 +404,8 @@ await writeFile('dist/THIRD_PARTY_LICENSES.txt',licenseText);await cp('README.md
 await writeFile('dist/index.html',html);await writeFile('index.html',html);await cp('public/demo','dist/demo',{recursive:true});console.log(`Built runnable index.html and dist/index.html (${(Buffer.byteLength(html)/1024/1024).toFixed(2)} MiB each), worker and real atlas embedded.`);
 await cp('public/surface','dist/surface',{recursive:true});
 await copyReadableTree('public/icons','dist/icons');
+await cp('public/manifest.webmanifest', 'dist/manifest.webmanifest');
+await cp('public/opensearch.xml', 'dist/opensearch.xml');
 await cp('public/analysis','dist/analysis',{recursive:true});
 await cp('public/nomenclature','dist/nomenclature',{recursive:true});
 async function copyReadableTree(src, dst) {

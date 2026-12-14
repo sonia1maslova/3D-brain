@@ -497,7 +497,20 @@ atlasPicker=createAtlasPickerController({
   onOpenChange:isOpen=>{if(isOpen){clearHoverPreview();hidePopovers({keepAtlas:true});}},
 });
 window.addEventListener('resize',()=>{syncLensUI();});
-slices=new SliceViews($('slices'),{onSelect:(id,point,opts)=>pickLocation(id,point,true,opts),colorFor,getTone:()=>document.documentElement.dataset.canvasTone||'light',getAccent:()=>getSelectionColor()});
+slices = new SliceViews($('slices'), {
+  onSelect: (id, point, opts) => pickLocation(id, point, true, opts),
+  colorFor,
+  getTone: () => document.documentElement.dataset.canvasTone || 'light',
+  getAccent: () => getSelectionColor(),
+  getAppearance: () => ({
+    style: scene?.options?.colorStyle || baseColorStyle,
+    networkColors: scene?.networkColors || null,
+    networkMeta: scene?.networkMeta || null,
+    networkRegions: scene?.networkRegions || null,
+    networkDimOthers: scene?.networkDimOthers || false,
+    functionColors: scene?.functionColors || null
+  })
+});
 function regionContext(id,region=id===null?null:activeRegions().find(row=>row.id===id)){
   const tissue=mode==='volume'?(volume?.tissue||'gray-matter'):'gray-matter';
   const anatomyOnly=isPureAnatomyVolume();
@@ -538,7 +551,13 @@ function regionContext(id,region=id===null?null:activeRegions().find(row=>row.id
     ...(mode==='volume'?customAnalysis?.context(volume):{})};
 }
 analysisUI=createRegionAnalysisUI({document,functionalData:functionalAssociations,networkData:networkOverlap,
-  getLanguage:()=>language,getSelected:()=>selected,getRegions:activeRegions,onHighlight:(ids,meta)=>scene?.setNetworkRegions(ids,meta),
+  getLanguage: () => language,
+  getSelected: () => selected,
+  getRegions: activeRegions,
+  onHighlight: (ids, meta) => {
+    scene?.setNetworkRegions(ids, meta);
+    slices?.render();
+  },
   getContext:regionContext,getActiveConcept:()=>functionExplorer?.active,
   isProbeMode:()=>activeLens==='probe'||Boolean(coordinateFocus),
   onNetworkSelect:(netId,idx)=>{if(netId)sound.playNetworkGlow(idx);else sound.playLensSwitch();}});
@@ -546,7 +565,8 @@ functionExplorer=createFunctionExplorer({document,getRegions:activeRegions,getLa
   isPending:()=>Boolean(mode==='volume'?(volume?.atlasPending||volume?.functionalPending):nativeSession?.functionalPending),
   modelFor:region=>getRegionAnalysis(regionContext(region.id,region),functionalAssociations,networkOverlap),
   onHeatmap:(colors,{reveal})=>{
-    scene?.setFunctionHeatmap(colors,baseColorStyle);
+    scene?.setFunctionHeatmap(colors, baseColorStyle);
+    slices?.render();
     $('colorStyle').disabled=Boolean(colors);
     $('colorStyle').value=baseColorStyle;
     $('isolate').disabled=$('depthReveal').disabled=$('depthOpacity').disabled=Boolean(colors);
@@ -2504,11 +2524,12 @@ if($('explodeCloseBtn'))$('explodeCloseBtn').onclick=()=>applyExplode(0,{animate
 if($('explodeToggle'))$('explodeToggle').onclick=()=>applyExplode((scene?.explodeState.factor||0)>0?0:EXPLODE_PRESET,{animate:true,playSound:true});
 syncExplodeUI();
 $('flipFaces').onchange=()=>{sound.playLensSwitch();scene?.setFaceOrientation($('flipFaces').checked);tactileSettings?.syncBadges();};
-$('colorStyle').onchange=()=>{
-  baseColorStyle=normalizeColorStyle($('colorStyle').value);
-  tissueColorStyles[activeStyleKey()]=baseColorStyle;
-  if(functionExplorer.active)functionExplorer.clear();
-  else scene?.setOptions({colorStyle:baseColorStyle});
+$('colorStyle').onchange = () => {
+  baseColorStyle = normalizeColorStyle($('colorStyle').value);
+  tissueColorStyles[activeStyleKey()] = baseColorStyle;
+  if (functionExplorer.active) functionExplorer.clear();
+  else scene?.setOptions({ colorStyle: baseColorStyle });
+  slices?.render();
   tactileSettings?.syncSegmented();
 };
 if($('tractRadius')){
