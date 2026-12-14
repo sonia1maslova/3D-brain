@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>图谱来源与渲染对照 · 3D_brain</title>
+  <link rel="icon" href="data:,">
+  <style>
+{{style}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="#top" aria-label="3D_brain · 图谱来源与对照">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" aria-hidden="true"
+          stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M11 5.5C7.5 2 3 6.5 5 9.5C1.5 13 4.8 18.5 8.5 17.2C9.2 21 12 20 12 17V7
+            M13 5.5C16.5 2 21 6.5 19 9.5C22.5 13 19.2 18.5 15.5 17.2C14.8 21 12 20 12 17"/>
+        </svg>
+        <span>3D_brain <span>· 图谱来源与对照</span></span>
+      </a>
+      <nav aria-label="章节导航">
+        <a href="#sources">来源与处理</a>
+        <a href="#compare">渲染对照</a>
+      </nav>
+      <div class="links">
+        <a href="{{home}}"><span>返回 </span>3D_brain</a>
+        <a href="{{home}}pipeline.html">技术路线</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>图谱来源与渲染对照</h1>
+    <p class="lead">公开全部内置图谱的原始出处、本仓库文件与处理脚本，并随机抽取空间分散的脑区与 MRIcroGL 多视角实拍对照，欢迎随时自行核查。</p>
+    <section id="sources">
+      <h2>一、图谱来源与处理一览</h2>
+      <div class="panel">{{core}}</div>
+      <div class="panel extended">{{extended}}</div>
+      <details>
+        <summary>查看全部发布文件 SHA-256 校验值</summary>
+        <dl>{{hashes}}</dl>
+      </details>
+    </section>
+    <section id="compare">
+      <div class="heading">
+        <h2>二、渲染效果实拍对照</h2>
+        <div class="pager">
+          <button aria-label="上一套图谱">←</button>
+          <output>1 / {{count}}</output>
+          <button aria-label="下一套图谱">→</button>
+        </div>
+      </div>
+      <div class="switches">
+        <div><span>人脑灰质</span>{{humanButtons}}</div>
+        <div><span>动物脑延伸</span>{{animalButtons}}</div>
+      </div>
+      <select aria-label="选择图谱">
+        <optgroup label="人脑灰质（9 套）">{{humanOptions}}</optgroup>
+        <optgroup label="动物脑延伸（2 套）">{{animalOptions}}</optgroup>
+      </select>
+      <div class="panel comparison">
+        {{cards}}
+        <p>两侧均直接读取同一份仓库 .nii.gz；切片为放射学视角（左 R 右 L）；动物脑透明底图由图谱轮廓生成。点击图片可放大对比。</p>
+      </div>
+      <p class="note">注：HCP-1065 为三维白质纤维流线数据（非 NIfTI 标签体素），不适用体积掩膜对照，可在主应用中直接查看并与上方官方原包核对。</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>供科研探索与教学参考，非临床诊断工具。</span>
+    <div>{{offlineLink}}<a download="{{manifestName}}" href="{{manifestURL}}">抽样清单 (.json)</a>
+      · <a href="{{repository}}" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+    </div>
+  </footer>
+  <dialog aria-labelledby="viewer">
+    <div class="toolbar">
+      <strong id="viewer"></strong>
+      <button class="blink">切换 3D_brain / MRIcroGL</button>
+      <button class="close" aria-label="关闭">×</button>
+    </div>
+    <div class="key"></div>
+    <img alt="">
+  </dialog>
+  <script>
+    const compare = document.querySelector('#compare');
+    const panels = [...compare.querySelectorAll('article')];
+    const switches = [...compare.querySelectorAll('[data-atlas]')];
+    const select = compare.querySelector('select');
+    const pager = compare.querySelector('output');
+    const dialog = document.querySelector('dialog');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let active = 0;
+    let side = 0;
+    let slices = false;
+
+    function showMode(showSlices) {
+      slices = showSlices;
+      const right = panels[active].querySelector('figure:last-child');
+      right.querySelectorAll('.modes button').forEach((button, index) => {
+        button.setAttribute('aria-pressed', index === Number(slices));
+      });
+      right.querySelectorAll('img').forEach((image, index) => {
+        image.hidden = index !== Number(slices);
+      });
+    }
+
+    function activate(index) {
+      active = (index + panels.length) % panels.length;
+      panels.forEach((panel, position) => {
+        panel.hidden = position !== active;
+        switches[position].setAttribute('aria-pressed', position === active);
+      });
+      select.selectedIndex = active;
+      pager.value = (active + 1) + ' / ' + panels.length;
+      showMode(slices);
+    }
+
+    function switchAtlas(index) {
+      activate(index);
+      history.replaceState(null, '', '#compare=' + select.value);
+    }
+
+    function scrollToComparison() {
+      compare.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    }
+
+    function followHash() {
+      if (!location.hash.startsWith('#compare=')) return;
+      const id = location.hash.slice('#compare='.length);
+      const index = panels.findIndex(panel => panel.dataset.panel === id);
+      if (index < 0) return;
+      activate(index);
+      scrollToComparison();
+    }
+
+    window.addEventListener('hashchange', followHash);
+    document.querySelectorAll('[data-source] th a').forEach(link => {
+      link.addEventListener('click', event => {
+        if (location.hash !== link.hash) return;
+        event.preventDefault();
+        followHash();
+      });
+    });
+    followHash();
+
+    switches.forEach((button, index) => {
+      button.addEventListener('click', () => switchAtlas(index));
+    });
+    select.addEventListener('change', () => switchAtlas(select.selectedIndex));
+    pager.previousElementSibling.addEventListener('click', () => switchAtlas(active - 1));
+    pager.nextElementSibling.addEventListener('click', () => switchAtlas(active + 1));
+
+    function showSide(index) {
+      side = index;
+      const images = panels[active].querySelectorAll('.zoom img:not([hidden])');
+      const preview = dialog.querySelector('img');
+      preview.src = images[side].src;
+      preview.alt = images[side].alt;
+      let label = '3D_brain · 四视角立体';
+      if (side === 1) label = slices ? 'MRIcroGL · 切面对照' : 'MRIcroGL · 3D 多视角';
+      dialog.querySelector('#viewer').textContent = label;
+    }
+
+    panels.forEach(panel => {
+      panel.querySelectorAll('.modes button').forEach((button, index) => {
+        button.addEventListener('click', () => showMode(index === 1));
+      });
+      panel.querySelectorAll('.zoom').forEach((button, index) => {
+        button.addEventListener('click', () => {
+          const legend = panel.querySelector('.legend').cloneNode(true);
+          dialog.querySelector('.key').replaceChildren(legend);
+          showSide(index);
+          dialog.showModal();
+        });
+      });
+    });
+
+    dialog.querySelector('.close').addEventListener('click', () => dialog.close());
+    dialog.querySelector('.blink').addEventListener('click', () => showSide(1 - side));
+    document.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const arrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+      if (dialog.open) {
+        if (arrow || event.key === ' ') {
+          event.preventDefault();
+          showSide(1 - side);
+        }
+        return;
+      }
+      if (!arrow || event.target.matches('input, textarea, select, [contenteditable]')) return;
+      event.preventDefault();
+      switchAtlas(active + (event.key === 'ArrowLeft' ? -1 : 1));
+      if (compare.getBoundingClientRect().top > 90) scrollToComparison();
+    });
+  </script>
+</body>
+</html>

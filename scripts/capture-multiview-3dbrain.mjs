@@ -5,17 +5,23 @@ import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
+import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 
 const docs = resolve(import.meta.dirname, '../docs');
 const report = resolve(import.meta.dirname, '../.cache/verify_report');
 const output = resolve(report, 'unified_3d');
 const spec = JSON.parse(await readFile(resolve(import.meta.dirname, 'verify-visual-spec.json')));
+const { values } = parseArgs({ options: { atlases: { type: 'string' } } });
+const atlases = values.atlases?.split(',').map(id => id.trim()) ?? Object.keys(spec.atlases);
+assert.equal(new Set(atlases).size, atlases.length, 'Duplicate atlas');
+for (const id of atlases) assert(Object.hasOwn(spec.atlases, id), 'Unknown atlas ' + id);
+
 const views = [
   { axis: 'left', zh: '左外侧', en: 'Left Lateral' },
   { axis: 'right', zh: '右外侧', en: 'Right Lateral' },
   { axis: 'top', zh: '背侧俯视', en: 'Dorsal' },
-  { axis: null, zh: '3/4 立体透视', en: 'Oblique' },
+  { axis: null, zh: '3/4 透视', en: 'Oblique' },
 ];
 const types = {
   '.html': 'text/html',
@@ -50,7 +56,7 @@ async function serve(request, response) {
 function composePanel({ settings, palette, views }) {
   const viewer = window.brainDebug.scene;
   const ids = settings.rois.map(roi => roi.id);
-  viewer.setBackground('#f5f6f3');
+  viewer.setBackground('#ffffff');
   viewer.setOptions({ colorStyle: 'ivory', opacity: 1 });
   viewer.setNetworkRegions(ids, { dimOthers: true });
   const materials = ids.map((id, index) => {
@@ -79,37 +85,18 @@ function composePanel({ settings, palette, views }) {
   });
 
   const panel = document.createElement('canvas');
-  panel.width = 1600;
-  panel.height = 1080;
+  panel.width = 1440;
+  panel.height = 960;
   const ctx = panel.getContext('2d');
-  ctx.fillStyle = '#f5f6f3';
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, panel.width, panel.height);
   ctx.imageSmoothingQuality = 'high';
 
-  function label(text, x, y, size, colour, weight = 400) {
-    ctx.fillStyle = colour;
-    ctx.font = weight + ' ' + size + 'px "Microsoft YaHei", sans-serif';
-    ctx.fillText(text, x, y);
-    return ctx.measureText(text).width;
-  }
-
-  label(settings.title, 38, 41, 27, '#20333e', 700);
-  ctx.textAlign = 'right';
-  label('3D_brain    /    ' + settings.space, 1562, 40, 21, '#516973');
-  ctx.textAlign = 'left';
-  settings.rois.forEach((roi, index) => {
-    const x = 40 + index * 516;
-    ctx.beginPath();
-    ctx.arc(x + 13, 90, 13, 0, Math.PI * 2);
-    ctx.fillStyle = palette[index].hex;
-    ctx.fill();
-    label(roi.zh, x + 42, 84, 23, '#233741', 600);
-    label(roi.en + '    ·    ID ' + roi.id, x + 42, 114, 18, '#536972');
-  });
-  ctx.fillStyle = '#d9dfdd';
-  ctx.fillRect(36, 138, 1528, 2);
-  ctx.fillRect(800, 162, 1, 894);
-  ctx.fillRect(36, 610, 1528, 1);
+  ctx.fillStyle = '#e4e7e6';
+  ctx.fillRect(720, 0, 1, panel.height);
+  ctx.fillRect(0, 480, panel.width, 1);
+  ctx.font = '17px "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#627780';
 
   // Trim the actual projected silhouette instead of zooming a fixed 3D bounding sphere.
   const source = viewer.renderer.domElement;
@@ -130,7 +117,7 @@ function composePanel({ settings, palette, views }) {
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const offset = (y * width + x) * 4;
-        if (pixels[offset] >= 241 && pixels[offset + 1] >= 242 && pixels[offset + 2] >= 239) {
+        if (Math.min(pixels[offset], pixels[offset + 1], pixels[offset + 2]) >= 252) {
           continue;
         }
         left = Math.min(left, x);
@@ -142,21 +129,19 @@ function composePanel({ settings, palette, views }) {
     if (right <= left || bottom <= top) throw Error('Empty view ' + view.en);
     const cropWidth = right - left + 1;
     const cropHeight = bottom - top + 1;
-    const scale = Math.min(710 / cropWidth, 394 / cropHeight);
-    const x = (index % 2) * 800;
-    const y = 140 + Math.floor(index / 2) * 470;
+    const scale = Math.min(682 / cropWidth, 426 / cropHeight);
+    const x = (index % 2) * 720;
+    const y = Math.floor(index / 2) * 480;
     const targetWidth = scale * cropWidth;
     const targetHeight = scale * cropHeight;
     ctx.drawImage(
       scratch, left, top, cropWidth, cropHeight,
-      x + (800 - targetWidth) / 2, y + 253 - targetHeight / 2, targetWidth, targetHeight,
+      x + (720 - targetWidth) / 2, y + 251 - targetHeight / 2, targetWidth, targetHeight,
     );
-    const labelWidth = label(view.zh, x + 40, y + 39, 21, '#304953', 600);
-    label(view.en, x + 56 + labelWidth, y + 39, 19, '#627780');
+    ctx.fillText(view.zh + '   ' + view.en, x + 20, y + 29);
     return viewer.camera.position.clone().sub(viewer.controls.target).normalize().toArray();
   });
-  // Count pixels below the legend so a missing mesh cannot pass on its swatch alone.
-  const body = ctx.getImageData(0, 140, panel.width, panel.height - 140).data;
+  const body = ctx.getImageData(0, 0, panel.width, panel.height).data;
   const counts = {};
   for (const { hex } of palette) {
     const rgb = Number.parseInt(hex.slice(1), 16);
@@ -216,7 +201,7 @@ async function capture(browser, origin, atlas, settings) {
     return {
       route: url.pathname + url.search,
       ids: settings.rois.map(roi => roi.id),
-      materials, directions, errors, size: [1600, 1080], rgb_counts: counts,
+      materials, directions, errors, size: [1440, 960], rgb_counts: counts,
       sha256: createHash('sha256').update(bytes).digest('hex'),
     };
   } finally {
@@ -227,14 +212,14 @@ async function capture(browser, origin, atlas, settings) {
 async function contactSheet(browser) {
   const page = await browser.newPage();
   const images = [];
-  for (const id of Object.keys(spec.atlases)) {
+  for (const id of atlases) {
     const bytes = await readFile(resolve(output, id + '.png'));
     images.push('data:image/png;base64,' + bytes.toString('base64'));
   }
   const png = await page.evaluate(async sources => {
     const sheet = document.createElement('canvas');
-    sheet.width = 1624;
-    sheet.height = 2200;
+    sheet.width = 8 + Math.min(sources.length, 2) * 728;
+    sheet.height = 8 + Math.ceil(sources.length / 2) * 488;
     const ctx = sheet.getContext('2d');
     ctx.fillStyle = '#d9dfdd';
     ctx.fillRect(0, 0, sheet.width, sheet.height);
@@ -243,8 +228,9 @@ async function contactSheet(browser) {
       const image = new Image();
       image.src = src;
       await image.decode();
-      const x = index === sources.length - 1 ? 412 : 8 + (index % 2) * 808;
-      ctx.drawImage(image, x, 8 + Math.floor(index / 2) * 548, 800, 540);
+      const centred = sources.length % 2 && index === sources.length - 1;
+      const x = centred ? (sheet.width - 720) / 2 : 8 + (index % 2) * 728;
+      ctx.drawImage(image, x, 8 + Math.floor(index / 2) * 488, 720, 480);
     }
     return sheet.toDataURL();
   }, images);
@@ -262,7 +248,8 @@ try {
   const origin = 'http://localhost:' + server.address().port;
   browser = await chromium.launch({ channel: 'msedge', headless: true });
   const manifest = {};
-  for (const [atlas, settings] of Object.entries(spec.atlases)) {
+  for (const atlas of atlases) {
+    const settings = spec.atlases[atlas];
     manifest[atlas] = await capture(browser, origin, atlas, settings);
     console.log(atlas, manifest[atlas].materials, manifest[atlas].errors);
   }

@@ -1,0 +1,704 @@
+{
+  "sampling": {
+    "seed": "3D_brain-verify-v2-2026",
+    "method": "Randomized farthest point in foreground-normalized RAS, top 20%",
+    "version": 2,
+    "script_url": "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/sample-verify-rois.py"
+  },
+  "provenance": [
+    {
+      "id": "anatomical-mni152",
+      "name": "Harvard–Oxford",
+      "provider": "FSL · data_atlases",
+      "upstream_url": "https://git.fmrib.ox.ac.uk/fsl/data_atlases/-/tree/0710b98b574ac89f91cfac0a47eb95cc21f034a9",
+      "method": "原 2 mm 网格保留，皮层按 X 分左右（原派生脚本未入公库）",
+      "files": [
+        {
+          "path": "public/atlases/anatomical-mni152/cortex.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/anatomical-mni152/cortex.nii.gz",
+          "sha256": "03ac66c4305da48ca8a29e3313b14d0ec5ce82a2b07d907d45f3b2628bd09b0f"
+        },
+        {
+          "path": "public/atlases/anatomical-mni152/subcortex.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/anatomical-mni152/subcortex.nii.gz",
+          "sha256": "0948b4dbbd24302337e659fffe16bb98ce419865759bebb89fc5790aa91f0a00"
+        },
+        {
+          "path": "public/atlases/anatomical-mni152/cerebellum.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/anatomical-mni152/cerebellum.nii.gz",
+          "sha256": "d3680660df03366edc7e1552d5717240c27204b3551656ae7a6b7dc744644394"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/anatomical-mni152/SOURCES.md",
+        "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/anatomical-mni152/mask-validation.json",
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/verify-all-atlases.py"
+      ]
+    },
+    {
+      "id": "aal3",
+      "name": "AAL3",
+      "provider": "OXCNS · AAL3 v1",
+      "upstream_url": "https://www.oxcns.org/AAL3v1_for_SPM12.zip",
+      "method": "保留 2 mm 标签值，规范 NIfTI 头信息",
+      "files": [
+        {
+          "path": "public/atlases/aal3/aal3.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/aal3/aal3.nii.gz",
+          "sha256": "3c2b15478a19d954f876639255259cde3bfb652f946ea3745c812ae1ea399faa"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-extra-atlases.py#L307"
+      ]
+    },
+    {
+      "id": "brainnetome246",
+      "name": "Brainnetome 246",
+      "provider": "INCF · BNA 镜像",
+      "upstream_url": "https://scalablebrainatlas.incf.org/templates/BNA/source/BN_Atlas_274_noCb_uint16.nii.gz",
+      "method": "提取 1–246 号分区，最近邻重采样至 2 mm",
+      "files": [
+        {
+          "path": "public/atlases/brainnetome246/brainnetome246.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/brainnetome246/brainnetome246.nii.gz",
+          "sha256": "dd7ed6992d456a08500c1d0b355996cfcf50a714e0bb37d06bdaea4be68fb0e3"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-extra-atlases.py#L482"
+      ]
+    },
+    {
+      "id": "glasser360",
+      "name": "Glasser 360",
+      "provider": "HCP-MMP · FSL 版",
+      "upstream_url": "https://github.com/mbedini/The-HCP-MMP1.0-atlas-in-FSL",
+      "method": "体积版非线性配准至 MNI152，重编右半球编号",
+      "files": [
+        {
+          "path": "public/atlases/glasser360/glasser360.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/glasser360/glasser360.nii.gz",
+          "sha256": "a880a0d28222a60dc8bf7fc8fbe644ced1b123d670b050f6afa8dd4d968cb240"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-glasser360.py",
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/atlas_data_io.py"
+      ]
+    },
+    {
+      "id": "brodmann",
+      "name": "Brodmann",
+      "provider": "AFNI · Pijnenburg",
+      "upstream_url": "https://afni.nimh.nih.gov/pub/dist/atlases/afni_atlases_dist/Brodmann_pijn_afni.nii.gz",
+      "method": "非线性配准至 MNI152，右半球编号改为 40–78",
+      "files": [
+        {
+          "path": "public/atlases/brodmann/brodmann.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/brodmann/brodmann.nii.gz",
+          "sha256": "4b33ee2579f705f0c5397c89b4a7488a210797acff004ecce2c9cbc62134dabf"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-brodmann.py",
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/atlas_data_io.py"
+      ]
+    },
+    {
+      "id": "schaefer100",
+      "name": "Schaefer 100",
+      "provider": "CBIG · 100 分区",
+      "upstream_url": "https://github.com/ThomasYeoLab/CBIG/blob/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/MNI/Schaefer2018_100Parcels_7Networks_order_FSLMNI152_2mm.nii.gz",
+      "method": "官方原文件直用，字节未修改",
+      "files": [
+        {
+          "path": "public/demo/Schaefer100_2mm.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/demo/Schaefer100_2mm.nii.gz",
+          "sha256": "101cb2e643531826e5d52d35751f3cf7134c394b08b8ce0affa259a224350f67"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/public/demo/sources.md"
+      ]
+    },
+    {
+      "id": "schaefer200",
+      "name": "Schaefer 200",
+      "provider": "CBIG · 200 分区",
+      "upstream_url": "https://github.com/ThomasYeoLab/CBIG/blob/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/MNI/Schaefer2018_200Parcels_7Networks_order_FSLMNI152_2mm.nii.gz",
+      "method": "官方原文件字节未改，整理标签元数据",
+      "files": [
+        {
+          "path": "public/atlases/schaefer200/schaefer200.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/schaefer200/schaefer200.nii.gz",
+          "sha256": "474accdd951ecf80624cd445a1cb07a3caf93bb581bf55588da6f6e63189f2e7"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-extra-atlases.py#L618"
+      ]
+    },
+    {
+      "id": "desikan-killiany",
+      "name": "Desikan–Killiany",
+      "provider": "abagen · 体积版",
+      "upstream_url": "https://github.com/rmarkello/abagen/blob/main/abagen/data/atlas-desikankilliany.nii.gz",
+      "method": "从 1 mm 最近邻重采样至 2 mm，保留 83 区",
+      "files": [
+        {
+          "path": "public/atlases/desikan-killiany/desikan-killiany.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/desikan-killiany/desikan-killiany.nii.gz",
+          "sha256": "b65be89366b80f0595839266c3021bb8581e4bff2f4c33d6324c397f78bf6853"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-extra-atlases.py#L739"
+      ]
+    },
+    {
+      "id": "destrieux2009",
+      "name": "Destrieux 2009",
+      "provider": "NITRC · Nilearn",
+      "upstream_url": "https://www.nitrc.org/frs/download.php/11942/destrieux2009.tgz",
+      "method": "保留原 2 mm 网格与 148 区，规范 NIfTI 头信息",
+      "files": [
+        {
+          "path": "public/atlases/destrieux2009/destrieux2009.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/destrieux2009/destrieux2009.nii.gz",
+          "sha256": "521e92addfc41493cd3eb884c7624be92b2dd48ef4ac2ed4b2f22c7e5a8a44fc"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-extra-atlases.py#L900"
+      ]
+    },
+    {
+      "id": "hcp1065-tracts",
+      "name": "HCP-1065",
+      "provider": "Fiber Data Hub",
+      "upstream_url": "https://github.com/data-others/atlas/releases/download/hcp1065/hcp1065_avg_tracts_tt.zip",
+      "method": "逐点变换流线坐标，按弧长重采样并压缩",
+      "files": [
+        {
+          "path": "public/atlases/hcp1065-tracts/tracts.bin.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/hcp1065-tracts/tracts.bin.gz",
+          "sha256": "b1106b8f1a1659fb940d90bea8b437dff29a8bea5e22119f025bc01d65426f2e"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-hcp1065-tracts.py",
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/atlas_data_io.py"
+      ]
+    },
+    {
+      "id": "mouse-ccfv3",
+      "name": "小鼠 Allen CCFv3",
+      "provider": "Allen Institute",
+      "upstream_url": "https://download.alleninstitute.org/informatics-archive/current-release/mouse_ccf/annotation/ccf_2017/annotation_100.nrrd",
+      "method": "按结构层级合并为 146 区，以前囟为坐标原点",
+      "files": [
+        {
+          "path": "public/atlases/mouse-ccfv3/atlas.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/mouse-ccfv3/atlas.nii.gz",
+          "sha256": "c7a5cc3f0fa32a6a3fd49c61ddb7b52fb40f88269f4aeee48b081e8c3a186e48"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-mouse-ccfv3.py"
+      ]
+    },
+    {
+      "id": "macaque-nmt2",
+      "name": "猕猴 NMT v2.1",
+      "provider": "NIMH · AFNI",
+      "upstream_url": "https://afni.nimh.nih.gov/pub/dist/atlases/macaque/nmt/NMT_v2.1_sym.tgz",
+      "method": "合并 CHARM 第 4 层与 SARM 第 3 层，保留 0.5 mm 网格",
+      "files": [
+        {
+          "path": "public/atlases/macaque-nmt2/atlas.nii.gz",
+          "repo_url": "https://github.com/sonia1maslova/3D-brain/blob/main/public/atlases/macaque-nmt2/atlas.nii.gz",
+          "sha256": "c8fb81af143131baa17d69a6d593cb8e3758283711fe348e2b9af0c9610ad2b2"
+        }
+      ],
+      "script_urls": [
+        "https://github.com/sonia1maslova/3D-brain/blob/main/scripts/prepare-macaque-nmt2.py"
+      ]
+    }
+  ],
+  "atlases": {
+    "anatomical-mni152": {
+      "title": "Harvard–Oxford and Cerebellar Atlas",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.4217707493460916,
+      "rois": [
+        {
+          "id": 50,
+          "zh": "右侧额叶内侧皮层",
+          "en": "Right Frontal Medial Cortex",
+          "hemisphere": "R",
+          "voxels": 444,
+          "centroid_mm": [
+            5.202702702702709,
+            43.234234234234236,
+            -18.7027027027027
+          ]
+        },
+        {
+          "id": 109,
+          "zh": "左侧海马",
+          "en": "Left Hippocampus",
+          "hemisphere": "L",
+          "voxels": 691,
+          "centroid_mm": [
+            -24.853835021707667,
+            -22.222865412445728,
+            -14.33863965267728
+          ]
+        },
+        {
+          "id": 210,
+          "zh": "小脑右侧 第一脚（Crus I）",
+          "en": "Right Cerebellar Crus I",
+          "hemisphere": "R",
+          "voxels": 2501,
+          "centroid_mm": [
+            37.51619352259096,
+            -67.46181527389044,
+            -31.501799280287884
+          ]
+        }
+      ]
+    },
+    "aal3": {
+      "title": "AAL3 Anatomical Atlas",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.4459240014032279,
+      "rois": [
+        {
+          "id": 127,
+          "zh": "左侧丘脑腹外侧核",
+          "en": "Left Thalamus, ventral lateral",
+          "hemisphere": "L",
+          "voxels": 265,
+          "centroid_mm": [
+            -13.366037735849062,
+            -12.241509433962264,
+            7.932075471698113
+          ]
+        },
+        {
+          "id": 86,
+          "zh": "右侧颞上回",
+          "en": "Right Superior temporal gyrus",
+          "hemisphere": "R",
+          "voxels": 3141,
+          "centroid_mm": [
+            57.83253740846864,
+            -23.01050620821394,
+            5.418656478828396
+          ]
+        },
+        {
+          "id": 63,
+          "zh": "左侧顶上回",
+          "en": "Left Superior parietal gyrus",
+          "hemisphere": "L",
+          "voxels": 2065,
+          "centroid_mm": [
+            -23.713317191283295,
+            -60.807748184019374,
+            57.657142857142844
+          ]
+        }
+      ]
+    },
+    "brainnetome246": {
+      "title": "Human Brainnetome Atlas (246)",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.5637428449930149,
+      "rois": [
+        {
+          "id": 163,
+          "zh": "左侧脑岛 · 超颗粒脑岛",
+          "en": "Left Insular, part 1 (hypergranular insula)",
+          "hemisphere": "L",
+          "voxels": 329,
+          "centroid_mm": [
+            -36.1033434650456,
+            -20.38297872340425,
+            9.762917933130694
+          ]
+        },
+        {
+          "id": 82,
+          "zh": "右侧颞中回 · 尾侧21区",
+          "en": "Right Middle temporal gyrus, part 1 (caudal area 21)",
+          "hemisphere": "R",
+          "voxels": 692,
+          "centroid_mm": [
+            64.6878612716763,
+            -28.869942196531795,
+            -13.358381502890175
+          ]
+        },
+        {
+          "id": 48,
+          "zh": "右侧眶回 · 内侧11区",
+          "en": "Right Orbital gyrus, part 4 (medial area 11)",
+          "hemisphere": "R",
+          "voxels": 744,
+          "centroid_mm": [
+            6.494623655913983,
+            56.948924731182785,
+            -16.327956989247312
+          ]
+        }
+      ]
+    },
+    "glasser360": {
+      "title": "Glasser 360",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.5869325834467805,
+      "rois": [
+        {
+          "id": 131,
+          "zh": "左侧颞极TG区背侧部 (TGd)",
+          "en": "Left Area TG dorsal (TGd)",
+          "hemisphere": "L",
+          "voxels": 1160,
+          "centroid_mm": [
+            -37.72068965517241,
+            11.534482758620697,
+            -33.49310344827586
+          ]
+        },
+        {
+          "id": 189,
+          "zh": "右侧初级躯体感觉皮层3b区 (3b)",
+          "en": "Right Primary Sensory Cortex (3b)",
+          "hemisphere": "R",
+          "voxels": 490,
+          "centroid_mm": [
+            37.22857142857143,
+            -20.457142857142856,
+            51.21632653061225
+          ]
+        },
+        {
+          "id": 16,
+          "zh": "左侧第七视觉区 (V7)",
+          "en": "Left Seventh Visual Area (V7)",
+          "hemisphere": "L",
+          "voxels": 116,
+          "centroid_mm": [
+            -23.34482758620689,
+            -84.91379310344828,
+            30.189655172413794
+          ]
+        }
+      ]
+    },
+    "brodmann": {
+      "title": "Brodmann Areas (78)",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.4922334237711676,
+      "rois": [
+        {
+          "id": 36,
+          "zh": "左侧布洛卡区盖部 (BA44)",
+          "en": "Left Pars Opercularis, Broca Area (BA44)",
+          "hemisphere": "L",
+          "voxels": 507,
+          "centroid_mm": [
+            -46.45364891518739,
+            13.684418145956613,
+            13.873767258382642
+          ]
+        },
+        {
+          "id": 71,
+          "zh": "右侧角回皮层 (BA39)",
+          "en": "Right Angular Area (BA39)",
+          "hemisphere": "R",
+          "voxels": 1272,
+          "centroid_mm": [
+            44.259433962264154,
+            -65.3254716981132,
+            34.37264150943396
+          ]
+        },
+        {
+          "id": 32,
+          "zh": "左侧角回皮层 (BA39)",
+          "en": "Left Angular Area (BA39)",
+          "hemisphere": "L",
+          "voxels": 1322,
+          "centroid_mm": [
+            -41.145234493192135,
+            -69.02118003025718,
+            34.39788199697428
+          ]
+        }
+      ]
+    },
+    "schaefer100": {
+      "title": "Schaefer 100",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.634830768947885,
+      "rois": [
+        {
+          "id": 91,
+          "zh": "右侧默认网络 Temp 1",
+          "en": "Right Default Temp 1",
+          "hemisphere": "R",
+          "voxels": 1895,
+          "centroid_mm": [
+            61.49973614775726,
+            -23.39208443271768,
+            -17.939841688654354
+          ]
+        },
+        {
+          "id": 21,
+          "zh": "左侧背侧注意网络 Post 6",
+          "en": "Left Dorsal attention Post 6",
+          "hemisphere": "L",
+          "voxels": 958,
+          "centroid_mm": [
+            -22.317327766179545,
+            -50.49895615866389,
+            66.13569937369519
+          ]
+        },
+        {
+          "id": 44,
+          "zh": "左侧默认网络 PFC 3",
+          "en": "Left Default PFC 3",
+          "hemisphere": "L",
+          "voxels": 1695,
+          "centroid_mm": [
+            -5.864306784660769,
+            46.52035398230089,
+            -0.8814159292035413
+          ]
+        }
+      ]
+    },
+    "schaefer200": {
+      "title": "Schaefer 2018 (200 Parcels · 7 Networks)",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.5668623748957543,
+      "rois": [
+        {
+          "id": 55,
+          "zh": "左 · 边缘网络 OFC_1",
+          "en": "Left · Limbic OFC_1",
+          "hemisphere": "L",
+          "voxels": 527,
+          "centroid_mm": [
+            -23.662239089184055,
+            21.715370018975335,
+            -19.924098671726753
+          ]
+        },
+        {
+          "id": 165,
+          "zh": "右 · 控制网络 Par_1",
+          "en": "Right · Control Par_1",
+          "hemisphere": "R",
+          "voxels": 433,
+          "centroid_mm": [
+            62.05080831408776,
+            -37.48267898383372,
+            37.24249422632795
+          ]
+        },
+        {
+          "id": 54,
+          "zh": "左 · 显著性 / 腹侧注意网络 Med_3",
+          "en": "Left · Salience / ventral attention Med_3",
+          "hemisphere": "L",
+          "voxels": 524,
+          "centroid_mm": [
+            -6.251908396946561,
+            -3.091603053435108,
+            65.11832061068702
+          ]
+        }
+      ]
+    },
+    "desikan-killiany": {
+      "title": "Desikan–Killiany Atlas (83 Regions)",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.5918332354513838,
+      "rois": [
+        {
+          "id": 28,
+          "zh": "左侧顶上皮层",
+          "en": "Left Superior parietal cortex",
+          "hemisphere": "L",
+          "voxels": 2486,
+          "centroid_mm": [
+            -23.783588093322606,
+            -65.26709573612229,
+            50.098149637972654
+          ]
+        },
+        {
+          "id": 73,
+          "zh": "右侧颞极",
+          "en": "Right Temporal pole",
+          "hemisphere": "R",
+          "voxels": 378,
+          "centroid_mm": [
+            28.841269841269842,
+            13.687830687830683,
+            -36.81481481481482
+          ]
+        },
+        {
+          "id": 26,
+          "zh": "左侧吻侧额中回",
+          "en": "Left Rostral middle frontal gyrus",
+          "hemisphere": "L",
+          "voxels": 3094,
+          "centroid_mm": [
+            -33.992889463477695,
+            47.36780866192632,
+            15.545572074983838
+          ]
+        }
+      ]
+    },
+    "destrieux2009": {
+      "title": "Destrieux 2009 Atlas (148 Cortical Regions)",
+      "space": "MNI152NLin6Asym",
+      "min_norm_distance": 0.7149293912594292,
+      "rois": [
+        {
+          "id": 99,
+          "zh": "右侧眶回",
+          "en": "Right Orbital gyri",
+          "hemisphere": "R",
+          "voxels": 1554,
+          "centroid_mm": [
+            28.514800514800513,
+            34.553410553410544,
+            -16.805662805662806
+          ]
+        },
+        {
+          "id": 28,
+          "zh": "左侧中央后回",
+          "en": "Left Postcentral gyrus",
+          "hemisphere": "L",
+          "voxels": 1138,
+          "centroid_mm": [
+            -44.62390158172232,
+            -24.76625659050967,
+            54.72583479789104
+          ]
+        },
+        {
+          "id": 94,
+          "zh": "右侧枕中回",
+          "en": "Right Middle occipital gyrus",
+          "hemisphere": "R",
+          "voxels": 866,
+          "centroid_mm": [
+            40.921478060046184,
+            -81.2771362586605,
+            14.637413394919164
+          ]
+        }
+      ]
+    },
+    "mouse-ccfv3": {
+      "title": "Mouse Allen CCFv3 (146 Regions)",
+      "space": "AllenCCFv3-Bregma",
+      "min_norm_distance": 0.5505571441235191,
+      "rois": [
+        {
+          "id": 16,
+          "zh": "右侧初级听觉皮层",
+          "en": "Right Primary Auditory Area",
+          "hemisphere": "R",
+          "voxels": 1073,
+          "centroid_mm": [
+            4.508854024126112,
+            -2.534109704328383,
+            -2.4843091768909593
+          ]
+        },
+        {
+          "id": 65,
+          "zh": "左侧内嗅皮层",
+          "en": "Left Entorhinal Area",
+          "hemisphere": "L",
+          "voxels": 5741,
+          "centroid_mm": [
+            -4.005713074385829,
+            -3.901654516643783,
+            -4.245825952967894
+          ]
+        },
+        {
+          "id": 82,
+          "zh": "右侧内侧杏仁核",
+          "en": "Right Medial Amygdalar Nucleus",
+          "hemisphere": "R",
+          "voxels": 1367,
+          "centroid_mm": [
+            2.1370156696222953,
+            -1.2172637945960805,
+            -6.049053218758011
+          ]
+        }
+      ]
+    },
+    "macaque-nmt2": {
+      "title": "Macaque NMT v2.1 · CHARM+SARM (174 Regions)",
+      "space": "NMTv2.1-EBZ",
+      "min_norm_distance": 0.526626217692978,
+      "rois": [
+        {
+          "id": 23,
+          "zh": "左侧顶上小叶 5 区",
+          "en": "Left Superior Parietal Area 5 (PE / PEc)",
+          "hemisphere": "L",
+          "voxels": 3562,
+          "centroid_mm": [
+            -9.17546322290848,
+            -3.043304323413814,
+            32.089486243683325
+          ]
+        },
+        {
+          "id": 88,
+          "zh": "右侧颗粒/异颗粒颞极皮层",
+          "en": "Right Granular & Dysgranular Temporal Pole",
+          "hemisphere": "R",
+          "voxels": 1895,
+          "centroid_mm": [
+            17.04868073878628,
+            25.513258575197888,
+            4.84320580474934
+          ]
+        },
+        {
+          "id": 65,
+          "zh": "右侧背内侧额叶 8B 区",
+          "en": "Right Area 8B (Dorsomedial Frontal)",
+          "hemisphere": "R",
+          "voxels": 2256,
+          "centroid_mm": [
+            6.438164893617021,
+            29.736037234042556,
+            31.107712765957444
+          ]
+        }
+      ]
+    }
+  }
+}

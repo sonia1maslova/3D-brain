@@ -1,12 +1,19 @@
+import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { server } from './serve.mjs';
 
 const output = resolve(import.meta.dirname, '../assets/screenshots');
 const verification = resolve(import.meta.dirname, '../test-results/slice-verify');
+const reportChecks = resolve(import.meta.dirname, '../test-results/verify-page');
+const offlineReport = pathToFileURL(resolve(
+  import.meta.dirname,
+  '../docs/downloads/3D_brain-verification-report.html'
+));
 const harvardOxford = '/?atlas=anatomical-mni152';
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const browserOptions = existsSync(chrome) ? { executablePath: chrome } : { channel: 'msedge' };
@@ -80,79 +87,108 @@ async function showSelectedHeatmap(page) {
   await showSlices(page);
 }
 
-async function showReport(page) {
-  // Fit the original metrics and gallery together without the intervening 12-atlas table.
-  await page.addStyleTag({ content: `
-    #summary,
-    #overview > :not(.lead, .metrics),
-    .orientation,
-    .positions,
-    #gallery .panel small,
-    #gallery .panel details,
-    .legend {
-      display: none;
-    }
-    body {
-      zoom: 0.89;
-    }
-    .lead .preview,
-    .lead p {
-      display: none;
-    }
-    .lead {
-      display: block;
-      margin: 0;
-    }
-    .lead h1 {
-      font-size: 36px;
-    }
-    #gallery .panel:not([hidden]) {
-      display: grid;
-      grid-template-columns: 1.12fr 1.25fr 1.03fr;
-      gap: 12px 20px;
-    }
-    #gallery .panel > h3:first-child {
-      grid-column: 1 / -1;
-      margin: 0;
-    }
-    .viewers {
-      display: contents;
-    }
-    #gallery .panel figure {
-      display: block;
-      margin: 0;
-      grid-row: 2 / 5;
-    }
-    #gallery .panel .four-views {
-      grid-column: 1;
-    }
-    #gallery .viewers figure:first-child {
-      grid-column: 2;
-      grid-row: 2;
-    }
-    #gallery .viewers figure:last-child {
-      grid-column: 3;
-    }
-    #gallery .panel > h3:not(:first-child) {
-      margin: 0;
-      font-size: 16px;
-    }
-    #gallery .panel figcaption {
-      font-size: 16px;
-      margin-bottom: 10px;
-    }
-    #gallery .panel img {
-      max-height: 425px;
-      object-fit: contain;
-    }
-    #gallery .panel .zoom {
-      margin: 0;
-    }
-  ` });
+async function checkViewport(page) {
+  const dimensions = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  assert.ok(dimensions.scrollWidth <= dimensions.innerWidth, JSON.stringify(dimensions));
+  return dimensions;
+}
+
+async function reportShot(page, name) {
+  await page.mouse.move(1, 1);
   await page.evaluate(async () => {
-    const images = [...document.images].filter(image => image.getClientRects().length);
-    await Promise.all(images.map(image => image.decode()));
+    await document.fonts.ready;
+    const visible = [...document.images].filter(image => image.getClientRects().length);
+    await Promise.all(visible.map(image => image.decode()));
   });
+  console.log(name, await checkViewport(page));
+  return page.screenshot({ path: resolve(reportChecks, name + '.png'), animations: 'disabled' });
+}
+
+async function checkLightbox(page) {
+  const dialog = page.getByRole('dialog');
+  const viewer = dialog.locator('#viewer');
+  await page.locator('.zoom:visible').first().click();
+  assert.equal(await viewer.innerText(), '3D_brain · 四视角立体');
+  assert.equal(await dialog.locator('li').count(), 3);
+  await page.keyboard.press('Space');
+  assert.equal(await viewer.innerText(), 'MRIcroGL · 3D 多视角');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await viewer.innerText(), '3D_brain · 四视角立体');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await viewer.innerText(), 'MRIcroGL · 3D 多视角');
+  await dialog.locator('.blink').click();
+  assert.equal(await viewer.innerText(), '3D_brain · 四视角立体');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+}
+
+async function captureReport(browser, origin) {
+  const errors = [];
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+    locale: 'zh-CN',
+    reducedMotion: 'reduce',
+  });
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('response', response => {
+    if (!response.ok()) errors.push(response.status() + ' ' + response.url());
+  });
+  try {
+    await mkdir(reportChecks, { recursive: true });
+    await page.goto(origin + '/verify.html');
+    await reportShot(page, 'verify-desktop-part1');
+    await page.locator('[data-source="anatomical-mni152"] th a').click();
+    await page.waitForFunction(() =>
+      document.querySelector('#compare').getBoundingClientRect().top < 90
+    );
+    const comparison = await reportShot(page, 'verify-desktop-part2-3d');
+    await checkLightbox(page);
+    await page.getByRole('button', { name: '切面对照', exact: true }).click();
+    await reportShot(page, 'verify-desktop-part2-slices');
+    await page.locator('.zoom:visible').last().click();
+    assert.equal(await page.locator('#viewer').innerText(), 'MRIcroGL · 切面对照');
+    await page.getByRole('button', { name: '关闭' }).click();
+    await page.keyboard.press('ArrowRight');
+    assert.ok(page.url().endsWith('#compare=aal3'));
+    await page.keyboard.press('ArrowLeft');
+    assert.ok(page.url().endsWith('#compare=anatomical-mni152'));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + '/verify.html#compare');
+    await page.reload();
+    await reportShot(page, 'verify-mobile');
+    await page.locator('select').selectOption('mouse-ccfv3');
+    assert.ok(page.url().endsWith('#compare=mouse-ccfv3'));
+    await checkLightbox(page);
+    await page.locator('details summary').click();
+    for (const width of [320, 390, 719, 720, 760, 768, 919, 920, 1024, 1180]) {
+      await page.setViewportSize({ width, height: 844 });
+      await checkViewport(page);
+    }
+    await page.context().setOffline(true);
+    await page.goto(offlineReport.href + '#compare=macaque-nmt2');
+    await page.locator('[data-panel="macaque-nmt2"]').waitFor();
+    await checkLightbox(page);
+    await page.evaluate(async () => {
+      const images = [...document.querySelectorAll('article img')];
+      for (const image of images) {
+        image.loading = 'eager';
+        await image.decode();
+      }
+    });
+    assert.deepEqual(errors, []);
+    await writeFile(resolve(output, '06-verify-comparison.png'), comparison);
+    console.log('06-verify-comparison: all offline images decoded, no browser errors');
+  } finally {
+    await page.close();
+  }
 }
 
 const scenes = [
@@ -166,7 +202,6 @@ const scenes = [
   }],
   ['04-functional-heatmap', harvardOxford, showHeatmap],
   ['05-animal-brain', '/animal/?atlas=mouse-ccfv3&coord=-2.7,-2.6,-2.8', showAnimal],
-  ['06-four-engine-verify', '/verify.html', showReport],
 ];
 
 const checks = [
@@ -197,12 +232,10 @@ async function capture(browser, origin, [name, path, prepare], directory) {
       return route.continue();
     });
     await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
-    if (prepare !== showReport) {
-      await page.waitForFunction(() => {
-        const state = window.brainDebug?.state;
-        return document.body.dataset.ready === 'true' && state?.meshes && !state.smoothingBusy;
-      }, null, { timeout: 90000 });
-    }
+    await page.waitForFunction(() => {
+      const state = window.brainDebug?.state;
+      return document.body.dataset.ready === 'true' && state?.meshes && !state.smoothingBusy;
+    }, null, { timeout: 90000 });
     await prepare(page);
     if (await page.locator('#floatingCard:visible').count()) {
       await page.addStyleTag({ content: `
@@ -212,26 +245,24 @@ async function capture(browser, origin, [name, path, prepare], directory) {
       ` });
     }
     await page.mouse.move(1, 1);
-    if (prepare !== showReport) {
-      await page.evaluate(({ slices, heatmap }) => {
-        const { scene } = window.brainDebug;
-        scene.resetView();
-        const { camera, controls } = scene;
-        const distance = camera.position.distanceTo(controls.target);
-        const direction = camera.position.clone().set(-1.8, 0.85, 0.85).normalize();
-        const scale = window.brainDebug.state.edition === 'animal' ? 0.96 : 0.81;
-        camera.position.copy(controls.target).addScaledVector(direction, distance * scale);
-        // Leave room for the ranking drawer on the right.
-        const width = window.innerWidth;
-        const height = window.innerHeight;
-        if (heatmap) camera.setViewOffset(width, height, 145, 0, width, height);
-        if (slices) camera.setViewOffset(width, height, -12, 0, width, height);
-        controls.update();
-      }, {
-        slices: await page.locator('#slices canvas').first().isVisible(),
-        heatmap: prepare === showHeatmap,
-      });
-    }
+    await page.evaluate(({ slices, heatmap }) => {
+      const { scene } = window.brainDebug;
+      scene.resetView();
+      const { camera, controls } = scene;
+      const distance = camera.position.distanceTo(controls.target);
+      const direction = camera.position.clone().set(-1.8, 0.85, 0.85).normalize();
+      const scale = window.brainDebug.state.edition === 'animal' ? 0.96 : 0.81;
+      camera.position.copy(controls.target).addScaledVector(direction, distance * scale);
+      // Leave room for the ranking drawer on the right.
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      if (heatmap) camera.setViewOffset(width, height, 145, 0, width, height);
+      if (slices) camera.setViewOffset(width, height, -12, 0, width, height);
+      controls.update();
+    }, {
+      slices: await page.locator('#slices canvas').first().isVisible(),
+      heatmap: prepare === showHeatmap,
+    });
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all(document.getAnimations().filter(animation =>
@@ -264,8 +295,11 @@ try {
     headless: true,
     args: ['--enable-webgl', '--enable-unsafe-swiftshader'],
   });
-  for (const scene of scenes) await capture(browser, origin, scene, output);
-  for (const check of checks) await capture(browser, origin, check, verification);
+  if (!process.argv.includes('--verify-only')) {
+    for (const scene of scenes) await capture(browser, origin, scene, output);
+    for (const check of checks) await capture(browser, origin, check, verification);
+  }
+  await captureReport(browser, origin);
 } finally {
   await browser?.close();
   server.close();

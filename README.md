@@ -1,11 +1,11 @@
 # 3D_brain
 
-**便携式纯前端三维人脑图谱、体素切片与文献功能解码工作台**（打开浏览器即用，支持离线单文件与 PWA 桌面端，数据永不上传服务器，经 FSL / MRIcroGL / SimpleITK 四引擎逐体素交叉检验）。
+**便携式纯前端三维人脑图谱、体素切片与文献功能解码工作台**（打开浏览器即用，支持离线单文件与 PWA 桌面端，数据永不上传服务器，全部内置图谱公开原始来源、处理脚本及 `MRIcroGL` 多视角实拍对照）。
 
 > 解决传统脑影像软件环境繁重、多套人脑灰质图谱坐标割裂，以及「问大模型脑区功能缺乏文献依据」的痛点——以 **9 套国际标准人脑灰质解剖 / 功能分区图谱** 为核心，让你在电脑、平板、手机或 Zotero 阅读文献时随时打开，所有脑区功能关联均来自 **NeuroStore 2026-11（17,977 篇真实研究）** 双重校正统计，拒绝生成式幻觉。
 
 - **在线体验 · 主应用（3D 人脑灰质图谱工作台）**：https://3d-brain.pages.dev/
-- **四引擎独立逐体素精度检验报告（含离线单文件报告与复现脚本）**：https://3d-brain.pages.dev/verify.html
+- **图谱来源与渲染对照（官方原源、处理脚本与 `MRIcroGL` 随机脑区多视角实拍）**：https://3d-brain.pages.dev/verify.html
 - **技术路线与科学实现交互说明**：https://3d-brain.pages.dev/pipeline.html
 - **配套文档与科研伴侣**：[快速使用手册](./3D_brain-用户手册.md) · [Zotero 7–11 伴侣插件 v1.1.2](./zotero-plugin/README.md) · [MIT License](./LICENSE)
 
@@ -35,9 +35,9 @@
 | :---: | :---: |
 | ![AAL3 人脑灰质爆炸拆解视图](./assets/screenshots/02-exploded-view.png) | ![工作记忆文献功能热图与显著脑区排名](./assets/screenshots/04-functional-heatmap.png) |
 
-**四引擎独立精度交叉检验（FSL 6.0.4 / FSLeyes · MRIcroGL · SimpleITK 2.4.1 · `3D_brain`）**
+**图谱来源公开与多视角实拍对照（`3D_brain` vs `MRIcroGL` · 全部 11 套体积图谱随机均匀抽样）**
 
-![四引擎独立逐体素交叉检验报告](./assets/screenshots/06-four-engine-verify.png)
+![3D_brain 与 MRIcroGL 随机脑区多视角实拍对照](./assets/screenshots/06-verify-comparison.png)
 
 ### 延伸拓展：白质纤维流线与动物脑
 
@@ -59,7 +59,7 @@
 npm install && npm start
 ```
 
-首次运行 `npm start` 会自动构建并启动本地预览服务，默认地址：`http://127.0.0.1:4173`（支持 `/` 主应用、`/verify.html` 检验报告、`/pipeline.html` 技术路线与 `/animal/` 拓展动物脑）。
+首次运行 `npm start` 会自动构建并启动本地预览服务，默认地址：`http://127.0.0.1:4173`（支持 `/` 主应用、`/verify.html` 来源与渲染对照、`/pipeline.html` 技术路线与 `/animal/` 拓展动物脑）。
 
 常用开发、测试与打包命令：
 
@@ -67,7 +67,7 @@ npm install && npm start
 | :--- | :--- |
 | `npm start` | 一键启动本地预览（若 `dist/` 尚未构建则自动先构建；支持 `--rebuild` 强制重建） |
 | `npm run build` | 重新打包离线单文件、多图谱 Web 站点与静态资源，并执行内置图谱 SHA-256 校验 |
-| `npm test` | 运行全量自动化单元测试（当前 `374/374` 通过，覆盖体积采样、坐标、平滑、切片联动、文献解码、纤维、动物脑、Zotero 与打包脱敏） |
+| `npm test` | 运行全量自动化单元测试（当前 `381/381` 通过，覆盖体积采样、坐标、平滑、切片联动、文献解码、来源对照页、纤维、动物脑、Zotero 与打包脱敏） |
 | `npm run dev` | 直接启动本地预览服务（跳过构建检查） |
 | `npm run build:zotero` | 构建 Zotero 7–11 科研伴侣插件 `.xpi` |
 | `npm run package:submission` | 生成剔除 `node_modules`/构建冗余并经密钥隐私扫描的干净源码备份 ZIP |
@@ -82,8 +82,8 @@ npm install && npm start
 | **医学影像与二进制编解码** | `nifti-reader-js 0.8` + `fflate 0.8`（纯浏览器本地读写 `.nii`/`.nii.gz`、GIfTI/CIFTI、`BRNTRK02` 纤维流线与 `.brainatlas.zip`） |
 | **并行计算、缓存与交互** | 双 Web Worker（`src/mesh-worker.js` 并行网格构建 + `src/analysis-worker.js` 本地文献与 Yeo 网络解码）+ `IndexedDB` 网格缓存 + 切面两层缓存 + Web Audio 程序合成音效 + PWA Service Worker |
 | **科研生态扩展** | Zotero 7–11 侧边栏伴侣插件 `v1.1.2`（PDF 划选 MNI/立体定位坐标或脑区自动联动 3D 高亮） |
-| **构建、测试与部署** | `esbuild 0.25` + Node 原生 `node:test`（374 项测试）+ `playwright-core` 跨端视觉验收 + Cloudflare Pages 纯静态托管 |
-| **离线科研管线与验证** | Python（`SimpleITK 2.4.1` / `NumPy` / `SciPy` / `NiMARE`）+ `FSL 6.0.4` (`fslmaths` / `FSLeyes`) + `MRIcroGL` 四引擎独立交叉核验 |
+| **构建、测试与部署** | `esbuild 0.25` + Node 原生 `node:test`（381 项测试）+ `playwright-core` 跨端视觉验收 + Cloudflare Pages 纯静态托管 |
+| **离线科研管线与对照** | Python（`SimpleITK 2.4.1` / `NumPy` / `SciPy` / `NiMARE`）+ `MRIcroGL` 3D 玻璃脑与多切面实拍对照管线 |
 
 ---
 
@@ -94,7 +94,7 @@ npm install && npm start
 1. **9 套人脑灰质全覆盖与 3D/切片视觉统一**：扩展至 9 套主流人脑灰质解剖与功能图谱，重构三向体素切片使其与 3D 脑 5 种着色状态（素白高亮 / 柔和分区 / 图谱原色 / Yeo 网络 / 文献功能热图）实时同步——素白下呈温润素瓷微灰阶，热图下保留定量数值并用高对比度描边标记选区。
 2. **便携性能与移动端体验重塑**：重构多 Worker 并行网格构建、IndexedDB 网格缓存、切面标签缓存与统计按需懒加载，同步升级移动端 HUD、多脑区叠加与温润触感 Web Audio 音效。
 3. **科研阅读闭环（PWA + Zotero v1.1.2）**：支持安装为便携离线桌面端与 URL 参数直达定位，Zotero 伴侣插件升级至 `v1.1.2`，支持阅读 PDF 划选坐标/脑区时自动匹配并切换人脑图谱。
-4. **科研级精度验证与拓展支持**：新增原始 `.nii.gz` 网页直下与浏览器实时 **SHA-256 校验**，公开 **四引擎独立逐体素交叉检验报告**（原网格 `0 / 5,952,942` 差异、跨图谱 `2,480 / 2,480` 坐标盲测 `100.000%` 一致），并延伸提供 HCP-1065 白质纤维流线与小鼠/猕猴动物脑拓展模块。
+4. **透明可查的来源对照与拓展支持**：新增原始 `.nii.gz` 网页直下与浏览器实时 **SHA-256 校验**，上线极简两段式 [图谱来源与渲染对照页](https://3d-brain.pages.dev/verify.html)（公开全部 12 套图谱官方出处、仓库文件与处理脚本，并对 11 套体积图谱按固定种子空间均匀随机抽样 3 个脑区，提供 `3D_brain` 与 `MRIcroGL` 四视角 3D / 多切面同屏对照），并延伸提供 HCP-1065 白质纤维流线与小鼠/猕猴动物脑拓展模块。
 
 ---
 
@@ -180,7 +180,7 @@ npm install && npm start
 | [`scripts/build-glass-brain.mjs`](./scripts/build-glass-brain.mjs) / [`scripts/extract-gyral-glass-brain.py`](./scripts/extract-gyral-glass-brain.py) | 从 TemplateFlow `tpl-MNI152NLin2009cAsym` T1w 脑实质提取带脑沟回与小脑/脑干的封闭皮层表面，经官方非线性形变严格对齐至 `MNI152NLin6Asym` 并 QEM 简化封装为 `public/surface/mni152-glass-brain.bin.gz` |
 | [`scripts/glasser-functional.mjs`](./scripts/glasser-functional.mjs) | 调用浏览器解码核心与 [`scripts/compute-functional-associations.py`](./scripts/compute-functional-associations.py)（SciPy Fisher 精确检验）生成 `functional-associations.json` |
 | [`scripts/build-nomenclature.py`](./scripts/build-nomenclature.py) / [`scripts/build-animal-nomenclature.py`](./scripts/build-animal-nomenclature.py) | 重建人脑与动物脑跨图谱双语解剖术语与坐标检索库 |
-| [`scripts/verify-all-atlases.py`](./scripts/verify-all-atlases.py) / [`scripts/build-verify-report.mjs`](./scripts/build-verify-report.mjs) | 执行全量 12 套图谱跨引擎逐体素与 2,480 点坐标盲测并构建 `verify.html` 检验报告 |
+| [`scripts/sample-verify-rois.py`](./scripts/sample-verify-rois.py) / [`scripts/capture-mricrogl-3d.py`](./scripts/capture-mricrogl-3d.py) / [`scripts/build-verify-report.mjs`](./scripts/build-verify-report.mjs) | 固定种子空间均匀随机抽取 11 套体积图谱的 3 个对照脑区，采集 `3D_brain` 与 `MRIcroGL` 多视角/多切面实拍并生成两段式 `verify.html` |
 
 复现 `Glasser 360` / `Brodmann` 空间变换与验证（需 Python 依赖 `SimpleITK`、`numpy`、`scipy`、`matplotlib`）：
 
