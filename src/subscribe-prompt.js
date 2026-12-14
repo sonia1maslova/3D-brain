@@ -128,9 +128,9 @@ export function initSubscribePrompt({
   const input = form.elements.email;
   const submit = form.querySelector('button[type="submit"]');
   const status = bar.querySelector('[role="status"]');
+  const card = bar.querySelector('[data-subscribe-card]');
   const intro = bar.querySelector('[data-subscribe-intro]');
   const points = bar.querySelector('[data-subscribe-points]');
-  const expand = bar.querySelector('[data-subscribe-expand]');
   const dismissButtons = bar.querySelectorAll?.('[data-subscribe-dismiss]')
     ?? [bar.querySelector('[data-subscribe-dismiss]')];
   let subscribedForPage = false;
@@ -153,9 +153,9 @@ export function initSubscribePrompt({
     status.textContent = strings[feedback.key] ?? feedback.customText;
   }
 
-  function open(trigger, stage = 'expanded') {
+  function open(trigger) {
     if (!enabled()) return false;
-    if (bar.dataset) bar.dataset.stage = stage;
+    if (bar.dataset) bar.dataset.stage = 'expanded';
     source = trigger;
     feedback = { key: null, customText: '' };
     refresh();
@@ -177,8 +177,7 @@ export function initSubscribePrompt({
       dialog.addEventListener('close', () => openAuto(trigger), { once: true });
       return false;
     }
-    const showPill = trigger === 'dwell_30s' && expand;
-    return open(trigger, showPill ? 'pill' : 'expanded');
+    return open(trigger);
   }
 
   function openManual(trigger) {
@@ -208,7 +207,8 @@ export function initSubscribePrompt({
       '#mobileMoreMenu:not([hidden])',
     );
     if (overlay) return;
-    if (bar.dataset?.stage === 'pill' && !bar.contains?.(document.activeElement)) {
+    // An unattended dwell offer must leave Escape available to the active selection.
+    if (source === 'dwell_15s' && !bar.contains(document.activeElement)) {
       const selection = document.querySelector(
         '.floating-card:not([hidden]), #reopenCardChip:not([hidden]), .region-row.selected',
       );
@@ -218,11 +218,6 @@ export function initSubscribePrompt({
     dismiss();
   }
 
-  expand?.addEventListener('click', () => {
-    if (bar.hidden) return;
-    if (bar.dataset) bar.dataset.stage = 'expanded';
-    input.focus();
-  });
   for (const button of dismissButtons) button.addEventListener('click', dismiss);
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -243,7 +238,9 @@ export function initSubscribePrompt({
     if (!result.ok) {
       feedback = { key: result.key, customText: result.message };
       refresh();
-      if (expand && !bar.hidden) status.scrollIntoView?.({ block: 'nearest' });
+      if (card && !bar.hidden && bar.scrollHeight > bar.clientHeight) {
+        status.scrollIntoView?.({ block: 'nearest' });
+      }
       return;
     }
     subscribedForPage = true;

@@ -2422,7 +2422,7 @@ const subscribeDwell = createSubscribeDwellController({
     }
     return Boolean(card && drawer && window.innerWidth > 760 && window.innerWidth < 968);
   },
-  onTrigger: () => subscribePrompt.openAuto('dwell_30s'),
+  onTrigger: () => subscribePrompt.openAuto('dwell_15s'),
 });
 subscribeDwell.start();
 

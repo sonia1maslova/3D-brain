@@ -1,6 +1,6 @@
 // Count focused reading time independently of pointer activity or rendering frames.
 export function createSubscribeDwellController({
-  delayMs = 30000,
+  delayMs = 15000,
   calmMs = 1500,
   isEligible = () => true,
   isBusy = () => false,

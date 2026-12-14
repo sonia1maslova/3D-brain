@@ -10,7 +10,7 @@ import {
 } from '../../lib/site-stats.js';
 
 const sourceLabels = {
-  dwell_30s: '停留 30 秒',
+  dwell_15s: '停留 15 秒',
   zotero_download: 'Zotero 下载',
   pwa_install: '应用安装',
   downloads_menu: '下载菜单',
@@ -20,6 +20,19 @@ const sourceLabels = {
   other: '其他',
 };
 export const SUBSCRIPTION_SOURCES = Object.freeze(Object.keys(sourceLabels));
+
+export function normalizeSubscriptionSource(raw) {
+  if (raw === 'dwell_30s') return 'dwell_15s';
+  return SUBSCRIPTION_SOURCES.includes(raw) ? raw : 'other';
+}
+
+function normalizeSourceCounts(raw) {
+  const counts = countsFor(SUBSCRIPTION_SOURCES, raw);
+  // Older issues store both lifetime and daily dwell counts under the previous key.
+  const dwellTotal = counts.dwell_15s + safeCount(raw?.dwell_30s);
+  counts.dwell_15s = Math.min(dwellTotal, Number.MAX_SAFE_INTEGER);
+  return counts;
+}
 
 // Only the ops repository receives aggregates. Never use the visits KV fallback.
 function statsEnvFor(env) {
@@ -33,7 +46,7 @@ function normalizeDay(raw) {
   return {
     subscribed: safeCount(raw?.subscribed),
     unsubscribed: safeCount(raw?.unsubscribed),
-    sources: countsFor(SUBSCRIPTION_SOURCES, raw?.sources),
+    sources: normalizeSourceCounts(raw?.sources),
   };
 }
 
@@ -55,7 +68,7 @@ const subscriptionStatsStore = {
     return {
       total: safeCount(raw?.total),
       unsubscribed: safeCount(raw?.unsubscribed),
-      sources: countsFor(SUBSCRIPTION_SOURCES, raw?.sources),
+      sources: normalizeSourceCounts(raw?.sources),
       days: recentDays(raw?.days, normalizeDay),
     };
   },
@@ -108,7 +121,7 @@ export async function recordSubscriptionStat(
       today.unsubscribed = increment(today.unsubscribed);
       return current;
     }
-    const safeSource = SUBSCRIPTION_SOURCES.includes(source) ? source : 'other';
+    const safeSource = normalizeSubscriptionSource(source);
     current.total = increment(current.total);
     current.sources[safeSource] = increment(current.sources[safeSource]);
     today.subscribed = increment(today.subscribed);

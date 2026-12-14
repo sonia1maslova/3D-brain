@@ -40,18 +40,10 @@
   box-shadow: var(--hud-shadow), inset 0 0 0 0.5px var(--hud-stroke);
 }
 
-#subscribePromptBar[data-stage="pill"] {
-  box-shadow: var(--hud-shadow-sm), inset 0 0 0 0.5px var(--hud-stroke);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   #subscribePromptBar {
     transform-origin: top right;
     animation: mailReveal 180ms cubic-bezier(.22, 1, .36, 1);
-  }
-
-  #subscribePromptBar[data-stage="expanded"] {
-    animation-name: mailExpand;
   }
 
   @media (max-width: 760px) {
@@ -67,15 +59,12 @@
     }
   }
 
-  @keyframes mailExpand {
-    from {
-      opacity: 0.6;
-      transform: scale(0.96);
-      clip-path: inset(0 0 calc(100% - 46px) 0 round 23px);
-    }
-    to {
-      clip-path: inset(0 round 18px);
-    }
+  .subscribe-chevron {
+    transition: transform 130ms var(--feedback-ease);
+  }
+
+  #downloadsSubscribeBtn:hover .subscribe-chevron {
+    transform: translateX(2px);
   }
 }
 
@@ -1606,6 +1595,9 @@ html[data-canvas-tone=dark] {
 .popover-head button,
 .dialog-head button,
 .sidebar-head button,
+#downloadsSubscribeBtn,
+#helpSubscribeBtn,
+.subscribe-snooze-btn,
 .help-app-head button {
   background-color: var(--tactile-bg-color);
   background-image: var(--tactile-bg);
@@ -1640,6 +1632,10 @@ html[data-canvas-tone=dark] {
 .popover-head button:hover:not(:disabled),
 .dialog-head button:hover:not(:disabled),
 .sidebar-head button:hover:not(:disabled),
+#downloadsSubscribeBtn:hover,
+#helpSubscribeBtn:hover,
+.subscribe-snooze-btn:hover,
+.subscribe-close-btn:hover,
 .help-app-head button:hover:not(:disabled) {
   transform: translateY(-0.75px);
   background-image: var(--tactile-bg-hover);
@@ -1668,10 +1664,36 @@ html[data-canvas-tone=dark] {
 .popover-head button:active:not(:disabled),
 .dialog-head button:active:not(:disabled),
 .sidebar-head button:active:not(:disabled),
+#downloadsSubscribeBtn:active,
+#helpSubscribeBtn:active,
+.subscribe-snooze-btn:active,
+.subscribe-close-btn:active,
 .help-app-head button:active:not(:disabled) {
   transform: translateY(1.25px) scale(0.986);
   background-image: var(--tactile-bg-active);
   box-shadow: var(--tactile-shadow-active);
+}
+
+#downloadsSubscribeBtn:hover:not(:active) {
+  background-image: var(--tactile-soft-bg);
+}
+
+.subscribe-close-btn:is(:hover, :active) {
+  background-color: var(--tactile-bg-color);
+}
+
+.subscribe-close-btn,
+#subscribeSubmitBtn {
+  transition:
+    transform 110ms var(--feedback-ease),
+    box-shadow 130ms ease,
+    border-color 130ms ease,
+    background-color 130ms ease;
+}
+
+#subscribeSubmitBtn:active:not(:disabled) {
+  transform: translateY(1.25px) scale(0.986);
+  box-shadow: var(--tactile-primary-shadow-active);
 }
 
 /* 2. Top HUD Refinement */

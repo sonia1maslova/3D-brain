@@ -16,7 +16,9 @@ import { createSubscribeDwellController } from '../src/subscribe-dwell.js';
 import { handleSubscribeRequest } from '../functions/api/subscribe.js';
 import {
   handleSubscribeStatsRequest,
+  normalizeSubscriptionSource,
   recordSubscriptionStat,
+  SUBSCRIPTION_SOURCES,
 } from '../functions/api/subscribe-stats.js';
 import { handleUnsubscribeRequest } from '../functions/api/unsubscribe.js';
 import {
@@ -141,12 +143,25 @@ test('CSV cells quote delimiters and neutralize spreadsheet expressions', () => 
   assert.equal(csvSafeCell('a,"b"'), '"a,""b"""');
 });
 
-test('active dwell subscriptions retain their source in KV', async () => {
-  const kv = createKv();
-  const request = post({ email, source: 'dwell_30s' });
-  const response = await handleSubscribeRequest(request, { SUBSCRIBERS_KV: kv }, assert.fail, now);
-  assert.equal(response.status, 200);
-  assert.equal(JSON.parse(await kv.get(recordKey)).source, 'dwell_30s');
+test('subscription sources preserve allowed keys and normalize old or unknown inputs', () => {
+  for (const source of SUBSCRIPTION_SOURCES) {
+    assert.equal(normalizeSubscriptionSource(source), source);
+  }
+  assert.equal(normalizeSubscriptionSource('dwell_30s'), 'dwell_15s');
+  for (const source of [undefined, null, 'unknown', 'constructor', ['dwell_15s']]) {
+    assert.equal(normalizeSubscriptionSource(source), 'other');
+  }
+});
+
+test('current and cached dwell requests use the same source in KV', async () => {
+  for (const source of ['dwell_15s', 'dwell_30s']) {
+    const kv = createKv();
+    const request = post({ email, source });
+    const env = { SUBSCRIBERS_KV: kv };
+    const response = await handleSubscribeRequest(request, env, assert.fail, now);
+    assert.equal(response.status, 200);
+    assert.equal(JSON.parse(await kv.get(recordKey)).source, 'dwell_15s');
+  }
 });
 
 test('KV upsert normalizes, preserves active tokens and never returns the record', async () => {
@@ -204,7 +219,7 @@ test('feedback settings alone never cause a GitHub request', async () => {
 
 const statsUrl = origin + '/api/subscribe-stats';
 const zeroSources = {
-  dwell_30s: 0,
+  dwell_15s: 0,
   zotero_download: 0,
   pwa_install: 0,
   downloads_menu: 0,
@@ -239,9 +254,26 @@ function createStatsFixture() {
   return { env, calls, issue, github, summary };
 }
 
+test('legacy dwell events and stored daily and lifetime counts merge only once', async () => {
+  const { env, issue, github, summary } = createStatsFixture();
+  await recordSubscriptionStat('subscribe', 'dwell_15s', env, github, now);
+  issue.body = issue.body.replaceAll('dwell_15s', 'dwell_30s');
+  const legacy = await summary();
+  assert.equal(legacy.sources.dwell_15s, 1);
+  assert.equal(legacy.today.sources.dwell_15s, 1);
+  await recordSubscriptionStat('subscribe', 'dwell_30s', env, github, now);
+  await recordSubscriptionStat('subscribe', 'unknown', env, github, now);
+  const stats = await summary();
+  assert.equal(stats.total, 3);
+  assert.deepEqual(stats.sources, { ...zeroSources, dwell_15s: 2, other: 1 });
+  assert.deepEqual(stats.today.sources, stats.sources);
+  assert.match(issue.body, /停留 15 秒：2/);
+  assert.doesNotMatch(issue.body, /dwell_30s/);
+});
+
 test('only anonymous subscription aggregates reach the ops issue and public GET', async () => {
   const { env, calls, issue, github, summary } = createStatsFixture();
-  const request = post({ email, source: 'dwell_30s' });
+  const request = post({ email, source: 'dwell_15s' });
   const ip = '192.0.2.15';
   request.headers.set('CF-Connecting-IP', ip);
   const result = await handleSubscribeRequest(request, env, github, now);
@@ -251,7 +283,7 @@ test('only anonymous subscription aggregates reach the ops issue and public GET'
   assert.equal(issue.state, 'closed');
   assert.match(issue.body, /<!-- 3D_BRAIN_SUBSCRIPTIONS_JSON:/);
   assert.ok(issue.body.includes(now.toISOString()));
-  const sources = { ...zeroSources, dwell_30s: 1 };
+  const sources = { ...zeroSources, dwell_15s: 1 };
   const stats = await summary();
   assert.deepEqual(stats, {
     ok: true,
@@ -897,17 +929,17 @@ function createDwellFixture(options = {}) {
   };
 }
 
-test('dwell counts 20s of reading plus 10s after a minute in the background', () => {
+test('dwell counts 10s of reading plus 5s after a minute in the background', () => {
   const dwell = createDwellFixture();
-  dwell.advance(20000);
+  dwell.advance(10000);
   dwell.visibility('hidden');
   dwell.advance(60000);
-  assert.equal(dwell.controller.getState().elapsedMs, 20000);
+  assert.equal(dwell.controller.getState().elapsedMs, 10000);
   dwell.visibility('visible');
-  dwell.advance(9999);
+  dwell.advance(4999);
   assert.deepEqual(dwell.triggers, []);
   dwell.advance(1);
-  assert.deepEqual(dwell.triggers, [90000]);
+  assert.deepEqual(dwell.triggers, [75000]);
   dwell.activity('blur');
   dwell.activity('focus');
   dwell.visibility('visible');
@@ -916,26 +948,26 @@ test('dwell counts 20s of reading plus 10s after a minute in the background', ()
   assert.equal(dwell.controller.getState().phase, 'triggered');
   assert.equal(dwell.listenerCount('pointerdown'), 0);
   assert.equal(dwell.hasTimer(), false);
-  assert.deepEqual(dwell.triggers, [90000]);
+  assert.deepEqual(dwell.triggers, [75000]);
 });
 
 test('window blur pauses dwell, clears lost pointers and requires focus to resume', () => {
   const dwell = createDwellFixture();
-  dwell.advance(15000);
+  dwell.advance(10000);
   dwell.activity('pointerdown');
   dwell.activity('blur');
   dwell.visibility('visible');
   dwell.advance(30000);
   assert.equal(dwell.controller.getState().activePointers, 0);
-  assert.equal(dwell.controller.getState().elapsedMs, 15000);
+  assert.equal(dwell.controller.getState().elapsedMs, 10000);
   dwell.activity('focus');
-  dwell.advance(15000);
-  assert.deepEqual(dwell.triggers, [60000]);
+  dwell.advance(5000);
+  assert.deepEqual(dwell.triggers, [45000]);
 });
 
 test('dwell waits for all drag pointers and 1.5 seconds of calm after the last action', () => {
   const dwell = createDwellFixture();
-  dwell.advance(29000);
+  dwell.advance(14000);
   dwell.activity('pointerdown', 1);
   dwell.activity('pointerdown', 2);
   dwell.advance(3000);
@@ -951,21 +983,21 @@ test('dwell waits for all drag pointers and 1.5 seconds of calm after the last a
   dwell.advance(1499);
   assert.deepEqual(dwell.triggers, []);
   dwell.advance(1);
-  assert.deepEqual(dwell.triggers, [38300]);
+  assert.deepEqual(dwell.triggers, [23300]);
 });
 
 test('a busy overlay delays the invitation until it closes without further input', () => {
   let busy = true;
   const dwell = createDwellFixture({ isBusy: () => busy });
-  dwell.advance(35000);
+  dwell.advance(20000);
   assert.deepEqual(dwell.triggers, []);
   busy = false;
   dwell.advance(500);
-  assert.deepEqual(dwell.triggers, [35500]);
+  assert.deepEqual(dwell.triggers, [20500]);
 });
 
 test('manual or download cancellation stops both counting and pending timers permanently', () => {
-  for (const elapsed of [15000, 31000]) {
+  for (const elapsed of [10000, 16000]) {
     let busy = true;
     const dwell = createDwellFixture({ isBusy: () => busy });
     dwell.advance(elapsed);
@@ -1039,13 +1071,9 @@ test('all five subscription button presets meet AA on light and AAA on dark', as
   }
 });
 
-test('dark download link has AA contrast across all accent presets', async () => {
-  const css = await readFile('src/styles.css', 'utf8');
-  assert.match(css, /body\[data-theme="dark"\] #downloadsSubscribeBtn,/);
-  const darkRule = css.split('html[data-canvas-tone="dark"] #downloadsSubscribeBtn')[1];
-  assert.match(darkRule, /^\s*\{\s*color:\s*var\(--accent-dark-ink\)/);
-  // Use the brightest possible backdrop under the translucent dark menu.
-  const background = [24, 30, 36].map(channel => channel * 0.88 + 255 * 0.12);
+test('envelope icons retain 4.5:1 contrast on the dark button across all accents', () => {
+  // The lightest stop of the dark porcelain gradient is 14% white over #262e38.
+  const background = [38, 46, 56].map(channel => channel * 0.86 + 255 * 0.14);
   for (const preset of Object.values(ACCENT_PRESETS)) {
     const color = preset.darkInk.slice(1).match(/../g).map(hex => parseInt(hex, 16));
     const ratio = (relativeLuminance(color) + 0.05) / (relativeLuminance(background) + 0.05);
@@ -1104,12 +1132,14 @@ test('prompt clears the compass and mobile sheets', { skip: !browserPath }, asyn
   }
 });
 
-async function openPromptPage(t) {
+async function openPromptPage(t, options = {}) {
   const browser = await chromium.launch({ executablePath: browserPath, headless: true });
   t.after(() => browser.close());
-  const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true });
+  const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true, ...options });
   const template = await readFile('templates/app.html', 'utf8');
   const bar = template.match(/<aside id="subscribePromptBar"[\s\S]*?<\/aside>/)[0];
+  const downloads = template.match(/<div id="downloadsMenu"[\s\S]*?\n<\/div>/)[0];
+  const help = template.match(/<dialog id="helpDialog"[\s\S]*?<\/dialog>/)[0];
   const html = `<!doctype html>
     <meta charset="utf-8">
     <div class="spatial-app">
@@ -1120,6 +1150,8 @@ async function openPromptPage(t) {
       <div id="mobileMoreMenu" hidden></div>
       <button id="originalFocus">Canvas controls</button>
     </div>
+    ${downloads}
+    ${help}
     ${bar}`;
   await page.route('**/*', route => route.abort());
   await page.route(origin + '/', route => route.fulfill({ contentType: 'text/html', body: html }));
@@ -1153,26 +1185,124 @@ async function openPromptPage(t) {
   return page;
 }
 
-test('pill respects focus, overlay priority, cooldown and manual entry', {
+function inspectButton(button) {
+  for (const animation of button.getAnimations({ subtree: true })) animation.finish();
+  const style = getComputedStyle(button);
+  const matrix = new DOMMatrixReadOnly(style.transform);
+  const chevron = button.querySelector('.subscribe-chevron');
+  const envelope = button.querySelector('.subscribe-envelope');
+  return {
+    border: style.borderTopWidth,
+    borderColor: style.borderTopColor,
+    radius: style.borderRadius,
+    background: style.backgroundColor,
+    gradient: style.backgroundImage,
+    shadow: style.boxShadow,
+    offset: matrix.m42,
+    scale: matrix.a,
+    chevronOffset: chevron ? new DOMMatrixReadOnly(getComputedStyle(chevron).transform).m41 : 0,
+    envelopeColor: envelope ? getComputedStyle(envelope).color : null,
+    iconWidths: [...button.querySelectorAll('svg')].map(icon => icon.getBoundingClientRect().width),
+    overflow: button.scrollWidth - button.clientWidth,
+  };
+}
+
+async function checkButtonFeedback(page, button, { isDownload = false } = {}) {
+  await page.mouse.move(0, 0);
+  const rest = await button.evaluate(inspectButton);
+  assert.equal(rest.border, '1px');
+  assert.notEqual(rest.borderColor, 'rgba(0, 0, 0, 0)');
+  assert.notEqual(rest.background, 'rgba(0, 0, 0, 0)');
+  assert.match(rest.gradient, /linear-gradient/);
+  assert.notEqual(rest.shadow, 'none');
+  assert.equal(rest.overflow, 0);
+  assert.equal(rest.radius, isDownload ? '10px' : '999px');
+  await button.hover();
+  const hover = await button.evaluate(inspectButton);
+  assert.equal(hover.offset, -0.75);
+  assert.notEqual(hover.borderColor, rest.borderColor);
+  assert.notEqual(hover.shadow, rest.shadow);
+  if (isDownload) assert.equal(hover.chevronOffset, 2);
+  await page.mouse.down();
+  const press = await button.evaluate(inspectButton);
+  assert.equal(press.offset, 1.25);
+  assert.equal(press.scale, 0.986);
+  assert.notEqual(press.shadow, hover.shadow);
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  return rest;
+}
+
+test('both manual entries keep their icons and porcelain feedback after language changes', {
+  skip: !browserPath,
+}, async t => {
+  const page = await openPromptPage(t, { hasTouch: false, reducedMotion: 'no-preference' });
+  const downloads = page.locator('#downloadsMenu');
+  const help = page.locator('#helpDialog');
+  const downloadButton = downloads.locator('#downloadsSubscribeBtn');
+  const helpButton = help.locator('#helpSubscribeBtn');
+  // In the full app the toolbar anchor sets the popover position on opening.
+  await downloads.evaluate(menu => {
+    menu.style.top = '68px';
+    menu.style.right = '18px';
+  });
+  for (const button of [downloadButton, helpButton]) {
+    assert.equal(await button.getAttribute('data-i18n'), null);
+    assert.ok(await button.evaluate(element => element.hidden));
+    await button.evaluate(element => {
+      element.hidden = false;
+    });
+  }
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(tone => {
+      document.documentElement.dataset.canvasTone = tone;
+    }, theme);
+    const iconColor = theme === 'dark' ? 'rgb(158, 192, 255)' : 'rgb(36, 77, 199)';
+    for (const language of ['zh', 'en', 'zh']) {
+      await page.evaluate(lang => window.translatePrompt(lang), language);
+      const strings = MAIL_STRINGS[language];
+      await downloads.evaluate(menu => menu.showPopover());
+      assert.equal(await downloadButton.locator('strong').innerText(), strings.subscribeMenu);
+      const description = downloadButton.locator('.download-menu-desc');
+      assert.equal(await description.innerText(), strings.subscribeMenuDesc);
+      const row = await checkButtonFeedback(page, downloadButton, { isDownload: true });
+      assert.deepEqual(row.iconWidths, [20, 16]);
+      assert.equal(row.envelopeColor, iconColor);
+      await downloads.evaluate(menu => menu.hidePopover());
+      await help.evaluate(dialog => dialog.showModal());
+      assert.equal(await helpButton.locator('span').innerText(), strings.subscribeHelp);
+      const pill = await checkButtonFeedback(page, helpButton);
+      assert.deepEqual(pill.iconWidths, [14]);
+      assert.equal(pill.envelopeColor, iconColor);
+      assert.equal(pill.background, row.background);
+      await help.evaluate(dialog => dialog.close());
+    }
+    await page.evaluate(() => window.mailPrompt.openManual('help_dialog'));
+    await checkButtonFeedback(page, page.locator('.subscribe-snooze-btn'));
+    await page.locator('.subscribe-snooze-btn').click();
+    assert.ok(await page.locator('#subscribePromptBar').isHidden());
+  }
+});
+
+test('dwell opens the form directly and respects focus, overlay priority and cooldown', {
   skip: !browserPath,
 }, async t => {
   const page = await openPromptPage(t);
   await page.clock.setFixedTime(now);
   const bar = page.locator('#subscribePromptBar');
-  const openDwell = () => page.evaluate(() => window.mailPrompt.openAuto('dwell_30s'));
+  const openDwell = () => page.evaluate(() => window.mailPrompt.openAuto('dwell_15s'));
   assert.equal(await openDwell(), true);
-  assert.equal(await bar.getAttribute('data-stage'), 'pill');
+  assert.equal(await bar.getAttribute('data-stage'), 'expanded');
+  assert.ok(await bar.locator('#subscribeEmailInput').isVisible());
+  assert.ok(await bar.locator('[data-subscribe-points]').isVisible());
   assert.equal(await page.evaluate(() => document.activeElement.id), 'originalFocus');
   await page.locator('.floating-card').evaluate(card => {
     card.hidden = false;
   });
   await page.keyboard.press('Escape');
   assert.ok(await bar.isVisible());
-  await page.locator('[data-subscribe-expand]').click();
-  assert.equal(await bar.getAttribute('data-stage'), 'expanded');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'subscribeEmailInput');
-  assert.ok(await bar.locator('[data-subscribe-points]').isVisible());
   await page.evaluate(() => {
+    document.querySelector('.floating-card').hidden = true;
     document.querySelector('#mobileMoreMenu').hidden = false;
   });
   await page.keyboard.press('Escape');
@@ -1186,7 +1316,7 @@ test('pill respects focus, overlay priority, cooldown and manual entry', {
   assert.equal(await openDwell(), false);
   await page.clock.setFixedTime(now.getTime() + SNOOZE_DURATION_MS);
   assert.equal(await openDwell(), true);
-  await bar.locator('.subscribe-pill-close').click();
+  await bar.locator('.subscribe-close-btn').click();
   await page.clock.setFixedTime(now.getTime() + 2 * SNOOZE_DURATION_MS);
   assert.equal(await openDwell(), false);
   assert.equal(await page.evaluate(() => window.mailPrompt.openManual('help_dialog')), true);
@@ -1196,7 +1326,7 @@ test('pill respects focus, overlay priority, cooldown and manual entry', {
   assert.ok(await bar.isHidden());
 });
 
-test('submitting the expanded pill preserves its source and suppresses future auto offers', {
+test('submitting the dwell form preserves its source and suppresses future auto offers', {
   skip: !browserPath,
 }, async t => {
   const page = await openPromptPage(t);
@@ -1205,12 +1335,11 @@ test('submitting the expanded pill preserves its source and suppresses future au
     payload = route.request().postDataJSON();
     return route.fulfill({ json: { ok: true, subscribed: true } });
   });
-  await page.evaluate(() => window.mailPrompt.openAuto('dwell_30s'));
-  await page.locator('[data-subscribe-expand]').click();
+  await page.evaluate(() => window.mailPrompt.openAuto('dwell_15s'));
   await page.locator('#subscribeEmailInput').fill(email);
   await page.locator('#subscribeSubmitBtn').click();
   await page.locator('#subscribePromptBar').waitFor({ state: 'hidden' });
-  assert.equal(payload.source, 'dwell_30s');
+  assert.equal(payload.source, 'dwell_15s');
   assert.equal(await page.evaluate(() => window.toastMessage), MAIL_STRINGS.zh.subscribeSuccess);
   const flag = await page.evaluate(() => localStorage.getItem('3d-brain-mail-subscribed-v1'));
   assert.equal(flag, '1');
@@ -1268,78 +1397,71 @@ function inspectPromptLayout() {
     const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
     if (button.contains(hit)) hitTargets.push(button.id || button.className);
   }
-  const closeSelector = bar.dataset.stage === 'pill'
-    ? '.subscribe-pill-close'
-    : '.subscribe-close-btn';
-  const closeBox = bar.querySelector(closeSelector).getBoundingClientRect();
+  const closeBox = bar.querySelector('.subscribe-close-btn').getBoundingClientRect();
+  const foot = bar.querySelector('.subscribe-foot');
   return {
     top: rect.top,
     right: rect.right,
     bottom: rect.bottom,
     left: rect.left,
     overflow: bar.scrollWidth - bar.clientWidth,
+    footOverflow: foot.scrollWidth - foot.clientWidth,
     closeSize: Math.min(closeBox.width, closeBox.height),
     collisions,
     hitTargets,
   };
 }
 
-test('both stages clear the HUD and receive taps with Chinese and English errors', {
+function showPromptWithSheet({ selector, error }) {
+  const card = document.querySelector('.floating-card');
+  card.style.height = innerHeight < 420 ? '38dvh' : '60dvh';
+  if (innerHeight >= 720) card.style.height = '76dvh';
+  const panels = document.querySelectorAll('.floating-card, .floating-drawer, #networkDockStrip');
+  for (const panel of panels) panel.hidden = !panel.matches(selector);
+  document.querySelector('#subscribeStatus').textContent = error;
+  document.querySelector('#subscribePromptBar').scrollTop = 0;
+}
+
+test('direct card clears the HUD and accepts taps in both languages with and without errors', {
   skip: !browserPath,
 }, async t => {
   const page = await openPromptPage(t);
   const viewports = [[1280, 720], [1024, 768], [390, 844], [320, 568], [640, 360]];
-  const bar = page.locator('#subscribePromptBar');
-  await page.evaluate(() => window.mailPrompt.openAuto('dwell_30s'));
+  const snooze = page.locator('.subscribe-snooze-btn');
+  await page.evaluate(() => window.mailPrompt.openAuto('dwell_15s'));
   for (const [width, height] of viewports) {
     await page.setViewportSize({ width, height });
+    const sheets = ['none', '.floating-card', '.floating-drawer', '#networkDockStrip'];
+    if (width > 760) sheets.push('.floating-card, .floating-drawer');
     for (const language of ['zh', 'en']) {
       await page.evaluate(lang => window.translatePrompt(lang), language);
-      for (const sheet of ['none', '.floating-card', '.floating-drawer', '#networkDockStrip']) {
-        const baseline = await page.evaluate(selector => {
-          const bar = document.querySelector('#subscribePromptBar');
-          bar.hidden = true;
-          const card = document.querySelector('.floating-card');
-          card.style.height = innerHeight < 420 ? '38dvh' : '60dvh';
-          if (innerHeight >= 720) card.style.height = '76dvh';
-          const panels = document.querySelectorAll(
-            '.floating-card, .floating-drawer, #networkDockStrip',
-          );
-          for (const panel of panels) panel.hidden = !panel.matches(selector);
-          const height = card.getBoundingClientRect().height;
-          bar.dataset.stage = 'pill';
-          bar.hidden = false;
-          bar.scrollTop = 0;
-          return height;
-        }, sheet);
-        const context = [width, height, language, sheet].join(' ');
-        const cardHeight = await page.locator('.floating-card').evaluate(
-          card => card.getBoundingClientRect().height,
-        );
-        assert.equal(cardHeight, baseline, context);
-        for (const stage of ['pill', 'expanded']) {
-          if (stage === 'expanded') {
-            await bar.locator('[data-subscribe-expand]').click();
-            await page.evaluate(error => {
-              document.querySelector('#subscribeStatus').textContent = error;
-              document.querySelector('#subscribePromptBar').scrollTop = 0;
-            }, MAIL_STRINGS[language].subscribeUnavailable);
-          }
-          assert.equal(await bar.getAttribute('data-stage'), stage);
+      const label = language === 'en' ? 'No, thanks' : '不用了，谢谢';
+      assert.equal(await snooze.textContent(), label);
+      assert.ok(await snooze.isVisible());
+      for (const selector of sheets) {
+        for (const error of ['', MAIL_STRINGS[language].subscribeUnavailable]) {
+          await page.evaluate(showPromptWithSheet, { selector, error });
           const layout = await page.evaluate(inspectPromptLayout);
-          const detail = context + ' ' + stage + ' ' + JSON.stringify(layout);
+          const context = [width, height, language, selector, error].join(' ');
+          const detail = context + ' ' + JSON.stringify(layout);
           assert.ok(layout.top >= 64 && layout.bottom <= height, detail);
           assert.ok(layout.left >= 0 && layout.right <= width, detail);
-          assert.ok(layout.closeSize >= 40 && layout.overflow === 0, detail);
-          assert.deepEqual(layout.collisions, [], detail);
-          if (stage === 'pill') {
-            assert.ok(layout.hitTargets.includes('subscribe-pill-trigger'), detail);
-            assert.ok(layout.hitTargets.includes('subscribe-pill-close'), detail);
-          } else {
-            assert.ok(layout.hitTargets.includes('subscribe-close-btn'), detail);
-            assert.ok(layout.hitTargets.includes('subscribeEmailInput'), detail);
-            assert.ok(layout.hitTargets.includes('subscribeSubmitBtn'), detail);
+          if (width > 760) {
+            assert.equal(layout.top, width > 1160 ? 68 : 106, detail);
+            const inset = selector.includes('.floating-drawer') ? 332 : 18;
+            assert.equal(layout.right, width - inset, detail);
           }
+          assert.ok(layout.closeSize >= 40, detail);
+          assert.equal(layout.overflow, 0, detail);
+          assert.equal(layout.footOverflow, 0, detail);
+          assert.deepEqual(layout.collisions, [], detail);
+          assert.ok(layout.hitTargets.includes('subscribe-close-btn'), detail);
+          assert.ok(layout.hitTargets.includes('subscribeEmailInput'), detail);
+          assert.ok(layout.hitTargets.includes('subscribeSubmitBtn'), detail);
+          // Short landscape sheets intentionally keep the footer inside the scrollable card.
+          await snooze.scrollIntoViewIfNeeded();
+          const footer = await page.evaluate(inspectPromptLayout);
+          assert.ok(footer.hitTargets.includes('subscribe-snooze-btn'), detail);
         }
       }
     }

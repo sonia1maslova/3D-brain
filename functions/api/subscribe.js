@@ -9,9 +9,7 @@ import {
   subscriberStorage,
   timingSafeTokenEqual,
 } from '../../lib/subscribers.js';
-import { recordSubscriptionStat, SUBSCRIPTION_SOURCES } from './subscribe-stats.js';
-
-const sources = new Set(SUBSCRIPTION_SOURCES);
+import { normalizeSubscriptionSource, recordSubscriptionStat } from './subscribe-stats.js';
 
 async function handlePost(request, env, fetchImpl, now, waitUntil) {
   const contentType = request.headers.get('content-type') ?? '';
@@ -34,7 +32,7 @@ async function handlePost(request, env, fetchImpl, now, waitUntil) {
 
   const email = normalizeEmail(payload.email);
   if (!email) return jsonResponse({ ok: false, error: '请输入有效的邮箱地址。' }, 400);
-  const source = sources.has(payload.source) ? payload.source : 'other';
+  const source = normalizeSubscriptionSource(payload.source);
   const lang = payload.lang === 'en' ? 'en' : 'zh';
   const storage = subscriberStorage(env, fetchImpl);
   const result = await subscribe(storage, { email, source, lang }, now);
