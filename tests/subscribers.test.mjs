@@ -218,7 +218,7 @@ function createStatsFixture() {
   const env = {
     SUBSCRIBERS_KV: createKv(),
     VISITS_KV: createKv(),
-    FEEDBACK_GITHUB_REPO: 'example/3D-brain-ops',
+    FEEDBACK_GITHUB_REPO: 'example/private-repo',
     FEEDBACK_GITHUB_TOKEN: 'test-only-ops-token',
   };
   const calls = [];
@@ -266,7 +266,7 @@ test('only anonymous subscription aggregates reach the ops issue and public GET'
   for (const value of [email, record.emailHash, record.unsubToken, ip]) {
     assert.ok(!serialized.includes(value));
   }
-  const issues = 'https://api.github.com/repos/example/3D-brain-ops/issues';
+  const issues = 'https://api.github.com/repos/example/private-repo/issues';
   assert.ok(calls.every(call => call.url.startsWith(issues)));
   assert.ok(calls.every(call => call.headers.Authorization === 'Bearer test-only-ops-token'));
   assert.deepEqual(calls.map(call => call.method), ['GET', 'GET', 'POST', 'PATCH', 'GET']);
