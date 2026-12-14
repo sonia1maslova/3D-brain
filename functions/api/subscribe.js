@@ -11,6 +11,7 @@ import {
 } from '../../lib/subscribers.js';
 
 const sources = new Set([
+  'dwell_30s',
   'zotero_download',
   'pwa_install',
   'downloads_menu',

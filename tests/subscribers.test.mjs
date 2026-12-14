@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDecipheriv, createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
+import { getEventListeners } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -11,6 +12,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { ACCENT_PRESETS } from '../src/accent-theme.js';
 import { MAIL_STRINGS } from '../src/i18n.js';
+import { createSubscribeDwellController } from '../src/subscribe-dwell.js';
 import { handleSubscribeRequest } from '../functions/api/subscribe.js';
 import { handleUnsubscribeRequest } from '../functions/api/unsubscribe.js';
 import {
@@ -28,6 +30,8 @@ import {
   initSubscribePrompt,
   markDismissed,
   markSubscribed,
+  recordPromptDismiss,
+  SNOOZE_DURATION_MS,
   submitEmailSubscription,
   validateEmailClient,
 } from '../src/subscribe-prompt.js';
@@ -129,6 +133,14 @@ test('CSV cells quote delimiters and neutralize spreadsheet expressions', () => 
     assert.equal(csvSafeCell(value), `"'${value}"`);
   }
   assert.equal(csvSafeCell('a,"b"'), '"a,""b"""');
+});
+
+test('active dwell subscriptions retain their source in KV', async () => {
+  const kv = createKv();
+  const request = post({ email, source: 'dwell_30s' });
+  const response = await handleSubscribeRequest(request, { SUBSCRIBERS_KV: kv }, assert.fail, now);
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(await kv.get(recordKey)).source, 'dwell_30s');
 });
 
 test('KV upsert normalizes, preserves active tokens and never returns the record', async () => {
@@ -594,6 +606,170 @@ test('browser flags persist without an email and tolerate restricted storage', (
   assert.deepEqual(getSubscribeState(restricted), { subscribed: false, dismissed: false });
 });
 
+test('first dismissal expires after exactly 30 days and second dismissal is permanent', () => {
+  const items = new Map();
+  const storage = {
+    getItem: key => items.get(key),
+    setItem: (key, value) => items.set(key, value),
+  };
+  const start = now.getTime();
+  const expiry = start + 30 * 86400000;
+  recordPromptDismiss(storage, start);
+  assert.equal(items.get('3d-brain-mail-snooze-until-v1'), String(expiry));
+  assert.equal(items.get('3d-brain-mail-dismiss-count-v1'), '1');
+  assert.deepEqual(getSubscribeState(storage, expiry - 1), {
+    subscribed: false,
+    dismissed: false,
+    snoozed: true,
+    snoozeUntil: expiry,
+    dismissCount: 1,
+  });
+  assert.equal(getSubscribeState(storage, expiry).snoozed, false);
+  recordPromptDismiss(storage, expiry);
+  assert.equal(items.get('3d-brain-mail-dismissed-v1'), '1');
+  assert.equal(getSubscribeState(storage, expiry + SNOOZE_DURATION_MS).dismissed, true);
+  assert.equal(getSubscribeState(storage, expiry).dismissCount, 2);
+});
+
+function createDwellFixture(options = {}) {
+  const windowObj = new EventTarget();
+  const documentObj = new EventTarget();
+  documentObj.visibilityState = 'visible';
+  let clock = 0;
+  let pendingTimer = null;
+  const triggers = [];
+  const controller = createSubscribeDwellController({
+    windowObj,
+    documentObj,
+    now: () => clock,
+    setTimeoutFn(callback, delay) {
+      assert.equal(pendingTimer, null, 'only one timer should be scheduled');
+      pendingTimer = { callback, due: clock + delay };
+      return pendingTimer;
+    },
+    clearTimeoutFn(timer) {
+      if (timer === pendingTimer) pendingTimer = null;
+    },
+    onTrigger() {
+      triggers.push(clock);
+      return true;
+    },
+    ...options,
+  });
+  function advance(milliseconds) {
+    const end = clock + milliseconds;
+    while (pendingTimer && pendingTimer.due <= end) {
+      const { callback, due } = pendingTimer;
+      pendingTimer = null;
+      clock = due;
+      callback();
+    }
+    clock = end;
+  }
+  function visibility(state) {
+    documentObj.visibilityState = state;
+    documentObj.dispatchEvent(new Event('visibilitychange'));
+  }
+  function activity(type, pointerId = 1) {
+    windowObj.dispatchEvent(Object.assign(new Event(type), { pointerId }));
+  }
+  controller.start();
+  return {
+    controller,
+    triggers,
+    advance,
+    visibility,
+    activity,
+    hasTimer: () => !!pendingTimer,
+    listenerCount: type => getEventListeners(windowObj, type).length,
+  };
+}
+
+test('dwell counts 20s of reading plus 10s after a minute in the background', () => {
+  const dwell = createDwellFixture();
+  dwell.advance(20000);
+  dwell.visibility('hidden');
+  dwell.advance(60000);
+  assert.equal(dwell.controller.getState().elapsedMs, 20000);
+  dwell.visibility('visible');
+  dwell.advance(9999);
+  assert.deepEqual(dwell.triggers, []);
+  dwell.advance(1);
+  assert.deepEqual(dwell.triggers, [90000]);
+  dwell.activity('blur');
+  dwell.activity('focus');
+  dwell.visibility('visible');
+  dwell.controller.start();
+  dwell.advance(60000);
+  assert.equal(dwell.controller.getState().phase, 'triggered');
+  assert.equal(dwell.listenerCount('pointerdown'), 0);
+  assert.equal(dwell.hasTimer(), false);
+  assert.deepEqual(dwell.triggers, [90000]);
+});
+
+test('window blur pauses dwell, clears lost pointers and requires focus to resume', () => {
+  const dwell = createDwellFixture();
+  dwell.advance(15000);
+  dwell.activity('pointerdown');
+  dwell.activity('blur');
+  dwell.visibility('visible');
+  dwell.advance(30000);
+  assert.equal(dwell.controller.getState().activePointers, 0);
+  assert.equal(dwell.controller.getState().elapsedMs, 15000);
+  dwell.activity('focus');
+  dwell.advance(15000);
+  assert.deepEqual(dwell.triggers, [60000]);
+});
+
+test('dwell waits for all drag pointers and 1.5 seconds of calm after the last action', () => {
+  const dwell = createDwellFixture();
+  dwell.advance(29000);
+  dwell.activity('pointerdown', 1);
+  dwell.activity('pointerdown', 2);
+  dwell.advance(3000);
+  dwell.activity('pointercancel', 2);
+  dwell.advance(2000);
+  assert.equal(dwell.controller.getState().phase, 'pending');
+  assert.equal(dwell.controller.getState().activePointers, 1);
+  dwell.activity('pointerup', 1);
+  dwell.advance(1400);
+  dwell.activity('wheel');
+  dwell.advance(1400);
+  dwell.activity('keydown');
+  dwell.advance(1499);
+  assert.deepEqual(dwell.triggers, []);
+  dwell.advance(1);
+  assert.deepEqual(dwell.triggers, [38300]);
+});
+
+test('a busy overlay delays the invitation until it closes without further input', () => {
+  let busy = true;
+  const dwell = createDwellFixture({ isBusy: () => busy });
+  dwell.advance(35000);
+  assert.deepEqual(dwell.triggers, []);
+  busy = false;
+  dwell.advance(500);
+  assert.deepEqual(dwell.triggers, [35500]);
+});
+
+test('manual or download cancellation stops both counting and pending timers permanently', () => {
+  for (const elapsed of [15000, 31000]) {
+    let busy = true;
+    const dwell = createDwellFixture({ isBusy: () => busy });
+    dwell.advance(elapsed);
+    dwell.controller.cancel();
+    busy = false;
+    dwell.controller.start();
+    dwell.visibility('visible');
+    dwell.activity('focus');
+    dwell.advance(90000);
+    assert.equal(dwell.hasTimer(), false);
+    assert.equal(dwell.listenerCount('wheel'), 0);
+    assert.deepEqual(dwell.triggers, []);
+    assert.equal(dwell.controller.getState().phase, 'cancelled');
+  }
+});
+
 test('submission sends only the expected fields and reports localized errors', async () => {
   const result = await submitEmailSubscription({
     email: email.toUpperCase(),
@@ -632,6 +808,24 @@ function relativeLuminance(channels) {
   });
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
+
+test('all five subscription button presets meet AA on light and AAA on dark', async () => {
+  const css = await readFile('src/styles.css', 'utf8');
+  const lightRule = css.split('#subscribeSubmitBtn {')[1];
+  assert.match(lightRule, /background: var\(--accent-ink\);\s*color: #ffffff/);
+  const darkRule = css.split('html[data-canvas-tone="dark"] #subscribeSubmitBtn')[1];
+  assert.match(darkRule, /^\s*\{\s*background: var\(--accent-dark-ink\);\s*color: #151a1d/);
+  function luminance(hex) {
+    return relativeLuminance(hex.slice(1).match(/../g).map(pair => parseInt(pair, 16)));
+  }
+  assert.equal(Object.keys(ACCENT_PRESETS).length, 5);
+  for (const preset of Object.values(ACCENT_PRESETS)) {
+    const light = (luminance('#ffffff') + 0.05) / (luminance(preset.ink) + 0.05);
+    const dark = (luminance(preset.darkInk) + 0.05) / (luminance('#151a1d') + 0.05);
+    assert.ok(light >= 4.5, preset.id + ' light contrast ' + light);
+    assert.ok(dark >= 7, preset.id + ' dark contrast ' + dark);
+  }
+});
 
 test('dark download link has AA contrast across all accent presets', async () => {
   const css = await readFile('src/styles.css', 'utf8');
@@ -693,6 +887,248 @@ test('prompt clears the compass and mobile sheets', { skip: !browserPath }, asyn
         const clear = prompt.x + prompt.width <= box.x || prompt.x >= box.x + box.width
           || prompt.y + prompt.height <= box.y || prompt.y >= box.y + box.height;
         assert.ok(clear, width + 'px ' + hud + ' ' + JSON.stringify({ prompt, box }));
+      }
+    }
+  }
+});
+
+async function openPromptPage(t) {
+  const browser = await chromium.launch({ executablePath: browserPath, headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: 'reduce', hasTouch: true });
+  const template = await readFile('templates/app.html', 'utf8');
+  const bar = template.match(/<aside id="subscribePromptBar"[\s\S]*?<\/aside>/)[0];
+  const html = `<!doctype html>
+    <meta charset="utf-8">
+    <div class="spatial-app">
+      <div class="orientation-gizmo"></div>
+      <aside class="floating-card" data-expanded="true" hidden></aside>
+      <aside class="inspector floating-drawer" hidden></aside>
+      <div id="networkDockStrip" hidden></div>
+      <div id="mobileMoreMenu" hidden></div>
+      <button id="originalFocus">Canvas controls</button>
+    </div>
+    ${bar}`;
+  await page.route('**/*', route => route.abort());
+  await page.route(origin + '/', route => route.fulfill({ contentType: 'text/html', body: html }));
+  for (const path of ['src/i18n.js', 'src/subscribe-prompt.js', 'lib/subscribers.js']) {
+    await page.route(origin + '/' + path, route => route.fulfill({
+      contentType: 'text/javascript',
+      path,
+    }));
+  }
+  await page.goto(origin);
+  await page.addStyleTag({ path: 'src/styles.css' });
+  await page.addStyleTag({ path: 'src/taste-workbench.css' });
+  await page.evaluate(async () => {
+    const { initSubscribePrompt } = await import('/src/subscribe-prompt.js');
+    const { applyStaticI18n } = await import('/src/i18n.js');
+    const bar = document.querySelector('#subscribePromptBar');
+    window.mailPrompt = initSubscribePrompt({
+      bar,
+      getLanguage: () => document.documentElement.lang === 'en' ? 'en' : 'zh',
+      onToast: message => {
+        window.toastMessage = message;
+      },
+    });
+    window.translatePrompt = language => {
+      applyStaticI18n(document, language);
+      window.mailPrompt.refresh();
+    };
+    window.translatePrompt('zh');
+    document.querySelector('#originalFocus').focus();
+  });
+  return page;
+}
+
+test('pill respects focus, overlay priority, cooldown and manual entry', {
+  skip: !browserPath,
+}, async t => {
+  const page = await openPromptPage(t);
+  await page.clock.setFixedTime(now);
+  const bar = page.locator('#subscribePromptBar');
+  const openDwell = () => page.evaluate(() => window.mailPrompt.openAuto('dwell_30s'));
+  assert.equal(await openDwell(), true);
+  assert.equal(await bar.getAttribute('data-stage'), 'pill');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'originalFocus');
+  await page.locator('.floating-card').evaluate(card => {
+    card.hidden = false;
+  });
+  await page.keyboard.press('Escape');
+  assert.ok(await bar.isVisible());
+  await page.locator('[data-subscribe-expand]').click();
+  assert.equal(await bar.getAttribute('data-stage'), 'expanded');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'subscribeEmailInput');
+  assert.ok(await bar.locator('[data-subscribe-points]').isVisible());
+  await page.evaluate(() => {
+    document.querySelector('#mobileMoreMenu').hidden = false;
+  });
+  await page.keyboard.press('Escape');
+  assert.ok(await bar.isVisible());
+  await page.evaluate(() => {
+    document.querySelector('#mobileMoreMenu').hidden = true;
+  });
+  await page.keyboard.press('Escape');
+  assert.ok(await bar.isHidden());
+  await page.clock.setFixedTime(now.getTime() + SNOOZE_DURATION_MS - 1);
+  assert.equal(await openDwell(), false);
+  await page.clock.setFixedTime(now.getTime() + SNOOZE_DURATION_MS);
+  assert.equal(await openDwell(), true);
+  await bar.locator('.subscribe-pill-close').click();
+  await page.clock.setFixedTime(now.getTime() + 2 * SNOOZE_DURATION_MS);
+  assert.equal(await openDwell(), false);
+  assert.equal(await page.evaluate(() => window.mailPrompt.openManual('help_dialog')), true);
+  assert.equal(await bar.getAttribute('data-stage'), 'expanded');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'subscribeEmailInput');
+  await bar.locator('.subscribe-snooze-btn').click();
+  assert.ok(await bar.isHidden());
+});
+
+test('submitting the expanded pill preserves its source and suppresses future auto offers', {
+  skip: !browserPath,
+}, async t => {
+  const page = await openPromptPage(t);
+  let payload;
+  await page.route(endpoint, route => {
+    payload = route.request().postDataJSON();
+    return route.fulfill({ json: { ok: true, subscribed: true } });
+  });
+  await page.evaluate(() => window.mailPrompt.openAuto('dwell_30s'));
+  await page.locator('[data-subscribe-expand]').click();
+  await page.locator('#subscribeEmailInput').fill(email);
+  await page.locator('#subscribeSubmitBtn').click();
+  await page.locator('#subscribePromptBar').waitFor({ state: 'hidden' });
+  assert.equal(payload.source, 'dwell_30s');
+  assert.equal(await page.evaluate(() => window.toastMessage), MAIL_STRINGS.zh.subscribeSuccess);
+  const flag = await page.evaluate(() => localStorage.getItem('3d-brain-mail-subscribed-v1'));
+  assert.equal(flag, '1');
+  assert.equal(await page.evaluate(() => window.mailPrompt.openAuto('pwa_install')), false);
+  assert.equal(await page.evaluate(() => window.mailPrompt.openManual('downloads_menu')), true);
+});
+
+test('contextual offers go directly to the form and retain their own introduction', {
+  skip: !browserPath,
+}, async t => {
+  const page = await openPromptPage(t);
+  const bar = page.locator('#subscribePromptBar');
+  let currentTime = now.getTime();
+  for (const [source, key] of [
+    ['pwa_install', 'subscribeInstall'],
+    ['zotero_download', 'subscribeDownload'],
+    ['studio_export', 'subscribeExport'],
+  ]) {
+    await page.clock.setFixedTime(currentTime);
+    await page.evaluate(trigger => {
+      window.translatePrompt('en');
+      document.querySelector('#originalFocus').focus();
+      window.mailPrompt.openAuto(trigger);
+    }, source);
+    assert.equal(await bar.getAttribute('data-stage'), 'expanded');
+    assert.ok(await bar.locator('[data-subscribe-points]').isHidden());
+    const intro = bar.locator('[data-subscribe-intro]');
+    assert.ok(await intro.isVisible());
+    assert.equal(await intro.textContent(), MAIL_STRINGS.en[key]);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'originalFocus');
+    await bar.locator('.subscribe-close-btn').click();
+    await page.evaluate(() => localStorage.clear());
+    currentTime += SNOOZE_DURATION_MS;
+  }
+});
+
+function inspectPromptLayout() {
+  const bar = document.querySelector('#subscribePromptBar');
+  const rect = bar.getBoundingClientRect();
+  const obstacles = document.querySelectorAll(
+    '.orientation-gizmo, .floating-card, .floating-drawer',
+  );
+  const collisions = [];
+  for (const element of obstacles) {
+    if (element.hidden) continue;
+    const box = element.getBoundingClientRect();
+    const clear = rect.right <= box.left || rect.left >= box.right
+      || rect.bottom <= box.top || rect.top >= box.bottom;
+    if (!clear) collisions.push(element.className);
+  }
+  const hitTargets = [];
+  for (const button of bar.querySelectorAll('button, input[type="email"]')) {
+    const box = button.getBoundingClientRect();
+    if (!box.width) continue;
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    if (button.contains(hit)) hitTargets.push(button.id || button.className);
+  }
+  const closeSelector = bar.dataset.stage === 'pill'
+    ? '.subscribe-pill-close'
+    : '.subscribe-close-btn';
+  const closeBox = bar.querySelector(closeSelector).getBoundingClientRect();
+  return {
+    top: rect.top,
+    right: rect.right,
+    bottom: rect.bottom,
+    left: rect.left,
+    overflow: bar.scrollWidth - bar.clientWidth,
+    closeSize: Math.min(closeBox.width, closeBox.height),
+    collisions,
+    hitTargets,
+  };
+}
+
+test('both stages clear the HUD and receive taps with Chinese and English errors', {
+  skip: !browserPath,
+}, async t => {
+  const page = await openPromptPage(t);
+  const viewports = [[1280, 720], [1024, 768], [390, 844], [320, 568], [640, 360]];
+  const bar = page.locator('#subscribePromptBar');
+  await page.evaluate(() => window.mailPrompt.openAuto('dwell_30s'));
+  for (const [width, height] of viewports) {
+    await page.setViewportSize({ width, height });
+    for (const language of ['zh', 'en']) {
+      await page.evaluate(lang => window.translatePrompt(lang), language);
+      for (const sheet of ['none', '.floating-card', '.floating-drawer', '#networkDockStrip']) {
+        const baseline = await page.evaluate(selector => {
+          const bar = document.querySelector('#subscribePromptBar');
+          bar.hidden = true;
+          const card = document.querySelector('.floating-card');
+          card.style.height = innerHeight < 420 ? '38dvh' : '60dvh';
+          if (innerHeight >= 720) card.style.height = '76dvh';
+          const panels = document.querySelectorAll(
+            '.floating-card, .floating-drawer, #networkDockStrip',
+          );
+          for (const panel of panels) panel.hidden = !panel.matches(selector);
+          const height = card.getBoundingClientRect().height;
+          bar.dataset.stage = 'pill';
+          bar.hidden = false;
+          bar.scrollTop = 0;
+          return height;
+        }, sheet);
+        const context = [width, height, language, sheet].join(' ');
+        const cardHeight = await page.locator('.floating-card').evaluate(
+          card => card.getBoundingClientRect().height,
+        );
+        assert.equal(cardHeight, baseline, context);
+        for (const stage of ['pill', 'expanded']) {
+          if (stage === 'expanded') {
+            await bar.locator('[data-subscribe-expand]').click();
+            await page.evaluate(error => {
+              document.querySelector('#subscribeStatus').textContent = error;
+              document.querySelector('#subscribePromptBar').scrollTop = 0;
+            }, MAIL_STRINGS[language].subscribeUnavailable);
+          }
+          assert.equal(await bar.getAttribute('data-stage'), stage);
+          const layout = await page.evaluate(inspectPromptLayout);
+          const detail = context + ' ' + stage + ' ' + JSON.stringify(layout);
+          assert.ok(layout.top >= 64 && layout.bottom <= height, detail);
+          assert.ok(layout.left >= 0 && layout.right <= width, detail);
+          assert.ok(layout.closeSize >= 40 && layout.overflow === 0, detail);
+          assert.deepEqual(layout.collisions, [], detail);
+          if (stage === 'pill') {
+            assert.ok(layout.hitTargets.includes('subscribe-pill-trigger'), detail);
+            assert.ok(layout.hitTargets.includes('subscribe-pill-close'), detail);
+          } else {
+            assert.ok(layout.hitTargets.includes('subscribe-close-btn'), detail);
+            assert.ok(layout.hitTargets.includes('subscribeEmailInput'), detail);
+            assert.ok(layout.hitTargets.includes('subscribeSubmitBtn'), detail);
+          }
+        }
       }
     }
   }

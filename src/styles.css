@@ -88,75 +88,161 @@ html[data-canvas-tone="dark"] #downloadsSubscribeBtn {
 }
 
 #subscribePromptBar {
-  --mail-border: #dce3e5;
   --mail-muted: #526368;
-  --mail-accent: #2857de;
+  --mail-accent: var(--accent-ink);
+  --mail-target: 36px;
   position: fixed;
-  top: 64px;
-  right: 16px;
-  z-index: 23;
-  width: min(368px, calc(100vw - 24px));
-  max-height: calc(100dvh - 182px);
+  z-index: 18;
+  top: 68px;
+  right: 18px;
+  width: min(334px, calc(100vw - 24px));
+  max-height: calc(100dvh - 184px);
   overflow: auto;
-  padding: 12px 16px 14px;
-  border: 1px solid var(--mail-border);
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 10px 36px rgba(28, 43, 57, 0.13);
-  color: #192325;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 18px;
+  color: var(--text);
   font-size: 14px;
 }
 
 body[data-theme="dark"] #subscribePromptBar,
 html[data-canvas-tone="dark"] #subscribePromptBar {
-  --mail-border: #47545e;
   --mail-muted: #bccbd5;
-  --mail-accent: #a0bcff;
-  background: #202a32;
-  color: #f4f8fb;
+  --mail-accent: var(--accent-dark-ink);
+  color: #eef2f4;
   color-scheme: dark;
 }
 
-#subscribePromptBar .subscribe-head,
-#subscribePromptBar form {
+#subscribePromptBar[data-stage="pill"] {
+  width: auto;
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  border-radius: 999px;
+}
+
+#subscribePromptBar[data-stage="pill"] [data-subscribe-card],
+#subscribePromptBar[data-stage="expanded"] [data-subscribe-pill],
+.subscribe-pill-short,
+.subscribe-privacy-short,
+#subscribeStatus:empty {
+  display: none;
+}
+
+.subscribe-pill-view,
+.subscribe-pill-trigger,
+.subscribe-head,
+.subscribe-form,
+.subscribe-foot {
   display: flex;
-  gap: 8px;
   align-items: center;
 }
 
 #subscribePromptBar svg {
+  flex: none;
   color: var(--mail-accent);
 }
 
+.subscribe-pill-trigger,
 #subscribePromptBar [data-subscribe-dismiss] {
-  margin-left: auto;
-  padding: 0;
-  width: 28px;
-  height: 28px;
+  height: var(--mail-target);
+  min-width: var(--mail-target);
   border: 0;
+  border-radius: 999px;
   background: transparent;
-  box-shadow: none;
-  color: var(--mail-muted);
-  font-size: 20px;
 }
 
-#subscribePromptBar p {
-  margin: 4px 0 10px;
+.subscribe-pill-trigger {
+  flex: 1;
+  gap: 7px;
+  padding: 0 10px;
   font-size: 13px;
-  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.subscribe-chevron {
+  font-size: 18px;
   color: var(--mail-muted);
+}
+
+.subscribe-pill-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--hud-stroke);
+}
+
+#subscribePromptBar [data-subscribe-dismiss] {
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  color: var(--mail-muted);
+  font-size: 19px;
+}
+
+#subscribePromptBar .subscribe-snooze-btn {
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+#subscribePromptBar button:not(#subscribeSubmitBtn):hover {
+  background: var(--hud-stroke);
+  color: var(--mail-accent);
+}
+
+#subscribePromptBar button:focus-visible,
+.subscribe-form:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.subscribe-head {
+  gap: 8px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--hud-stroke);
+}
+
+.subscribe-body {
+  padding: 12px 16px 6px;
+  color: var(--mail-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.subscribe-points {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 15px;
+  text-wrap: pretty;
+}
+
+.subscribe-points li::marker {
+  color: var(--mail-accent);
+}
+
+.subscribe-form {
+  margin-top: 10px;
+  padding: 4px;
+  border: 1px solid var(--control);
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 #subscribeEmailInput {
   flex: 1;
   min-width: 0;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--mail-border);
-  border-radius: 8px;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  outline: none;
   background: transparent;
-  color: inherit;
+  color: var(--text);
   font-size: 14px;
+}
+
+body[data-theme="dark"] #subscribeEmailInput,
+html[data-canvas-tone="dark"] #subscribeEmailInput {
+  color: #eef2f4;
 }
 
 #subscribeEmailInput::placeholder {
@@ -165,35 +251,65 @@ html[data-canvas-tone="dark"] #subscribePromptBar {
 }
 
 #subscribeSubmitBtn {
-  height: 36px;
-  padding: 0 14px;
+  height: 34px;
+  padding: 0 15px;
   border: 0;
-  border-radius: 8px;
-  background: #2857de;
-  color: white;
+  border-radius: 999px;
+  background: var(--accent-ink);
+  color: #ffffff;
   font-weight: 600;
 }
 
-#subscribePromptBar small {
-  display: block;
-  margin-top: 9px;
-  color: var(--mail-muted);
-  font-size: 11px;
-  line-height: 1.5;
+body[data-theme="dark"] #subscribeSubmitBtn,
+html[data-canvas-tone="dark"] #subscribeSubmitBtn {
+  background: var(--accent-dark-ink);
+  color: #151a1d;
 }
 
-#subscribePromptBar #subscribeStatus {
-  margin: 6px 0 0;
+#subscribeStatus {
+  margin-top: 6px;
   color: var(--mail-accent);
 }
 
-#subscribeStatus:empty {
-  display: none;
+.subscribe-foot {
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.subscribe-foot small {
+  font-size: 11px;
+  text-wrap: balance;
+}
+
+@media (pointer: coarse) {
+  #subscribePromptBar {
+    --mail-target: 40px;
+  }
+}
+
+@media (display-mode: window-controls-overlay) {
+  #subscribePromptBar {
+    margin-top: env(titlebar-area-height, 36px);
+  }
 }
 
 @media (min-width: 761px) {
   body:has(.inspector.floating-drawer:not([hidden])) #subscribePromptBar {
     right: 332px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1160px) {
+  #subscribePromptBar {
+    top: 106px;
+    max-height: calc(100dvh - 222px);
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1060px) {
+  body:has(.floating-card:not([hidden])):has(.inspector.floating-drawer:not([hidden]))
+    #subscribePromptBar {
+    max-width: clamp(292px, calc(100vw - 676px), 334px);
   }
 }
 
@@ -206,21 +322,140 @@ html[data-canvas-tone="dark"] #subscribePromptBar {
     max-height: calc(100dvh - 206px - var(--safe-top) - var(--safe-bottom));
   }
 
+  #subscribePromptBar[data-stage="pill"] {
+    right: auto;
+    max-width: calc(100vw - 98px);
+  }
+
   /* An open sheet moves the compass to the upper right. Reserve both areas. */
-  body:has(.floating-card:not([hidden])) #subscribePromptBar,
-  body:has(.floating-drawer:not([hidden])) #subscribePromptBar,
-  body:has(#networkDockStrip:not([hidden])) #subscribePromptBar {
+  body:has(.floating-card:not([hidden])) #subscribePromptBar[data-stage="expanded"],
+  body:has(.floating-drawer:not([hidden])) #subscribePromptBar[data-stage="expanded"],
+  body:has(#networkDockStrip:not([hidden])) #subscribePromptBar[data-stage="expanded"] {
     right: 86px;
     max-height: calc(56dvh - 130px - var(--safe-top) - var(--safe-bottom));
   }
 
-  body:has(#subscribePromptBar:not([hidden])) .floating-card[data-expanded="true"] {
+  body:has(#subscribePromptBar[data-stage="expanded"]:not([hidden]))
+    .floating-card[data-expanded="true"] {
     max-height: 44dvh;
   }
 
   #subscribeEmailInput {
     font-size: 16px;
   }
+}
+
+@media (max-width: 380px) {
+  .subscribe-pill-full,
+  .subscribe-privacy-full,
+  .subscribe-snooze-btn {
+    display: none;
+  }
+
+  .subscribe-pill-short,
+  .subscribe-privacy-short {
+    display: inline;
+  }
+
+  .subscribe-head {
+    padding-left: 10px;
+    gap: 5px;
+    font-size: 13px;
+  }
+
+  .subscribe-body {
+    padding: 10px;
+  }
+
+  .subscribe-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #subscribeEmailInput {
+    flex: none;
+    width: 100%;
+  }
+
+  .subscribe-foot {
+    margin-top: 9px;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 620px) {
+  .subscribe-head {
+    padding-block: 0;
+  }
+
+  .subscribe-body {
+    padding: 5px 12px;
+  }
+
+  .subscribe-points {
+    gap: 0;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .subscribe-form {
+    margin-top: 5px;
+  }
+
+  .subscribe-foot {
+    margin-top: 3px;
+  }
+}
+
+/* Keep the input and close button together above a short landscape sheet. */
+@media (min-width: 500px) and (max-width: 760px) and (max-height: 440px) {
+  .subscribe-card-view {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+  }
+
+  .subscribe-head,
+  .subscribe-body {
+    display: contents;
+  }
+
+  .subscribe-head svg {
+    display: none;
+  }
+
+  .subscribe-head strong {
+    font-size: 12px;
+  }
+
+  .subscribe-close-btn {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .subscribe-form {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .subscribe-body > :not(.subscribe-form) {
+    grid-column: 1 / -1;
+    margin-block: 0;
+    font-size: 12px;
+    color: var(--mail-muted);
+  }
+
+  .subscribe-points {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 22px;
+  }
+}
+
+html[data-embed="true"] #subscribePromptBar {
+  display: none !important;
 }
 
 #infoDialog {

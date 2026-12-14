@@ -48,6 +48,7 @@ import { chooseInitialAtlasId, persistLastAtlasId, buildShareUrl } from './deep-
 import { initPwa } from './pwa.js';
 import { initEmbedBridge, parseStartupCommand, parseEmbedTheme } from './embed-bridge.js';
 import { initSubscribePrompt } from './subscribe-prompt.js';
+import { createSubscribeDwellController } from './subscribe-dwell.js';
 import { UI_STRINGS, UI_LANG_STORAGE_KEY, detectInitialUiLanguage, atlasTitleForLanguage, atlasVersionForLanguage, applyStaticI18n } from './i18n.js';
 import { zipSync } from 'fflate';
 
@@ -2398,7 +2399,35 @@ const subscribePrompt = initSubscribePrompt({
   onToast: toast,
 });
 
+const subscribeDwell = createSubscribeDwellController({
+  isEligible: () => subscribePrompt.enabled() && subscribePrompt.canAutoOpen(),
+  isBusy() {
+    if (!$('loading').hidden) return true;
+    if (document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) {
+      return true;
+    }
+    const overlay = document.querySelector(
+      'dialog[open], :popover-open, #sidebar.open, #atlasPickerPanel:not([hidden]), ' +
+      '#mobileMoreMenu:not([hidden]), #fileDropOverlay:not([hidden])',
+    );
+    if (overlay) return true;
+    const card = document.querySelector('.floating-card:not([hidden])');
+    const drawer = document.querySelector('.inspector.floating-drawer:not([hidden])');
+    if (window.innerHeight < 420 && (card || drawer)) return true;
+    // A fully extended phone sheet can leave less room than a single touch target.
+    if (window.innerWidth <= 760 && card) {
+      const safeTop = parseFloat(getComputedStyle(document.documentElement)
+        .getPropertyValue('--safe-top')) || 0;
+      return card.getBoundingClientRect().top < 64 + safeTop + 50;
+    }
+    return Boolean(card && drawer && window.innerWidth > 760 && window.innerWidth < 968);
+  },
+  onTrigger: () => subscribePrompt.openAuto('dwell_30s'),
+});
+subscribeDwell.start();
+
 function offerSubscription(source) {
+  subscribeDwell.cancel();
   subscribePrompt.openAuto(source);
 }
 
@@ -2416,6 +2445,7 @@ for (const [id, source] of [
 ]) {
   $(id).hidden = !subscribePrompt.enabled();
   $(id).addEventListener('click', () => {
+    subscribeDwell.cancel();
     hidePopovers();
     $('helpDialog').close();
     subscribePrompt.openManual(source);
