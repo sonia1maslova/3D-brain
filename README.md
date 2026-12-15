@@ -6,7 +6,7 @@
 
 - **在线体验 · 主应用（3D 人脑灰质图谱工作台）**：https://3d-brain.pages.dev/
 - **图谱来源与渲染对照（官方原源、处理脚本与 `MRIcroGL` 随机脑区多视角实拍）**：https://3d-brain.pages.dev/verify.html
-- **技术路线与科学实现交互说明**：https://3d-brain.pages.dev/pipeline.html
+- **实现原理速览（极简关键词与交互示意）**：https://3d-brain.pages.dev/pipeline.html
 - **配套文档与科研伴侣**：[快速使用手册](./3D_brain-用户手册.md) · [Zotero 7–11 伴侣插件 v1.1.2](./zotero-plugin/README.md) · [MIT License](./LICENSE)
 
 ![3D_brain 人脑灰质主工作台：素白瓷雕 3D 人脑、脑区档案与配色统一的三向体素切片](./assets/screenshots/01-main-atlas-slices.png)
@@ -59,7 +59,7 @@
 npm install && npm start
 ```
 
-首次运行 `npm start` 会自动构建并启动本地预览服务，默认地址：`http://127.0.0.1:4173`（支持 `/` 主应用、`/verify.html` 来源与渲染对照、`/pipeline.html` 技术路线与 `/animal/` 拓展动物脑）。
+首次运行 `npm start` 会自动构建并启动本地预览服务，默认地址：`http://127.0.0.1:4173`（支持 `/` 主应用、`/verify.html` 图谱来源与渲染对照、`/pipeline.html` 实现原理速览与 `/animal/` 拓展动物脑）。
 
 常用开发、测试与打包命令：
 
@@ -67,7 +67,7 @@ npm install && npm start
 | :--- | :--- |
 | `npm start` | 一键启动本地预览（若 `dist/` 尚未构建则自动先构建；支持 `--rebuild` 强制重建） |
 | `npm run build` | 重新打包离线单文件、多图谱 Web 站点与静态资源，并执行内置图谱 SHA-256 校验 |
-| `npm test` | 运行全量自动化单元测试（当前 `399/399` 通过，覆盖体积采样、坐标、平滑、切片联动、文献解码、来源对照页、纤维、动物脑、Zotero 与打包脱敏） |
+| `npm test` | 运行全量自动化单元测试（当前 `403/403` 通过，覆盖体积采样、坐标、平滑、切片联动、文献解码、来源对照页、纤维、动物脑、Zotero 与打包脱敏） |
 | `npm run dev` | 直接启动本地预览服务（跳过构建检查） |
 | `npm run build:zotero` | 构建 Zotero 7–11 科研伴侣插件 `.xpi` |
 | `npm run package:submission` | 生成剔除 `node_modules`/构建冗余并经密钥隐私扫描的干净源码备份 ZIP |
@@ -82,7 +82,7 @@ npm install && npm start
 | **医学影像与二进制编解码** | `nifti-reader-js 0.8` + `fflate 0.8`（纯浏览器本地读写 `.nii`/`.nii.gz`、GIfTI/CIFTI、`BRNTRK02` 纤维流线与 `.brainatlas.zip`） |
 | **并行计算、缓存与交互** | 双 Web Worker（`src/mesh-worker.js` 并行网格构建 + `src/analysis-worker.js` 本地文献与 Yeo 网络解码）+ `IndexedDB` 网格缓存 + 切面两层缓存 + Web Audio 程序合成音效 + PWA Service Worker |
 | **科研生态扩展** | Zotero 7–11 侧边栏伴侣插件 `v1.1.2`（PDF 划选 MNI/立体定位坐标或脑区自动联动 3D 高亮） |
-| **构建、测试与部署** | `esbuild 0.25` + Node 原生 `node:test`（399 项测试）+ `playwright-core` 跨端视觉验收 + Cloudflare Pages 纯静态托管 |
+| **构建、测试与部署** | `esbuild 0.25` + Node 原生 `node:test`（403 项测试）+ `playwright-core` 跨端视觉验收 + Cloudflare Pages 纯静态托管 |
 | **离线科研管线与对照** | Python（`SimpleITK 2.4.1` / `NumPy` / `SciPy` / `NiMARE`）+ `MRIcroGL` 3D 玻璃脑与多切面实拍对照管线 |
 
 ---

@@ -504,9 +504,9 @@ body>:not(#templateNotice){display:none!important}
       Schaefer 2018 · 演示数据来源
     </a>
     <a id="verifyReportLink" href="./verify.html" target="_blank" rel="noreferrer"
-       data-i18n="verifyReport" hidden>独立逐体素交叉检验报告</a>
+       data-i18n="verifyReport" hidden>图谱来源与渲染对照</a>
     <a id="pipelineLink" href="./pipeline.html" target="_blank" rel="noreferrer"
-       data-i18n="pipelineLink" hidden>技术路线与算法原理</a>
+       data-i18n="pipelineLink" hidden>实现原理速览</a>
   </footer>
 </dialog>
 <dialog id="importDialog"><form method="dialog"><div class="dialog-head"><h2 data-i18n="importTitle">载入图谱与外部曲面</h2><button aria-label="关闭" class="quiet" data-i18n="close">关闭</button></div></form><p data-i18n="importIntro">选择三维标签图谱，可同时载入脑区名称表。</p><label class="file-zone">标签图谱 <span>.nii / .nii.gz</span><input type="file" id="atlasFile" accept=".nii,.gz"></label><label class="file-zone">名称表 <span>.csv / .tsv / .txt · 可稍后导入</span><input type="file" id="labelsFile" accept=".csv,.tsv,.txt"></label><label class="native-field">图谱空间<select id="atlasSpace"><option value="unknown">未声明 · 仅显示</option><option value="MNI152">MNI152 · 已配准</option></select></label><p class="control-note" data-i18n="importSpaceNote">选择 MNI152 后将按需获取约 2.8 MB 云端文献索引与 Yeo 模板，并在您的浏览器本地自动计算功能关联和网络覆盖（图谱不上传服务器）。程序不执行自动配准。</p><details class="import-format"><summary>名称格式与文件限制</summary><pre>id,name,name_zh,name_en,color,aliases&#10;1,Region_1,左侧脑区,Left region,#749e94,别名一|alias two</pre><button id="sampleLabels">下载名称表示例</button><p class="control-note">name_zh、name_en、color 和 aliases 为可选列。多个别名用 | 分隔。最多 512 个脑区、33,554,432 个体素；解压后不超过 256 MiB。概率图需先转为整数标签图。</p></details><details id="analysisBundleImport"><summary>载入已保存的分析包</summary><label class="file-zone">图谱与结果 <span>.brainatlas.zip · 校验后直接载入</span><input type="file" id="analysisBundleFile" accept=".zip"></label><button id="loadAnalysisBundle" class="wide">载入保存包</button></details><details id="volumeViews"><summary>外部对齐曲面（.ply / .obj / .stl）</summary><div class="model-source" role="group" aria-label="体素模型来源"><button id="roiTab" class="quiet active" aria-pressed="true">脑区外壳</button><button id="surfaceTab" class="quiet" aria-pressed="false">外部曲面</button></div><button id="replaceSurface" class="wide quiet">载入或更换外部曲面文件</button></details><p id="importError" class="error" hidden></p><button id="loadFiles" class="primary wide" data-i18n="importLoadBtn">载入并生成模型</button><div class="dialog-secondary"><span>或使用内置数据</span><button id="demoButton" class="quiet" data-i18n="importUseDemo">载入演示</button></div></dialog>
@@ -564,7 +564,7 @@ body>:not(#templateNotice){display:none!important}
   <div class="help-actions">
     <button id="infoButton" data-i18n="helpInfoBtn">图谱信息与来源</button>
     <a id="helpVerifyLink" href="./verify.html" target="_blank" rel="noreferrer"
-       data-i18n="helpVerify" hidden>准确性检验报告</a>
+       data-i18n="helpVerify" hidden>图谱来源与渲染对照</a>
     <button id="helpFeedbackButton" type="button" data-i18n="helpFeedbackBtn">意见反馈</button>
   </div>
   <ol class="help-list">
