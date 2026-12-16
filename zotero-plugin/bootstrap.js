@@ -2,7 +2,7 @@
 
 var ThreeDBrainPlugin = {
   id: '3d-brain@3d-brain.pages.dev',
-  version: '1.1.3',
+  version: '1.1.4',
   rootURI: '',
   chromeHandle: null,
   BrainQuery: null,
@@ -787,20 +787,29 @@ var ThreeDBrainPlugin = {
   },
 
   navigateXulBrowser(browser, url) {
+    const ATLAS_ORIGIN_URL = 'https://sonia1maslova.github.io/3D-brain/';
+    const rawUrl = String(url || '');
+    const safePath = rawUrl.startsWith(ATLAS_ORIGIN_URL)
+      ? rawUrl.slice(ATLAS_ORIGIN_URL.length)
+      : '';
     try {
       const principal = Services.scriptSecurityManager.createNullPrincipal
         ? Services.scriptSecurityManager.createNullPrincipal({})
         : Services.scriptSecurityManager.getSystemPrincipal();
       if (typeof browser.fixupAndLoadURIString === 'function') {
-        browser.fixupAndLoadURIString(url, { triggeringPrincipal: principal });
+        browser.fixupAndLoadURIString(`${ATLAS_ORIGIN_URL}${safePath}`, {
+          triggeringPrincipal: principal,
+        });
         return;
       }
       if (typeof browser.loadURI === 'function') {
-        browser.loadURI(Services.io.newURI(url), { triggeringPrincipal: principal });
+        browser.loadURI(Services.io.newURI(`${ATLAS_ORIGIN_URL}${safePath}`), {
+          triggeringPrincipal: principal,
+        });
         return;
       }
     } catch { /* fallback below */ }
-    browser.setAttribute('src', url);
+    browser.setAttribute('src', `${ATLAS_ORIGIN_URL}${safePath}`);
   },
 
   registerItemPaneSection() {

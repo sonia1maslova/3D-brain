@@ -45,7 +45,7 @@ With a voxel atlas in **Volume** mode, turn on **Display → Common Views → 3-
 ## Desktop app, Zotero, and email updates
 
 - **Download → Desktop Client.** Install the web app (PWA) in a supported browser. Open the atlases you need while online so cached data are available offline.
-- **Download → Zotero Plugin.** Use [v1.1.3 for Zotero 7–11](./zotero-plugin/README.md) to look up PDF selections and save notes linked to the PDF page. Installation options include Zotero Plugins Atlas and the Zotero Chinese Plugin Store.
+- **Download → Zotero Plugin.** Use [v1.1.4 for Zotero 7–11](./zotero-plugin/README.md) to look up PDF selections and save notes linked to the PDF page. Installation options include Zotero Plugins Atlas and the Zotero Chinese Plugin Store.
 - **Download → Email updates & selected Q&A.** Where available, subscribe for new-atlas announcements and selected research Q&A. You can unsubscribe from any update email.
 
 ## White matter and animal atlases

@@ -2371,7 +2371,7 @@ async function openLocalFiles(rawFiles){
 }
 const zoteroMeta = typeof __ZOTERO_PLUGIN_META__ !== 'undefined'
   ? __ZOTERO_PLUGIN_META__
-  : { version: '1.1.3', minVersion: '7.0', maxVersion: '11.*' };
+  : { version: '1.1.4', minVersion: '7.0', maxVersion: '11.*' };
 
 function syncZoteroDownloadUi() {
   const versions = [zoteroMeta.minVersion, zoteroMeta.maxVersion];

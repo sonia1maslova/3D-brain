@@ -537,7 +537,7 @@
       const args = (window.arguments && window.arguments[0]) || {};
       const Zotero = args.Zotero || (window.opener && window.opener.Zotero);
       const BrainQuery = args.BrainQuery;
-      const PLUGIN_VERSION = args.pluginVersion || '1.1.3';
+      const PLUGIN_VERSION = args.pluginVersion || '1.1.4';
       const getPreferredHumanAtlas = typeof args.getPreferredHumanAtlas === 'function'
         ? args.getPreferredHumanAtlas
         : () => 'anatomical-mni152';
@@ -819,24 +819,33 @@
 
       function navigateBrowser(url) {
         if (!browserEl) return;
+        const ATLAS_ORIGIN_URL = 'https://sonia1maslova.github.io/3D-brain/';
+        const rawUrl = String(url || '');
+        const safePath = rawUrl.startsWith(ATLAS_ORIGIN_URL)
+          ? rawUrl.slice(ATLAS_ORIGIN_URL.length)
+          : '';
         try {
           if (typeof Services !== 'undefined' && Services.scriptSecurityManager) {
             const principal = Services.scriptSecurityManager.createNullPrincipal
               ? Services.scriptSecurityManager.createNullPrincipal({})
               : Services.scriptSecurityManager.getSystemPrincipal();
             if (typeof browserEl.fixupAndLoadURIString === 'function') {
-              browserEl.fixupAndLoadURIString(url, { triggeringPrincipal: principal });
+              browserEl.fixupAndLoadURIString(`${ATLAS_ORIGIN_URL}${safePath}`, {
+                triggeringPrincipal: principal,
+              });
               return;
             }
             if (typeof browserEl.loadURI === 'function' && Services.io) {
-              browserEl.loadURI(Services.io.newURI(url), { triggeringPrincipal: principal });
+              browserEl.loadURI(Services.io.newURI(`${ATLAS_ORIGIN_URL}${safePath}`), {
+                triggeringPrincipal: principal,
+              });
               return;
             }
           }
         } catch (err) {
           Zotero?.debug?.('3D_brain navigate fallback: ' + err);
         }
-        browserEl.setAttribute('src', url);
+        browserEl.setAttribute('src', `${ATLAS_ORIGIN_URL}${safePath}`);
       }
 
       function handleBridgeStateFromUrl(spec) {

@@ -9,7 +9,7 @@ coronal, and sagittal slices in your browser.
 [Live Web App](https://3d-brain.pages.dev/) ·
 [Atlas Verification](https://3d-brain.pages.dev/verify.html) ·
 [Technical Pipeline](https://3d-brain.pages.dev/pipeline.html) ·
-[Zotero Plugin v1.1.3](./zotero-plugin/README.md) ·
+[Zotero Plugin v1.1.4](./zotero-plugin/README.md) ·
 [User Guide](./USER_GUIDE.md) ·
 [MIT License](./LICENSE)
 
@@ -25,7 +25,7 @@ coronal, and sagittal slices in your browser.
 
 Trace 46 HCP-1065 white-matter bundles, or open the
 [mouse and macaque edition](https://3d-brain.pages.dev/animal/) for species-specific coordinates.
-The [v1.1.3 companion for Zotero 7–11](./zotero-plugin/README.md) opens a coordinate or region
+The [v1.1.4 companion for Zotero 7–11](./zotero-plugin/README.md) opens a coordinate or region
 selected in a PDF and saves a note with a link back to the page.
 
 | Exploded AAL3 regions | Working-memory literature associations |
