@@ -10,7 +10,7 @@ coronal, and sagittal slices in your browser.
 [Atlas Verification](https://3d-brain.pages.dev/verify.html) ·
 [Technical Pipeline](https://3d-brain.pages.dev/pipeline.html) ·
 [Zotero Plugin v1.1.3](./zotero-plugin/README.md) ·
-[User Guide (ZH)](./3D_brain-%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C.md) ·
+[User Guide](./USER_GUIDE.md) ·
 [MIT License](./LICENSE)
 
 ![A selected region and its three anatomical slices](./assets/screenshots/01-main-atlas-slices.png)

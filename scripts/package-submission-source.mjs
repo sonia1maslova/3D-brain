@@ -11,9 +11,10 @@ const trees = new Set([
   'public', 'assets', '.github', 'docs/downloads', 'docs/verify-assets',
 ]);
 const files = new Set([
-  'package.json', 'package-lock.json', 'README.md', 'LICENSE', '.gitignore',
-  '.gitattributes', 'wrangler.jsonc', 'docs/verify.html', 'docs/pipeline.html',
-  'docs/og-preview.png', 'docs/robots.txt', 'docs/sitemap.xml', 'docs/.nojekyll',
+  'package.json', 'package-lock.json', 'README.md', 'README.zh-CN.md',
+  'USER_GUIDE.md', 'LICENSE', '.gitignore', '.gitattributes', 'wrangler.jsonc',
+  'docs/verify.html', 'docs/pipeline.html', 'docs/og-preview.png',
+  'docs/robots.txt', 'docs/sitemap.xml', 'docs/.nojekyll',
 ]);
 const forbidden = new Set([
   'node_modules', '.git', '.cache', 'dist', 'test-results', 'submission',

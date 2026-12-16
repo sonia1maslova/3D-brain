@@ -9,8 +9,10 @@ test('SEO assets (robots.txt, sitemap.xml, og-preview.png, and index.html metada
   assert.match(robots, /Disallow:\s*\/api\//);
 
   const sitemap = await readFile(resolve('docs/sitemap.xml'), 'utf8');
-  assert.match(sitemap, /<loc>https:\/\/3d-brain\.pages\.dev\/<\/loc>/);
-  assert.match(sitemap, /<loc>https:\/\/3d-brain\.pages\.dev\/pipeline<\/loc>/);
+  for (const path of ['/', '/verify.html', '/pipeline.html', '/animal/']) {
+    const url = `https://3d-brain.pages.dev${path}`;
+    assert.ok(sitemap.includes(`<loc>${url}</loc>`), `Missing sitemap entry: ${url}`);
+  }
 
   const ogPng = await readFile(resolve('docs/og-preview.png'));
   // Valid PNG signature: 89 50 4E 47 0D 0A 1A 0A
@@ -41,6 +43,7 @@ test('SEO assets (robots.txt, sitemap.xml, og-preview.png, and index.html metada
   assert.match(headers, /\/assets\/\*/);
 
   for (const doc of [html, docsHtml]) {
+    assert.doesNotMatch(doc, /\b(?:ICBM-DTI-81|JHU)\b/i);
     assert.match(doc, /<link rel="canonical" href="https:\/\/3d-brain\.pages\.dev\/">/);
     assert.match(doc, /<meta name="google-site-verification" content="1YjjieTt8eOph8xiUC7KrpNqJJqn6VFtnHO7tO_uuPU">/);
     assert.match(doc, /<meta name="msvalidate\.01" content="A5D58734EB758AD2E6EB680F2F91F51D">/);

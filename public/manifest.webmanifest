@@ -2,7 +2,7 @@
   "id": "./",
   "name": "3D_brain — 3D Brain Atlas & MNI152 Workbench",
   "short_name": "3D_brain",
-  "description": "Free local-first 3D brain atlas with 8 MNI152 parcellations, cross-atlas MNI coordinate lookup, Yeo 7/17 networks, and NeuroStore functional decoding.",
+  "description": "Free local-first 3D brain atlas with 9 human MNI152 gray-matter atlases, HCP-1065 white-matter tracts, cross-atlas coordinate lookup, Yeo 7/17 networks, and NeuroStore functional decoding.",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
