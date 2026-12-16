@@ -45,8 +45,10 @@ export class BrainScene {
     this.coordinate = null;
     this.coordinateMarker = null;
     this.referenceShell = null;
-    this.referenceShellOptions = { visible: false, opacity: 0.18 };
+    this._referenceShellDepth = null;
+    this.referenceShellOptions = { visible: false, opacity: 0.18, allowContextShell: false };
     this._referenceShellBounds = null;
+    this._lastGlassContextActive = false;
     this._hemiClipLeft = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
     this._hemiClipRight = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
     this.hemisphereDisplay = normalizeHemisphereDisplay();
@@ -273,6 +275,9 @@ export class BrainScene {
     this.regions.set(id, mesh);
     this.roiGroup.add(mesh);
     this._updateRegionAppearance(mesh);
+    if (this._activeSelectedIds().has(id)) {
+      this._updateReferenceShell();
+    }
     this.needsRender = true;
   }
 
@@ -477,7 +482,7 @@ export class BrainScene {
     else {
       for (const regionId of [previous, next]) {
         const mesh = this.regions.get(regionId);
-        if (mesh) this._setRegionColorStyle(mesh);
+        if (mesh) this._updateRegionAppearance(mesh);
       }
     }
     this.needsRender = true;
@@ -627,7 +632,12 @@ export class BrainScene {
     if (this.tractVisible && this.tractLayer) {
       this.tractLayer.setExplode(this._effectiveExplode());
     }
-    this._updateReferenceShell();
+    const nextGlassContext = this.isGlassContextRevealActive();
+    if (nextGlassContext !== this._lastGlassContextActive) {
+      this._updateAppearance();
+    } else {
+      this._updateReferenceShell();
+    }
     this._updateCoordinateMarker();
     this.needsRender = true;
   }
@@ -675,7 +685,12 @@ export class BrainScene {
         }
       }
     }
-    if (this.referenceShell?.visible && this._referenceShellBounds) {
+    const includeShellBounds = Boolean(
+      this.referenceShellOptions?.visible &&
+      this.referenceShell?.visible &&
+      this._referenceShellBounds,
+    );
+    if (includeShellBounds) {
       const shellBounds = this._referenceShellBounds.clone();
       const hemispheres = this._effectiveHemisphereDisplay();
       if (hemispheres.mode === 'left') shellBounds.max.x = Math.min(shellBounds.max.x, 0);
@@ -881,13 +896,19 @@ export class BrainScene {
     // Positive signed distance is retained: x <= clip boundary.
     // At 100% the plane is unused by both materials and picking. Display
     // smoothing or an imported surface may extend beyond the source ROI box.
-    const rangeBounds = this.referenceShell?.visible && this._referenceShellBounds
+    const includeShellBounds = Boolean(
+      this.referenceShellOptions?.visible &&
+      this.referenceShell?.visible &&
+      this._referenceShellBounds,
+    );
+    const rangeBounds = includeShellBounds
       ? this.bounds.clone().union(this._referenceShellBounds)
       : this.bounds;
     this.clipPlane.constant = rangeBounds.min.x + (rangeBounds.max.x - rangeBounds.min.x) * this.options.clip + 0.001;
   }
 
   _updateAppearance() {
+    this._lastGlassContextActive = this.isGlassContextRevealActive();
     for (const mesh of this.regions.values()) this._updateRegionAppearance(mesh);
     this._updateSurfaceAppearance();
     if (this.tractVisible && this.tractLayer && !this.nativeVisible) {
@@ -935,24 +956,58 @@ export class BrainScene {
 
     const opacityUniform = { value: this.referenceShellOptions.opacity };
     const isDarkUniform = { value: 0 };
+    const focusCountUniform = { value: 0 };
+    const focusSpheresUniform = {
+      value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)),
+    };
+    const depthMaterial = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: true,
+      depthTest: true,
+      transparent: true,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+    const depthMesh = new THREE.Mesh(geometry, depthMaterial);
+    depthMesh.name = 'mni152-glass-brain-depth';
+    depthMesh.renderOrder = 4;
+
     const material = new THREE.MeshStandardMaterial({
       color: '#738291',
-      roughness: 0.44,
+      roughness: 0.42,
       metalness: 0.02,
       transparent: true,
       opacity: this.referenceShellOptions.opacity,
       depthWrite: false,
+      depthTest: true,
+      depthFunc: THREE.LessEqualDepth,
       side: THREE.FrontSide,
     });
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uShellOpacity = opacityUniform;
       shader.uniforms.uShellIsDark = isDarkUniform;
+      shader.uniforms.uShellFocusCount = focusCountUniform;
+      shader.uniforms.uShellFocusSpheres = focusSpheresUniform;
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
-          '#include <common>\nattribute float concavity;\nvarying float vShellConcavity;',
+          [
+            '#include <common>',
+            'attribute float concavity;',
+            'varying float vShellConcavity;',
+            'varying vec3 vShellWorldPos;',
+          ].join('\n'),
         )
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShellConcavity = concavity;');
+        .replace(
+          '#include <begin_vertex>',
+          [
+            '#include <begin_vertex>',
+            'vShellConcavity = concavity;',
+            'vShellWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+          ].join('\n'),
+        );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -960,41 +1015,71 @@ export class BrainScene {
             '#include <common>',
             'uniform float uShellOpacity;',
             'uniform float uShellIsDark;',
+            'uniform int uShellFocusCount;',
+            'uniform vec4 uShellFocusSpheres[4];',
             'varying float vShellConcavity;',
+            'varying vec3 vShellWorldPos;',
+            'float glassShellFocusWeight(vec3 worldPos) {',
+            '  if (uShellFocusCount <= 0) {',
+            '    return 0.48;',
+            '  }',
+            '  float minDist = 1e6;',
+            '  for (int i = 0; i < 4; i++) {',
+            '    if (i < uShellFocusCount) {',
+            '      vec4 sphere = uShellFocusSpheres[i];',
+            '      float surfaceDist = max(0.0, distance(worldPos, sphere.xyz) - sphere.w);',
+            '      minDist = min(minDist, surfaceDist);',
+            '    }',
+            '  }',
+            '  return 1.0 - smoothstep(4.0, 56.0, minDist);',
+            '}',
           ].join('\n'),
         )
         .replace(
           '#include <color_fragment>',
           [
             '#include <color_fragment>',
-            'float shellSulcus = smoothstep(0.06, 0.54, vShellConcavity);',
-            'diffuseColor.rgb *= mix(1.0, uShellIsDark > 0.5 ? 1.16 : 0.76, shellSulcus * 0.62);',
+            'float shellFocus = glassShellFocusWeight(vShellWorldPos);',
+            'float shellSulcus = smoothstep(0.14, 0.60, vShellConcavity);',
+            'float localSulcus = shellSulcus * mix(0.06, 0.95, shellFocus);',
+            'diffuseColor.rgb *= mix(1.0, uShellIsDark > 0.5 ? 1.18 : 0.78, localSulcus * 0.62);',
           ].join('\n'),
         )
         .replace(
           '#include <dithering_fragment>',
           [
             'float fresnelDot = abs(dot(normalize(normal), normalize(vViewPosition)));',
-            'float fresnelRim = pow(clamp(1.0 - fresnelDot, 0.0, 1.0), 2.2);',
-            'float sulcalLine = smoothstep(0.06, 0.54, vShellConcavity);',
-            'gl_FragColor.a = clamp(uShellOpacity * (0.12 + 1.38 * fresnelRim + 0.42 * sulcalLine), 0.0, 0.56);',
+            'float fresnelRim = pow(clamp(1.0 - fresnelDot, 0.0, 1.0), 1.95);',
+            'float softRim = pow(clamp(1.0 - fresnelDot, 0.0, 1.0), 1.2);',
+            'float sulcalLine = smoothstep(0.14, 0.60, vShellConcavity);',
+            'float focusW = glassShellFocusWeight(vShellWorldPos);',
+            'float bodyAlpha = mix(0.025, 0.14, focusW) + mix(0.025, 0.15, focusW) * softRim;',
+            'float rimAlpha = mix(0.68, 2.05, focusW) * fresnelRim;',
+            'float sulcusAlpha = mix(0.01, 0.36, focusW) * sulcalLine;',
+            'float maxAlpha = mix(0.24, 0.62, focusW);',
+            'gl_FragColor.a = clamp(uShellOpacity * (bodyAlpha + rimAlpha + sulcusAlpha), 0.0, maxAlpha);',
             '#include <dithering_fragment>',
           ].join('\n'),
         );
     };
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'mni152-glass-brain';
-    mesh.renderOrder = 2;
+    mesh.renderOrder = 5;
     mesh.userData.opacityUniform = opacityUniform;
     mesh.userData.isDarkUniform = isDarkUniform;
+    mesh.userData.focusCountUniform = focusCountUniform;
+    mesh.userData.focusSpheresUniform = focusSpheresUniform;
+    this._referenceShellDepth = depthMesh;
     this.referenceShell = mesh;
+    this.scene.add(depthMesh);
     this.scene.add(mesh);
-    this._updateReferenceShell();
+    this._updateAppearance();
     this._updateClipping();
     this.needsRender = true;
   }
 
   setReferenceShellOptions(options = {}) {
+    let contextChanged = false;
     if (Object.prototype.hasOwnProperty.call(options, 'visible')) {
       this.referenceShellOptions.visible = Boolean(options.visible);
     }
@@ -1004,30 +1089,98 @@ export class BrainScene {
         this.referenceShellOptions.opacity = THREE.MathUtils.clamp(value, 0, 0.45);
       }
     }
-    this._updateReferenceShell();
+    if (Object.prototype.hasOwnProperty.call(options, 'allowContextShell')) {
+      const nextAllow = Boolean(options.allowContextShell);
+      contextChanged = nextAllow !== this.referenceShellOptions.allowContextShell;
+      this.referenceShellOptions.allowContextShell = nextAllow;
+    }
+    if (contextChanged) {
+      this._updateAppearance();
+    } else {
+      this._updateReferenceShell();
+    }
     this._updateClipping();
     this.needsRender = true;
   }
 
+  isGlassContextRevealActive() {
+    if (!this.referenceShell || !this.referenceShellOptions?.allowContextShell) return false;
+    if (this.nativeVisible || this.surfaceVisible || this.tractVisible) return false;
+    if (this.options.colorStyle === 'function' || this.options.isolate) return false;
+    const hemispheres = this._effectiveHemisphereDisplay();
+    if (hemispheres.gap > 0 || this._effectiveExplode() > 0) return false;
+    const activeIds = this._activeSelectedIds();
+    const hasDepthReveal = activeIds.size > 0 && this.isDepthRevealed();
+    const hasNetworkReveal = Boolean(this.networkDimOthers && this.networkRegions.size > 0);
+    return hasDepthReveal || hasNetworkReveal;
+  }
+
+  _updateReferenceShellFocus(shell, contextActive) {
+    const countUniform = shell.userData.focusCountUniform;
+    const spheresUniform = shell.userData.focusSpheresUniform;
+    if (!countUniform || !spheresUniform) return;
+    if (!contextActive) {
+      countUniform.value = 0;
+      return;
+    }
+    const activeIds = this._activeSelectedIds();
+    if (activeIds.size < 1 || activeIds.size > 4) {
+      countUniform.value = 0;
+      return;
+    }
+    let count = 0;
+    const center = new THREE.Vector3();
+    for (const id of activeIds) {
+      const mesh = this.regions.get(id);
+      if (!mesh?.geometry) continue;
+      if (!mesh.geometry.boundingSphere) {
+        mesh.geometry.computeBoundingSphere();
+      }
+      const sphere = mesh.geometry.boundingSphere;
+      if (!sphere) continue;
+      center.copy(sphere.center).add(mesh.position);
+      const radius = Math.max(sphere.radius, 4);
+      spheresUniform.value[count].set(center.x, center.y, center.z, radius);
+      count += 1;
+      if (count >= 4) break;
+    }
+    countUniform.value = count;
+  }
+
   _updateReferenceShell() {
     const shell = this.referenceShell;
+    const depthShell = this._referenceShellDepth;
     if (!shell) return;
     const hemispheres = this._effectiveHemisphereDisplay();
     const separated = hemispheres.gap > 0 || this._effectiveExplode() > 0;
-    const active = Boolean(
-      this.referenceShellOptions.visible &&
+    const explicitActive = Boolean(
+      this.referenceShellOptions?.visible &&
       !this.nativeVisible &&
       !this.surfaceVisible &&
-      !separated
+      !separated,
     );
+    const contextActive = !explicitActive && this.isGlassContextRevealActive();
+    const active = explicitActive || contextActive;
     shell.visible = active;
+    if (depthShell) {
+      depthShell.visible = active;
+    }
     if (!active) return;
 
     const hsl = {};
     (this.background || BACKGROUND).getHSL(hsl);
     const isDark = hsl.l < 0.42;
-    shell.material.color.set(isDark ? '#c4d6e8' : '#738291');
-    const opacity = this.referenceShellOptions.opacity;
+    shell.material.color.set(isDark ? '#c4d6e8' : '#617284');
+    const depthTarget = Number.isFinite(this.options.depthOpacity)
+      ? this.options.depthOpacity
+      : DEPTH_OPACITY;
+    const opacity = explicitActive
+      ? this.referenceShellOptions.opacity
+      : THREE.MathUtils.clamp(depthTarget, 0.05, 0.45);
+    if (depthShell) {
+      depthShell.renderOrder = 4;
+    }
+    shell.renderOrder = 5;
     shell.material.opacity = opacity;
     if (shell.userData.opacityUniform) {
       shell.userData.opacityUniform.value = opacity;
@@ -1035,20 +1188,30 @@ export class BrainScene {
     if (shell.userData.isDarkUniform) {
       shell.userData.isDarkUniform.value = isDark ? 1 : 0;
     }
+    this._updateReferenceShellFocus(shell, contextActive);
     const planes = [];
     if (this.options.clip < 1) planes.push(this.clipPlane);
     if (hemispheres.mode === 'left') planes.push(this._hemiClipLeft);
     else if (hemispheres.mode === 'right') planes.push(this._hemiClipRight);
     shell.material.clippingPlanes = planes;
     shell.material.needsUpdate = true;
+    if (depthShell) {
+      depthShell.material.clippingPlanes = planes;
+      depthShell.material.needsUpdate = true;
+    }
   }
 
   _removeReferenceShell() {
+    if (this._referenceShellDepth) {
+      this.scene.remove(this._referenceShellDepth);
+      this._referenceShellDepth.material.dispose();
+    }
     if (this.referenceShell) {
       this.scene.remove(this.referenceShell);
       this.referenceShell.geometry.dispose();
       this.referenceShell.material.dispose();
     }
+    this._referenceShellDepth = null;
     this.referenceShell = null;
     this._referenceShellBounds = null;
   }
@@ -1079,22 +1242,32 @@ export class BrainScene {
     const side = this.regionHemispheres?.get(id);
     const [ox, oy, oz] = this._regionDisplayOffset(id);
     mesh.position.set(ox, oy, oz);
-    mesh.visible = !this.nativeVisible && !this.surfaceVisible && hemisphereVisible(side, hemispheres) && (heatmap || !this.options.isolate || !hasSelection || selected);
+    const baseVisible = !this.nativeVisible &&
+      !this.surfaceVisible &&
+      hemisphereVisible(side, hemispheres) &&
+      (heatmap || !this.options.isolate || !hasSelection || selected);
     const material = mesh.material;
     this._setRegionColorStyle(mesh);
     const revealDepth = this.isDepthRevealed();
     const depthFaded = (!heatmap || this.options.searchFocusReveal) && revealDepth && hasSelection && !selected;
     const familyFaded = !heatmap && this.networkDimOthers && !this.networkRegions.has(id) && !selected;
     const faded = depthFaded || familyFaded;
+    const glassContext = this.isGlassContextRevealActive();
+    const hoverGhost = glassContext && faded && this.hovered === id;
+    mesh.visible = glassContext && faded ? (baseVisible && hoverGhost) : baseVisible;
     const depthTarget = Number.isFinite(this.options.depthOpacity) ? this.options.depthOpacity : DEPTH_OPACITY;
-    const fadeOpacity = familyFaded ? Math.min(depthTarget, 0.11) : depthTarget;
+    const fadeOpacity = hoverGhost
+      ? 0.42
+      : (familyFaded ? Math.min(depthTarget, 0.11) : depthTarget);
     material.opacity = faded ? Math.min(this.options.opacity, fadeOpacity) : this.options.opacity;
     material.roughness = faded ? 0.46 : 0.74;
     const style = normalizeColorStyle(this.options.colorStyle);
     const flatLit = !heatmap && (selected || (!this.networkColors && !this.networkDimOthers && this.networkRegions?.has(id))) && (style === 'ivory' || style === 'soft');
     if (material.emissive) {
-      material.emissive.set(flatLit ? getSelectionColor() : 0x000000);
-      material.emissiveIntensity = flatLit ? (revealDepth && selected ? 0.16 : 0.07) : 0;
+      material.emissive.set(flatLit || hoverGhost ? getSelectionColor() : 0x000000);
+      material.emissiveIntensity = hoverGhost
+        ? 0.22
+        : (flatLit ? (revealDepth && selected ? 0.16 : 0.07) : 0);
     }
     material.transparent = material.opacity < 1;
     material.depthWrite = !material.transparent;
@@ -1107,7 +1280,9 @@ export class BrainScene {
     } else {
       material.clippingPlanes = this.options.clip < 1 ? [this.clipPlane] : [];
     }
-    mesh.renderOrder = selected ? 2 : (this.networkDimOthers && this.networkRegions.has(id) ? 2 : 0);
+    mesh.renderOrder = selected
+      ? 2
+      : (hoverGhost ? 0 : (this.networkDimOthers && this.networkRegions.has(id) ? 2 : 0));
     material.needsUpdate = true;
   }
 
@@ -1240,7 +1415,16 @@ export class BrainScene {
     if(this.nativeVisible&&this.nativeLayer)return this.nativeLayer.pick(this.raycaster);
     if(this.tractVisible&&this.tractLayer)return this.tractLayer.pick(this.raycaster);
     this.roiGroup?.updateMatrixWorld(true);this.surface?.updateMatrixWorld(true);
-    const meshes = this.surfaceVisible && this.surface ? [this.surface] : [...this.regions.values()].filter(mesh => mesh.visible);
+    const hemispheres = this._effectiveHemisphereDisplay();
+    const glassContext = this.isGlassContextRevealActive();
+    const meshes = this.surfaceVisible && this.surface
+      ? [this.surface]
+      : [...this.regions.values()].filter(mesh => {
+          if (mesh.visible) return true;
+          if (!glassContext) return false;
+          const side = this.regionHemispheres?.get(mesh.userData.regionId);
+          return hemisphereVisible(side, hemispheres);
+        });
     const hits = this.raycaster.intersectObjects(meshes, false);
     const activeIds = this._activeSelectedIds();
     const preferDeepSelection = !this.surfaceVisible && this.options.colorStyle !== 'function' &&

@@ -382,29 +382,35 @@ function setLens(next,{silent=false,openPicker=true}={}){
   if(activeLens==='function'){ensureFunctionalResults();if(openPicker&&!functionExplorer?.active)openFunctionPicker();}
   if(changed&&!silent)sound.playLensSwitch();
 }
-function loadGlassBrainShell(){
-  if(glassBrainMesh)return Promise.resolve(glassBrainMesh);
-  if(!glassBrainAsset||location.protocol==='file:')return Promise.resolve(null);
-  if(!glassBrainPromise){
-    const url=buildVersionedAssetUrl(glassBrainAsset.file,location.href,glassBrainAsset.sha256);
-    glassBrainPromise=fetchVerifiedAssetBytes({
+function loadGlassBrainShell({ silent = false } = {}) {
+  if (glassBrainMesh) return Promise.resolve(glassBrainMesh);
+  if (!glassBrainAsset || location.protocol === 'file:') return Promise.resolve(null);
+  if (!glassBrainPromise) {
+    const url = buildVersionedAssetUrl(glassBrainAsset.file, location.href, glassBrainAsset.sha256);
+    glassBrainPromise = fetchVerifiedAssetBytes({
       url,
-      expectedSha256:glassBrainAsset.sha256,
-      computeSha256:sha256Bytes,
-      formatHttpError:status=>`无法读取玻璃脑参考外壳（${status}）`,
-      formatHashError:()=>'玻璃脑参考外壳文件校验失败',
+      expectedSha256: glassBrainAsset.sha256,
+      computeSha256: sha256Bytes,
+      formatHttpError: status => `无法读取玻璃脑参考外壳（${status}）`,
+      formatHashError: () => '玻璃脑参考外壳文件校验失败',
     })
-      .then(bytes=>{
-        glassBrainMesh=decodeSurfaceTemplate(bytes);
+      .then(bytes => {
+        glassBrainMesh = decodeSurfaceTemplate(bytes);
         return glassBrainMesh;
       })
-      .catch(error=>{
-        glassBrainPromise=null;
-        toast(error.message);
+      .catch(error => {
+        glassBrainPromise = null;
+        if (!silent) toast(error.message);
         return null;
       });
   }
   return glassBrainPromise;
+}
+function supportsGlassContextShell() {
+  if (isAnimalEdition || mode !== 'volume' || !volume?.atlasEntry) return false;
+  if (isWhiteMatterVolume() || scene?.surfaceVisible) return false;
+  if (!glassBrainAsset || location.protocol === 'file:') return false;
+  return volume.species !== 'mouse' && volume.species !== 'macaque';
 }
 function syncTractRadiusUI(){
   const setting=$('tractRadiusSetting');
@@ -415,39 +421,62 @@ function syncTractRadiusUI(){
   if(input)input.value=tractRadius.toFixed(2);
   if(out)out.textContent=`${tractRadius.toFixed(2)} mm`;
 }
-function syncGlassBrainUI(){
+function syncGlassBrainUI() {
   syncTractRadiusUI();
-  const wm=isWhiteMatterVolume();
-  const setting=$('glassBrainSetting');
-  const visibleInput=$('glassBrainVisible');
-  const opacityInput=$('glassBrainOpacity');
-  const opacityOut=$('glassBrainOpacityValue');
-  const canShow=wm&&!scene?.surfaceVisible&&Boolean(glassBrainAsset)&&location.protocol!=='file:';
-  if(setting)setting.hidden=!canShow;
+  const wm = isWhiteMatterVolume();
+  const setting = $('glassBrainSetting');
+  const visibleInput = $('glassBrainVisible');
+  const opacityInput = $('glassBrainOpacity');
+  const opacityOut = $('glassBrainOpacityValue');
+  const canShowWhiteMatterShell = (
+    wm &&
+    !scene?.surfaceVisible &&
+    Boolean(glassBrainAsset) &&
+    location.protocol !== 'file:'
+  );
+  const allowContextShell = supportsGlassContextShell();
+  if (setting) setting.hidden = !canShowWhiteMatterShell;
   tactileSettings?.syncWhiteMatterCard();
-  if(visibleInput)visibleInput.checked=glassBrainVisible;
-  if(opacityInput){
-    opacityInput.value=String(Math.round(glassBrainOpacity*100));
-    opacityInput.disabled=!glassBrainVisible;
+  if (visibleInput) visibleInput.checked = glassBrainVisible;
+  if (opacityInput) {
+    opacityInput.value = String(Math.round(glassBrainOpacity * 100));
+    opacityInput.disabled = !glassBrainVisible;
   }
-  if(opacityOut)opacityOut.textContent=`${Math.round(glassBrainOpacity*100)}%`;
-  if(!scene)return;
-  if(!canShow){
-    scene.setReferenceShellOptions({visible:false,opacity:glassBrainOpacity});
+  if (opacityOut) opacityOut.textContent = `${Math.round(glassBrainOpacity * 100)}%`;
+  if (!scene) return;
+  if (!canShowWhiteMatterShell && !allowContextShell) {
+    scene.setReferenceShellOptions({
+      visible: false,
+      opacity: glassBrainOpacity,
+      allowContextShell: false,
+    });
     return;
   }
-  if(glassBrainMesh){
-    if(!scene.referenceShell)scene.setReferenceShell(glassBrainMesh);
-    scene.setReferenceShellOptions({visible:glassBrainVisible,opacity:glassBrainOpacity});
+  if (glassBrainMesh) {
+    if (!scene.referenceShell) scene.setReferenceShell(glassBrainMesh);
+    scene.setReferenceShellOptions({
+      visible: canShowWhiteMatterShell && glassBrainVisible,
+      opacity: glassBrainOpacity,
+      allowContextShell,
+    });
     return;
   }
-  scene.setReferenceShellOptions({visible:glassBrainVisible,opacity:glassBrainOpacity});
-  loadGlassBrainShell().then(mesh=>{
-    if(!mesh||!scene)return;
-    if(!scene.referenceShell)scene.setReferenceShell(mesh);
-    const activeNow=isWhiteMatterVolume()&&!scene.surfaceVisible;
-    scene.setReferenceShellOptions({visible:activeNow&&glassBrainVisible,opacity:glassBrainOpacity});
-    if(activeNow&&glassBrainVisible)scene.resetView(undefined,{preserveDirection:true});
+  scene.setReferenceShellOptions({
+    visible: canShowWhiteMatterShell && glassBrainVisible,
+    opacity: glassBrainOpacity,
+    allowContextShell,
+  });
+  loadGlassBrainShell({ silent: !canShowWhiteMatterShell }).then(mesh => {
+    if (!mesh || !scene) return;
+    if (!scene.referenceShell) scene.setReferenceShell(mesh);
+    const wmNow = isWhiteMatterVolume() && !scene.surfaceVisible;
+    const contextNow = supportsGlassContextShell();
+    scene.setReferenceShellOptions({
+      visible: wmNow && glassBrainVisible,
+      opacity: glassBrainOpacity,
+      allowContextShell: contextNow,
+    });
+    if (wmNow && glassBrainVisible) scene.resetView(undefined, { preserveDirection: true });
   });
 }
 try{
@@ -617,29 +646,64 @@ function updateSelectedSwatch(){
   const badge=$('floatingPreviewBadge');
   if(badge)badge.textContent=activeLens==='probe'?(en?'Click to drop pin':'点击落点'):s.clickToPin;
 }
-function clearHoverPreview(){
-  if(hoveredPreviewId===null)return;
-  hoveredPreviewId=null;
+function setHoverRegionPill(id) {
+  const pill = $('hoverRegionPill');
+  if (!pill) return;
+  if (id === null || id === undefined) {
+    pill.hidden = true;
+    return;
+  }
+  const dot = $('hoverRegionDot');
+  const label = $('hoverRegionName');
+  if (dot) dot.style.background = getSelectionColor();
+  if (label) label.textContent = displayName(id);
+  pill.hidden = false;
+}
+function clearHoverPreview() {
+  setHoverRegionPill(null);
+  if (hoveredPreviewId === null) return;
+  hoveredPreviewId = null;
   inspector.setHoverPreview(null);
-  if(selected===null&&!coordinateFocus&&!crossAtlas){
-    $('selectedId').textContent=t().unselected;
-    $('selectedName').textContent=t().selectARegion;
+  if (selected === null && !coordinateFocus && !crossAtlas) {
+    $('selectedId').textContent = t().unselected;
+    $('selectedName').textContent = t().selectARegion;
     analysisUI?.refresh();
   }
   updateSelectedSwatch();
 }
-function handleHoverPreview(id){
-  if(id!==suppressedHoverId)suppressedHoverId=null;
-  if(id!==null&&id!==undefined&&id===suppressedHoverId){clearHoverPreview();return;}
-  if(selected!==null||coordinateFocus||crossAtlas){clearHoverPreview();return;}
-  if($('sidebar').classList.contains('open')||document.querySelector('dialog[open],:popover-open')){clearHoverPreview();return;}
-  if(id===null||id===undefined){clearHoverPreview();return;}
-  const r=activeRegions().find(row=>row.id===id);
-  if(!r){clearHoverPreview();return;}
-  hoveredPreviewId=id;
+function handleHoverPreview(id) {
+  if (id !== suppressedHoverId) suppressedHoverId = null;
+  if (id !== null && id !== undefined && id === suppressedHoverId) {
+    clearHoverPreview();
+    return;
+  }
+  const hasOverlay = (
+    $('sidebar').classList.contains('open') ||
+    Boolean(document.querySelector('dialog[open],:popover-open'))
+  );
+  if (hasOverlay || id === null || id === undefined) {
+    clearHoverPreview();
+    return;
+  }
+  const region = activeRegions().find(row => row.id === id);
+  if (!region) {
+    clearHoverPreview();
+    return;
+  }
+  if (selected !== null || coordinateFocus || crossAtlas) {
+    if (hoveredPreviewId !== null) {
+      hoveredPreviewId = null;
+      inspector.setHoverPreview(null);
+    }
+    const isAlreadySelected = selectedIds.has(id);
+    setHoverRegionPill(isAlreadySelected ? null : id);
+    return;
+  }
+  setHoverRegionPill(null);
+  hoveredPreviewId = id;
   ensureFunctionalResults();
-  $('selectedId').textContent=`ID ${id}`;
-  $('selectedName').textContent=displayName(id);
+  $('selectedId').textContent = `ID ${id}`;
+  $('selectedName').textContent = displayName(id);
   updateSelectedSwatch();
   inspector.setHoverPreview(id);
   analysisUI?.refresh(id);
@@ -1577,6 +1641,7 @@ function selectRegion(id,point,reveal=false,{additive=false,ids=null,keepSelecti
   const {nextPrimary,nextIds}=resolveSelectionSet(id,validIds,{additive,ids,keepSelection});
   if(nextPrimary===null)setSearchReveal(false);
   else hoveredPreviewId=null;
+  setHoverRegionPill(null);
   const r=nextPrimary!==null?volume.regions.find(row=>row.id===nextPrimary):null;
   selected=r?nextPrimary:null;
   selectedIds=r?nextIds:new Set();
@@ -2788,7 +2853,7 @@ window.brainAtlasDebug=()=>({
   pending:Boolean(volume?.atlasPending),
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
-window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),opacity:glassBrainOpacity},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
+window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),contextActive:Boolean(scene?.isGlassContextRevealActive?.()),opacity:glassBrainOpacity},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
 let initialBootPromise = Promise.resolve();
 let liveQueue = null;
 let liveCommandSeq = 0;

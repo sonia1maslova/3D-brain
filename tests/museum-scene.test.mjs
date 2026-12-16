@@ -166,3 +166,94 @@ test('search focus fades only context and restores its depth buffer writes', () 
     assert.equal(context.material.depthWrite,true);
   } finally { scene.clearRegions(); }
 });
+
+test('glass context shell uses single-skin depth prepass, focal weighting, hover ghost and picking', () => {
+  const scene = sceneFixture();
+  scene.scene = new THREE.Scene();
+  scene.referenceShell = null;
+  scene._referenceShellDepth = null;
+  scene.referenceShellOptions = { visible: false, opacity: 0.18, allowContextShell: false };
+  scene._referenceShellBounds = null;
+  scene._hemiClipLeft = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+  scene._hemiClipRight = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  scene.raycaster = new THREE.Raycaster();
+  scene.pointer = new THREE.Vector2();
+  scene.renderer = {
+    domElement: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }) },
+  };
+  scene.volume = { deepRegionIds: new Set([1]) };
+  scene.setReferenceShell({
+    positions: Float32Array.of(-2, -2, 0, 2, -2, 0, 0, 2, 0),
+    indices: Uint32Array.of(0, 1, 2),
+  });
+  scene.setReferenceShellOptions({ allowContextShell: true });
+  try {
+    const [deepTarget, corticalNeighbor] = scene.regions.values();
+    assert.ok(scene._referenceShellDepth);
+    assert.equal(scene._referenceShellDepth.material.colorWrite, false);
+    assert.equal(scene._referenceShellDepth.material.depthWrite, true);
+    assert.equal(scene.referenceShell.material.depthWrite, false);
+    assert.equal(scene.referenceShell.material.depthFunc, THREE.LessEqualDepth);
+    assert.equal(scene.referenceShell.visible, false);
+    assert.equal(scene._referenceShellDepth.visible, false);
+    assert.equal(corticalNeighbor.visible, true);
+
+    // Selecting a deep nucleus auto-reveals the single-skin glass shell and focuses around the ROI.
+    scene.select(1);
+    assert.equal(scene.isGlassContextRevealActive(), true);
+    assert.equal(scene.referenceShell.visible, true);
+    assert.equal(scene._referenceShellDepth.visible, true);
+    assert.equal(scene._referenceShellDepth.renderOrder, 4);
+    assert.equal(scene.referenceShell.renderOrder, 5);
+    assert.equal(scene.referenceShell.userData.focusCountUniform.value, 1);
+    assert.ok(scene.referenceShell.userData.focusSpheresUniform.value[0].w >= 4);
+    assert.equal(deepTarget.visible, true);
+    assert.equal(corticalNeighbor.visible, false);
+
+    // Hovering a hidden neighbor renders its ghost outline before the glass depth prepass.
+    scene.setHovered(2);
+    assert.equal(corticalNeighbor.visible, true);
+    assert.equal(corticalNeighbor.material.opacity, 0.42);
+    assert.equal(corticalNeighbor.renderOrder, 0);
+    scene.setHovered(null);
+    assert.equal(corticalNeighbor.visible, false);
+
+    // Clipping planes and depth opacity stay synced across both glass shell passes.
+    scene.setOptions({ depthOpacity: 0.12, clip: 0.5 });
+    assert.equal(scene.referenceShell.material.opacity, 0.12);
+    assert.equal(scene.referenceShell.material.clippingPlanes.length, 1);
+    assert.equal(scene._referenceShellDepth.material.clippingPlanes.length, 1);
+    scene.setOptions({ clip: 1 });
+
+    // Picking still resolves hidden surrounding parcels while glass context is active.
+    scene.resetView('top');
+    corticalNeighbor.position.set(0, 0, 0);
+    deepTarget.position.set(10, 0, 0);
+    scene.camera.position.set(0, 0, 10);
+    scene.camera.lookAt(0, 0, 0);
+    scene.camera.updateMatrixWorld(true);
+    const hit = scene._pick({ clientX: 100, clientY: 100 });
+    assert.equal(hit?.id, 2);
+
+    // Isolation hides both glass shell passes so only the selected ROI remains.
+    scene.setOptions({ isolate: true });
+    assert.equal(scene.isGlassContextRevealActive(), false);
+    assert.equal(scene.referenceShell.visible, false);
+    assert.equal(scene._referenceShellDepth.visible, false);
+    scene.setOptions({ isolate: false });
+    assert.equal(scene.referenceShell.visible, true);
+    assert.equal(scene._referenceShellDepth.visible, true);
+
+    // Switching back to a non-deep cortical region automatically restores full opaque parcels.
+    scene.select(2);
+    assert.equal(scene.isGlassContextRevealActive(), false);
+    assert.equal(scene.referenceShell.visible, false);
+    assert.equal(scene._referenceShellDepth.visible, false);
+    assert.equal(deepTarget.visible, true);
+    assert.equal(corticalNeighbor.visible, true);
+  } finally {
+    scene._removeReferenceShell();
+    assert.equal(scene._referenceShellDepth, null);
+    scene.clearRegions();
+  }
+});
