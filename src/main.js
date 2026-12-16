@@ -47,7 +47,7 @@ import { beijingDayKey, initVisitCounter } from './visit-counter.js';
 import { initStarBadge } from './star-badge.js';
 import { chooseInitialAtlasId, persistLastAtlasId, buildShareUrl } from './deep-link.js';
 import { initPwa } from './pwa.js';
-import { initEmbedBridge, parseStartupCommand, parseEmbedTheme } from './embed-bridge.js';
+import { initEmbedBridge, isEmbedMode, parseStartupCommand, parseEmbedTheme } from './embed-bridge.js';
 import { initSubscribePrompt } from './subscribe-prompt.js';
 import { createSubscribeDwellController } from './subscribe-dwell.js';
 import { UI_STRINGS, UI_LANG_STORAGE_KEY, detectInitialUiLanguage, atlasTitleForLanguage, atlasVersionForLanguage, applyStaticI18n } from './i18n.js';
@@ -2371,7 +2371,7 @@ async function openLocalFiles(rawFiles){
 }
 const zoteroMeta = typeof __ZOTERO_PLUGIN_META__ !== 'undefined'
   ? __ZOTERO_PLUGIN_META__
-  : { version: '1.1.4', minVersion: '7.0', maxVersion: '11.*' };
+  : { version: '1.1.5', minVersion: '7.0', maxVersion: '11.*' };
 
 function syncZoteroDownloadUi() {
   const versions = [zoteroMeta.minVersion, zoteroMeta.maxVersion];
@@ -2476,6 +2476,7 @@ function reportDownloadEvent(eventName) {
   }).catch(() => {});
 }
 
+const isEmbeddedView = isEmbedMode(location.search);
 pwa = initPwa({
   onTrackDownload(eventName) {
     reportDownloadEvent(eventName);
@@ -2487,7 +2488,7 @@ pwa = initPwa({
   onToast: toast,
   onOpenFiles: openLocalFiles,
   onCloseMenu: hidePopovers,
-  swUrl: isAnimalEdition ? '../sw.js' : './sw.js',
+  swUrl: isEmbeddedView ? '' : (isAnimalEdition ? '../sw.js' : './sw.js'),
 });
 $('importButton').onclick=()=>openDialog(mode==='surface'?'nativeImportDialog':'importDialog');$('helpButton').onclick=()=>openDialog('helpDialog');$('infoButton').onclick=()=>openDialog('infoDialog');if($('moreInfo'))$('moreInfo').onclick=()=>openDialog('infoDialog');$('regionDetails').onclick=()=>openDialog('regionDialog');$('labelsButton').onclick=()=>{setSidebar(false);$('labelOnlyFile').click();};$('mobileList').onclick=()=>{if($('sidebar').classList.contains('open'))setSidebar(false);else{setPickerMode('search');setSidebar(true);}};$('closeList').onclick=$('sidebarBackdrop').onclick=()=>setSidebar(false);
 $('searchMode').onclick=()=>{setPickerMode('search');$('search').focus();};$('positionMode').onclick=openPositionCandidates;$('relatedRegions').onclick=openPositionCandidates;$('matchingInfo').onclick=()=>openDialog('matchingDialog');

@@ -3,9 +3,9 @@
     "3d-brain@3d-brain.pages.dev": {
       "updates": [
         {
-          "version": "1.1.4",
-          "update_link": "https://sonia1maslova.github.io/3D-brain/downloads/3d-brain-zotero.xpi?v=1.1.4",
-          "update_hash": "sha256:3d2cd71cdc7e674b8a17e778a2f3128406fe6cb71464c827d3fc6d132111aa86",
+          "version": "1.1.5",
+          "update_link": "https://sonia1maslova.github.io/3D-brain/downloads/3d-brain-zotero.xpi?v=1.1.5",
+          "update_hash": "sha256:3adc843f42848a0ed627f51b931ea148cd225945fdc29838741147eec3a03ca7",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",

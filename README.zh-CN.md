@@ -9,7 +9,7 @@
 [在线应用](https://3d-brain.pages.dev/) ·
 [图谱核验](https://3d-brain.pages.dev/verify.html) ·
 [技术流程](https://3d-brain.pages.dev/pipeline.html) ·
-[Zotero 插件 v1.1.4](./zotero-plugin/README.zh-CN.md) ·
+[Zotero 插件 v1.1.5](./zotero-plugin/README.zh-CN.md) ·
 [用户手册](./3D_brain-%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C.md) ·
 [MIT 协议](./LICENSE) ·
 [第三方许可说明](./docs/THIRD_PARTY_LICENSES.txt)
@@ -26,7 +26,7 @@
 
 查看 HCP-1065 的 46 束白质纤维流线，或打开[小鼠与猕猴版](https://3d-brain.pages.dev/animal/)，
 使用相应物种的坐标。
-[Zotero 7–11 伴侣插件 v1.1.4](./zotero-plugin/README.zh-CN.md)可以查找 PDF 中选中的坐标或脑区，
+[Zotero 7–11 伴侣插件 v1.1.5](./zotero-plugin/README.zh-CN.md)可以查找 PDF 中选中的坐标或脑区，
 并在笔记中保存返回原页的链接。
 
 | AAL3 脑区拆解视图 | 工作记忆的文献关联 |

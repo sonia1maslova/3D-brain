@@ -45,7 +45,7 @@
 ## 桌面应用、Zotero 和邮件更新
 
 - **下载 → 下载桌面客户端**。在支持的浏览器中安装网页应用（PWA）。先联网打开所需图谱，离线时即可使用已缓存的数据。
-- **下载 → 下载 Zotero 插件**。[Zotero 7–11 插件 v1.1.4](./zotero-plugin/README.zh-CN.md)可查询 PDF 中选中的内容，并保存带原页链接的笔记。安装渠道包括 Zotero Plugins Atlas 和 Zotero 中文插件商店。
+- **下载 → 下载 Zotero 插件**。[Zotero 7–11 插件 v1.1.5](./zotero-plugin/README.zh-CN.md)可查询 PDF 中选中的内容，并保存带原页链接的笔记。安装渠道包括 Zotero Plugins Atlas 和 Zotero 中文插件商店。
 - **下载 → 订阅更新与精选问答**。此入口可用时，可订阅新图谱消息和科研精选问答。每封更新邮件都可用于退订。
 
 ## 白质纤维与动物脑图谱

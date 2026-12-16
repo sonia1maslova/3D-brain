@@ -2,7 +2,7 @@
 
 var ThreeDBrainPlugin = {
   id: '3d-brain@3d-brain.pages.dev',
-  version: '1.1.4',
+  version: '1.1.5',
   rootURI: '',
   chromeHandle: null,
   BrainQuery: null,
@@ -787,29 +787,31 @@ var ThreeDBrainPlugin = {
   },
 
   navigateXulBrowser(browser, url) {
-    const ATLAS_ORIGIN_URL = 'https://sonia1maslova.github.io/3D-brain/';
+    const allowedPrefix = 'https://sonia1maslova.github.io/3D-brain/';
     const rawUrl = String(url || '');
-    const safePath = rawUrl.startsWith(ATLAS_ORIGIN_URL)
-      ? rawUrl.slice(ATLAS_ORIGIN_URL.length)
+    const candidatePath = rawUrl.startsWith(allowedPrefix)
+      ? rawUrl.slice(allowedPrefix.length)
       : '';
+    const safePath = /^\/\/|[\r\n\0]/.test(candidatePath) ? '' : candidatePath;
     try {
       const principal = Services.scriptSecurityManager.createNullPrincipal
         ? Services.scriptSecurityManager.createNullPrincipal({})
         : Services.scriptSecurityManager.getSystemPrincipal();
       if (typeof browser.fixupAndLoadURIString === 'function') {
-        browser.fixupAndLoadURIString(`${ATLAS_ORIGIN_URL}${safePath}`, {
+        browser.fixupAndLoadURIString(`https://sonia1maslova.github.io/3D-brain/${safePath}`, {
           triggeringPrincipal: principal,
         });
         return;
       }
       if (typeof browser.loadURI === 'function') {
-        browser.loadURI(Services.io.newURI(`${ATLAS_ORIGIN_URL}${safePath}`), {
-          triggeringPrincipal: principal,
-        });
+        browser.loadURI(
+          Services.io.newURI(`https://sonia1maslova.github.io/3D-brain/${safePath}`),
+          { triggeringPrincipal: principal },
+        );
         return;
       }
     } catch { /* fallback below */ }
-    browser.setAttribute('src', `${ATLAS_ORIGIN_URL}${safePath}`);
+    browser.setAttribute('src', `https://sonia1maslova.github.io/3D-brain/${safePath}`);
   },
 
   registerItemPaneSection() {

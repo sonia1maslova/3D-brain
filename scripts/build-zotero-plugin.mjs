@@ -27,6 +27,7 @@ const fileList = [
   'manifest.json',
   'chrome.manifest',
   'bootstrap.js',
+  'defaults/preferences/prefs.js',
   'lib/brain-query.js',
   'content/companion.xhtml',
   'locale/en-US/3d-brain.ftl',

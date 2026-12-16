@@ -504,7 +504,7 @@ test('companion queues pre-load commands without reload thrashing, sends #b=cmd 
   assert.equal(closedCount, 1);
 });
 
-test('Zotero XPI v1.1.4 has valid updates, Gecko 140 fixes and no .jsm imports', async () => {
+test('Zotero XPI v1.1.5 has valid updates, Gecko 140 fixes and no .jsm imports', async () => {
   const publishedXpi = await readFile(resolve('docs/downloads/3d-brain-zotero.xpi'));
   const entries = unzipSync(publishedXpi);
   const names = Object.keys(entries);
@@ -512,6 +512,7 @@ test('Zotero XPI v1.1.4 has valid updates, Gecko 140 fixes and no .jsm imports',
     'manifest.json',
     'chrome.manifest',
     'bootstrap.js',
+    'defaults/preferences/prefs.js',
     'lib/brain-query.js',
     'content/companion.xhtml',
     'icons/icon.svg',
@@ -528,7 +529,7 @@ test('Zotero XPI v1.1.4 has valid updates, Gecko 140 fixes and no .jsm imports',
   assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'macaque-nmt2'));
 
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
-  assert.equal(manifest.version, '1.1.4');
+  assert.equal(manifest.version, '1.1.5');
   assert.equal(manifest.homepage_url, 'https://sonia1maslova.github.io/3D-brain/');
   assert.deepEqual(Buffer.from(entries.LICENSE), await readFile(resolve('LICENSE')));
   for (const [filename, bytes] of Object.entries(entries)) {
@@ -544,7 +545,7 @@ test('Zotero XPI v1.1.4 has valid updates, Gecko 140 fixes and no .jsm imports',
   const feed = JSON.parse(await readFile(resolve('docs/downloads/zotero-updates.json'), 'utf8'));
   const [update] = feed.addons[manifest.applications.zotero.id].updates;
   assert.equal(update.version, manifest.version);
-  const expectedUrl = 'https://sonia1maslova.github.io/3D-brain/downloads/3d-brain-zotero.xpi?v=1.1.4';
+  const expectedUrl = 'https://sonia1maslova.github.io/3D-brain/downloads/3d-brain-zotero.xpi?v=1.1.5';
   assert.equal(update.update_link, expectedUrl);
   assert.deepEqual(update.applications.zotero, { strict_min_version: '7.0', strict_max_version: '11.*' });
   assert.equal(update.update_hash, 'sha256:' + createHash('sha256').update(publishedXpi).digest('hex'));
@@ -573,9 +574,12 @@ test('Zotero XPI v1.1.4 has valid updates, Gecko 140 fixes and no .jsm imports',
   assert.match(bootstrap, /isDeadWrapper/);
   assert.match(bootstrap, /renderAnnotationPopup/);
   assert.match(bootstrap, /renderContextMenu/);
-  assert.match(bootstrap, /fixupAndLoadURIString\(`\$\{ATLAS_ORIGIN_URL\}\$\{safePath\}`/);
-  assert.match(bootstrap, /ATLAS_ORIGIN_URL = 'https:\/\/sonia1maslova\.github\.io\/3D-brain\/'/);
+  assert.match(bootstrap, /fixupAndLoadURIString\(`https:\/\/sonia1maslova\.github\.io\/3D-brain\/\$\{safePath\}`/);
   assert.match(bootstrap, /createNullPrincipal/);
+
+  const defaultPrefs = new TextDecoder().decode(entries['defaults/preferences/prefs.js']);
+  assert.match(defaultPrefs, /pref\("extensions\.3d-brain\.atlas",\s*"anatomical-mni152"\)/);
+  assert.match(defaultPrefs, /pref\("extensions\.3d-brain\.humanAtlas",\s*"anatomical-mni152"\)/);
   assert.doesNotMatch(bootstrap, /\.jsm['"]/i, 'bootstrap.js must not import legacy .jsm modules in Zotero 8+');
   assert.doesNotMatch(bootstrap, /[A-Z]:\\\\/i, 'bootstrap.js must not contain local absolute paths');
 
@@ -594,8 +598,7 @@ test('Zotero XPI v1.1.4 has valid updates, Gecko 140 fixes and no .jsm imports',
   assert.match(companion, /id="atlasPickerBtn"/);
   assert.match(companion, /id="minimizeBtn"/);
   assert.match(companion, /window\.minimize\(\)/);
-  assert.match(companion, /fixupAndLoadURIString\(`\$\{ATLAS_ORIGIN_URL\}\$\{safePath\}`/);
-  assert.match(companion, /ATLAS_ORIGIN_URL = 'https:\/\/sonia1maslova\.github\.io\/3D-brain\/'/);
+  assert.match(companion, /fixupAndLoadURIString\(\s*`https:\/\/sonia1maslova\.github\.io\/3D-brain\/\$\{safePath\}`/);
   assert.match(companion, /NOTIFY_LOCATION/);
 });
 
@@ -630,10 +633,15 @@ test('Zotero navigateXulBrowser restricts navigation to the 3D_brain GitHub Page
     'https://sonia1maslova.github.io/3D-brain/animal/?atlas=mouse-ccfv3#zotero-cmd=1',
   );
   sandbox.ThreeDBrainPlugin.navigateXulBrowser(browser, 'https://evil.example/phish');
+  sandbox.ThreeDBrainPlugin.navigateXulBrowser(
+    browser,
+    'https://sonia1maslova.github.io/3D-brain///evil.example',
+  );
   sandbox.ThreeDBrainPlugin.navigateXulBrowser(browser, 'javascript:alert(1)');
 
   assert.deepEqual(loadedUrls, [
     'https://sonia1maslova.github.io/3D-brain/animal/?atlas=mouse-ccfv3#zotero-cmd=1',
+    'https://sonia1maslova.github.io/3D-brain/',
     'https://sonia1maslova.github.io/3D-brain/',
     'https://sonia1maslova.github.io/3D-brain/',
   ]);

@@ -1,6 +1,6 @@
 [English](./README.md) · **简体中文**
 
-# 3D_brain Zotero 插件 v1.1.4（Zotero 7–11）
+# 3D_brain Zotero 插件 v1.1.5（Zotero 7–11）
 
 在 Zotero 的 PDF 中选中脑区名或坐标，即可在三维图谱中定位。
 可将结果保存为 Zotero 笔记，并附上返回 PDF 原页的链接。
@@ -15,7 +15,7 @@
 
 ## 安装
 
-1. 从 [GitHub v1.1.4 发布页](https://github.com/sonia1maslova/3D-brain/releases/tag/zotero-v1.1.4)获取 `.xpi`，或[直接下载安装包](https://sonia1maslova.github.io/3D-brain/downloads/3d-brain-zotero.xpi?v=1.1.4)。也可在 [Zotero Plugins Atlas](https://zoteroplugins.org/p/3d-brain) 或 Zotero 中文插件商店（[English](https://zotero-chinese.github.io/en/plugins/sonia1maslova/3D-brain) · [简体中文](https://zotero-chinese.github.io/plugins/sonia1maslova/3D-brain)）查找插件。
+1. 从 [GitHub v1.1.5 发布页](https://github.com/sonia1maslova/3D-brain/releases/tag/zotero-v1.1.5)获取 `.xpi`，或[直接下载安装包](https://sonia1maslova.github.io/3D-brain/downloads/3d-brain-zotero.xpi?v=1.1.5)。也可在 [Zotero Plugins Atlas](https://zoteroplugins.org/p/3d-brain) 或 Zotero 中文插件商店（[English](https://zotero-chinese.github.io/en/plugins/sonia1maslova/3D-brain) · [简体中文](https://zotero-chinese.github.io/plugins/sonia1maslova/3D-brain)）查找插件。
 2. 在 Zotero 中打开 **工具 → 插件**。
 3. 打开齿轮菜单，选择 **从文件安装插件**，再选择 `.xpi` 文件。
 

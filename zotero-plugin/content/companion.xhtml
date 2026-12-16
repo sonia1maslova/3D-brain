@@ -537,7 +537,7 @@
       const args = (window.arguments && window.arguments[0]) || {};
       const Zotero = args.Zotero || (window.opener && window.opener.Zotero);
       const BrainQuery = args.BrainQuery;
-      const PLUGIN_VERSION = args.pluginVersion || '1.1.4';
+      const PLUGIN_VERSION = args.pluginVersion || '1.1.5';
       const getPreferredHumanAtlas = typeof args.getPreferredHumanAtlas === 'function'
         ? args.getPreferredHumanAtlas
         : () => 'anatomical-mni152';
@@ -819,33 +819,36 @@
 
       function navigateBrowser(url) {
         if (!browserEl) return;
-        const ATLAS_ORIGIN_URL = 'https://sonia1maslova.github.io/3D-brain/';
+        const allowedPrefix = 'https://sonia1maslova.github.io/3D-brain/';
         const rawUrl = String(url || '');
-        const safePath = rawUrl.startsWith(ATLAS_ORIGIN_URL)
-          ? rawUrl.slice(ATLAS_ORIGIN_URL.length)
+        const candidatePath = rawUrl.startsWith(allowedPrefix)
+          ? rawUrl.slice(allowedPrefix.length)
           : '';
+        const safePath = /^\/\/|[\r\n\0]/.test(candidatePath) ? '' : candidatePath;
         try {
           if (typeof Services !== 'undefined' && Services.scriptSecurityManager) {
             const principal = Services.scriptSecurityManager.createNullPrincipal
               ? Services.scriptSecurityManager.createNullPrincipal({})
               : Services.scriptSecurityManager.getSystemPrincipal();
             if (typeof browserEl.fixupAndLoadURIString === 'function') {
-              browserEl.fixupAndLoadURIString(`${ATLAS_ORIGIN_URL}${safePath}`, {
-                triggeringPrincipal: principal,
-              });
+              browserEl.fixupAndLoadURIString(
+                `https://sonia1maslova.github.io/3D-brain/${safePath}`,
+                { triggeringPrincipal: principal },
+              );
               return;
             }
             if (typeof browserEl.loadURI === 'function' && Services.io) {
-              browserEl.loadURI(Services.io.newURI(`${ATLAS_ORIGIN_URL}${safePath}`), {
-                triggeringPrincipal: principal,
-              });
+              browserEl.loadURI(
+                Services.io.newURI(`https://sonia1maslova.github.io/3D-brain/${safePath}`),
+                { triggeringPrincipal: principal },
+              );
               return;
             }
           }
         } catch (err) {
           Zotero?.debug?.('3D_brain navigate fallback: ' + err);
         }
-        browserEl.setAttribute('src', `${ATLAS_ORIGIN_URL}${safePath}`);
+        browserEl.setAttribute('src', `https://sonia1maslova.github.io/3D-brain/${safePath}`);
       }
 
       function handleBridgeStateFromUrl(spec) {
