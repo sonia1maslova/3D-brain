@@ -1,3 +1,4 @@
+import { isGitHubPages } from './hosting.js';
 import { BrainScene } from './scene.js';
 import { SliceViews } from './slices.js';
 import { parseNifti, parseLabels, makeSyntheticAtlas, encodeNifti, regionLabelData, voxelToWorld, worldToVoxel } from './volume.js';
@@ -2370,7 +2371,7 @@ async function openLocalFiles(rawFiles){
 }
 const zoteroMeta = typeof __ZOTERO_PLUGIN_META__ !== 'undefined'
   ? __ZOTERO_PLUGIN_META__
-  : { version: '1.0.7', minVersion: '7.0', maxVersion: '11.*' };
+  : { version: '1.1.3', minVersion: '7.0', maxVersion: '11.*' };
 
 function syncZoteroDownloadUi() {
   const versions = [zoteroMeta.minVersion, zoteroMeta.maxVersion];
@@ -2454,7 +2455,7 @@ for (const [id, source] of [
 
 syncZoteroDownloadUi();
 function reportDownloadEvent(eventName) {
-  if (location.protocol === 'file:') return;
+  if (location.protocol === 'file:' || isGitHubPages(location)) return;
   if (eventName === 'pwa_guide') {
     const day = beijingDayKey();
     const key = '3d-brain-dl-guide-day-v1';

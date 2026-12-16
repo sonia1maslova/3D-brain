@@ -1,3 +1,4 @@
+import { isGitHubPages } from './hosting.js';
 export const FEEDBACK_API_ENDPOINT = '/api/feedback';
 
 export const FEEDBACK_CATEGORIES = Object.freeze([
@@ -172,7 +173,7 @@ export function initFeedbackDialog({
       showError('离线本地文件模式无法直接提交，请在线访问后提交，或点击“复制反馈内容”。');
       return;
     }
-    if (typeof fetchImpl !== 'function') {
+    if (isGitHubPages(win?.location) || typeof fetchImpl !== 'function') {
       showError('当前环境不支持在线提交，请点击“复制反馈内容”。');
       return;
     }

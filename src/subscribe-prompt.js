@@ -1,3 +1,4 @@
+import { isGitHubPages } from './hosting.js';
 import { normalizeEmail } from '../lib/subscribers.js';
 import { MAIL_STRINGS } from './i18n.js';
 
@@ -72,6 +73,10 @@ export function recordPromptDismiss(storage = browserStorage(), now = Date.now()
   persistValue(storage, snoozeUntilKey, now + SNOOZE_DURATION_MS);
 }
 
+function subscriptionsUnavailable(location) {
+  return location?.protocol === 'file:' || isGitHubPages(location);
+}
+
 export async function submitEmailSubscription({
   email,
   source = 'other',
@@ -84,7 +89,7 @@ export async function submitEmailSubscription({
   const failure = key => ({ ok: false, key, message: strings[key] });
   const normalized = normalizeEmail(email);
   if (!normalized) return failure('subscribeInvalid');
-  if (globalThis.location?.protocol === 'file:') {
+  if (subscriptionsUnavailable(globalThis.location)) {
     return failure('subscribeFile');
   }
   if (globalThis.navigator?.onLine === false) {
@@ -140,7 +145,7 @@ export function initSubscribePrompt({
 
   function enabled() {
     return !isEmbedded() && !new URLSearchParams(location.search).has('embed')
-      && location.protocol !== 'file:';
+      && !subscriptionsUnavailable(location);
   }
 
   function refresh() {

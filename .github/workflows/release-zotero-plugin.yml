@@ -1,0 +1,91 @@
+name: Release Zotero plugin
+
+on:
+  push:
+    tags: ['zotero-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (defaults to the selected ref's plugin version)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select the tagged source
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          tag="$REQUESTED_TAG"
+          if [[ -z "$tag" && "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          elif [[ -z "$tag" ]]; then
+            version=$(jq -er '.version' zotero-plugin/manifest.json)
+            tag="zotero-v$version"
+          fi
+          if [[ ! "$tag" =~ ^zotero-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a tag of the form zotero-vX.Y.Z"
+            exit 1
+          fi
+          git checkout --detach "refs/tags/$tag"
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Verify tag against plugin version
+        run: |
+          version=$(jq -er '.version' zotero-plugin/manifest.json)
+          test "$RELEASE_TAG" = "zotero-v$version"
+
+      - run: npm run build:zotero
+      - run: node --test tests/embed-zotero.test.mjs
+
+      - name: Verify XPI against the tagged update feed
+        run: |
+          manifest=zotero-plugin/manifest.json
+          addon_id=$(jq -er '.applications.zotero.id' "$manifest")
+          version=$(jq -er '.version' "$manifest")
+          feed="$RUNNER_TEMP/zotero-updates.json"
+          git show HEAD:docs/downloads/zotero-updates.json > "$feed"
+          expected=$(jq -er --arg id "$addon_id" --arg version "$version" \
+            '.addons[$id].updates[] | select(.version == $version) | .update_hash' "$feed")
+          checksum=$(sha256sum dist/3d-brain-zotero.xpi | cut -d ' ' -f 1)
+          test "$expected" = "sha256:$checksum"
+          git diff --exit-code HEAD -- docs/downloads/zotero-updates.json
+          echo "XPI_SHA256=$checksum" >> "$GITHUB_ENV"
+
+      - name: Publish release and XPI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          asset=dist/3d-brain-zotero.xpi
+          notes="$RUNNER_TEMP/zotero-release.md"
+          cat > "$notes" <<EOF
+          Open brain regions and coordinates selected in a Zotero PDF in the 3D atlas.
+
+          Download **3d-brain-zotero.xpi** below. In Zotero, open **Tools → Plugins**,
+          then use the gear menu and choose **Install Plugin From File**.
+
+          SHA-256: \`$XPI_SHA256\`
+          EOF
+          if gh release view "$RELEASE_TAG" > /dev/null; then
+            gh release upload "$RELEASE_TAG" "$asset" --clobber
+            gh release edit "$RELEASE_TAG" --notes-file "$notes"
+          else
+            gh release create "$RELEASE_TAG" "$asset" --verify-tag \
+              --title "3D_brain for Zotero ${RELEASE_TAG#zotero-}" --notes-file "$notes"
+          fi

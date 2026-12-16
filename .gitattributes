@@ -1,6 +1,9 @@
 # Preserve exact byte sequences for SHA-256 verified atlas and analysis files
 docs/** -text
 public/** -text
+# Keep XPI inputs byte-identical across Windows and Linux checkouts.
+/LICENSE -text
+/zotero-plugin/** -text
 *.json -text
 *.txt -text
 *.md -text

@@ -2,7 +2,7 @@
 
 var ThreeDBrainPlugin = {
   id: '3d-brain@3d-brain.pages.dev',
-  version: '1.1.2',
+  version: '1.1.3',
   rootURI: '',
   chromeHandle: null,
   BrainQuery: null,

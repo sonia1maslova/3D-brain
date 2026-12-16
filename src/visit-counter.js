@@ -1,3 +1,4 @@
+import { isGitHubPages } from './hosting.js';
 import { isStandaloneMode } from './pwa.js';
 
 export const VISITS_API_ENDPOINT = '/api/visits';
@@ -46,7 +47,8 @@ export function initVisitCounter({
   const protocol = window?.location?.protocol || '';
   badge.hidden = true;
   textEl.textContent = '';
-  if (protocol === 'file:' || typeof fetchImpl !== 'function') {
+  if (protocol === 'file:' || isGitHubPages(window?.location)
+      || typeof fetchImpl !== 'function') {
     return { state: { total: null, today: null }, ready: Promise.resolve(null), setLanguage() {} };
   }
 

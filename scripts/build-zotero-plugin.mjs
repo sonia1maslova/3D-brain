@@ -43,6 +43,8 @@ for (const rel of fileList) {
   archive[rel] = new Uint8Array(bytes);
 }
 
+const licenseBytes = await readFile(resolve(root, 'LICENSE'));
+archive['LICENSE'] = new Uint8Array(licenseBytes);
 archive['icons/icon.svg'] = new Uint8Array(svgIcon);
 archive['icons/icon-48.png'] = new Uint8Array(pngIcon);
 archive['icons/icon-96.png'] = new Uint8Array(pngIcon);

@@ -1,3 +1,4 @@
+import { isGitHubPages } from './hosting.js';
 import { UI_STRINGS } from './i18n.js';
 
 export const STARS_API_ENDPOINT = '/api/stars';
@@ -81,7 +82,9 @@ export function initStarBadge({
   const iconHost = document?.getElementById('starBadgeIcon');
   const countEl = document?.getElementById('starCountText');
   const bubbleEl = document?.getElementById('starBlessingBubble');
-  if (!btn || !iconHost || !countEl) {
+  const staticHost = isGitHubPages(win?.location);
+  if (btn && staticHost) btn.hidden = true;
+  if (!btn || !iconHost || !countEl || staticHost) {
     return { state: { count: null, starred: false }, ready: Promise.resolve(null), setLanguage() {} };
   }
 

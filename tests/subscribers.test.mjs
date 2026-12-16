@@ -1180,7 +1180,8 @@ async function openPromptPage(t, options = {}) {
     ${bar}`;
   await page.route('**/*', route => route.abort());
   await page.route(origin + '/', route => route.fulfill({ contentType: 'text/html', body: html }));
-  for (const path of ['src/i18n.js', 'src/subscribe-prompt.js', 'lib/subscribers.js']) {
+  const modules = ['src/hosting.js', 'src/i18n.js', 'src/subscribe-prompt.js', 'lib/subscribers.js'];
+  for (const path of modules) {
     await page.route(origin + '/' + path, route => route.fulfill({
       contentType: 'text/javascript',
       path,
@@ -1580,6 +1581,27 @@ function createPromptFixture(id) {
   const bar = { id, hidden: true, querySelector: selector => elements[selector] };
   return { bar, input, form, status, intro, dismiss };
 }
+
+test('GitHub Pages suppresses subscription prompts and direct submissions', async t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', {
+    value: new URL('https://sonia1maslova.github.io/3D-brain/'),
+    configurable: true,
+  });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'location', previous);
+    else delete globalThis.location;
+  });
+  const { bar } = createPromptFixture('subscribePromptBar');
+  const prompt = initSubscribePrompt({ bar });
+  assert.equal(prompt.openManual('help_dialog'), false);
+  assert.equal(prompt.openAuto('dwell_15s'), false);
+  assert.equal(bar.hidden, true);
+  const fetchImpl = t.mock.fn();
+  const result = await submitEmailSubscription({ email, fetchImpl });
+  assert.equal(result.ok, false);
+  assert.equal(fetchImpl.mock.callCount(), 0);
+});
 
 test('both prompts defer for dialogs, translate feedback, capture Esc and reopen', async t => {
   const saved = new Map();

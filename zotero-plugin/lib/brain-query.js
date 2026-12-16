@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
 
-  const BASE_URL = 'https://3d-brain.pages.dev/';
-  const ANIMAL_BASE_URL = 'https://3d-brain.pages.dev/animal/';
+  const BASE_URL = 'https://sonia1maslova.github.io/3D-brain/';
+  const ANIMAL_BASE_URL = 'https://sonia1maslova.github.io/3D-brain/animal/';
 
   const ATLAS_OPTIONS = [
     { id: 'anatomical-mni152', zh: 'Harvard–Oxford 解剖组合', en: 'Harvard–Oxford', count: 139, tissue: 'gray-matter', edition: 'human', coordParam: 'mni' },

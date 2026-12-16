@@ -322,10 +322,10 @@ test('PDF artifacts, abbreviations and area lists preserve the selected region n
 
 test('Zotero URL builder and Note HTML generator support animal edition, rich region/Yeo7 metadata, and PDF back-links', () => {
   const embedUrl = BrainQuery.buildAppUrl({ atlasId: 'aal3', coordinate: [-42, 18, 24], lang: 'en', embed: true });
-  assert.equal(embedUrl, 'https://3d-brain.pages.dev/?embed=1&atlas=aal3&mni=-42,18,24&lang=en');
+  assert.equal(embedUrl, 'https://sonia1maslova.github.io/3D-brain/?embed=1&atlas=aal3&mni=-42,18,24&lang=en');
 
   const animalUrl = BrainQuery.buildAppUrl({ atlasId: 'mouse-ccfv3', coordinate: [-1.5, -2, -1.8], embed: 'companion', host: 'zotero' });
-  assert.equal(animalUrl, 'https://3d-brain.pages.dev/animal/?embed=companion&host=zotero&atlas=mouse-ccfv3&coord=-1.5,-2,-1.8');
+  assert.equal(animalUrl, 'https://sonia1maslova.github.io/3D-brain/animal/?embed=companion&host=zotero&atlas=mouse-ccfv3&coord=-1.5,-2,-1.8');
 
   const hash = BrainQuery.buildAppUrl({ atlasId: 'aal3', coordinate: [12, -52, 26], asHash: true });
   assert.equal(hash, '#atlas=aal3&mni=12,-52,26');
@@ -344,7 +344,7 @@ test('Zotero URL builder and Note HTML generator support animal edition, rich re
   assert.match(noteHtml, /Yeo 7: 额顶网络 71%/);
   assert.match(noteHtml, /zotero:\/\/open-pdf\/library\/items\/ABCD1234\?page=5/);
   assert.match(noteHtml, /Table 2 &lt;peak&gt;/);
-  assert.match(noteHtml, /https:\/\/3d-brain\.pages\.dev\/\?atlas=aal3&amp;mni=-42,18,24/);
+  assert.match(noteHtml, /https:\/\/sonia1maslova\.github\.io\/3D-brain\/\?atlas=aal3&amp;mni=-42,18,24/);
 });
 
 test('brain-query.js binds onto mutable scope even when globalThis is frozen (Zotero 8–10)', () => {
@@ -503,7 +503,7 @@ test('companion queues pre-load commands without reload thrashing, sends #b=cmd 
   assert.equal(closedCount, 1);
 });
 
-test('Zotero XPI v1.1.2 has valid updates, Gecko 140 fixes and no .jsm imports', async () => {
+test('Zotero XPI v1.1.3 has valid updates, Gecko 140 fixes and no .jsm imports', async () => {
   const publishedXpi = await readFile(resolve('docs/downloads/3d-brain-zotero.xpi'));
   const entries = unzipSync(publishedXpi);
   const names = Object.keys(entries);
@@ -527,16 +527,23 @@ test('Zotero XPI v1.1.2 has valid updates, Gecko 140 fixes and no .jsm imports',
   assert.ok(BrainQuery.ATLAS_OPTIONS.some(a => a.id === 'macaque-nmt2'));
 
   const manifest = JSON.parse(new TextDecoder().decode(entries['manifest.json']));
-  assert.equal(manifest.version, '1.1.2');
+  assert.equal(manifest.version, '1.1.3');
+  assert.equal(manifest.homepage_url, 'https://sonia1maslova.github.io/3D-brain/');
+  assert.deepEqual(Buffer.from(entries.LICENSE), await readFile(resolve('LICENSE')));
+  for (const [filename, bytes] of Object.entries(entries)) {
+    const contents = new TextDecoder().decode(bytes);
+    const withoutAddonId = contents.replaceAll('3d-brain@3d-brain.pages.dev', '');
+    assert.doesNotMatch(withoutAddonId, /pages\.dev/i, filename);
+  }
   assert.equal(manifest.applications.zotero.id, '3d-brain@3d-brain.pages.dev');
-  assert.equal(manifest.applications.zotero.update_url, 'https://3d-brain.pages.dev/downloads/zotero-updates.json');
+  assert.equal(manifest.applications.zotero.update_url, 'https://sonia1maslova.github.io/3D-brain/downloads/zotero-updates.json');
   assert.equal(manifest.applications.zotero.strict_min_version, '7.0');
   assert.equal(manifest.applications.zotero.strict_max_version, '11.*');
 
   const feed = JSON.parse(await readFile(resolve('docs/downloads/zotero-updates.json'), 'utf8'));
   const [update] = feed.addons[manifest.applications.zotero.id].updates;
   assert.equal(update.version, manifest.version);
-  const expectedUrl = 'https://3d-brain.pages.dev/downloads/3d-brain-zotero.xpi?v=1.1.2';
+  const expectedUrl = 'https://sonia1maslova.github.io/3D-brain/downloads/3d-brain-zotero.xpi?v=1.1.3';
   assert.equal(update.update_link, expectedUrl);
   assert.deepEqual(update.applications.zotero, { strict_min_version: '7.0', strict_max_version: '11.*' });
   assert.equal(update.update_hash, 'sha256:' + createHash('sha256').update(publishedXpi).digest('hex'));

@@ -193,6 +193,19 @@ test('handleStarsRequest falls back to private closed GitHub stats issue with de
   assert.deepEqual(await getRes.json(), { ok: true, count: 1, uniqueCount: 1, incremented: false, alreadyStarred: false });
 });
 
+test('GitHub Pages hides the star button and skips all star requests', async t => {
+  const { document, elements } = createStarDom();
+  elements.starBadge.hidden = false;
+  const fetchImpl = t.mock.fn();
+  const location = new URL('https://sonia1maslova.github.io/3D-brain/');
+  const badge = initStarBadge({ document, window: { location }, fetchImpl });
+  await badge.ready;
+  badge.setLanguage();
+  await elements.starBadge.onclick?.();
+  assert.equal(elements.starBadge.hidden, true);
+  assert.equal(fetchImpl.mock.callCount(), 0);
+});
+
 test('initStarBadge hides numeric count, shows cute jelly star, and records both initial and repeat clicks', async () => {
   const { document, elements } = createStarDom();
   const storage = createFakeStorage();
@@ -214,7 +227,7 @@ test('initStarBadge hides numeric count, shows cute jelly star, and records both
 
   const badge = initStarBadge({
     document,
-    window: { location: { protocol: 'https:' } },
+    window: { location: new URL('https://3d-brain.pages.dev/') },
     fetchImpl: fakeFetch,
     storage,
     getLanguage: () => lang,

@@ -128,6 +128,26 @@ test('visits worker falls back to private closed GitHub stats issue when KV is n
   assert.equal(calls.some(c => c.method === 'PATCH' && c.body.state === 'closed'), true);
 });
 
+test('GitHub Pages skips visit reporting before accessing browser storage', async t => {
+  const fetchImpl = t.mock.fn();
+  const badge = { hidden: false };
+  const text = { textContent: 'old count' };
+  const elements = { visitBadge: badge, visitCountText: text };
+  const location = new URL('https://sonia1maslova.github.io/3D-brain/?embed=1');
+  const getItem = t.mock.fn();
+  const counter = initVisitCounter({
+    document: { getElementById: id => elements[id] },
+    window: { location },
+    storage: { getItem },
+    fetchImpl,
+  });
+  await counter.ready;
+  assert.equal(getItem.mock.callCount(), 0);
+  assert.equal(fetchImpl.mock.callCount(), 0);
+  assert.equal(badge.hidden, true);
+  assert.equal(text.textContent, '');
+});
+
 test('initVisitCounter hides public badge, tracks once per session via silent POST, and skips on file://', async () => {
   assert.equal(formatVisitBadge(1234, 56), '访问 1,234 · 今日 56');
   const badge = { hidden: true, title: '' };
@@ -148,7 +168,7 @@ test('initVisitCounter hides public badge, tracks once per session via silent PO
     methods.push(opts.method);
     return { ok: true, json: async () => ({ ok: true, total: 100, today: 12 }) };
   };
-  const win = { location: { protocol: 'https:' } };
+  const win = { location: new URL('https://3d-brain.pages.dev/') };
   const fixedNow = () => new Date('2026-11-27T08:00:00Z');
 
   const first = initVisitCounter({ document: doc, window: win, fetchImpl: fakeFetch, storage, now: fixedNow });
