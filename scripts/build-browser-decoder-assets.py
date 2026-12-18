@@ -39,7 +39,15 @@ PUBLIC_FUNCTIONAL_JSON = REPO_ROOT / "public" / "analysis" / "functional-associa
 
 MIN_TERM_STUDIES = 101
 ALPHA = 0.05
-METHOD_VERSION = "browser-volume-association-yeo-v1"
+METHOD_VERSION = "browser-volume-association-nct8-v2"
+NCT_DECODER_FILES = (
+    ("du15", "du15-2mm.nii.gz", 15),
+    ("cabnp12", "cabnp12-2mm.nii.gz", 12),
+    ("kong17", "kong17-2mm.nii.gz", 17),
+    ("gordon17", "gordon17-2mm.nii.gz", 17),
+    ("shen8", "shen8-2mm.nii.gz", 8),
+    ("shirer13", "shirer13-2mm.nii.gz", 13),
+)
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -65,13 +73,83 @@ def gzip_deterministic(raw: bytes) -> bytes:
     return gzip.compress(raw, compresslevel=9, mtime=0)
 
 
+def load_nct_decoder_files(out_dir: Path) -> tuple[dict, dict]:
+    file_meta: dict[str, dict] = {}
+    hashes: dict[str, str] = {}
+    for scheme_key, filename, expected_count in NCT_DECODER_FILES:
+        file_path = out_dir / filename
+        if not file_path.exists():
+            raise FileNotFoundError(
+                f"Missing NCT decoder mask {file_path}; run scripts/build-network-references.py first."
+            )
+        digest = sha256_file(file_path)
+        img = nib.load(file_path)
+        raw = np.asanyarray(img.dataobj)
+        if raw.ndim == 4 and raw.shape[-1] == 1:
+            raw = raw[..., 0]
+        assert raw.ndim == 3 and set(np.unique(raw)) == set(range(expected_count + 1)), (
+            f"Unexpected labels in {filename}"
+        )
+        size = file_path.stat().st_size
+        hashes[scheme_key] = digest
+        file_meta[scheme_key] = {"file": filename, "sha256": digest, "bytes": size}
+    return file_meta, hashes
+
+
+def update_manifest_network_refs(out_dir: Path) -> None:
+    manifest_path = out_dir / "manifest.json"
+    existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+    public_networks = json.loads(PUBLIC_NETWORK_JSON.read_text(encoding="utf-8"))
+    network_refs = public_networks["references"]
+
+    nct_file_meta, nct_hashes = load_nct_decoder_files(out_dir)
+    files_meta = {
+        "index": existing["files"]["index"],
+        "bib": existing["files"]["bib"],
+        "yeo7": existing["files"]["yeo7"],
+        "yeo17": existing["files"]["yeo17"],
+        **nct_file_meta,
+    }
+    ref_hashes = {
+        "yeo7": files_meta["yeo7"]["sha256"],
+        "yeo17": files_meta["yeo17"]["sha256"],
+        **nct_hashes,
+    }
+
+    profile = dict(existing["profile"])
+    profile.pop("signature", None)
+    profile["method_version"] = METHOD_VERSION
+    profile["network_reference_sha256"] = ref_hashes
+    profile["network_reference_definitions_sha256"] = canonical_hash(network_refs)
+    profile["network_rule"] = (
+        "Native ROI voxel centres sampled in original Yeo2011 1 mm LiberalMask and "
+        "NCT v1.1.0 2 mm FSLMNI2mm references; entire ROI denominator."
+    )
+    profile["signature"] = canonical_hash(profile)
+
+    manifest = {
+        "schema_version": 1,
+        "profile": profile,
+        "concepts": existing["concepts"],
+        "network_references": network_refs,
+        "files": files_meta,
+    }
+    manifest_bytes = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    manifest_path.write_bytes(manifest_bytes)
+    total_bytes = sum(f["bytes"] for f in files_meta.values()) + len(manifest_bytes)
+    print(
+        f"[build-decoder] Updated manifest.json with 8 network references "
+        f"({len(manifest_bytes)/1024:.1f} KiB). Total decoder payload: "
+        f"{total_bytes/1024/1024:.2f} MiB, profile signature={profile['signature'][:16]}..."
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--ref-project",
         type=Path,
         default=Path(os.environ["BRAIN_REF_PROJECT"]) if os.environ.get("BRAIN_REF_PROJECT") else None,
-        required=not bool(os.environ.get("BRAIN_REF_PROJECT")),
         help="Path to the reference 3D_brain directory containing offline corpus cache and Yeo 2011 files (or set BRAIN_REF_PROJECT).",
     )
     parser.add_argument(
@@ -80,13 +158,24 @@ def main() -> None:
         default=OUT_DIR,
         help="Destination directory for browser decoder assets.",
     )
+    parser.add_argument(
+        "--update-network-refs-only",
+        action="store_true",
+        help="Keep frozen NeuroStore index/bib and Yeo masks, and refresh manifest.json with all 8 network references.",
+    )
     args = parser.parse_args()
+
+    out_dir = args.out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if args.update_network_refs_only:
+        update_manifest_network_refs(out_dir)
+        return
+    if args.ref_project is None:
+        parser.error("--ref-project is required unless --update-network-refs-only is set.")
 
     ref_root = args.ref_project.resolve()
     offline_dir = ref_root / "analysis" / "offline"
     yeo_dir = ref_root / "analysis" / "precompute" / "references" / "yeo2011"
-    out_dir = args.out_dir.resolve()
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     sys.path.insert(0, str(offline_dir))
     from corpus import prepare_corpus, bibliography, read_csv, VOCABULARY  # type: ignore
@@ -315,12 +404,15 @@ def main() -> None:
         for idx, (cid, cname) in enumerate(zip(concept_ids, concept_names))
     ]
 
+    nct_file_meta, nct_hashes = load_nct_decoder_files(out_dir)
     files_meta = {
         "index": {"file": index_name, "sha256": sha256_bytes(index_gz), "bytes": len(index_gz)},
         "bib": {"file": bib_name, "sha256": sha256_bytes(bib_gz), "bytes": len(bib_gz)},
         "yeo7": yeo_file_meta["yeo7"],
         "yeo17": yeo_file_meta["yeo17"],
+        **nct_file_meta,
     }
+    all_net_hashes = {**yeo_hashes, **nct_hashes}
 
     profile = {
         "method_version": METHOD_VERSION,
@@ -335,12 +427,15 @@ def main() -> None:
         "prior": 0.5,
         "corpus_identity": preparation["identity"],
         "corpus_policy": preparation["policy"],
-        "network_reference_sha256": yeo_hashes,
+        "network_reference_sha256": all_net_hashes,
         "network_reference_definitions_sha256": canonical_hash(network_refs),
         "index_sha256": files_meta["index"]["sha256"],
         "bib_sha256": files_meta["bib"]["sha256"],
         "selection_rule": "Nearest voxel centre, IEEE round-to-even, original label mask, no added tolerance.",
-        "network_rule": "Native ROI voxel centres sampled in fixed original Yeo2011 LiberalMask; entire ROI denominator.",
+        "network_rule": (
+            "Native ROI voxel centres sampled in original Yeo2011 1 mm LiberalMask and "
+            "NCT v1.1.0 2 mm FSLMNI2mm references; entire ROI denominator."
+        ),
         "input_space": "MNI152",
         "runtime": "browser-worker",
     }

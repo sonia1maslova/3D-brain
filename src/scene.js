@@ -27,9 +27,20 @@ const PALETTE = ['#5b8def', '#e67e6e', '#4cb89c', '#9b7ee8', '#e5a84b', '#54b2d4
 
 /** A world-millimetre RAS scene. Mesh coordinates must already match the atlas. */
 export class BrainScene {
-  constructor(container, { onSelect = () => {}, onHover = () => {}, onViewChange = () => {} } = {}) {
+  constructor(
+    container,
+    {
+      onSelect = () => {},
+      onClearSelection = () => {},
+      isOverlayOpen = () => false,
+      onHover = () => {},
+      onViewChange = () => {},
+    } = {},
+  ) {
     this.container = container;
     this.onSelect = onSelect;
+    this.onClearSelection = onClearSelection;
+    this.isOverlayOpen = isOverlayOpen;
     this.onHover = onHover;
     this.onViewChange = onViewChange;
     this.regions = new Map();
@@ -116,22 +127,96 @@ export class BrainScene {
     this.scene.add(rim);
     this.roiGroup = new THREE.Group();
     this.scene.add(this.roiGroup);
+    this._activePointers = new Set();
+    this._hadMultiTouch = false;
+    this._overlayDismissPointerId = null;
+    this._onWindowPointerDownCapture = (event) => {
+      if (this.isOverlayOpen()) {
+        this._overlayDismissPointerId = event.pointerId;
+      }
+    };
+    this._onWindowPointerEnd = (event) => {
+      this._activePointers.delete(event.pointerId);
+      if (this._activePointers.size === 0) {
+        this._hadMultiTouch = false;
+      }
+      if (this._overlayDismissPointerId === event.pointerId) {
+        this._overlayDismissPointerId = null;
+      }
+    };
+    this._onWindowBlur = () => {
+      this._activePointers.clear();
+      this._hadMultiTouch = false;
+      this._pointerDown = null;
+      this._overlayDismissPointerId = null;
+    };
     this._onPointerDown = (event) => {
+      this._activePointers.add(event.pointerId);
+      const priorHoveredId = this.hovered;
       this.setHovered(null);
       this._viewMotion = null;
-      if (event.button === 0) this._pointerDown = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      if (this._activePointers.size > 1) {
+        this._hadMultiTouch = true;
+        this._pointerDown = null;
+        return;
+      }
+      if (!event.isPrimary || event.button !== 0) {
+        this._pointerDown = null;
+        return;
+      }
+      const suppressedByOverlay = (
+        this._overlayDismissPointerId === event.pointerId ||
+        this.isOverlayOpen()
+      );
+      this._pointerDown = {
+        x: event.clientX,
+        y: event.clientY,
+        id: event.pointerId,
+        downHitId: priorHoveredId,
+        suppressedByOverlay,
+        moved: false,
+      };
     };
     this._onPointerUp = (event) => {
+      this._activePointers.delete(event.pointerId);
+      const wasMultiTouch = this._hadMultiTouch;
+      if (this._activePointers.size === 0) {
+        this._hadMultiTouch = false;
+      }
       const down = this._pointerDown;
-      this._pointerDown = null;
-      if (!down || down.id !== event.pointerId || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return;
+      if (down && down.id === event.pointerId) {
+        this._pointerDown = null;
+      }
+      if (this._overlayDismissPointerId === event.pointerId) {
+        this._overlayDismissPointerId = null;
+      }
+      if (wasMultiTouch || !down || down.id !== event.pointerId || down.moved) return;
+      if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return;
       const hit = this._pick(event);
       if (hit && hit.id !== 0) {
         const additive = Boolean(event.shiftKey || event.ctrlKey || event.metaKey);
         this.onSelect(hit.id, hit.point.toArray(), { additive });
+        return;
       }
+      if (down.suppressedByOverlay) return;
+      if (event.shiftKey || event.ctrlKey || event.metaKey) return;
+      if (down.downHitId !== null && down.downHitId !== undefined && down.downHitId !== 0) {
+        return;
+      }
+      const downHit = this._pick({ clientX: down.x, clientY: down.y });
+      if (downHit && downHit.id !== 0) return;
+      this.onClearSelection();
     };
     this._onPointerMove = (event) => {
+      if (this._pointerDown && event.pointerId === this._pointerDown.id) {
+        const movedDistance = Math.hypot(
+          event.clientX - this._pointerDown.x,
+          event.clientY - this._pointerDown.y,
+        );
+        if (movedDistance > 5) {
+          this._pointerDown.moved = true;
+        }
+      }
       if (event.pointerType === 'touch' || event.buttons || performance.now() - (this._lastHoverTime || 0) < 45) return;
       this._lastHoverTime = performance.now();
       const hit = this._pick(event);
@@ -140,12 +225,28 @@ export class BrainScene {
       this.setHovered(id);
     };
     this._onPointerLeave = () => this.setHovered(null);
+    this._onPointerCancel = (event) => {
+      this._activePointers.delete(event.pointerId);
+      if (this._activePointers.size === 0) {
+        this._hadMultiTouch = false;
+      }
+      if (this._pointerDown && this._pointerDown.id === event.pointerId) {
+        this._pointerDown = null;
+      }
+      if (this._overlayDismissPointerId === event.pointerId) {
+        this._overlayDismissPointerId = null;
+      }
+    };
     const canvas = this.renderer.domElement;
+    window.addEventListener('pointerdown', this._onWindowPointerDownCapture, true);
+    window.addEventListener('pointerup', this._onWindowPointerEnd);
+    window.addEventListener('pointercancel', this._onWindowPointerEnd);
+    window.addEventListener('blur', this._onWindowBlur);
     canvas.addEventListener('pointerdown', this._onPointerDown);
     canvas.addEventListener('pointerup', this._onPointerUp);
     canvas.addEventListener('pointermove', this._onPointerMove);
     canvas.addEventListener('pointerleave', this._onPointerLeave);
-    canvas.addEventListener('pointercancel', () => { this._pointerDown = null; });
+    canvas.addEventListener('pointercancel', this._onPointerCancel);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resetView();
@@ -693,7 +794,7 @@ export class BrainScene {
       }
     }
     const includeShellBounds = Boolean(
-      this.referenceShellOptions?.visible &&
+      (this.referenceShellOptions?.visible || this.isGlassContextRevealActive()) &&
       this.referenceShell?.visible &&
       this._referenceShellBounds,
     );
@@ -904,7 +1005,7 @@ export class BrainScene {
     // At 100% the plane is unused by both materials and picking. Display
     // smoothing or an imported surface may extend beyond the source ROI box.
     const includeShellBounds = Boolean(
-      this.referenceShellOptions?.visible &&
+      (this.referenceShellOptions?.visible || this.isGlassContextRevealActive()) &&
       this.referenceShell?.visible &&
       this._referenceShellBounds,
     );
@@ -1747,6 +1848,10 @@ export class BrainScene {
 
   dispose() {
     this.disposed = true;
+    window.removeEventListener('pointerdown', this._onWindowPointerDownCapture, true);
+    window.removeEventListener('pointerup', this._onWindowPointerEnd);
+    window.removeEventListener('pointercancel', this._onWindowPointerEnd);
+    window.removeEventListener('blur', this._onWindowBlur);
     cancelAnimationFrame(this.animationFrame);
     this.resizeObserver.disconnect();
     this.controls.dispose();

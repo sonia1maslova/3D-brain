@@ -1,5 +1,10 @@
 import { Color } from 'three';
 import { networkCoverageColor } from './mesh-style.js';
+import {
+  NETWORK_SCHEMES,
+  NCT_TOOLBOX_URL,
+  getNetworkSchemeMeta,
+} from './network-schemes.js';
 
 /** Present frozen atlas results without treating names or application IDs as data identity. */
 export function getRegionAnalysis(context, functionalData, networkData) {
@@ -64,6 +69,9 @@ export function safeEvidenceURL(value) {
 
 const termName = (term, language) => language === 'en' ? term.concept_name : term.name_zh || term.concept_name;
 const networkName = (row, language) => language === 'en' ? row.name_en || `Network ${row.id}` : row.name_zh || row.name_en || `网络 ${row.id}`;
+const networkShortName = (row, language) => language === 'en'
+  ? (row.short_en || row.name_en || `Network ${row.id}`)
+  : (row.short_zh || row.name_zh || row.name_en || `网络 ${row.id}`);
 const color = value => /^#[\da-f]{6}$/i.test(value || '') ? value : '#566366';
 const coordinateText = center => center ? center.map(n => (Object.is(n, -0) ? 0 : n).toFixed(1)).join(', ') : '—';
 const formatAxisMm = n => `${(Object.is(n, -0) ? 0 : n).toFixed(1)} mm`;
@@ -74,16 +82,35 @@ const setCssVar = (el, name, value) => {
 const probabilityText = value => Number.isFinite(value) ? value === 0 ? '<1e-300' : value < .001 ? value.toExponential(2) : value.toFixed(3) : '—';
 
 /** The docked profile and the detail dialog read the same frozen results. */
-export function createRegionAnalysisUI({ document, functionalData, networkData, getContext, getRegions, getLanguage, getSelected, getActiveConcept = () => null, isProbeMode = () => false, onHighlight, onNetworkSelect = () => {} }) {
+export function createRegionAnalysisUI({
+  document,
+  functionalData,
+  networkData,
+  getContext,
+  getRegions,
+  getLanguage,
+  getSelected,
+  getActiveConcept = () => null,
+  isProbeMode = () => false,
+  onHighlight,
+  onNetworkSelect = () => {},
+  onSchemeChange = () => {},
+  onSchemeMenuOpen = () => {},
+}) {
   const byId = id => document.getElementById(id);
   const summary = byId('regionSummary'), schemeSelect = byId('networkScheme');
+  const schemeBtn = byId('networkSchemeBtn'), schemeLabel = byId('networkSchemeLabel');
+  const schemeMenu = byId('networkSchemeMenu');
   const filters = byId('networkFilters'), detail = byId('regionAnalysis'), highlight = byId('highlightNetwork');
   const pillsHost = byId('networkPills');
   const schemeWrap = schemeSelect?.closest?.('.network-reference') || null;
   const filterBtn = byId('networkFilterBtn');
-  const selectedNetworks = { yeo7: null, yeo17: null };
-  const highlightedNetworks = { yeo7: '', yeo17: '' };
+  const selectedNetworks = Object.create(null);
+  const highlightedNetworks = Object.create(null);
   let highlightedTractFamily = '';
+  let activeSchemeAnchor = null;
+  const getSelectedFilter = (id) => (Object.hasOwn(selectedNetworks, id) ? selectedNetworks[id] : null);
+  const getHighlightedId = (id) => (Object.hasOwn(highlightedNetworks, id) ? highlightedNetworks[id] : '');
   const isWhiteMatterContext = (context) => context?.mode === 'volume' && context?.tissue === 'white-matter';
   const isPureAnatomyContext = (context) => context?.mode === 'volume' && Boolean(context?.anatomyOnly || context?.tissue === 'white-matter');
   const familyName = (family, lang) => lang === 'en'
@@ -92,11 +119,15 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
   const familyDesc = (family, lang) => lang === 'en'
     ? (family.desc_en || '')
     : (family.desc_zh || family.desc_en || '');
-  const scheme = () => schemeSelect.value;
-  const reference = () => {
+  const scheme = () => schemeSelect.value || 'yeo7';
+  const activeNetworkDataset = () => {
     const context = getContext(null);
-    const network = context?.customResult?.network || context?.atlasResults?.network || (context?.source !== 'atlas' ? networkData : null);
-    return network?.references?.[scheme()] || { name: scheme() === 'yeo17' ? 'Yeo 17' : 'Yeo 7', networks: [] };
+    return context?.customResult?.network || context?.atlasResults?.network || (context?.source !== 'atlas' ? networkData : null);
+  };
+  const reference = (schemeId = scheme()) => {
+    const dataset = activeNetworkDataset();
+    const meta = getNetworkSchemeMeta(schemeId);
+    return dataset?.references?.[schemeId] || { name: meta?.name || schemeId, networks: [] };
   };
   const modelFor = id => getRegionAnalysis(getContext(id), functionalData, networkData);
   const alphaFor = model => Number.isFinite(model.analysis?.alpha) ? model.analysis.alpha : .05;
@@ -118,7 +149,7 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
       if (en()) return model.analysisStatus === 'cancelled' ? 'Computation stopped' : model.analysisStatus === 'unavailable' ? 'Decoder assets unavailable; retry in Analysis' : 'Incomplete; retry in Analysis';
       return model.analysisStatus === 'cancelled' ? '计算已停止' : model.analysisStatus === 'unavailable' ? '分析索引暂不可用，可在“分析”中重试' : '计算未完成，可在“分析”中重试';
     }
-    if (!model.functional && model.builtin && model.network) return en() ? 'No precomputed functional stats for this atlas (Yeo networks supported)' : '该图谱暂未附带文献功能统计（已支持 Yeo 网络覆盖）';
+    if (!model.functional && model.builtin && model.network) return en() ? 'No precomputed functional stats for this atlas (functional networks supported)' : '该图谱暂未附带文献功能统计（已支持 8 套脑网络覆盖）';
     if (!model.functional) return en() ? 'Not computed yet' : '尚未计算';
     if (model.functional.status && !['ok', 'complete', 'computed'].includes(model.functional.status)) return en() ? 'Insufficient evidence' : '证据不足，无法估计';
     return en() ? 'No FDR-significant positive associations' : '暂无通过校正的正向关联';
@@ -131,15 +162,27 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     parent.append(list);
   }
   function renderNetworks(parent, model, useFilter) {
-    const rows = coveredNetworks(model.network, reference(), scheme(), useFilter ? selectedNetworks[scheme()] : null);
+    const currentScheme = scheme();
+    const rows = coveredNetworks(model.network, reference(), currentScheme, useFilter ? getSelectedFilter(currentScheme) : null);
     if (!rows.length) {
-      const unfiltered = coveredNetworks(model.network, reference(), scheme());
+      const unfiltered = coveredNetworks(model.network, reference(), currentScheme);
+      const hasSchemeData = Boolean(model.network?.networks?.[currentScheme]);
       const pending = ['preparing', 'queued', 'running'].includes(model.analysisStatus);
-      parent.append(make('p', 'analysis-empty', !model.network
-        ? (pending ? (en() ? 'Computing network overlap…' : '正在计算网络覆盖…') : (en() ? 'Not computed yet' : '尚未计算'))
-        : unfiltered.length
-          ? (en() ? 'No matching networks in current filter' : '当前筛选没有覆盖网络')
-          : (en() ? 'No overlap with this network atlas' : '与此网络图谱无重叠')));
+      let emptyMsg;
+      if (!model.network) {
+        emptyMsg = pending
+          ? (en() ? 'Computing network overlap…' : '正在计算网络覆盖…')
+          : (en() ? 'Not computed yet' : '尚未计算');
+      } else if (!hasSchemeData) {
+        emptyMsg = en()
+          ? `${reference().name} is not included in this saved analysis snapshot.`
+          : `当前已保存的分析快照不含 ${reference().name} 参照（重新计算后即可查看）。`;
+      } else if (unfiltered.length) {
+        emptyMsg = en() ? 'No matching networks in current filter' : '当前筛选没有覆盖网络';
+      } else {
+        emptyMsg = en() ? 'No overlap with this network atlas' : '与此网络图谱无重叠';
+      }
+      parent.append(make('p', 'analysis-empty', emptyMsg));
       return;
     }
     const list = make('ul', 'analysis-networks');
@@ -529,7 +572,23 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
       const functions = section(summary, heading);
       renderFunctions(functions, model);
     }
-    const networks = section(more, en() ? `${reference().name} Overlap` : `${reference().name} 覆盖`);
+    const networks = make('section', 'analysis-section');
+    const netHead = make('div', 'analysis-section-head');
+    netHead.append(make('h3', '', en() ? 'Network Overlap' : '网络覆盖'));
+    const schemeChip = make('button', 'analysis-scheme-chip');
+    schemeChip.type = 'button';
+    schemeChip.dataset.action = 'open-network-scheme';
+    schemeChip.setAttribute('aria-haspopup', 'listbox');
+    schemeChip.setAttribute('aria-expanded', String(isSchemeMenuOpen() && activeSchemeAnchor?.dataset?.action === 'open-network-scheme'));
+    schemeChip.setAttribute('aria-controls', 'networkSchemeMenu');
+    schemeChip.title = en() ? 'Switch functional network taxonomy (8 schemes)' : '切换功能网络参照体系（8 套可选）';
+    const chipLabel = make('span', '', reference().name);
+    const chipCaret = make('span', 'analysis-scheme-chip-caret', '▾');
+    chipCaret.setAttribute('aria-hidden', 'true');
+    schemeChip.append(chipLabel, chipCaret);
+    netHead.append(schemeChip);
+    networks.append(netHead);
+    more.append(networks);
     renderNetworks(networks, model, true);
     if (!focus) renderEvidence(more, positiveAssociations(model.functional?.rankings, { alpha: alphaFor(model) }));
     const evidence = more.querySelector('.analysis-evidence');
@@ -594,26 +653,59 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
       ? 'Computed on original label geometry and unaffected by display smoothing; values indicate spatial overlap, not membership probability.'
       : `${model.surface ? '按中间层（midthickness）参考表面的面积计算，中心也使用该参照；与当前显示表面的面积可能不同' : '按原始标签体积计算'}，不随显示平滑变化。网络比例表示空间覆盖，不是归属概率。`));
     const methods = make('details'); methods.append(make('summary', '', en() ? 'Sources & Scope' : '分析来源与适用范围'));
+    const activeSchemeId = scheme();
+    const schemeMeta = getNetworkSchemeMeta(activeSchemeId);
+    const resolutionNote = en()
+      ? (ref.resolution_note_en || schemeMeta?.resolutionNoteEn || '')
+      : (ref.resolution_note_zh || schemeMeta?.resolutionNoteZh || '');
+    const citationText = ref.citation || schemeMeta?.citation || '';
+    const scopeKind = ref.scope || schemeMeta?.scope || 'cortical';
+    const scopeTextEn = scopeKind === 'whole-brain'
+      ? 'Covers cortex, subcortex, and cerebellum.'
+      : scopeKind === 'cortico-cerebellar'
+        ? 'Covers cortex plus cerebellar and thalamic ROIs (Basal Ganglia omitted in NCT).'
+        : 'Cortical reference only; deep subcortical/cerebellar ROIs naturally show higher uncovered fractions.';
+    const scopeTextZh = scopeKind === 'whole-brain'
+      ? '该参照保留全脑范围（含皮层、皮层下核团与小脑）。'
+      : scopeKind === 'cortico-cerebellar'
+        ? '该参照覆盖皮层并包含小脑与部分丘脑节点（NCT 整理版不含基底节网络）。'
+        : '该参照仅覆盖大脑皮层，深部皮层下核团或小脑区域出现较高未覆盖比例属正常几何现象。';
     methods.append(make('p', 'control-note', en()
       ? 'Functional results reflect study-level literature associations on a fixed database (NeuroStore) and are for exploratory reference only.'
-      : '功能结果为固定文献数据库上的研究级关联。标签未记录不等于功能不存在，ROI未报告坐标也不等于没有活动。结果用于探索脑区相关文献。Yeo 7与Yeo 17使用各自参照分别计算。'));
+      : '功能结果为固定文献数据库上的研究级关联。标签未记录不等于功能不存在，ROI 未报告坐标也不等于没有活动。结果用于探索脑区相关文献。'));
+    methods.append(make('p', 'control-note', en()
+      ? `Current network reference: ${ref.name}${citationText ? ` — ${citationText}` : ''}. ${resolutionNote} ${scopeTextEn} Note: Yeo 7/17 use 1 mm LiberalMask whereas the 6 NCT templates use 2 mm FSLMNI2mm, so raw percentages are not strictly interchangeable across resolution grids.`
+      : `当前网络参照：${ref.name}${citationText ? `（${citationText}）` : ''}。${resolutionNote}。${scopeTextZh}注：Yeo 7/17 基于 1 mm LiberalMask，6 套 NCT 扩展参照基于 2 mm FSLMNI2mm，跨参照百分比反映空间重叠而非归属概率。`));
     if(model.custom)methods.append(make('p','control-note',`Database ${model.profile?.database_version || analysis.database_version || '—'} · Signature ${model.profile?.signature?.slice(0,16) || '—'}`));
-    const link = make('a', '', en() ? 'Yeo 2011 Original Reference' : 'Yeo 2011 原作者网络资料'); link.href = 'https://github.com/ThomasYeoLab/CBIG/tree/master/stable_projects/brain_parcellation/Yeo2011_fcMRI_clustering'; link.target = '_blank'; link.rel = 'noreferrer noopener'; methods.append(link); detail.append(methods);
+    const primaryUrl = safeEvidenceURL(ref.source_url || schemeMeta?.sourceUrl);
+    if (primaryUrl) {
+      const link = make('a', '', en() ? `${ref.name} Primary Source` : `${ref.name} 原始文献与数据来源`);
+      link.href = primaryUrl; link.target = '_blank'; link.rel = 'noreferrer noopener';
+      methods.append(link);
+    }
+    if (schemeMeta?.group === 'extended') {
+      const nctLink = make('a', '', en() ? 'CBIG Network Correspondence Toolbox (NCT, MIT)' : 'CBIG Network Correspondence Toolbox (NCT 标准化图谱包)');
+      nctLink.href = NCT_TOOLBOX_URL; nctLink.target = '_blank'; nctLink.rel = 'noreferrer noopener';
+      methods.append(document.createTextNode(' · '), nctLink);
+    }
+    detail.append(methods);
   }
 
   function renderFilters() {
-    const ref = reference(), chosen = selectedNetworks[scheme()]; filters.replaceChildren();
+    const currentScheme = scheme();
+    const ref = reference(), chosen = getSelectedFilter(currentScheme); filters.replaceChildren();
     const actions = make('div', 'analysis-filter-actions');
     for (const [label, value] of [[en() ? 'All' : '全选', null], [en() ? 'Clear' : '清空', new Set()]]) {
       const button = make('button', 'quiet', label); button.type = 'button';
-      button.onclick = () => { selectedNetworks[scheme()] = value; renderFilters(); refresh(); }; actions.append(button);
+      button.onclick = () => { selectedNetworks[currentScheme] = value; renderFilters(); refresh(); }; actions.append(button);
     }
     filters.append(actions); const group = make('div', 'analysis-network-filters');
     for (const row of ref.networks || []) {
       const label = make('label'), input = make('input'); input.type = 'checkbox'; input.value = String(row.id); input.checked = chosen === null || chosen.has(String(row.id));
       input.onchange = () => {
-        const next = selectedNetworks[scheme()] === null ? new Set((ref.networks || []).map(row => String(row.id))) : new Set(selectedNetworks[scheme()]);
-        input.checked ? next.add(input.value) : next.delete(input.value); selectedNetworks[scheme()] = next; refresh();
+        const current = getSelectedFilter(currentScheme);
+        const next = current === null ? new Set((ref.networks || []).map(item => String(item.id))) : new Set(current);
+        input.checked ? next.add(input.value) : next.delete(input.value); selectedNetworks[currentScheme] = next; refresh();
       };
       label.append(input, document.createTextNode(networkName(row, getLanguage()))); group.append(label);
     }
@@ -757,7 +849,7 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     if (!pillsHost) return;
     pillsHost.replaceChildren();
     if (!available || !getRegions().length) {
-      pillsHost.append(make('span', 'network-pills-empty', en() ? 'No Yeo network overlap data for this atlas' : '当前图谱暂无 Yeo 网络覆盖数据'));
+      pillsHost.append(make('span', 'network-pills-empty', en() ? `No ${reference().name} overlap data for this atlas` : `当前图谱暂无 ${reference().name} 网络覆盖数据`));
       return;
     }
     const activeId = highlight.value;
@@ -781,12 +873,14 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
       btn.type = 'button';
       btn.dataset.networkId = idStr;
       btn.setAttribute('aria-pressed', String(active));
+      const fullLabel = networkName(row, getLanguage());
+      btn.title = fullLabel;
       const rowColor = color(row.color);
       setCssVar(btn, '--pigment', rowColor);
       const dot = make('i', 'analysis-network-swatch');
       dot.style.backgroundColor = rowColor;
       dot.setAttribute('aria-hidden', 'true');
-      btn.append(dot, document.createTextNode(networkName(row, getLanguage())));
+      btn.append(dot, document.createTextNode(networkShortName(row, getLanguage())));
       btn.onclick = () => {
         const next = active ? '' : idStr;
         highlightedNetworks[scheme()] = next;
@@ -799,12 +893,236 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     });
   }
 
+  function syncSchemeTrigger() {
+    const ref = reference();
+    if (schemeLabel) schemeLabel.textContent = ref.name;
+    if (schemeBtn) {
+      schemeBtn.title = en()
+        ? `Network reference: ${ref.name} (click to switch among 8 taxonomies)`
+        : `当前网络参照：${ref.name}（点击切换 8 套经典网络图谱）`;
+    }
+  }
+
+  function isSchemeMenuOpen() {
+    return Boolean(schemeMenu && !schemeMenu.hidden && schemeMenu.dataset.open === 'true');
+  }
+
+  function closeSchemeMenu({ restoreFocus = false } = {}) {
+    if (!schemeMenu) return;
+    const prevAnchor = activeSchemeAnchor;
+    schemeMenu.hidden = true;
+    delete schemeMenu.dataset.open;
+    activeSchemeAnchor = null;
+    if (schemeBtn) schemeBtn.setAttribute('aria-expanded', 'false');
+    summary?.querySelectorAll?.('[data-action="open-network-scheme"]').forEach((el) => {
+      el.setAttribute('aria-expanded', 'false');
+    });
+    if (restoreFocus && prevAnchor?.isConnected) {
+      prevAnchor.focus();
+    }
+  }
+
+  function positionSchemeMenu(anchorEl) {
+    if (!schemeMenu) return;
+    const targetAnchor = anchorEl?.isConnected ? anchorEl : schemeBtn;
+    if (!targetAnchor) return;
+    const rect = targetAnchor.getBoundingClientRect();
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    const vvLeft = vv ? vv.offsetLeft : 0;
+    const vvTop = vv ? vv.offsetTop : 0;
+    const vvWidth = vv ? vv.width : (typeof window !== 'undefined' ? window.innerWidth : 1024);
+    const vvHeight = vv ? vv.height : (typeof window !== 'undefined' ? window.innerHeight : 768);
+    const margin = 8;
+    const gap = 8;
+
+    const spaceAbove = Math.max(0, rect.top - vvTop - margin - gap);
+    const spaceBelow = Math.max(0, (vvTop + vvHeight) - rect.bottom - margin - gap);
+    const preferAbove = targetAnchor === schemeBtn || spaceAbove > spaceBelow;
+    const openAbove = preferAbove ? spaceAbove >= Math.min(220, spaceBelow) : spaceBelow < 180 && spaceAbove > spaceBelow;
+    const availableHeight = openAbove ? spaceAbove : spaceBelow;
+    const maxHeight = Math.max(140, Math.min(540, Math.floor(availableHeight)));
+    schemeMenu.style.maxHeight = `${maxHeight}px`;
+
+    const bounds = schemeMenu.getBoundingClientRect();
+    const width = bounds.width || Math.min(304, vvWidth - margin * 2);
+    const height = Math.min(bounds.height || maxHeight, maxHeight);
+
+    const alignRight = targetAnchor !== schemeBtn;
+    const preferredLeft = alignRight ? rect.right - width : rect.left;
+    const clampedLeft = Math.max(
+      vvLeft + margin,
+      Math.min(preferredLeft, vvLeft + vvWidth - width - margin),
+    );
+    const rawTop = openAbove ? rect.top - height - gap : rect.bottom + gap;
+    const clampedTop = Math.max(
+      vvTop + margin,
+      Math.min(rawTop, vvTop + vvHeight - height - margin),
+    );
+    schemeMenu.style.left = `${Math.round(clampedLeft)}px`;
+    schemeMenu.style.top = `${Math.round(clampedTop)}px`;
+  }
+
+  function selectScheme(nextId) {
+    if (!nextId || schemeSelect.value === nextId) {
+      closeSchemeMenu({ restoreFocus: true });
+      return;
+    }
+    schemeSelect.value = nextId;
+    closeSchemeMenu({ restoreFocus: true });
+    onSchemeChange(nextId);
+    schemeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function renderSchemeMenu() {
+    if (!schemeMenu) return;
+    const currentId = scheme();
+    const dataset = activeNetworkDataset();
+    const availableRefs = dataset?.references || null;
+    schemeMenu.replaceChildren();
+    schemeMenu.setAttribute(
+      'aria-label',
+      en() ? 'Select functional network reference taxonomy' : '选择功能网络参照体系',
+    );
+
+    const groups = [
+      { key: 'classic', label: en() ? 'Classic Reference' : '经典参照' },
+      { key: 'extended', label: en() ? 'Extended NCT Taxonomies' : 'NCT 扩展网络参照' },
+    ];
+
+    for (const grp of groups) {
+      const items = NETWORK_SCHEMES.filter((item) => item.group === grp.key);
+      if (!items.length) continue;
+      if (grp.key === 'extended') {
+        const divider = make('div', 'network-scheme-divider');
+        divider.setAttribute('role', 'separator');
+        schemeMenu.append(divider);
+      }
+      schemeMenu.append(make('div', 'network-scheme-group-label', grp.label));
+
+      for (const item of items) {
+        const hasInDataset = !availableRefs || Boolean(availableRefs[item.id]);
+        const isActive = currentId === item.id;
+        const btn = make('button', 'network-scheme-option' + (isActive ? ' active' : ''));
+        btn.type = 'button';
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('aria-selected', String(isActive));
+        btn.dataset.schemeId = item.id;
+        btn.disabled = !hasInDataset;
+
+        const topRow = make('span', 'network-scheme-option-top');
+        const titleGroup = make('span', 'network-scheme-option-title');
+        titleGroup.append(make('strong', '', item.name));
+        titleGroup.append(make('span', 'network-scheme-count', String(item.count)));
+        if (item.scope === 'whole-brain') {
+          titleGroup.append(make('span', 'network-scheme-badge whole-brain', en() ? 'Whole-brain' : '全脑'));
+        } else if (!hasInDataset) {
+          titleGroup.append(make('span', 'network-scheme-badge', en() ? 'N/A' : '未包含'));
+        }
+        topRow.append(titleGroup);
+        if (isActive) {
+          const check = make('span', 'network-scheme-check', '✓');
+          check.setAttribute('aria-hidden', 'true');
+          topRow.append(check);
+        }
+        const desc = make('span', 'network-scheme-option-desc', en() ? item.descEn : item.descZh);
+        btn.append(topRow, desc);
+        btn.onclick = () => selectScheme(item.id);
+        schemeMenu.append(btn);
+      }
+    }
+
+    const footer = make(
+      'div',
+      'network-scheme-footer',
+      en() ? 'Standardized via CBIG Network Correspondence Toolbox (MIT)' : '扩展网络源自 CBIG Network Correspondence Toolbox (MIT)',
+    );
+    schemeMenu.append(footer);
+  }
+
+  function openSchemeMenu(anchorEl) {
+    if (!schemeMenu || isPureAnatomyContext(getContext(null))) return;
+    onSchemeMenuOpen();
+    renderSchemeMenu();
+    activeSchemeAnchor = anchorEl || schemeBtn;
+    schemeMenu.hidden = false;
+    schemeMenu.dataset.open = 'true';
+    if (activeSchemeAnchor) activeSchemeAnchor.setAttribute('aria-expanded', 'true');
+    positionSchemeMenu(activeSchemeAnchor);
+    const activeOption = schemeMenu.querySelector('.network-scheme-option.active:not(:disabled)')
+      || schemeMenu.querySelector('.network-scheme-option:not(:disabled)');
+    activeOption?.focus?.();
+  }
+
+  function toggleSchemeMenu(anchorEl) {
+    if (isSchemeMenuOpen() && activeSchemeAnchor === anchorEl) {
+      closeSchemeMenu({ restoreFocus: true });
+      return;
+    }
+    openSchemeMenu(anchorEl);
+  }
+
+  if (schemeBtn) {
+    schemeBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleSchemeMenu(schemeBtn);
+    });
+  }
+  summary?.addEventListener?.('click', (event) => {
+    const trigger = event.target?.closest?.('[data-action="open-network-scheme"]');
+    if (!trigger) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggleSchemeMenu(trigger);
+  });
+  schemeMenu?.addEventListener?.('keydown', (event) => {
+    if (!isSchemeMenuOpen()) return;
+    const options = [...schemeMenu.querySelectorAll('.network-scheme-option:not(:disabled)')];
+    if (!options.length) return;
+    const index = options.indexOf(document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSchemeMenu({ restoreFocus: true });
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      options[(index + 1 + options.length) % options.length].focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      options[(index - 1 + options.length) % options.length].focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      options[0].focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      options[options.length - 1].focus();
+    }
+  });
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('pointerdown', (event) => {
+      if (!isSchemeMenuOpen()) return;
+      if (schemeMenu?.contains(event.target)) return;
+      if (activeSchemeAnchor?.contains?.(event.target)) return;
+      closeSchemeMenu();
+    }, true);
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', () => {
+      if (isSchemeMenuOpen()) closeSchemeMenu();
+    });
+  }
+  const floatingCardBody = document.querySelector?.('.floating-card-body');
+  floatingCardBody?.addEventListener?.('scroll', () => {
+    if (isSchemeMenuOpen()) closeSchemeMenu();
+  }, { passive: true });
+
   function updateHighlightOptions() {
     const context = getContext(null);
     const pureAnatomy = isPureAnatomyContext(context);
     const whiteMatter = isWhiteMatterContext(context);
     if (schemeWrap) schemeWrap.hidden = pureAnatomy;
     if (filterBtn) filterBtn.hidden = pureAnatomy;
+    if (pureAnatomy) closeSchemeMenu();
 
     if (pureAnatomy) {
       const families = Array.isArray(context.tractFamilies) ? context.tractFamilies : [];
@@ -829,19 +1147,23 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     }
 
     const atlas = context?.mode === 'surface' ? context?.templateId : 'volume';
+    const dataset = activeNetworkDataset();
     const available = (context?.source === 'demo' || context?.source === 'atlas')
-      ? (context.atlasResults?.network || (context.source === 'demo' ? networkData : null))?.atlases?.[atlas]
+      ? dataset?.atlases?.[atlas]
       : context?.customResult?.network?.atlases?.volume;
+    const ref = reference();
+    const hasScheme = Boolean(ref?.networks?.length);
+    syncSchemeTrigger();
     const unlit = make('option', '', en() ? 'None' : '无');
     unlit.value = '';
     highlight.replaceChildren(unlit);
-    highlight.disabled = !available || !getRegions().length;
-    if (!highlight.disabled) for (const row of reference().networks || []) {
+    highlight.disabled = !available || !hasScheme || !getRegions().length;
+    if (!highlight.disabled) for (const row of ref.networks || []) {
       const option = make('option', '', networkName(row, getLanguage()));
       option.value = String(row.id);
       highlight.append(option);
     }
-    const saved = highlightedNetworks[scheme()];
+    const saved = getHighlightedId(scheme());
     highlight.value = [...highlight.options].some(option => option.value === saved) ? saved : '';
     renderNetworkPills(!highlight.disabled);
     applyHighlight();
@@ -852,10 +1174,11 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
     else highlightedNetworks[scheme()] = highlight.value;
     applyHighlight();
   };
-  schemeSelect.onchange = () => { renderFilters(); updateHighlightOptions(); refresh(); };
+  schemeSelect.onchange = () => { syncSchemeTrigger(); renderFilters(); updateHighlightOptions(); refresh(); };
+  syncSchemeTrigger();
   renderFilters();
   updateHighlightOptions();
-  return { refresh, renderDetails, updateHighlightOptions,
+  return { refresh, renderDetails, updateHighlightOptions, closeSchemeMenu, isSchemeMenuOpen,
     clearHighlight() {
       if (isPureAnatomyContext(getContext(null))) highlightedTractFamily = '';
       else highlightedNetworks[scheme()] = '';
@@ -863,6 +1186,10 @@ export function createRegionAnalysisUI({ document, functionalData, networkData, 
       applyHighlight();
       renderNetworkPills(!highlight.disabled);
     },
-    languageChanged() { renderFilters(); updateHighlightOptions(); refresh(); },
-    get state() { return { scheme: scheme(), highlight: highlight.value, selectedNetworks: selectedNetworks[scheme()] === null ? null : [...selectedNetworks[scheme()]] }; } };
+    languageChanged() { syncSchemeTrigger(); if (isSchemeMenuOpen()) renderSchemeMenu(); renderFilters(); updateHighlightOptions(); refresh(); },
+    get state() {
+      const current = scheme();
+      const chosen = getSelectedFilter(current);
+      return { scheme: current, highlight: highlight.value, selectedNetworks: chosen === null ? null : [...chosen] };
+    } };
 }

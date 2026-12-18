@@ -68,18 +68,20 @@ async function ensureAssets(baseUrl, onProgress) {
   if (!assetsPromise) {
     assetsPromise = (async () => {
       const files = manifest.files;
+      const networkKeys = Object.keys(manifest.network_references || {}).filter(
+        (key) => Boolean(files[key]),
+      );
       const entries = [
         ['index', files.index],
         ['bib', files.bib],
-        ['yeo7', files.yeo7],
-        ['yeo17', files.yeo17],
+        ...networkKeys.map((key) => [key, files[key]]),
       ];
       let done = 0;
       onProgress({
         phase: 'download',
         completed: 0,
         total: entries.length,
-        message: '正在按需下载云端 NeuroStore 文献索引与 Yeo 网络模板（约 2.8 MB）…',
+        message: `正在按需下载云端 NeuroStore 文献索引与 ${networkKeys.length} 套功能网络模板（约 3.1 MB）…`,
       });
 
       const downloaded = {};
@@ -95,31 +97,39 @@ async function ensureAssets(baseUrl, onProgress) {
         });
       }));
 
+      const prepTotal = 2 + networkKeys.length;
       onProgress({
         phase: 'prepare',
         completed: 0,
-        total: 4,
-        message: '正在解压并载入 NeuroStore 文献索引与 Yeo 网络模板…',
+        total: prepTotal,
+        message: '正在解压并载入 NeuroStore 文献索引与功能网络模板…',
       });
 
       const indexRaw = await gunzipBytes(downloaded.index);
       const index = parseNeurostoreIndex(indexRaw);
-      onProgress({ phase: 'prepare', completed: 1, total: 4, message: '已载入 512,379 个文献峰值坐标…' });
+      onProgress({ phase: 'prepare', completed: 1, total: prepTotal, message: '已载入 512,379 个文献峰值坐标…' });
 
       const bibRaw = await gunzipBytes(downloaded.bib);
       const bibPayload = JSON.parse(new TextDecoder().decode(bibRaw));
       const bib = parseNeurostoreBib(bibPayload, index.studyCount);
-      onProgress({ phase: 'prepare', completed: 2, total: 4, message: '已载入支持文献元数据…' });
+      onProgress({ phase: 'prepare', completed: 2, total: prepTotal, message: '已载入支持文献元数据…' });
 
-      const yeo7Raw = await gunzipBytes(downloaded.yeo7);
-      const yeo7 = parseYeoReferenceNifti(yeo7Raw);
-      onProgress({ phase: 'prepare', completed: 3, total: 4, message: '已载入 Yeo 7 网络参照模板…' });
+      const networkVolumes = {};
+      for (let idx = 0; idx < networkKeys.length; idx++) {
+        const key = networkKeys[idx];
+        const raw = await gunzipBytes(downloaded[key]);
+        networkVolumes[key] = parseYeoReferenceNifti(raw);
+        const refName = manifest.network_references?.[key]?.name || key;
+        const isLast = idx === networkKeys.length - 1;
+        onProgress({
+          phase: 'prepare',
+          completed: 3 + idx,
+          total: prepTotal,
+          message: isLast ? '云端索引就绪，开始本地计算…' : `已载入 ${refName} 网络参照模板…`,
+        });
+      }
 
-      const yeo17Raw = await gunzipBytes(downloaded.yeo17);
-      const yeo17 = parseYeoReferenceNifti(yeo17Raw);
-      onProgress({ phase: 'prepare', completed: 4, total: 4, message: '云端索引就绪，开始本地计算…' });
-
-      cachedAssets = { signature: manifest.profile.signature, index, bib, yeo7, yeo17 };
+      cachedAssets = { signature: manifest.profile.signature, index, bib, networkVolumes };
       return cachedAssets;
     })().finally(() => {
       assetsPromise = null;
@@ -158,7 +168,7 @@ self.onmessage = async event => {
     };
     try {
       if (isCancelled()) throw new DOMException('分析已取消。', 'AbortError');
-      const { manifest, index, bib, yeo7, yeo17 } = await ensureAssets(msg.baseUrl, emitProgress);
+      const { manifest, index, bib, networkVolumes } = await ensureAssets(msg.baseUrl, emitProgress);
       if (isCancelled()) throw new DOMException('分析已取消。', 'AbortError');
       const result = await runBrowserAnalysis({
         volume: msg.volume,
@@ -166,8 +176,7 @@ self.onmessage = async event => {
         manifest,
         index,
         bib,
-        yeo7,
-        yeo17,
+        networkVolumes,
         onProgress: emitProgress,
         isCancelled,
         yieldStep: yieldToMacrotask,

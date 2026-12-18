@@ -209,7 +209,7 @@ export function initSubscribePrompt({
     if (event.key !== 'Escape' || bar.hidden || document.querySelector('dialog[open]')) return;
     const overlay = document.querySelector(
       ':popover-open, #sidebar.open, #atlasPickerPanel:not([hidden]), ' +
-      '#mobileMoreMenu:not([hidden])',
+      '#mobileMoreMenu:not([hidden]), #networkSchemeMenu:not([hidden])',
     );
     if (overlay) return;
     // An unattended dwell offer must leave Escape available to the active selection.

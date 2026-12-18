@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile,writeFile,mkdir,cp,readdir,rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { NETWORK_SCHEMES } from '../src/network-schemes.js';
 const root=resolve(import.meta.dirname,'..');process.chdir(root);await mkdir('dist',{recursive:true});
 const zoteroManifest = JSON.parse(await readFile('zotero-plugin/manifest.json', 'utf8'));
 const zoteroPluginMeta = {
@@ -24,7 +25,11 @@ const demoHash=createHash('sha256').update(demo).digest('hex');
 if(functionalData.atlas?.sha256!==demoHash)throw Error('Functional precomputation does not match the embedded atlas SHA-256.');
 if(Object.keys(functionalData.regions||{}).length!==100)throw Error('Functional precomputation is incomplete: expected all 100 demo parcels.');
 if(networkData.atlases?.volume?.label_file_sha256&&networkData.atlases.volume.label_file_sha256!==demoHash)throw Error('Network precomputation does not match the embedded atlas SHA-256.');
-for(const [key,count] of [['yeo7',7],['yeo17',17]])if(networkData.references?.[key]?.networks?.length!==count)throw Error('Yeo network reference is missing or incomplete: '+key);
+for (const scheme of NETWORK_SCHEMES) {
+  if (networkData.references?.[scheme.id]?.networks?.length !== scheme.count) {
+    throw Error(`Network reference is missing or incomplete: ${scheme.id} (expected ${scheme.count})`);
+  }
+}
 const surfaceManifest=JSON.parse(await readFile('public/surface/manifest.json','utf8')),surfaceFiles=new Set([surfaceManifest.demo.file]);
 for(const template of surfaceManifest.templates){for(const item of Object.values(template.hemispheres))surfaceFiles.add(item.file);for(const item of Object.values(template.demoLabels||{}))surfaceFiles.add(item.file);}
 for(const item of Object.values(surfaceManifest.demo.giftiLabels||{}))surfaceFiles.add(item.file);
@@ -45,7 +50,7 @@ const licenses=[];
 for(const path of ['node_modules/three/LICENSE','node_modules/nifti-reader-js/LICENSE','node_modules/fflate/LICENSE','public/demo/CBIG-LICENSE.txt','public/fonts/OFL-LICENSE.txt','public/design/UNSLOP-CREDIT.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
 for(const path of surfaceManifest.licenses||[])licenses.push('public/surface/'+path+'\n'+await readFile('public/surface/'+path,'utf8'));
 if(surfaceManifest.combinedLicense)licenses.push(await readFile('public/surface/'+surfaceManifest.combinedLicense,'utf8'));
-for(const path of ['public/analysis/YEO-CBIG-LICENSE.txt','public/analysis/YEO-SOURCES.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
+for(const path of ['public/analysis/YEO-CBIG-LICENSE.txt','public/analysis/YEO-SOURCES.txt','public/analysis/NCT-LICENSE.txt','public/analysis/NCT-SOURCES.txt'])licenses.push(path+'\n'+await readFile(path,'utf8'));
 licenses.push('public/nomenclature/LICENSE.txt\n'+await readFile('public/nomenclature/LICENSE.txt','utf8'));
 for(const atlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','brodmann','schaefer200','desikan-killiany','destrieux2009','hcp1065-tracts','mouse-ccfv3','macaque-nmt2']){
   const licPath=`public/atlases/${atlasId}/LICENSE.txt`;
@@ -186,9 +191,13 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
   await mkdir('docs/underlay', { recursive: true });
   await cp('public/' + t1wUnderlayPath, 'docs/' + t1wUnderlayPath);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
-  await cp('public/atlases/glasser360','docs/atlases/glasser360',{recursive:true});
-  await cp('public/atlases/brodmann','docs/atlases/brodmann',{recursive:true});
-  await cp('public/atlases/hcp1065-tracts','docs/atlases/hcp1065-tracts',{recursive:true});
+  await mkdir('docs/analysis', { recursive: true });
+  for (const analysisFile of ['network-overlap.json', 'precompute-manifest.json', 'NCT-LICENSE.txt', 'NCT-SOURCES.txt']) {
+    await cp(`public/analysis/${analysisFile}`, `docs/analysis/${analysisFile}`);
+  }
+  for (const humanAtlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','brodmann','schaefer200','desikan-killiany','destrieux2009','hcp1065-tracts']) {
+    await copyReadableTree(`public/atlases/${humanAtlasId}`, `docs/atlases/${humanAtlasId}`);
+  }
   for (const animalEntry of animalCatalog) {
     await cp(`public/atlases/${animalEntry.id}`, `docs/atlases/${animalEntry.id}`, { recursive: true });
   }

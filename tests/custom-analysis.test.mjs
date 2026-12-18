@@ -80,6 +80,30 @@ test('custom network definitions, strictly positive rows and the unassigned deno
     r => { r.network.atlases.volume.regions['label:5'].networks.yeo7.uncovered_fraction = 0; }]) {
     const result = structuredClone(f.result); change(result); assert.throws(() => validateAnalysisResult(result, f.identity));
   }
+
+  // Extended NCT schemes (e.g. DU15NET 15 networks, Shen 8) are validated with equal rigor, while legacy 2-scheme bundles remain accepted.
+  const ext = structuredClone(f.result);
+  ext.network.references.du15 = {
+    name: 'DU15NET',
+    networks: Array.from({ length: 15 }, (_, i) => ({ id: i + 1, name_en: 'DU ' + (i + 1), name_zh: 'DU ' + (i + 1), color: '#aa467d' })),
+  };
+  ext.network.references.shen8 = {
+    name: 'Shen 8',
+    networks: Array.from({ length: 8 }, (_, i) => ({ id: i + 1, name_en: 'Shen ' + (i + 1), name_zh: 'Shen ' + (i + 1), color: '#0d9488' })),
+  };
+  for (const key of ['label:-2', 'label:5']) {
+    ext.network.atlases.volume.regions[key].networks.du15 = { overlaps: [{ id: 15, fraction: 0.7 }], uncovered_fraction: 0.3 };
+    ext.network.atlases.volume.regions[key].networks.shen8 = { overlaps: [{ id: 8, fraction: 0.8 }], uncovered_fraction: 0.2 };
+  }
+  assert.equal(validateAnalysisResult(ext, f.identity), ext);
+
+  const badDuCount = structuredClone(ext);
+  badDuCount.network.references.du15.networks.push({ id: 16, name_en: 'NONE', name_zh: 'NONE', color: '#000000' });
+  assert.throws(() => validateAnalysisResult(badDuCount, f.identity), /网络定义数量不符/);
+
+  const badShenSum = structuredClone(ext);
+  badShenSum.network.atlases.volume.regions['label:5'].networks.shen8.uncovered_fraction = 0.5;
+  assert.throws(() => validateAnalysisResult(badShenSum, f.identity), /完整脑区分母/);
 });
 
 test('a portable bundle round-trips the actual atlas, names, translations and results without a service', async () => {

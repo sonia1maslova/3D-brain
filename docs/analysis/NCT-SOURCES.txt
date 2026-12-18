@@ -1,0 +1,60 @@
+Network Correspondence Toolbox (NCT) Functional Network References
+==================================================================
+
+Pinned data release: rubykong/cbig_network_correspondence_data @ v1.1.0
+Toolbox repository: https://github.com/rubykong/cbig_network_correspondence (MIT License)
+Reference: Kong et al. (2025), Nature Methods (CBIG Network Correspondence Toolbox).
+
+Included discrete network reference taxonomies (in addition to Yeo 2011 7/17):
+- DU15NET (du15, 15 networks, scope=cortical):
+  NCT asset: Du/DU15NET (v1.1.0)
+  Citation:  Du et al. (2024), Journal of Neurophysiology (Buckner Lab)
+  URL:       https://github.com/Buckner-Lab/PrecisionNetworkMapping
+  Decoder:   public/analysis/decoder/du15-2mm.nii.gz (sha256=78e55f6c182e99604314f7dd31634d0cb853fec180081f5bb0340895eab43a31)
+- CAB-NP 12 (cabnp12, 12 networks, scope=cortical):
+  NCT asset: Glasser/MG360J12 (v1.1.0)
+  Citation:  Ji et al. (2019), NeuroImage (Cole–Anticevic on Glasser 360)
+  URL:       https://github.com/ColeLab/ColeAnticevicNetPartition
+  Decoder:   public/analysis/decoder/cabnp12-2mm.nii.gz (sha256=5cc2e13fe8aa7abd4e579ec5fcfebde70277928f60d8274721b417ba8aa18d44)
+- Kong 17 (kong17, 17 networks, scope=cortical):
+  NCT asset: YeoLab/AS400K17 (v1.1.0)
+  Citation:  Kong et al. (2021), Cerebral Cortex (Schaefer 400 + Kong 17)
+  URL:       https://github.com/ThomasYeoLab/CBIG/tree/master/stable_projects/brain_parcellation/Kong2022_ArealMSHBM
+  Decoder:   public/analysis/decoder/kong17-2mm.nii.gz (sha256=31392768f336edef0ffb2af681de1df89e13b80b7dc253941c8917d14a8fc1db)
+- Gordon 17 (gordon17, 17 networks, scope=cortical):
+  NCT asset: WashU/EG17 (v1.1.0)
+  Citation:  Gordon et al. (2017), Neuron (Midnight Scan Club 17 Networks)
+  URL:       https://github.com/rubykong/cbig_network_correspondence
+  Decoder:   public/analysis/decoder/gordon17-2mm.nii.gz (sha256=08302036e65c7cf54c498019733853b6e827a425813d5668e20a0c00626baed2)
+- Shen 8 (shen8, 8 networks, scope=whole-brain):
+  NCT asset: Shen/XS268_8 (v1.1.0)
+  Citation:  Shen et al. (2013), NeuroImage; Finn et al. (2015), Nature Neuroscience
+  URL:       https://github.com/rubykong/cbig_network_correspondence
+  Decoder:   public/analysis/decoder/shen8-2mm.nii.gz (sha256=ea242e99dd921c834daad5e6a27846c430ea97222a755e6a200c1428563ddc49)
+- Shirer 13 (shirer13, 13 networks, scope=cortico-cerebellar):
+  NCT asset: Shirer/WS90_14 (v1.1.0)
+  Citation:  Shirer et al. (2012), Cerebral Cortex (Stanford FIND Lab; 13 networks in NCT)
+  URL:       https://findlab.stanford.edu/functional_ROIs.html
+  Decoder:   public/analysis/decoder/shirer13-2mm.nii.gz (sha256=5508c051437ae5b97c4bca74bdc4707e4178bae3115e71047d4e9845b898cf38)
+
+Pinned NCT upstream file SHA-256 checksums:
+  40ac6260e0166426eb9adf1b91c5196ec7cde92971252c82d828e64c6f7490b5  atlases/FSLMNI2mm/Du/DU15NET.nii.gz
+  067774409eb923fd93d244685631338f9f37d1f525d089616ee5883929972bd0  atlases/FSLMNI2mm/Glasser/MG360J12.nii.gz
+  e403c14c689cc0cada4fa3253e2e97fb72d66d909bfa9c69db944d9431dbb4f5  atlases/FSLMNI2mm/Shen/XS268_8.nii.gz
+  78efbda0e356653ac9d0765b0fcb85e857e8f8539d3f4b9fe05f83b1ab869fc5  atlases/FSLMNI2mm/Shirer/WS90_14.nii.gz
+  46e2a1f6f3328fe4127d6099f8d1397f2bf73c0d2ed87ab5f46a91f3706e97cd  atlases/FSLMNI2mm/WashU/EG17.nii.gz
+  e0f3161fb4827807fc5fb95060b92f2f023bea2129b3619e6ad570e0ef4de076  atlases/FSLMNI2mm/YeoLab/AS400K17.nii.gz
+  2ffbe99c4b50bbdf19f4bc34c231880be9749a19797cffcee29e487522bfb724  atlases/fs_LR_32k/Du/DU15NET.mat
+  d072e84b74b9be64854d5829f52b6dd8680089d52f1b405292e62f115fd68029  atlases/fs_LR_32k/Glasser/MG360J12.mat
+  27b2a2629ea20c00e686d9a364a9061eca8e7fe4f05e95b926511924420c3441  atlases/fs_LR_32k/Shen/XS268_8.mat
+  7d3325c27cba8624bb5b61fb466a25ea4d4dbc312b781305238513fb604578fb  atlases/fs_LR_32k/Shirer/WS90_14.mat
+  313d946d6f10fffbb0d588db43ba456ef7f332704e953ce863a3159b183e6769  atlases/fs_LR_32k/WashU/EG17.mat
+  e374a0b0d6b049d0e1d0d3e6397e7a6d268cff4fcac11f6933fb9670e9cdd359  atlases/fs_LR_32k/YeoLab/AS400K17.mat
+  c8758f6850d73383b2d8430195d3437d9fce4887d014a9604bc4213ce2c77310  atlases/fsaverage6/Du/DU15NET.mat
+  24c32882c7899a7dc8d59df578c0abe2382d498a1098acedd8d8e701398434a6  atlases/fsaverage6/Glasser/MG360J12.mat
+  dc0f46e7ca8edcba1428ee4baec226fbcf5f9b8a926df65bc902fc79e834ceff  atlases/fsaverage6/Shen/XS268_8.mat
+  1d703fa88e7521af17de47eb0fb9ae803ae092ce93ba39c859a0d081d7c5bb4c  atlases/fsaverage6/Shirer/WS90_14.mat
+  92b57783dbf451cf3f1a931e437aeb1ef119b671716a11b495ce18c0bd326e8a  atlases/fsaverage6/WashU/EG17.mat
+  9598d8ef5ee170479333747d95cc708ca0242a98f95c73cd11df90fda23bfbf8  atlases/fsaverage6/YeoLab/AS400K17.mat
+  9e2a8310c103765db424c6ad6c6fe308fd81e8b1406b4ca1b33e04aff4159b54  network_assignment/AS400K17.mat
+  48e34df0d2fa2738eca8b76d756f690b621eb1724a0e816cde5d5d8add406ed9  network_assignment/XS268_8.mat

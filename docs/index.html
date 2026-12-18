@@ -70,7 +70,7 @@
       ]
     }
   </script>
-  <link rel="stylesheet" href="./assets/app.3dbc7615.css"></head>
+  <link rel="stylesheet" href="./assets/app.bdce6898.css"></head>
 <body data-lens="region">
 
 <div class="spatial-app">
@@ -220,9 +220,9 @@
   <!-- Bottom-Center Floating 4-Lens Spatial Dock -->
   <div class="spatial-dock-stack">
     <!-- Contextual Strip for Network Lens -->
-    <div id="networkDockStrip" class="dock-substrip" aria-label="Yeo 脑网络选择" hidden>
+    <div id="networkDockStrip" class="dock-substrip" aria-label="功能脑网络选择" hidden>
       <div class="network-strip-head">
-        <div class="network-reference tactile-select-host"><span class="sr-only">网络参照</span><select id="networkScheme" class="tactile-native-select" aria-label="网络参照" tabindex="-1"><option value="yeo7">Yeo 7</option><option value="yeo17">Yeo 17</option></select><div id="networkSchemeSegmented" class="tactile-segmented network-scheme-segmented" role="group" aria-label="网络参照"></div></div>
+        <div class="network-reference tactile-select-host"><span class="sr-only">网络参照</span><select id="networkScheme" class="tactile-native-select" aria-label="网络参照" tabindex="-1"><option value="yeo7">Yeo 7</option><option value="yeo17">Yeo 17</option><option value="du15">DU15NET</option><option value="cabnp12">CAB-NP 12</option><option value="kong17">Kong 17</option><option value="gordon17">Gordon 17</option><option value="shen8">Shen 8</option><option value="shirer13">Shirer 13</option></select><button id="networkSchemeBtn" class="network-scheme-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="networkSchemeMenu"><span id="networkSchemeLabel">Yeo 7</span><svg class="network-scheme-chevron" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button></div>
         <div id="networkPills" class="network-pills" role="group" aria-label="点亮脑网络"></div>
         <button id="networkFilterBtn" class="quiet network-filter-trigger" type="button" popovertarget="networkFilterPopover" data-i18n-title="networkFilterTitle" title="筛选脑区卡片中显示的网络行"><span data-i18n="networkFilterBtn">筛选行</span> <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
       </div>
@@ -296,6 +296,8 @@
 
 <!-- Mobile Overflow Menu (pure in-DOM popover mounted under <body>) -->
 <div id="mobileMoreMenu" class="mobile-more-menu" role="menu" aria-label="更多操作" tabindex="-1" hidden></div>
+<!-- Functional Network Reference Selector Menu (singleton in-DOM popover mounted under <body>) -->
+<div id="networkSchemeMenu" class="network-scheme-menu" role="listbox" aria-label="选择功能网络参照体系" tabindex="-1" hidden></div>
 
 <!-- Network Card Filter Popover (separated cleanly out of Display Settings) -->
 <div id="networkFilterPopover" popover="auto" class="popover network-filter-popover" aria-label="筛选卡片中的网络">
@@ -705,6 +707,6 @@
 <details><summary>怎样补充自己的名称库？</summary><p>导入当前图谱的名称表，用 aliases 列填写别名，多个词之间用 | 分隔。名称库必须通过 ID 与同一份图谱的 mask 对应。更换图谱后会重建名称库和位置候选。</p><pre class="alias-example">id,name,name_zh,name_en,aliases&#10;1,Region_1,中文名称,English name,别名一|alias two</pre></details>
 <p>未找到名称时，可以更换词语，或切换内置解剖图谱、导入相应图谱和名称库。规范名称以所属图谱原始标签为依据。</p>
 </dialog>
-<script src="./assets/app.b174e432.js"></script></body></html>
+<script src="./assets/app.824b2e32.js"></script></body></html>
 
 <!-- Third-party licenses: ./THIRD_PARTY_LICENSES.txt -->

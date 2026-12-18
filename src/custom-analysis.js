@@ -1,5 +1,6 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 import { parseNifti } from './volume.js';
+import { NETWORK_SCHEME_BY_ID, REQUIRED_SCHEME_IDS } from './network-schemes.js';
 
 export const ANALYSIS_LIMITS = Object.freeze({ atlas: 256 * 1024 * 1024, result: 96 * 1024 * 1024,
   names: 8 * 1024 * 1024, manifest: 256 * 1024, archive: 320 * 1024 * 1024 });
@@ -55,9 +56,20 @@ export function validateAnalysisResult(result, identity, expectedSignature = nul
   const keys = ids.map(id => `label:${id}`);
   if (Object.keys(regions).length !== keys.length || Object.keys(atlas.regions).length !== keys.length) bad('分区数量不同。');
   const schemes = new Map();
-  for (const [scheme, count] of [['yeo7', 7], ['yeo17', 17]]) {
+  const declaredSchemeKeys = isObject(references) ? Object.keys(references) : [];
+  for (const requiredId of REQUIRED_SCHEME_IDS) {
+    if (!declaredSchemeKeys.includes(requiredId)) bad('Yeo网络定义缺失。');
+  }
+  for (const scheme of declaredSchemeKeys) {
     const definitions = references?.[scheme]?.networks;
-    if (!Array.isArray(definitions) || definitions.length !== count) bad('Yeo网络定义缺失。');
+    const expectedCount = NETWORK_SCHEME_BY_ID[scheme]?.count ?? null;
+    if (!Array.isArray(definitions) || !definitions.length || definitions.length > 255) {
+      bad(`网络定义缺失：${scheme}。`);
+    }
+    if (expectedCount !== null && definitions.length !== expectedCount) {
+      bad(`网络定义数量不符：${scheme}。`);
+    }
+    const count = definitions.length;
     const known = new Set(definitions.map(row => String(row.id)));
     if (known.size !== count || Array.from({length:count},(_,i)=>String(i+1)).some(id=>!known.has(id))) bad('网络编号无效或重复。');
     schemes.set(scheme, known);

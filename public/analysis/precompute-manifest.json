@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "functional_sha256": "7f9d05e7603346cbc5d59411b6346122cf38978e7ae5c4c876e7be0c0a047177",
-  "network_sha256": "08a593febe235fc5243ad96cbb0b552d3467c9e8e2f44316aa37204fc1fb6590",
+  "network_sha256": "2ac24d79c68b64992c3ace9a467d93a3227ec882053a1646cbe7f02ba10d92b6",
   "input_sha256": {
     "demo/Schaefer100_2mm.nii.gz": "101cb2e643531826e5d52d35751f3cf7134c394b08b8ce0affa259a224350f67",
     "demo/Schaefer100_labels.txt": "ca212790d0103949c8cfa0f7689f5935cad0d1fbfc06506f1fdf7986bee72786",

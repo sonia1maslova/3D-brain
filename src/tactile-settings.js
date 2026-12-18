@@ -51,7 +51,6 @@ export function createTactileSettingsController({
     { selectId: 'colorStyle', hostId: 'colorStyleSegmented' },
     { selectId: 'smoothing', hostId: 'smoothingSegmented' },
     { selectId: 'meshRetention', hostId: 'meshRetentionSegmented' },
-    { selectId: 'networkScheme', hostId: 'networkSchemeSegmented' },
     { selectId: 'hemisphere', hostId: 'hemisphereFilterSegmented', wrapId: 'hemisphereFilterHost' },
   ];
 

@@ -412,6 +412,7 @@ function setLens(next,{silent=false,openPicker=true}={}){
   activeLens=valid;
   if(activeLens!=='function'&&functionExplorer?.active)functionExplorer.clear();
   if(activeLens!=='network'&&analysisUI?.state.highlight)analysisUI.clearHighlight();
+  analysisUI?.closeSchemeMenu?.();
   if(activeLens==='network'){
     clearCoordinate();
     if(!isPureAnatomyVolume()&&mode==='volume'&&selected!==null&&volume?.deepRegionIds?.has(selected))selectRegion(null);
@@ -634,7 +635,27 @@ function syncGlassBrainUI() {
 }
 try{
   const gizmo=mountOrientationGizmo($('orientationGizmo'),view=>scene?.alignView(view));
-  scene=new BrainScene($('scene'),{onSelect:(id,point,opts)=>{setSearchReveal(false);pickLocation(id,point,true,opts);},onHover:id=>handleHoverPreview(id),onViewChange:q=>gizmo.update(q)});
+  const hasOpenOverlay = () => Boolean(
+    $('sidebar')?.classList.contains('open') ||
+    document.querySelector('dialog[open], :popover-open, [data-open="true"]'),
+  );
+  const handleEmptyCanvasClick = () => {
+    if (multiSelectMode) return;
+    if (selected === null && selectedIds.size === 0 && !coordinateFocus && !crossAtlas) {
+      return;
+    }
+    clearSelectionAndFocus();
+  };
+  scene = new BrainScene($('scene'), {
+    onSelect: (id, point, opts) => {
+      setSearchReveal(false);
+      pickLocation(id, point, true, opts);
+    },
+    onClearSelection: handleEmptyCanvasClick,
+    isOverlayOpen: hasOpenOverlay,
+    onHover: id => handleHoverPreview(id),
+    onViewChange: q => gizmo.update(q),
+  });
   $('orientationGizmo').hidden=false;
 }
 catch(e){$('loading').hidden=true;errorAt('meshStatus',e);$('scene').textContent=e.message;}
@@ -745,7 +766,9 @@ analysisUI=createRegionAnalysisUI({document,functionalData:functionalAssociation
   },
   getContext:regionContext,getActiveConcept:()=>functionExplorer?.active,
   isProbeMode:()=>activeLens==='probe'||Boolean(coordinateFocus),
-  onNetworkSelect:(netId,idx)=>{if(netId)sound.playNetworkGlow(idx);else sound.playLensSwitch();}});
+  onNetworkSelect:(netId,idx)=>{if(netId)sound.playNetworkGlow(idx);else sound.playLensSwitch();},
+  onSchemeChange:()=>{sound.playLensSwitch();},
+  onSchemeMenuOpen:()=>{clearHoverPreview();hidePopovers({keepNetworkScheme:true});}});
 functionExplorer=createFunctionExplorer({document,getRegions:activeRegions,getLanguage:()=>language,getName:displayName,getSelected:()=>selected,
   isPending:()=>Boolean(mode==='volume'?(volume?.atlasPending||volume?.functionalPending):nativeSession?.functionalPending),
   modelFor:region=>getRegionAnalysis(regionContext(region.id,region),functionalAssociations,networkOverlap),
@@ -833,7 +856,7 @@ function handleHoverPreview(id) {
   }
   const hasOverlay = (
     $('sidebar').classList.contains('open') ||
-    Boolean(document.querySelector('dialog[open],:popover-open'))
+    Boolean(document.querySelector('dialog[open],:popover-open,[data-open="true"]'))
   );
   if (hasOverlay || id === null || id === undefined) {
     clearHoverPreview();
@@ -2300,9 +2323,10 @@ document.addEventListener('pointerdown',e=>{
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobileMoreOpen)closeMobileMoreMenu();});
 window.addEventListener('resize',()=>{if(mobileMoreOpen)closeMobileMoreMenu();});
 
-function hidePopovers({keepAtlas=false,keepMore=false}={}) {
+function hidePopovers({keepAtlas=false,keepMore=false,keepNetworkScheme=false}={}) {
   if(!keepAtlas)atlasPicker?.close();
   if(!keepMore)closeMobileMoreMenu();
+  if(!keepNetworkScheme)analysisUI?.closeSchemeMenu?.();
   for (const [popoverId] of anchoredPopovers) {
     const popover = $(popoverId);
     if (popover?.matches(':popover-open')) popover.hidePopover();
@@ -3011,8 +3035,9 @@ document.addEventListener('keydown',e=>{
   }
   const sidebarOpen=$('sidebar').classList.contains('open');
   if(e.key==='Escape'){
+    if(analysisUI?.isSchemeMenuOpen?.()){analysisUI.closeSchemeMenu({restoreFocus:true});return;}
     if(sidebarOpen)setSidebar(false);
-    else if(!document.querySelector('dialog[open],:popover-open')){
+    else if(!document.querySelector('dialog[open],:popover-open,[data-open="true"]')){
       if(inspector.state.cardOpen)inspector.dismissCard($('floatingCard').contains(document.activeElement));
       else if(inspector.state.visible)inspector.dismiss($('regionInspector').contains(document.activeElement));
     }

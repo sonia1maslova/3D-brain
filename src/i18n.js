@@ -330,9 +330,9 @@ export const UI_STRINGS = Object.freeze({
     helpInfoBtn: '图谱信息与来源',
     helpVerify: '图谱来源与渲染对照',
     helpFeedbackBtn: '意见反馈',
-    helpItem1: '底部四个入口支持「从脑区」「从网络」「从坐标点」「从功能」四种探索方式，点击任意脑区即可查看中英文名称、MNI 坐标、Yeo 网络占比与相关认知功能。',
+    helpItem1: '底部四个入口支持「从脑区」「从网络」「从坐标点」「从功能」四种探索方式，点击任意脑区即可查看中英文名称、MNI 坐标、8 套功能网络（Yeo 7/17、DU15NET 等）占比与相关认知功能。',
     helpItem2: '在「显示设置」里可随时开关三向体素切片、脑区拆解、半球分离、深部透视及体素平滑（smoothVox 0–4）。',
-    helpItem3: '点击脑区固定档案卡片，再次点击同一脑区、点卡片 × 或按 Esc 即可取消选中；拖拽旋转、滚轮缩放、右键平移。',
+    helpItem3: '点击脑区固定档案卡片，点击画布空白处、再次点击同一脑区、点卡片 × 或按 Esc 即可取消选中；拖拽旋转、滚轮缩放、右键平移。',
     helpItem4: '所有内置图谱（Harvard–Oxford、AAL3、Brainnetome 246、Glasser 360、Brodmann 分区、Schaefer、Desikan–Killiany、Destrieux 与 HCP-1065 白质纤维束流线）及本地导入的 NIfTI / GIfTI / CIFTI 文件均在浏览器本地处理，不上传服务器。',
     helpNote: '功能关联来自固定文献数据库统计，仅作探索参考，不作为临床诊断依据。',
 
@@ -389,7 +389,7 @@ export const UI_STRINGS = Object.freeze({
     // Import dialogs
     importTitle: '载入图谱与外部曲面',
     importIntro: '选择三维标签图谱，可同时载入脑区名称表。',
-    importSpaceNote: '选择 MNI152 后将按需获取约 2.8 MB 云端文献索引与 Yeo 模板，并在您的浏览器本地自动计算功能关联和网络覆盖（图谱不上传服务器）。程序不执行自动配准。',
+    importSpaceNote: '选择 MNI152 后将按需获取约 3.1 MB 云端文献索引与 8 套功能网络模板（Yeo 7/17、DU15NET 等），并在您的浏览器本地自动计算功能关联和网络覆盖（图谱不上传服务器）。程序不执行自动配准。',
     importLoadBtn: '载入并生成模型',
     importUseDemo: '载入演示',
     nativeImportTitle: '载入表面标签',
@@ -401,7 +401,7 @@ export const UI_STRINGS = Object.freeze({
     customAnalysisCancel: '停止计算',
     customAnalysisSave: '保存图谱与结果',
     customAnalysisCacheSummary: '缓存与计算说明',
-    customAnalysisNote1: '首次分析会按需下载约 2.8 MB 的云端 NeuroStore 2026-11 文献索引与 Yeo 7/17 模板，全部统计均在您的浏览器后台线程中本地完成。相同图谱、空间和分析版本会直接使用本机缓存，也可导出 .brainatlas.zip 保存包以便下次免算直接载入。',
+    customAnalysisNote1: '首次分析会按需下载约 3.1 MB 的云端 NeuroStore 2026-11 文献索引与 8 套经典网络模板（Yeo 7/17、DU15NET、CAB-NP 12、Kong 17、Gordon 17、Shen 8、Shirer 13），全部统计均在您的浏览器后台线程中本地完成。相同图谱、空间和分析版本会直接使用本机缓存，也可导出 .brainatlas.zip 保存包以便下次免算直接载入。',
     customAnalysisNote2: '您上传的图谱文件不会发送到任何外部服务器。功能关联基于文献坐标统计（Pearson 卡方 + 双侧 Fisher + BH FDR），MNI152 空间需要由图谱提供者确认。',
 
     // Dynamic misc
@@ -719,9 +719,9 @@ export const UI_STRINGS = Object.freeze({
     helpInfoBtn: 'Atlas Info & Sources',
     helpVerify: 'Atlas Sources & Render Comparison',
     helpFeedbackBtn: 'Send Feedback',
-    helpItem1: 'Use the bottom dock to explore by Regions, Networks (Yeo 7/17), MNI152 Coordinate, or Cognitive Functions (NeuroStore 2026-11).',
+    helpItem1: 'Use the bottom dock to explore by Regions, Networks (8 taxonomies incl. Yeo 7/17 & DU15NET), MNI152 Coordinate, or Cognitive Functions (NeuroStore 2026-11).',
     helpItem2: 'Open Display to toggle 3-plane voxel slices, Exploded View, hemisphere split, translucent depth reveal, or smoothVox (0–4) smoothing.',
-    helpItem3: 'Click a parcel to pin its profile; click it again, press ×, or hit Esc to deselect. Drag to orbit, scroll to zoom, right-drag to pan.',
+    helpItem3: 'Click a parcel to pin its profile; click empty canvas space, click the parcel again, press ×, or hit Esc to deselect. Drag to orbit, scroll to zoom, right-drag to pan.',
     helpItem4: 'Includes 10 MNI152 atlases (Harvard–Oxford, AAL3, Brainnetome 246, Glasser 360, Brodmann Areas, Schaefer 100/200, Desikan–Killiany, Destrieux, plus HCP-1065 White-Matter Tractography 46) and local NIfTI / GIfTI / CIFTI import — everything runs locally in your browser.',
     helpNote: 'Functional associations reflect statistical literature enrichment, not causal localization or clinical diagnosis.',
 
@@ -774,7 +774,7 @@ export const UI_STRINGS = Object.freeze({
 
     importTitle: 'Import Atlas & External Surface',
     importIntro: 'Select a 3D integer label NIfTI volume and optional CSV/TSV label table.',
-    importSpaceNote: 'Selecting MNI152 fetches ~2.8 MB of NeuroStore literature index & Yeo templates on demand and computes functional & network decoding locally in your browser (your atlas is never uploaded). No registration is performed.',
+    importSpaceNote: 'Selecting MNI152 fetches ~3.1 MB of NeuroStore literature index & 8 functional network templates on demand and computes functional & network decoding locally in your browser (your atlas is never uploaded). No registration is performed.',
     importLoadBtn: 'Load & Build 3D Model',
     importUseDemo: 'Load Demo',
     nativeImportTitle: 'Import Surface Labels',
@@ -786,7 +786,7 @@ export const UI_STRINGS = Object.freeze({
     customAnalysisCancel: 'Stop',
     customAnalysisSave: 'Save Atlas & Results',
     customAnalysisCacheSummary: 'Caching & Computation',
-    customAnalysisNote1: 'On first run, ~2.8 MB of NeuroStore 2026-11 literature index and Yeo 7/17 templates are fetched on demand; all statistics run locally in a browser worker thread. Identical atlases hit local browser cache automatically, or export a .brainatlas.zip bundle.',
+    customAnalysisNote1: 'On first run, ~3.1 MB of NeuroStore 2026-11 literature index and 8 network templates (Yeo 7/17, DU15NET, CAB-NP 12, Kong 17, Gordon 17, Shen 8, Shirer 13) are fetched on demand; all statistics run locally in a browser worker thread. Identical atlases hit local browser cache automatically, or export a .brainatlas.zip bundle.',
     customAnalysisNote2: 'Your uploaded atlas file never leaves your browser. Functional decoding uses literature coordinate statistics (Pearson chi-square + two-sided Fisher + BH FDR); MNI152 registration must be confirmed by the atlas provider.',
 
     loadingAtlas: 'Loading atlas',

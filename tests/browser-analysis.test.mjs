@@ -12,6 +12,7 @@ import {
   createCustomAnalysisController,
 } from '../src/custom-analysis.js';
 import { createBrowserAnalysisClient } from '../src/browser-analysis-client.js';
+import { ALL_SCHEME_IDS } from '../src/network-schemes.js';
 import {
   rint,
   erfc,
@@ -36,14 +37,21 @@ async function loadDecoderAssets() {
   const manifest = JSON.parse(await readFile(resolve(DECODER_DIR, 'manifest.json'), 'utf8'));
   const indexRaw = gunzipSync(new Uint8Array(await readFile(resolve(DECODER_DIR, manifest.files.index.file))));
   const bibRaw = gunzipSync(new Uint8Array(await readFile(resolve(DECODER_DIR, manifest.files.bib.file))));
-  const yeo7Raw = gunzipSync(new Uint8Array(await readFile(resolve(DECODER_DIR, manifest.files.yeo7.file))));
-  const yeo17Raw = gunzipSync(new Uint8Array(await readFile(resolve(DECODER_DIR, manifest.files.yeo17.file))));
-
   const index = parseNeurostoreIndex(indexRaw);
   const bib = parseNeurostoreBib(JSON.parse(new TextDecoder().decode(bibRaw)), index.studyCount);
-  const yeo7 = parseYeoReferenceNifti(yeo7Raw);
-  const yeo17 = parseYeoReferenceNifti(yeo17Raw);
-  sharedAssets = { manifest, index, bib, yeo7, yeo17 };
+  const networkVolumes = {};
+  for (const schemeId of ALL_SCHEME_IDS) {
+    const raw = gunzipSync(new Uint8Array(await readFile(resolve(DECODER_DIR, manifest.files[schemeId].file))));
+    networkVolumes[schemeId] = parseYeoReferenceNifti(raw);
+  }
+  sharedAssets = {
+    manifest,
+    index,
+    bib,
+    networkVolumes,
+    yeo7: networkVolumes.yeo7,
+    yeo17: networkVolumes.yeo17,
+  };
   return sharedAssets;
 }
 
@@ -160,16 +168,17 @@ test('browser decoder achieves exact statistical, literature, and Yeo parity on 
       if (gotEx.join(';;') !== refEx.join(';;')) exampleDiffs += 1;
     }
 
-    // Verify Yeo 7 & Yeo 17 network overlap parity
+    // Verify all 8 functional network schemes (Yeo 7/17 + 6 NCT taxonomies) parity
     const gotNet = result.network.atlases.volume.regions[rkey];
     const refNetReg = refNetById.get(lid);
     assert.ok(refNetReg, `Missing ref network region ${lid}`);
-    for (const scheme of ['yeo7', 'yeo17']) {
+    for (const scheme of ALL_SCHEME_IDS) {
       const gDist = gotNet.networks[scheme];
       const rDist = refNetReg.networks[scheme];
+      assert.ok(gDist && rDist, `Missing ${scheme} distribution on ${rkey}`);
       maxDiff.yeo_fraction = Math.max(maxDiff.yeo_fraction, Math.abs(gDist.uncovered_fraction - rDist.uncovered_fraction));
       const rMap = new Map(rDist.overlaps.map(o => [o.id, o.fraction]));
-      assert.equal(gDist.overlaps.length, rDist.overlaps.length, `Yeo ${scheme} overlap count on ${rkey}`);
+      assert.equal(gDist.overlaps.length, rDist.overlaps.length, `${scheme} overlap count on ${rkey}`);
       for (const o of gDist.overlaps) {
         maxDiff.yeo_fraction = Math.max(maxDiff.yeo_fraction, Math.abs(o.fraction - rMap.get(o.id)));
       }
@@ -232,10 +241,25 @@ test('browser decoder achieves exact parity and fast runtime on Brainnetome 246 
 
     const gotNet = result.network.atlases.volume.regions[rkey];
     const refNetReg = refNet.atlases.volume.regions[rkey];
-    for (const scheme of ['yeo7', 'yeo17']) {
-      maxYeoDiff = Math.max(maxYeoDiff, Math.abs(gotNet.networks[scheme].uncovered_fraction - refNetReg.networks[scheme].uncovered_fraction));
+    for (const scheme of ALL_SCHEME_IDS) {
+      const gDist = gotNet.networks[scheme];
+      const rDist = refNetReg.networks[scheme];
+      maxYeoDiff = Math.max(maxYeoDiff, Math.abs(gDist.uncovered_fraction - rDist.uncovered_fraction));
+      const rMap = new Map(rDist.overlaps.map(o => [o.id, o.fraction]));
+      assert.equal(gDist.overlaps.length, rDist.overlaps.length, `${scheme} overlap count on ${rkey}`);
+      for (const o of gDist.overlaps) {
+        maxYeoDiff = Math.max(maxYeoDiff, Math.abs(o.fraction - rMap.get(o.id)));
+      }
     }
   }
+
+  // Verify scientific invariants: DU15NET excludes label 16 (NONE), Shirer 13 has 13 labels,
+  // and Shen 8 covers deep subcortical parcels (label:211..246 in Brainnetome 246).
+  assert.equal(result.network.references.du15.networks.length, 15);
+  assert.equal(result.network.references.shirer13.networks.length, 13);
+  const subcorticalCoveredByShen8 = Object.entries(result.network.atlases.volume.regions)
+    .filter(([, reg]) => reg.label_id >= 211 && reg.networks.shen8.overlaps.some(o => o.id === 8 && o.fraction > 0.3));
+  assert.ok(subcorticalCoveredByShen8.length >= 20, `Expected Shen 8 SalSubcor to cover >=20 Brainnetome subcortical parcels, got ${subcorticalCoveredByShen8.length}`);
 
   console.log(`[parity:Brainnetome246] elapsed=${elapsedMs.toFixed(0)}ms, maxZDiff=${maxZDiff.toExponential(2)}, maxFisherDiff=${maxFisherDiff.toExponential(2)}, maxYeoDiff=${maxYeoDiff.toExponential(2)}`);
   assert.ok(maxZDiff < 1e-8);

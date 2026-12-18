@@ -425,8 +425,9 @@ export async function runBrowserAnalysis({
   manifest,
   index,
   bib,
-  yeo7,
-  yeo17,
+  networkVolumes = null,
+  yeo7 = null,
+  yeo17 = null,
   onProgress = () => {},
   isCancelled = () => false,
   yieldStep = null,
@@ -457,10 +458,18 @@ export async function runBrowserAnalysis({
     return idx === undefined ? -1 : idx;
   };
 
-  // Phase 1: Yeo 7 / Yeo 17 spatial overlap & native ROI geometry
+  // Phase 1: Functional network spatial overlap (Yeo 7/17 + NCT 2 mm templates) & native ROI geometry
   checkCancel();
+  const resolvedVolumes = networkVolumes
+    ? { ...networkVolumes }
+    : { ...(yeo7 ? { yeo7 } : {}), ...(yeo17 ? { yeo17 } : {}) };
+  const refDefs = manifest.network_references || {};
+  const schemeKeys = Object.keys(refDefs).filter((key) => Boolean(resolvedVolumes[key]));
+  if (!schemeKeys.length) {
+    throw new Error('缺少网络参照体素数据，无法计算网络覆盖。');
+  }
+
   const [nx, ny, nz] = volume.dims;
-  const totalVoxels = nx * ny * nz;
   const aff = volume.affine;
   const voxelVol = volume.voxelVolume;
   const data = volume.data;
@@ -469,32 +478,55 @@ export async function runBrowserAnalysis({
   const a10 = aff[4], a11 = aff[5], a12 = aff[6], a13 = aff[7];
   const a20 = aff[8], a21 = aff[9], a22 = aff[10], a23 = aff[11];
 
-  const sameYeoGrid =
-    yeo7.dims[0] === yeo17.dims[0] &&
-    yeo7.dims[1] === yeo17.dims[1] &&
-    yeo7.dims[2] === yeo17.dims[2] &&
-    yeo7.inverseAffine.every((v, i) => v === yeo17.inverseAffine[i]);
-
-  const y7Inv = yeo7.inverseAffine;
-  const y7Nx = yeo7.dims[0], y7Ny = yeo7.dims[1], y7Nz = yeo7.dims[2], y7Nxy = y7Nx * y7Ny;
-  const y7Data = yeo7.data;
-  const y17Inv = yeo17.inverseAffine;
-  const y17Nx = yeo17.dims[0], y17Ny = yeo17.dims[1], y17Nz = yeo17.dims[2], y17Nxy = y17Nx * y17Ny;
-  const y17Data = yeo17.data;
+  // Group network templates that share identical dimensions & inverse affine so each grid is sampled once per voxel.
+  const gridGroups = [];
+  const gridGroupByKey = new Map();
+  const schemeStates = [];
+  for (const key of schemeKeys) {
+    const refVol = resolvedVolumes[key];
+    const netCount = refDefs[key]?.networks?.length || 0;
+    if (netCount < 1) throw new Error(`网络参照定义无效：${key}`);
+    const stride = netCount + 1;
+    const state = {
+      key,
+      netCount,
+      stride,
+      data: refVol.data,
+      bins: new Uint32Array(R * stride),
+      outside: 0,
+    };
+    schemeStates.push(state);
+    const gridKey = `${refVol.dims[0]}x${refVol.dims[1]}x${refVol.dims[2]}|${refVol.inverseAffine.join(',')}`;
+    let group = gridGroupByKey.get(gridKey);
+    if (!group) {
+      group = {
+        inv: refVol.inverseAffine,
+        nx: refVol.dims[0],
+        ny: refVol.dims[1],
+        nz: refVol.dims[2],
+        nxy: refVol.dims[0] * refVol.dims[1],
+        schemes: [],
+      };
+      gridGroupByKey.set(gridKey, group);
+      gridGroups.push(group);
+    }
+    group.schemes.push(state);
+  }
 
   const counts = new Float64Array(R);
   const sums = new Float64Array(R * 3);
-  const bins7 = new Uint32Array(R * 8);
-  const bins17 = new Uint32Array(R * 18);
-  let out7 = 0, out17 = 0;
+  const groupCount = gridGroups.length;
+  const progressLabel = schemeKeys.length > 2
+    ? `正在计算 ${schemeKeys.length} 套功能网络覆盖…`
+    : '正在计算 Yeo 7/17 网络覆盖…';
 
-  onProgress({ phase: 'networks', completed: 0, total: nz, message: '正在计算 Yeo 7/17 网络覆盖…' });
+  onProgress({ phase: 'networks', completed: 0, total: nz, message: progressLabel });
 
   for (let k = 0, p = 0; k < nz; k++) {
     if ((k & 7) === 0) {
       checkCancel();
       if (yieldStep && k > 0) await yieldStep();
-      onProgress({ phase: 'networks', completed: k, total: nz, message: '正在计算 Yeo 7/17 网络覆盖…' });
+      onProgress({ phase: 'networks', completed: k, total: nz, message: progressLabel });
     }
     const baseWx = a02 * k + a03;
     const baseWy = a12 * k + a13;
@@ -519,60 +551,42 @@ export async function runBrowserAnalysis({
         sums[sOff + 1] += wy;
         sums[sOff + 2] += wz;
 
-        const y7cx = y7Inv[0] * wx + y7Inv[1] * wy + y7Inv[2] * wz + y7Inv[3];
-        const y7cy = y7Inv[4] * wx + y7Inv[5] * wy + y7Inv[6] * wz + y7Inv[7];
-        const y7cz = y7Inv[8] * wx + y7Inv[9] * wy + y7Inv[10] * wz + y7Inv[11];
+        for (let g = 0; g < groupCount; g++) {
+          const group = gridGroups[g];
+          const gInv = group.inv;
+          const cx = gInv[0] * wx + gInv[1] * wy + gInv[2] * wz + gInv[3];
+          const cy = gInv[4] * wx + gInv[5] * wy + gInv[6] * wz + gInv[7];
+          const cz = gInv[8] * wx + gInv[9] * wy + gInv[10] * wz + gInv[11];
 
-        let in7 = false;
-        let y7p = -1;
-        if (y7cx >= -1 && y7cx <= y7Nx && y7cy >= -1 && y7cy <= y7Ny && y7cz >= -1 && y7cz <= y7Nz) {
-          const yi = rint(y7cx), yj = rint(y7cy), yk = rint(y7cz);
-          if (yi >= 0 && yi < y7Nx && yj >= 0 && yj < y7Ny && yk >= 0 && yk < y7Nz) {
-            in7 = true;
-            y7p = yi + yj * y7Nx + yk * y7Nxy;
-          }
-        }
-        if (in7) {
-          const v7 = y7Data[y7p];
-          bins7[r * 8 + (v7 <= 7 ? v7 : 0)] += 1;
-        } else {
-          bins7[r * 8] += 1;
-          out7 += 1;
-        }
-
-        if (sameYeoGrid) {
-          if (in7) {
-            const v17 = y17Data[y7p];
-            bins17[r * 18 + (v17 <= 17 ? v17 : 0)] += 1;
-          } else {
-            bins17[r * 18] += 1;
-            out17 += 1;
-          }
-        } else {
-          const y17cx = y17Inv[0] * wx + y17Inv[1] * wy + y17Inv[2] * wz + y17Inv[3];
-          const y17cy = y17Inv[4] * wx + y17Inv[5] * wy + y17Inv[6] * wz + y17Inv[7];
-          const y17cz = y17Inv[8] * wx + y17Inv[9] * wy + y17Inv[10] * wz + y17Inv[11];
-          let in17 = false;
-          let y17p = -1;
-          if (y17cx >= -1 && y17cx <= y17Nx && y17cy >= -1 && y17cy <= y17Ny && y17cz >= -1 && y17cz <= y17Nz) {
-            const yi = rint(y17cx), yj = rint(y17cy), yk = rint(y17cz);
-            if (yi >= 0 && yi < y17Nx && yj >= 0 && yj < y17Ny && yk >= 0 && yk < y17Nz) {
-              in17 = true;
-              y17p = yi + yj * y17Nx + yk * y17Nxy;
+          let inBounds = false;
+          let gIdx = -1;
+          if (cx >= -1 && cx <= group.nx && cy >= -1 && cy <= group.ny && cz >= -1 && cz <= group.nz) {
+            const gi = rint(cx);
+            const gj = rint(cy);
+            const gk = rint(cz);
+            if (gi >= 0 && gi < group.nx && gj >= 0 && gj < group.ny && gk >= 0 && gk < group.nz) {
+              inBounds = true;
+              gIdx = gi + gj * group.nx + gk * group.nxy;
             }
           }
-          if (in17) {
-            const v17 = y17Data[y17p];
-            bins17[r * 18 + (v17 <= 17 ? v17 : 0)] += 1;
-          } else {
-            bins17[r * 18] += 1;
-            out17 += 1;
+
+          const gSchemes = group.schemes;
+          for (let s = 0; s < gSchemes.length; s++) {
+            const st = gSchemes[s];
+            const baseBin = r * st.stride;
+            if (inBounds) {
+              const val = st.data[gIdx];
+              st.bins[baseBin + (val <= st.netCount ? val : 0)] += 1;
+            } else {
+              st.bins[baseBin] += 1;
+              st.outside += 1;
+            }
           }
         }
       }
     }
   }
-  onProgress({ phase: 'networks', completed: nz, total: nz, message: 'Yeo 7/17 网络覆盖计算完成' });
+  onProgress({ phase: 'networks', completed: nz, total: nz, message: `${schemeKeys.length} 套功能网络覆盖计算完成` });
 
   const networkRegions = {};
   for (let r = 0; r < R; r++) {
@@ -602,6 +616,11 @@ export async function runBrowserAnalysis({
       };
     };
 
+    const networksObj = {};
+    for (const st of schemeStates) {
+      networksObj[st.key] = buildScheme(st.bins, st.stride, st.netCount);
+    }
+
     networkRegions[`label:${lid}`] = {
       label_id: lid,
       center,
@@ -609,12 +628,13 @@ export async function runBrowserAnalysis({
       center_definition: 'Mean of native ROI voxel centres in world millimetres',
       total_measure: count * voxelVol,
       voxel_count: count,
-      networks: {
-        yeo7: buildScheme(bins7, 8, 7),
-        yeo17: buildScheme(bins17, 18, 17),
-      },
+      networks: networksObj,
     };
   }
+  const outsideByScheme = Object.fromEntries(schemeStates.map((st) => [st.key, st.outside]));
+  const includedReferences = Object.fromEntries(
+    schemeKeys.map((key) => [key, structuredClone(refDefs[key])]),
+  );
 
   // Phase 2: Map 512,379 NeuroStore MNI coordinates into the user's atlas voxel grid
   checkCancel();
@@ -915,13 +935,15 @@ export async function runBrowserAnalysis({
       regions: functionalRegions,
     },
     network: {
-      references: structuredClone(manifest.network_references),
+      references: includedReferences,
       atlases: {
         volume: {
           coordinate_space: 'MNI152',
           measure_unit: 'mm3',
           label_file_sha256: identity.sha256,
-          reference_variant: 'Original Yeo2011 MNI152 LiberalMask; no boundary peeling',
+          reference_variant: schemeKeys.length > 2
+            ? 'Yeo2011 1 mm LiberalMask + NCT v1.1.0 FSLMNI2mm; no boundary peeling'
+            : 'Original Yeo2011 MNI152 LiberalMask; no boundary peeling',
           regions: networkRegions,
         },
       },
@@ -930,7 +952,7 @@ export async function runBrowserAnalysis({
       input_unchanged_sha256: identity.sha256,
       corpus_identity: profile.corpus_identity,
       coordinates_outside_input_grid: coordsOutside,
-      roi_voxel_centres_outside_reference_grid: { yeo7: out7, yeo17: out17 },
+      roi_voxel_centres_outside_reference_grid: outsideByScheme,
       network_denominator: 'Entire native ROI, including reference-unassigned or out-of-field voxel centres.',
       surface_use: 'This result is for a declared MNI volume atlas; no surface-to-volume transform is inferred.',
       scope: 'Exploratory study-level literature association, not validated functional ground truth.',
