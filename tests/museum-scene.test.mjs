@@ -218,12 +218,35 @@ test('glass context shell uses single-skin depth prepass, focal weighting, hover
     scene.setHovered(null);
     assert.equal(corticalNeighbor.visible, false);
 
-    // Clipping planes and depth opacity stay synced across both glass shell passes.
+    // Clipping planes and depth opacity stay synced across both glass shell passes,
+    // switching to DoubleSide when clipped so medial cut walls remain visible.
     scene.setOptions({ depthOpacity: 0.12, clip: 0.5 });
     assert.equal(scene.referenceShell.material.opacity, 0.12);
     assert.equal(scene.referenceShell.material.clippingPlanes.length, 1);
     assert.equal(scene._referenceShellDepth.material.clippingPlanes.length, 1);
+    assert.equal(scene.referenceShell.material.side, THREE.DoubleSide);
+    assert.equal(scene._referenceShellDepth.material.side, THREE.DoubleSide);
     scene.setOptions({ clip: 1 });
+    assert.equal(scene.referenceShell.material.side, THREE.FrontSide);
+    assert.equal(scene._referenceShellDepth.material.side, THREE.FrontSide);
+
+    // Switching shell style to X-Ray swaps to the unlit radiographic ShaderMaterial
+    // while preserving single-skin depth prepass, NormalBlending, and light/dark polarity.
+    scene.setReferenceShellOptions({ style: 'xray' });
+    assert.equal(scene.referenceShell.material, scene._referenceShellXrayMaterial);
+    assert.equal(scene.referenceShell.material.isShaderMaterial, true);
+    assert.equal(scene.referenceShell.material.depthFunc, THREE.LessEqualDepth);
+    assert.equal(scene.referenceShell.material.depthWrite, false);
+    assert.equal(scene.referenceShell.material.blending, THREE.NormalBlending);
+    assert.equal(scene.referenceShell.userData.focusCountUniform.value, 0);
+    scene.background = new THREE.Color('#151a1f');
+    scene._updateReferenceShell();
+    assert.equal(scene.referenceShell.userData.isDarkUniform.value, 1);
+    scene.background = new THREE.Color('#f0f2f2');
+    scene.setReferenceShellOptions({ style: 'frosted' });
+    assert.equal(scene.referenceShell.material, scene._referenceShellFrostedMaterial);
+    assert.equal(scene.referenceShell.userData.isDarkUniform.value, 0);
+    assert.equal(scene.referenceShell.userData.focusCountUniform.value, 1);
 
     // Picking still resolves hidden surrounding parcels while glass context is active.
     scene.resetView('top');

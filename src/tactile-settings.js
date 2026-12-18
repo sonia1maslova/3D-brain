@@ -47,6 +47,7 @@ export function createTactileSettingsController({
 
   const segmentedBindings = [
     { selectId: 'hemisphereDisplay', hostId: 'hemisphereSegmented' },
+    { selectId: 'shellStyle', hostId: 'shellStyleSegmented' },
     { selectId: 'colorStyle', hostId: 'colorStyleSegmented' },
     { selectId: 'smoothing', hostId: 'smoothingSegmented' },
     { selectId: 'meshRetention', hostId: 'meshRetentionSegmented' },

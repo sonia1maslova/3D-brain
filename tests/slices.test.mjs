@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { Color } from 'three';
 import { BrainScene } from '../src/scene.js';
+import { parseNifti } from '../src/volume.js';
 import {
   SliceViews,
   createSlicePalette,
+  createUnderlayOverlayPalette,
   hexToRgb,
   paintSlice,
+  paintUnderlaySlice,
   porcelainColor,
+  sampleUnderlay,
   sliceViewport,
   toSrgb
 } from '../src/slices.js';
@@ -338,4 +343,43 @@ test('only a changed plane, preferred label or volume causes new label sampling'
   views.setVolume(testVolume());
   assert.equal(calls, 10 * perPlane);
   assert.equal(views.planes[0].grid.labels[center / 4], 1);
+});
+
+test('T1w MRI underlay samples trilinearly, composites translucent selected ROIs, and decodes shipped asset', async () => {
+  const bytes = await readFile('public/underlay/mni152-t1w-1.5mm.nii.gz');
+  assert.ok(bytes.byteLength > 200_000 && bytes.byteLength < 2_200_000);
+  const underlay = await parseNifti(bytes, 'mni152-t1w-1.5mm.nii.gz');
+  assert.deepEqual(underlay.dims, [121, 145, 121]);
+  // Center of brain (MNI 0, -20, 10) has bright brain parenchyma; outer air corner is 0.
+  const brainGray = sampleUnderlay(underlay, [0, -20, 10]);
+  const airGray = sampleUnderlay(underlay, [-89, -124, -70]);
+  assert.ok(brainGray > 40, `Expected brain parenchyma brightness > 40, got ${brainGray}`);
+  assert.equal(airGray, 0);
+
+  // Underlay compositing leaves unselected ivory voxels pure grayscale while blending selected ROIs.
+  const labels = new Int32Array([0, 1, 2, 2]);
+  const gray = new Uint8Array([0, 120, 120, 120]);
+  const overlayFor = createUnderlayOverlayPalette({
+    accent: '#ef4444',
+    selectedIds: new Set([2]),
+    appearance: { style: 'ivory' },
+  });
+  const pixels = paintUnderlaySlice({ width: 2, labels }, gray, overlayFor, new Uint8ClampedArray(16));
+  // Unselected voxel (id=1) stays untouched grayscale [120, 120, 120].
+  assert.deepEqual([...pixels.slice(4, 7)], [120, 120, 120]);
+  // Selected voxel (id=2) blends vivid red strongly over grayscale underlay.
+  assert.ok(pixels[8] > 200 && pixels[9] < 100 && pixels[10] < 100);
+
+  // SliceViews toggles cleanly between T1w radiographic mode and Atlas mode.
+  const root = fakeRoot();
+  root.dataset = {};
+  const views = new SliceViews(root, { getAccent: () => '#3b6cf6' });
+  views.setVolume(testVolume());
+  assert.equal(root.dataset.underlay, undefined);
+  views.setUnderlay(underlay);
+  assert.equal(root.dataset.underlay, 't1w');
+  views.setUnderlayMode('atlas');
+  assert.equal(root.dataset.underlay, undefined);
+  views.setUnderlayMode('t1w');
+  assert.equal(root.dataset.underlay, 't1w');
 });

@@ -46,7 +46,14 @@ export class BrainScene {
     this.coordinateMarker = null;
     this.referenceShell = null;
     this._referenceShellDepth = null;
-    this.referenceShellOptions = { visible: false, opacity: 0.18, allowContextShell: false };
+    this._referenceShellFrostedMaterial = null;
+    this._referenceShellXrayMaterial = null;
+    this.referenceShellOptions = {
+      visible: false,
+      opacity: 0.18,
+      allowContextShell: false,
+      style: 'frosted',
+    };
     this._referenceShellBounds = null;
     this._lastGlassContextActive = false;
     this._hemiClipLeft = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
@@ -1040,35 +1047,107 @@ export class BrainScene {
           [
             '#include <color_fragment>',
             'float shellFocus = glassShellFocusWeight(vShellWorldPos);',
-            'float shellSulcus = smoothstep(0.14, 0.60, vShellConcavity);',
-            'float localSulcus = shellSulcus * mix(0.06, 0.95, shellFocus);',
-            'diffuseColor.rgb *= mix(1.0, uShellIsDark > 0.5 ? 1.18 : 0.78, localSulcus * 0.62);',
+            'float shellSulcus = smoothstep(0.10, 0.56, vShellConcavity);',
+            'float localSulcus = shellSulcus * mix(0.46, 0.95, shellFocus);',
+            'diffuseColor.rgb *= mix(1.0, uShellIsDark > 0.5 ? 1.22 : 0.62, localSulcus * 0.82);',
           ].join('\n'),
         )
         .replace(
           '#include <dithering_fragment>',
           [
             'float fresnelDot = abs(dot(normalize(normal), normalize(vViewPosition)));',
-            'float fresnelRim = pow(clamp(1.0 - fresnelDot, 0.0, 1.0), 1.95);',
+            'float fresnelRim = pow(clamp(1.0 - fresnelDot, 0.0, 1.0), 1.9);',
             'float softRim = pow(clamp(1.0 - fresnelDot, 0.0, 1.0), 1.2);',
-            'float sulcalLine = smoothstep(0.14, 0.60, vShellConcavity);',
+            'float sulcalLine = smoothstep(0.10, 0.56, vShellConcavity);',
             'float focusW = glassShellFocusWeight(vShellWorldPos);',
-            'float bodyAlpha = mix(0.025, 0.14, focusW) + mix(0.025, 0.15, focusW) * softRim;',
-            'float rimAlpha = mix(0.68, 2.05, focusW) * fresnelRim;',
-            'float sulcusAlpha = mix(0.01, 0.36, focusW) * sulcalLine;',
-            'float maxAlpha = mix(0.24, 0.62, focusW);',
+            'float bodyAlpha = mix(0.085, 0.165, focusW) + mix(0.09, 0.16, focusW) * softRim;',
+            'float rimAlpha = mix(1.05, 1.95, focusW) * fresnelRim;',
+            'float sulcusAlpha = mix(0.32, 0.68, focusW) * sulcalLine;',
+            'float maxAlpha = mix(0.42, 0.62, focusW);',
             'gl_FragColor.a = clamp(uShellOpacity * (bodyAlpha + rimAlpha + sulcusAlpha), 0.0, maxAlpha);',
             '#include <dithering_fragment>',
           ].join('\n'),
         );
     };
-    const mesh = new THREE.Mesh(geometry, material);
+    const xrayMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uShellOpacity: opacityUniform,
+        uShellIsDark: isDarkUniform,
+      },
+      vertexShader: [
+        '#include <common>',
+        '#include <clipping_planes_pars_vertex>',
+        'attribute float concavity;',
+        'varying vec3 vShellNormal;',
+        'varying vec3 vShellViewPos;',
+        'varying float vShellConcavity;',
+        'void main() {',
+        '  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);',
+        '  vShellNormal = normalize(normalMatrix * normal);',
+        '  vShellViewPos = -mvPosition.xyz;',
+        '  vShellConcavity = concavity;',
+        '  #include <clipping_planes_vertex>',
+        '  gl_Position = projectionMatrix * mvPosition;',
+        '}',
+      ].join('\n'),
+      fragmentShader: [
+        '#include <common>',
+        '#include <clipping_planes_pars_fragment>',
+        'uniform float uShellOpacity;',
+        'uniform float uShellIsDark;',
+        'varying vec3 vShellNormal;',
+        'varying vec3 vShellViewPos;',
+        'varying float vShellConcavity;',
+        'void main() {',
+        '  #include <clipping_planes_fragment>',
+        '  vec3 n = normalize(vShellNormal);',
+        '  vec3 v = normalize(vShellViewPos);',
+        '  float ndotv = abs(dot(n, v));',
+        '  float sulcusRaw = smoothstep(0.12, 0.56, vShellConcavity);',
+        '  float rimSoft = pow(clamp(1.0 - ndotv, 0.0, 1.0), 1.40);',
+        '  float rimSharp = pow(clamp(1.0 - ndotv, 0.0, 1.0), 2.65) * mix(1.0, 0.50, sulcusRaw);',
+        '  float aaWidth = max(fwidth(ndotv) * 1.35, 0.02);',
+        '  float aaEdge = smoothstep(0.0, aaWidth, 1.0 - ndotv);',
+        '  float sulcusLine = sulcusRaw * mix(0.58, 1.0, rimSoft);',
+        '  vec3 darkRim = vec3(0.80, 0.91, 0.99);',
+        '  vec3 darkCore = vec3(0.34, 0.53, 0.72);',
+        '  vec3 lightRim = vec3(0.15, 0.23, 0.34);',
+        '  vec3 lightCore = vec3(0.34, 0.44, 0.55);',
+        '  vec3 rimCol = uShellIsDark > 0.5 ? darkRim : lightRim;',
+        '  vec3 coreCol = uShellIsDark > 0.5 ? darkCore : lightCore;',
+        '  float gain = clamp(uShellOpacity / 0.18, 0.32, 2.25);',
+        '  float bodyAlpha = 0.012 + 0.040 * rimSoft;',
+        '  float rimWeight = uShellIsDark > 0.5 ? 0.68 : 0.60;',
+        '  float sulcusWeight = uShellIsDark > 0.5 ? 0.19 : 0.22;',
+        '  float edgeAlpha = rimWeight * rimSharp * aaEdge + sulcusWeight * sulcusLine;',
+        '  float maxAlpha = uShellIsDark > 0.5 ? 0.82 : 0.70;',
+        '  float alpha = clamp((bodyAlpha + edgeAlpha) * gain, 0.0, maxAlpha);',
+        '  vec3 rgb = mix(coreCol, rimCol, clamp(rimSharp * 1.15 + sulcusLine * 0.68, 0.0, 1.0));',
+        '  gl_FragColor = vec4(rgb, alpha);',
+        '  #include <tonemapping_fragment>',
+        '  #include <colorspace_fragment>',
+        '}',
+      ].join('\n'),
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      depthFunc: THREE.LessEqualDepth,
+      blending: THREE.NormalBlending,
+      side: THREE.FrontSide,
+      clipping: true,
+    });
+    xrayMaterial.opacity = this.referenceShellOptions.opacity;
+
+    const initialMaterial = this.referenceShellOptions.style === 'xray' ? xrayMaterial : material;
+    const mesh = new THREE.Mesh(geometry, initialMaterial);
     mesh.name = 'mni152-glass-brain';
     mesh.renderOrder = 5;
     mesh.userData.opacityUniform = opacityUniform;
     mesh.userData.isDarkUniform = isDarkUniform;
     mesh.userData.focusCountUniform = focusCountUniform;
     mesh.userData.focusSpheresUniform = focusSpheresUniform;
+    this._referenceShellFrostedMaterial = material;
+    this._referenceShellXrayMaterial = xrayMaterial;
     this._referenceShellDepth = depthMesh;
     this.referenceShell = mesh;
     this.scene.add(depthMesh);
@@ -1093,6 +1172,9 @@ export class BrainScene {
       const nextAllow = Boolean(options.allowContextShell);
       contextChanged = nextAllow !== this.referenceShellOptions.allowContextShell;
       this.referenceShellOptions.allowContextShell = nextAllow;
+    }
+    if (Object.prototype.hasOwnProperty.call(options, 'style')) {
+      this.referenceShellOptions.style = options.style === 'xray' ? 'xray' : 'frosted';
     }
     if (contextChanged) {
       this._updateAppearance();
@@ -1170,7 +1252,18 @@ export class BrainScene {
     const hsl = {};
     (this.background || BACKGROUND).getHSL(hsl);
     const isDark = hsl.l < 0.42;
-    shell.material.color.set(isDark ? '#c4d6e8' : '#617284');
+    const isXray = this.referenceShellOptions?.style === 'xray';
+    const nextMaterial = isXray && this._referenceShellXrayMaterial
+      ? this._referenceShellXrayMaterial
+      : (this._referenceShellFrostedMaterial || shell.material);
+    if (shell.material !== nextMaterial) {
+      shell.material = nextMaterial;
+    }
+    if (this._referenceShellFrostedMaterial) {
+      this._referenceShellFrostedMaterial.color.set(isDark ? '#c4d6e8' : '#617284');
+    } else if (shell.material?.color) {
+      shell.material.color.set(isDark ? '#c4d6e8' : '#617284');
+    }
     const depthTarget = Number.isFinite(this.options.depthOpacity)
       ? this.options.depthOpacity
       : DEPTH_OPACITY;
@@ -1188,17 +1281,24 @@ export class BrainScene {
     if (shell.userData.isDarkUniform) {
       shell.userData.isDarkUniform.value = isDark ? 1 : 0;
     }
-    this._updateReferenceShellFocus(shell, contextActive);
+    this._updateReferenceShellFocus(shell, contextActive && !isXray);
     const planes = [];
     if (this.options.clip < 1) planes.push(this.clipPlane);
     if (hemispheres.mode === 'left') planes.push(this._hemiClipLeft);
     else if (hemispheres.mode === 'right') planes.push(this._hemiClipRight);
-    shell.material.clippingPlanes = planes;
-    shell.material.needsUpdate = true;
-    if (depthShell) {
-      depthShell.material.clippingPlanes = planes;
-      depthShell.material.needsUpdate = true;
-    }
+    const nextSide = planes.length > 0 ? THREE.DoubleSide : THREE.FrontSide;
+    const syncClipAndSide = (mat) => {
+      if (!mat) return;
+      const prevCount = mat.clippingPlanes?.length || 0;
+      const prevSide = mat.side;
+      mat.clippingPlanes = planes;
+      mat.side = nextSide;
+      if (prevCount !== planes.length || prevSide !== nextSide) {
+        mat.needsUpdate = true;
+      }
+    };
+    syncClipAndSide(shell.material);
+    syncClipAndSide(depthShell?.material);
   }
 
   _removeReferenceShell() {
@@ -1209,9 +1309,18 @@ export class BrainScene {
     if (this.referenceShell) {
       this.scene.remove(this.referenceShell);
       this.referenceShell.geometry.dispose();
+    }
+    if (this._referenceShellFrostedMaterial) {
+      this._referenceShellFrostedMaterial.dispose();
+    } else if (this.referenceShell?.material) {
       this.referenceShell.material.dispose();
     }
+    if (this._referenceShellXrayMaterial) {
+      this._referenceShellXrayMaterial.dispose();
+    }
     this._referenceShellDepth = null;
+    this._referenceShellFrostedMaterial = null;
+    this._referenceShellXrayMaterial = null;
     this.referenceShell = null;
     this._referenceShellBounds = null;
   }

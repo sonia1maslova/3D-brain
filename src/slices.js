@@ -143,6 +143,141 @@ function pixelColor(grid, index, x, id, colors) {
   return colors.fill;
 }
 
+export function sampleUnderlay(underlay, world) {
+  if (!underlay?.data || !underlay?.dims) return 0;
+  const [fx, fy, fz] = worldToVoxel(underlay, world);
+  const [nx, ny, nz] = underlay.dims;
+  if (fx < 0 || fy < 0 || fz < 0 || fx > nx - 1 || fy > ny - 1 || fz > nz - 1) {
+    return 0;
+  }
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const z0 = Math.floor(fz);
+  const x1 = Math.min(x0 + 1, nx - 1);
+  const y1 = Math.min(y0 + 1, ny - 1);
+  const z1 = Math.min(z0 + 1, nz - 1);
+  const dx = fx - x0;
+  const dy = fy - y0;
+  const dz = fz - z0;
+  const data = underlay.data;
+  const sliceStride = nx * ny;
+  const i000 = x0 + nx * y0 + sliceStride * z0;
+  const i100 = x1 + nx * y0 + sliceStride * z0;
+  const i010 = x0 + nx * y1 + sliceStride * z0;
+  const i110 = x1 + nx * y1 + sliceStride * z0;
+  const i001 = x0 + nx * y0 + sliceStride * z1;
+  const i101 = x1 + nx * y0 + sliceStride * z1;
+  const i011 = x0 + nx * y1 + sliceStride * z1;
+  const i111 = x1 + nx * y1 + sliceStride * z1;
+  const c00 = data[i000] * (1 - dx) + data[i100] * dx;
+  const c10 = data[i010] * (1 - dx) + data[i110] * dx;
+  const c01 = data[i001] * (1 - dx) + data[i101] * dx;
+  const c11 = data[i011] * (1 - dx) + data[i111] * dx;
+  const c0 = c00 * (1 - dy) + c10 * dy;
+  const c1 = c01 * (1 - dy) + c11 * dy;
+  return Math.round(c0 * (1 - dz) + c1 * dz);
+}
+
+export function createUnderlayOverlayPalette({
+  accent = '#3b6cf6',
+  selectedIds = new Set(),
+  colorFor,
+  appearance = {},
+} = {}) {
+  const { style, networkColors, networkMeta, networkRegions, networkDimOthers, functionColors } = appearance;
+  const highlight = mix(hexToRgb(accent), [255, 255, 255], 0.08);
+  const heatmap = style === 'function' || functionColors?.size > 0;
+  const network = networkColors?.size > 0 || networkRegions?.size > 0;
+
+  return function overlayFor(id) {
+    const selected = selectedIds.has(id);
+    if (heatmap) {
+      if (functionColors?.has(id)) {
+        const fill = mix(toSrgb(functionColors.get(id)), [255, 255, 255], 0.06);
+        return {
+          fill,
+          alpha: selected ? 0.72 : 0.60,
+          borderColor: selected ? selectionStroke(fill, highlight) : fill,
+          borderAlpha: selected ? 0.96 : 0.72,
+        };
+      }
+      return selected
+        ? { fill: highlight, alpha: 0.64, borderColor: highlight, borderAlpha: 0.94 }
+        : null;
+    }
+    if (network) {
+      const member = networkRegions?.has(id);
+      if (member && networkMeta?.weights && networkMeta.color) {
+        const fill = toSrgb(networkBaseColor(networkMeta.color));
+        const frac = Math.max(0.25, Math.min(1, networkMeta.weights.get(id) ?? 1));
+        return {
+          fill,
+          alpha: selected ? 0.74 : 0.28 + 0.42 * frac,
+          borderColor: selected ? selectionStroke(fill, highlight) : fill,
+          borderAlpha: selected ? 0.96 : 0.78,
+        };
+      }
+      if (networkColors?.has(id)) {
+        const fill = toSrgb(networkColors.get(id));
+        return {
+          fill,
+          alpha: selected ? 0.74 : 0.60,
+          borderColor: selected ? selectionStroke(fill, highlight) : fill,
+          borderAlpha: selected ? 0.96 : 0.78,
+        };
+      }
+      if (selected || (member && !networkDimOthers)) {
+        return { fill: highlight, alpha: 0.68, borderColor: highlight, borderAlpha: 0.95 };
+      }
+      return null;
+    }
+    if (selected) {
+      return { fill: highlight, alpha: 0.66, borderColor: highlight, borderAlpha: 0.95 };
+    }
+    if (style === 'soft' || style === 'atlas') {
+      const raw = colorFor ? toSrgb(colorFor(id)) : highlight;
+      const alpha = style === 'atlas' ? 0.34 : 0.22;
+      return { fill: raw, alpha, borderColor: raw, borderAlpha: alpha + 0.16 };
+    }
+    return null;
+  };
+}
+
+export function paintUnderlaySlice(labelGrid, underlayGray, overlayFor, pixels, cache = new Map()) {
+  const { width, labels } = labelGrid;
+  for (let index = 0; index < labels.length; index++) {
+    const gray = underlayGray[index] || 0;
+    let r = gray;
+    let g = gray;
+    let b = gray;
+    const id = labels[index];
+    if (id !== 0) {
+      if (!cache.has(id)) cache.set(id, overlayFor(id));
+      const spec = cache.get(id);
+      if (spec) {
+        const x = index % width;
+        const left = x === 0 ? 0 : labels[index - 1];
+        const right = x === width - 1 ? 0 : labels[index + 1];
+        const top = labels[index - width] ?? 0;
+        const bottom = labels[index + width] ?? 0;
+        const isEdge = left !== id || right !== id || top !== id || bottom !== id;
+        const rgb = isEdge ? spec.borderColor : spec.fill;
+        const alpha = isEdge ? spec.borderAlpha : spec.alpha;
+        const inv = 1 - alpha;
+        r = Math.round(gray * inv + rgb[0] * alpha);
+        g = Math.round(gray * inv + rgb[1] * alpha);
+        b = Math.round(gray * inv + rgb[2] * alpha);
+      }
+    }
+    const offset = index * 4;
+    pixels[offset] = r;
+    pixels[offset + 1] = g;
+    pixels[offset + 2] = b;
+    pixels[offset + 3] = 255;
+  }
+  return pixels;
+}
+
 export function paintSlice(grid, palette, pixels, cache = new Map()) {
   for (let index = 0; index < grid.labels.length; index++) {
     const id = grid.labels[index];
@@ -194,11 +329,13 @@ export function sliceViewport({ u, v }, min, max) {
   return { width, height, pixelToWorld, worldToPixel };
 }
 
-function drawCrosshair(ctx, viewport, world, dark) {
+function drawCrosshair(ctx, viewport, world, dark, radiographic = false) {
   const [cx, cy] = viewport.worldToPixel(world);
   const crossX = Math.floor(cx) + 0.5;
   const crossY = Math.floor(cy) + 0.5;
-  ctx.strokeStyle = dark ? 'rgba(232, 240, 248, 0.36)' : 'rgba(26, 36, 48, 0.28)';
+  ctx.strokeStyle = radiographic
+    ? 'rgba(98, 214, 134, 0.72)'
+    : (dark ? 'rgba(232, 240, 248, 0.36)' : 'rgba(26, 36, 48, 0.28)');
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, crossY);
@@ -228,11 +365,14 @@ export class SliceViews {
       functionColors: null
     })
   }) {
+    this.root = root;
     this.onSelect = onSelect;
     this.colorFor = colorFor;
     this.getTone = getTone;
     this.getAccent = getAccent;
     this.getAppearance = getAppearance;
+    this.underlay = null;
+    this.underlayMode = 't1w';
     this.world = [0, 0, 0];
     this.selected = null;
     this.selectedIds = new Set();
@@ -302,27 +442,50 @@ export class SliceViews {
     }
   }
 
-  setVolume(volume) {
-    this.volume = volume;
-    this.selected = null;
-    this.selectedIds.clear();
-    this.min = [Infinity, Infinity, Infinity];
-    this.max = [-Infinity, -Infinity, -Infinity];
+  _volumeBounds(volume) {
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
     // All eight voxel corners matter for oblique or flipped affines.
     for (let corner = 0; corner < 8; corner++) {
       const voxel = volume.dims.map((size, axis) => (corner & (1 << axis) ? size : 0) - 0.5);
       voxelToWorld(volume, voxel).forEach((value, axis) => {
-        this.min[axis] = Math.min(this.min[axis], value);
-        this.max[axis] = Math.max(this.max[axis], value);
+        min[axis] = Math.min(min[axis], value);
+        max[axis] = Math.max(max[axis], value);
       });
     }
-    this.world = this.min.map((value, axis) => (value + this.max[axis]) / 2);
+    return { min, max };
+  }
+
+  _useUnderlay() {
+    return Boolean(this.underlay && this.underlayMode === 't1w' && this.volume);
+  }
+
+  _rebuildViewports(resetWorld = false) {
+    if (!this.volume) return;
+    const atlasBounds = this._volumeBounds(this.volume);
+    if (this._useUnderlay()) {
+      const uBounds = this._volumeBounds(this.underlay);
+      // Frame cleanly around the full MNI152 head while keeping every atlas voxel in view.
+      const headMin = [-88, -120, -72];
+      const headMax = [88, 88, 98];
+      this.min = atlasBounds.min.map((val, axis) => Math.min(val, Math.max(uBounds.min[axis], headMin[axis])));
+      this.max = atlasBounds.max.map((val, axis) => Math.max(val, Math.min(uBounds.max[axis], headMax[axis])));
+    } else {
+      this.min = atlasBounds.min;
+      this.max = atlasBounds.max;
+    }
+    if (resetWorld) {
+      this.world = this.min.map((value, axis) => (value + this.max[axis]) / 2);
+    } else {
+      this.world = this.world.map((value, axis) => clamp(value, this.min[axis], this.max[axis]));
+    }
     for (const plane of this.planes) {
       const { slider, canvas, axis } = plane;
       slider.min = this.min[axis];
       slider.max = this.max[axis];
-      slider.step = Math.min(...volume.spacing);
+      slider.step = Math.min(...this.volume.spacing);
       plane.grid = null;
+      plane.underlayGrid = null;
       plane.viewport = sliceViewport(plane, this.min, this.max);
       canvas.width = plane.viewport.width;
       canvas.height = plane.viewport.height;
@@ -330,6 +493,32 @@ export class SliceViews {
       plane.ctx = canvas.getContext('2d');
       plane.image = plane.ctx.createImageData(canvas.width, canvas.height);
     }
+  }
+
+  setUnderlay(underlay) {
+    if (this.underlay === underlay) return;
+    this.underlay = underlay || null;
+    if (this.volume) {
+      this._rebuildViewports(false);
+      this.render();
+    }
+  }
+
+  setUnderlayMode(mode) {
+    const next = mode === 'atlas' ? 'atlas' : 't1w';
+    if (this.underlayMode === next) return;
+    this.underlayMode = next;
+    if (this.volume) {
+      this._rebuildViewports(false);
+      this.render();
+    }
+  }
+
+  setVolume(volume) {
+    this.volume = volume;
+    this.selected = null;
+    this.selectedIds.clear();
+    this._rebuildViewports(true);
     this.render();
   }
 
@@ -376,22 +565,65 @@ export class SliceViews {
     return plane.grid;
   }
 
+  underlayGrid(plane) {
+    const { viewport, underlayGrid, axis } = plane;
+    const { width, height } = viewport;
+    const axisValue = this.world[axis];
+    if (underlayGrid && underlayGrid.axisValue === axisValue
+      && underlayGrid.width === width && underlayGrid.height === height
+      && underlayGrid.underlay === this.underlay) {
+      return underlayGrid;
+    }
+    const gray = new Uint8Array(width * height);
+    const point = [...this.world];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        viewport.pixelToWorld(x + 0.5, y + 0.5, point);
+        gray[x + y * width] = sampleUnderlay(this.underlay, point);
+      }
+    }
+    plane.underlayGrid = { width, height, axisValue, underlay: this.underlay, gray };
+    return plane.underlayGrid;
+  }
+
   render() {
     if (!this.volume) return;
     const tone = this.getTone();
-    const palette = createSlicePalette({
-      tone,
-      accent: this.getAccent(),
-      selectedIds: this.selectedIds,
-      colorFor: this.colorFor,
-      appearance: this.getAppearance()
-    });
+    const radiographic = this._useUnderlay();
+    if (this.root?.dataset) {
+      if (radiographic) this.root.dataset.underlay = 't1w';
+      else delete this.root.dataset.underlay;
+    }
+    const appearance = this.getAppearance();
+    const accent = this.getAccent();
+    const palette = radiographic
+      ? null
+      : createSlicePalette({
+        tone,
+        accent,
+        selectedIds: this.selectedIds,
+        colorFor: this.colorFor,
+        appearance,
+      });
+    const overlayFor = radiographic
+      ? createUnderlayOverlayPalette({
+        accent,
+        selectedIds: this.selectedIds,
+        colorFor: this.colorFor,
+        appearance,
+      })
+      : null;
     const cache = new Map();
     for (const plane of this.planes) {
       const { ctx, image, viewport, axis, slider, el } = plane;
-      paintSlice(this.labelGrid(plane), palette, image.data, cache);
+      const labels = this.labelGrid(plane);
+      if (radiographic) {
+        paintUnderlaySlice(labels, this.underlayGrid(plane).gray, overlayFor, image.data, cache);
+      } else {
+        paintSlice(labels, palette, image.data, cache);
+      }
       ctx.putImageData(image, 0, 0);
-      drawCrosshair(ctx, viewport, this.world, tone === 'dark');
+      drawCrosshair(ctx, viewport, this.world, tone === 'dark', radiographic);
       slider.value = this.world[axis];
       const coordinate = this.world[axis].toFixed(1);
       el.querySelector('output').textContent = `${'xyz'[axis]} ${coordinate} mm`;

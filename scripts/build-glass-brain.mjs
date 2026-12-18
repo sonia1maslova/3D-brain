@@ -1,20 +1,18 @@
 #!/usr/bin/env node
 /**
- * Build the gyral/sulcal MNI152NLin6Asym reference glass-brain outer shell
+ * Build the 3-piece MNI152NLin6Asym reference glass-brain outer shell
  * (`public/surface/mni152-glass-brain.bin.gz`) in the repository's `BRAINSM1`
  * gzipped binary mesh format, strictly aligned to MNI152NLin6Asym world mm.
  *
  * Pipeline:
- *   1. `scripts/extract-gyral-glass-brain.py` extracts a watertight,
- *      ventricle-sealed cortical + cerebellar + brainstem surface from
- *      TemplateFlow `tpl-MNI152NLin2009cAsym_res-01_T1w.nii.gz` + brain mask
- *      and nonlinearly transforms vertices into `MNI152NLin6Asym` RAS mm via
- *      the official TemplateFlow ITK transform (all CC0 1.0).
- *   2. Boundary-preserving QEM decimation reduces the mesh to ~26k–34k
- *      triangles while keeping major cortical gyri, sulci, and cerebellar
- *      contours sharp, followed by light non-shrinking Taubin polish.
- *   3. Round-trip decode, signed volume, MNI bounds, and HCP-1065 streamline
- *      containment checks validate spatial alignment before writing output.
+ *   1. `scripts/extract-gyral-glass-brain.py` combines three watertight Genus-0
+ *      (`Euler = 2`) shells aligned to `MNI152NLin6Asym`:
+ *        - Left Cerebral Hemisphere  (FreeSurfer `fsaverage5` `lh.pial`, CBIG MIT)
+ *        - Right Cerebral Hemisphere (FreeSurfer `fsaverage5` `rh.pial`, CBIG MIT)
+ *        - Cerebellum + Brainstem    (CC0 TemplateFlow MNI152 infratentorial shell)
+ *   2. Per-component Euler verification, signed volume, MNI bounds, HCP-1065
+ *      streamline containment, and round-trip decode checks validate integrity
+ *      before writing deterministic gzip output.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -24,8 +22,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
-import { simplifyAtlasMeshes } from '../src/mesh-simplify.js';
-import { createSmoothingData, smoothPositions } from '../src/smoothing.js';
 import { decodeSurfaceTemplate } from '../src/surface-data.js';
 import { decodeTractBinary } from '../src/tract-layer.js';
 
@@ -40,7 +36,6 @@ const TEMP_RAW_MESH = path.join(
 );
 const OUTPUT_PATH = path.join(ROOT, 'public', 'surface', 'mni152-glass-brain.bin.gz');
 const HCP_TRACTS_PATH = path.join(ROOT, 'public', 'atlases', 'hcp1065-tracts', 'tracts.bin.gz');
-const TARGET_MAX_TRIANGLES = 36000;
 
 function sha256Hex(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
@@ -72,6 +67,58 @@ function decodeRawMesh(buffer) {
     indices[i] = view.getUint32(idxOffset + i * 4, true);
   }
   return { positions, indices };
+}
+
+function computeComponentTopologies(vertexCount, indices) {
+  const parent = new Int32Array(vertexCount);
+  for (let i = 0; i < vertexCount; i++) parent[i] = i;
+  const find = (node) => {
+    let root = node;
+    while (parent[root] !== root) root = parent[root];
+    let cur = node;
+    while (parent[cur] !== root) {
+      const next = parent[cur];
+      parent[cur] = root;
+      cur = next;
+    }
+    return root;
+  };
+  const union = (a, b) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+  for (let t = 0; t < indices.length; t += 3) {
+    union(indices[t], indices[t + 1]);
+    union(indices[t + 1], indices[t + 2]);
+  }
+  const comps = new Map();
+  for (let t = 0; t < indices.length; t += 3) {
+    const a = indices[t];
+    const b = indices[t + 1];
+    const c = indices[t + 2];
+    const root = find(a);
+    let entry = comps.get(root);
+    if (!entry) {
+      entry = { verts: new Set(), edges: new Set(), faces: 0 };
+      comps.set(root, entry);
+    }
+    entry.verts.add(a);
+    entry.verts.add(b);
+    entry.verts.add(c);
+    entry.faces += 1;
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+      const lo = u < v ? u : v;
+      const hi = u < v ? v : u;
+      entry.edges.add(lo * 0x1000000 + hi);
+    }
+  }
+  return [...comps.values()].map((entry) => ({
+    vertices: entry.verts.size,
+    edges: entry.edges.size,
+    faces: entry.faces,
+    euler: entry.verts.size - entry.edges.size + entry.faces,
+  }));
 }
 
 function computeSignedVolume(positions, indices) {
@@ -179,44 +226,20 @@ async function main() {
   });
 
   const rawBytes = await fs.readFile(TEMP_RAW_MESH);
-  let mesh = decodeRawMesh(rawBytes);
+  const mesh = decodeRawMesh(rawBytes);
   await fs.rm(TEMP_RAW_MESH, { force: true });
 
-  // Simplify with boundary-preserving QEM down to ~26k–36k triangles to preserve
-  // every major gyrus and sulcus cleanly while keeping load time fast.
-  let guard = 0;
-  while (mesh.indices.length / 3 > TARGET_MAX_TRIANGLES && guard < 4) {
-    const currentTris = mesh.indices.length / 3;
-    const ratio = currentTris > TARGET_MAX_TRIANGLES * 2.4
-      ? 0.25
-      : currentTris > TARGET_MAX_TRIANGLES * 1.4
-        ? 0.5
-        : 0.75;
-    const regionMap = new Map([[1, mesh.indices]]);
-    const simplified = simplifyAtlasMeshes(mesh.positions, regionMap, ratio);
-    const next = simplified.regions.get(1);
-    if (!next || next.indices.length >= mesh.indices.length) {
-      break;
-    }
-    mesh = next;
-    guard++;
-  }
-
-  // Light non-shrinking Taubin polish removes QEM faceting without flattening sulci.
-  const polishData = createSmoothingData(mesh.positions, mesh.indices, 1.35);
-  mesh.positions = smoothPositions(polishData, 1);
-
   const signedVolume = computeSignedVolume(mesh.positions, mesh.indices);
-  if (signedVolume < 0) {
-    for (let t = 0; t < mesh.indices.length; t += 3) {
-      const tmp = mesh.indices[t + 1];
-      mesh.indices[t + 1] = mesh.indices[t + 2];
-      mesh.indices[t + 2] = tmp;
-    }
+  if (!(signedVolume > 900_000)) {
+    throw new Error(`Unexpected glass-brain signed volume: ${signedVolume.toFixed(1)} mm^3`);
   }
-  const finalSignedVolume = computeSignedVolume(mesh.positions, mesh.indices);
-  if (!(finalSignedVolume > 900_000)) {
-    throw new Error(`Unexpected glass-brain signed volume: ${finalSignedVolume.toFixed(1)} mm^3`);
+
+  const components = computeComponentTopologies(mesh.positions.length / 3, mesh.indices);
+  if (components.length !== 3 || components.some((comp) => comp.euler !== 2)) {
+    throw new Error(
+      `Expected 3 Genus-0 components (L/R Pial + Cerebellum/Brainstem), got: ` +
+      `${JSON.stringify(components)}`,
+    );
   }
 
   const bounds = computeBounds(mesh.positions);
@@ -248,9 +271,9 @@ async function main() {
   const faceCount = mesh.indices.length / 3;
   const digest = sha256Hex(encoded);
   console.log(
-    `[glass-brain] ${vertexCount} vertices, ${faceCount} triangles, ` +
+    `[glass-brain] ${vertexCount} vertices, ${faceCount} triangles (3 Genus-0 components), ` +
     `${encoded.byteLength} bytes (${(encoded.byteLength / 1024).toFixed(1)} KB), ` +
-    `volume=${(finalSignedVolume / 1000).toFixed(1)} cm^3, sha256=${digest.slice(0, 12)}`,
+    `volume=${(signedVolume / 1000).toFixed(1)} cm^3, sha256=${digest.slice(0, 12)}`,
   );
   console.log(
     `[glass-brain] bounds mm: X[${minX.toFixed(1)}, ${maxX.toFixed(1)}] ` +

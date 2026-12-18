@@ -57,6 +57,11 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
       button.tabIndex = active ? 0 : -1;
       panels[index].hidden = !active;
     });
+    const underlayToggle = byId('sliceUnderlayToggle');
+    if (underlayToggle) {
+      const supported = underlayToggle.dataset.supported === 'true';
+      underlayToggle.hidden = !(supported && tab === 0 && available(0));
+    }
 
     const previewOnly = isPreviewOnly();
     const pinnedReady = hasPinnedContent();

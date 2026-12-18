@@ -183,6 +183,7 @@ body>:not(#templateNotice){display:none!important}
   <aside id="regionInspector" class="inspector floating-drawer" aria-label="体素切片与功能结果" hidden>
     <div class="inspector-bar">
       <div id="inspectorTabs" class="inspector-tabs" role="tablist" aria-label="右侧抽屉"><button id="slicesTab" type="button" role="tab" aria-controls="slicesPanel" aria-selected="true" data-i18n="slicesTab">体素切片</button><button id="functionResultsTab" type="button" role="tab" aria-controls="functionResultsPanel" aria-selected="false" aria-label="功能结果" tabindex="-1" data-i18n="functionResultsTab" hidden>功能排名</button></div>
+      <button id="sliceUnderlayToggle" class="quiet slice-underlay-btn" type="button" aria-pressed="true" data-i18n="sliceUnderlayT1w" hidden>T1w 底图</button>
       <button id="closeInspector" class="quiet inspector-close" type="button" aria-label="关闭右侧面板" title="关闭右侧面板"><span aria-hidden="true">×</span></button>
     </div>
     <section class="inspector-pane slices-panel" id="slicesPanel" role="tabpanel" aria-labelledby="slicesTab" tabindex="0"><div id="slices" class="slice-grid"></div></section>
@@ -323,6 +324,13 @@ body>:not(#templateNotice){display:none!important}
       <label class="setting-row" for="depthReveal"><span data-i18n="depthReveal">透视周围外壳</span><input id="depthReveal" class="tactile-switch" type="checkbox"></label>
       <div id="depthOpacityGroup" class="sub-panel" hidden>
         <label class="setting-row" for="depthOpacity"><span data-i18n="depthOpacity">周围不透明度</span><span class="range-value"><input id="depthOpacity" type="range" min="5" max="50" step="1" value="18"><output id="depthOpacityValue" for="depthOpacity">18%</output></span></label>
+        <div id="shellStyleControl" class="setting-row setting-row-control" hidden>
+          <span data-i18n="shellStyle">外壳样式</span>
+          <div class="tactile-select-host tactile-select-compact">
+            <select id="shellStyle" class="tactile-native-select" aria-label="外壳样式"><option value="frosted" selected data-i18n="shellStyleFrosted">磨砂</option><option value="xray" data-i18n="shellStyleXray">X-Ray</option></select>
+            <div id="shellStyleSegmented" class="tactile-segmented" role="group" aria-label="外壳样式"></div>
+          </div>
+        </div>
         <p id="depthRevealHint" class="control-note" data-i18n="depthRevealHint">选中深部核团或开启透视时，周围外壳按此比例淡化。</p>
       </div>
     </div>
@@ -361,7 +369,9 @@ body>:not(#templateNotice){display:none!important}
     </div>
     <div id="glassBrainSetting" hidden>
       <label class="setting-row" for="glassBrainVisible"><span data-i18n="glassBrainVisible">玻璃脑参考外壳</span><input id="glassBrainVisible" class="tactile-switch" type="checkbox" checked></label>
-      <label class="setting-row" for="glassBrainOpacity"><span data-i18n="glassBrainOpacity">外壳不透明度</span><span class="range-value"><input id="glassBrainOpacity" type="range" min="5" max="40" step="1" value="18"><output id="glassBrainOpacityValue" for="glassBrainOpacity">18%</output></span></label>
+      <div id="glassBrainSubgroup" class="sub-panel">
+        <label class="setting-row" for="glassBrainOpacity"><span data-i18n="glassBrainOpacity">外壳不透明度</span><span class="range-value"><input id="glassBrainOpacity" type="range" min="5" max="40" step="1" value="18"><output id="glassBrainOpacityValue" for="glassBrainOpacity">18%</output></span></label>
+      </div>
       <p class="control-note" data-i18n="glassBrainHint">在 MNI152 标准空间中半透明勾勒全脑轮廓，辅助辨认白质纤维束的颅内三维位置。</p>
     </div>
   </div>

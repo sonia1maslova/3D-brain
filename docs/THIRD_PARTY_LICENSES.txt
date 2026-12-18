@@ -1618,3 +1618,7 @@ Citations: Jung et al., NeuroImage 235:117997 (2021); Hartig et al., NeuroImage 
 public/surface/mni152-glass-brain.bin.gz
 Gyral cortical + cerebellar + brainstem surface derived from TemplateFlow tpl-MNI152NLin2009cAsym_res-01_T1w.nii.gz and brain mask, nonlinearly warped to MNI152NLin6Asym via TemplateFlow tpl-MNI152NLin2009cAsym_from-MNI152NLin6Asym_mode-image_xfm.h5 (CC0 1.0 Public Domain Dedication).
 https://www.templateflow.org/
+
+public/underlay/mni152-t1w-1.5mm.nii.gz
+1.5 mm isotropic uint8 structural MRI slice underlay derived from TemplateFlow tpl-MNI152NLin6Asym_res-01_T1w.nii.gz (CC0 1.0 Public Domain Dedication).
+https://www.templateflow.org/

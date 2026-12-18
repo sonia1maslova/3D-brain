@@ -58,9 +58,20 @@ const glassBrainAsset = {
   file: glassBrainPath,
   sha256: hash(glassBrainBytes),
 };
+const t1wUnderlayPath = 'underlay/mni152-t1w-1.5mm.nii.gz';
+const t1wUnderlayBytes = await readFile('public/' + t1wUnderlayPath);
+const t1wUnderlayAsset = {
+  file: t1wUnderlayPath,
+  sha256: hash(t1wUnderlayBytes),
+};
 licenses.push(
   'public/surface/mni152-glass-brain.bin.gz\n' +
   'Gyral cortical + cerebellar + brainstem surface derived from TemplateFlow tpl-MNI152NLin2009cAsym_res-01_T1w.nii.gz and brain mask, nonlinearly warped to MNI152NLin6Asym via TemplateFlow tpl-MNI152NLin2009cAsym_from-MNI152NLin6Asym_mode-image_xfm.h5 (CC0 1.0 Public Domain Dedication).\n' +
+  'https://www.templateflow.org/'
+);
+licenses.push(
+  'public/underlay/mni152-t1w-1.5mm.nii.gz\n' +
+  '1.5 mm isotropic uint8 structural MRI slice underlay derived from TemplateFlow tpl-MNI152NLin6Asym_res-01_T1w.nii.gz (CC0 1.0 Public Domain Dedication).\n' +
   'https://www.templateflow.org/'
 );
 const licenseText=licenses.join('\n\n');
@@ -74,6 +85,7 @@ async function bundleApp(catalog = []) {
     __DEMO_LABELS__:offline?labels:'',
     __SURFACE_ASSETS__:offline?surfaceAssetsOffline:surfaceAssetsLazy,
     __GLASS_BRAIN_ASSET__:offline?null:glassBrainAsset,
+    __T1W_UNDERLAY_ASSET__:offline?null:t1wUnderlayAsset,
     __BUILTIN_FUNCTIONAL__:offline?functionalData:null,
     __BUILTIN_NETWORKS__:offline?networkData:null,
     __ZOTERO_PLUGIN_META__: zoteroPluginMeta,
@@ -171,6 +183,8 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
     }
   }
   await cp('public/' + glassBrainPath, 'docs/' + glassBrainPath);
+  await mkdir('docs/underlay', { recursive: true });
+  await cp('public/' + t1wUnderlayPath, 'docs/' + t1wUnderlayPath);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
   await cp('public/atlases/glasser360','docs/atlases/glasser360',{recursive:true});
   await cp('public/atlases/brodmann','docs/atlases/brodmann',{recursive:true});

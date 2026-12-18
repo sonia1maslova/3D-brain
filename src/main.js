@@ -77,7 +77,38 @@ let lastAppliedStyleKey='gray-matter';
 let crossAtlas=null, pwa=null, embedBridge=null, copyLinkTimer=null;
 let mode='volume',nativeSession=null,volumeSession=null,nativePending=[],nativeParseToken=0;
 const glassBrainAsset=typeof __GLASS_BRAIN_ASSET__!=='undefined'?__GLASS_BRAIN_ASSET__:null;
+const t1wUnderlayAsset=typeof __T1W_UNDERLAY_ASSET__!=='undefined'?__T1W_UNDERLAY_ASSET__:null;
+const SLICE_UNDERLAY_STORAGE_KEY = '3d-brain-slice-underlay-v1';
+function loadSavedSliceUnderlayMode() {
+  try {
+    return localStorage.getItem(SLICE_UNDERLAY_STORAGE_KEY) === 'atlas' ? 'atlas' : 't1w';
+  } catch {
+    return 't1w';
+  }
+}
+function saveSliceUnderlayMode(modeValue) {
+  try {
+    localStorage.setItem(SLICE_UNDERLAY_STORAGE_KEY, modeValue === 'atlas' ? 'atlas' : 't1w');
+  } catch {}
+}
+let t1wUnderlayPromise = null;
+let t1wUnderlayVolume = null;
+let sliceUnderlayMode = loadSavedSliceUnderlayMode();
+const SHELL_STYLE_STORAGE_KEY = '3d-brain-shell-style-v1';
+function loadSavedShellStyle() {
+  try {
+    return localStorage.getItem(SHELL_STYLE_STORAGE_KEY) === 'xray' ? 'xray' : 'frosted';
+  } catch {
+    return 'frosted';
+  }
+}
+function saveShellStyle(style) {
+  try {
+    localStorage.setItem(SHELL_STYLE_STORAGE_KEY, style === 'xray' ? 'xray' : 'frosted');
+  } catch {}
+}
 let glassBrainPromise=null,glassBrainMesh=null,glassBrainVisible=true,glassBrainOpacity=0.18;
+let glassBrainStyle = loadSavedShellStyle();
 let tractRadius=DEFAULT_TRACT_RADIUS_MM;
 const isWhiteMatterVolume=()=>mode==='volume'&&volume?.tissue==='white-matter';
 const isPureAnatomyVolume=()=>mode==='volume'&&Boolean(volume?.anatomyOnly||volume?.tissue==='white-matter'||isAnimalEdition);
@@ -298,7 +329,14 @@ function clearSelectionAndFocus(){
   nearbyCandidates=[];
   if(pickerMode==='position')setPickerMode('position');
 }
-const inspector=createRegionInspector(document,{onDrawerToggle:opening=>sound.playDrawerToggle(opening),onCloseCard:clearSelectionAndFocus,getLanguage:()=>uiLanguage});
+const inspector=createRegionInspector(document,{
+  onDrawerToggle:opening=>{
+    sound.playDrawerToggle(opening);
+    syncSliceUnderlayUI({loadIfOpen:opening});
+  },
+  onCloseCard:clearSelectionAndFocus,
+  getLanguage:()=>uiLanguage,
+});
 function syncSoundToggle(){
   const btn=$('soundToggle');if(!btn)return;
   btn.setAttribute('aria-pressed',String(sound.enabled));
@@ -331,6 +369,7 @@ function syncRevealButton(){
   button.title=on?t().opaqueBrain:t().fadeOthers;
   button.setAttribute('aria-pressed',String(on));
   tactileSettings?.syncDepthOpacityGroup(on);
+  syncShellStylePlacement();
 }
 function isMobileViewport(){
   return (window.innerWidth||document.documentElement?.clientWidth||1280)<=760;
@@ -412,6 +451,79 @@ function supportsGlassContextShell() {
   if (!glassBrainAsset || location.protocol === 'file:') return false;
   return volume.species !== 'mouse' && volume.species !== 'macaque';
 }
+function supportsT1wUnderlay() {
+  if (isAnimalEdition || mode !== 'volume' || !volume) return false;
+  if (isStreamlineVolume() || !t1wUnderlayAsset || location.protocol === 'file:') return false;
+  if (volume.species === 'mouse' || volume.species === 'macaque') return false;
+  if (volume.atlasEntry) return true;
+  // Also allow custom human MNI152 NIfTI uploads whose world span overlaps MNI152 head bounds.
+  const bounds = slices?._volumeBounds?.(volume);
+  if (!bounds) return false;
+  const spanX = bounds.max[0] - bounds.min[0];
+  const spanY = bounds.max[1] - bounds.min[1];
+  const spanZ = bounds.max[2] - bounds.min[2];
+  return (
+    spanX >= 60 && spanY >= 60 && spanZ >= 50 &&
+    bounds.min[0] <= 20 && bounds.max[0] >= -20 &&
+    bounds.min[1] <= 30 && bounds.max[1] >= -40 &&
+    bounds.min[2] <= 40 && bounds.max[2] >= -40
+  );
+}
+function loadT1wUnderlay() {
+  if (t1wUnderlayVolume) return Promise.resolve(t1wUnderlayVolume);
+  if (!t1wUnderlayAsset || location.protocol === 'file:') return Promise.resolve(null);
+  if (!t1wUnderlayPromise) {
+    const url = buildVersionedAssetUrl(t1wUnderlayAsset.file, location.href, t1wUnderlayAsset.sha256);
+    t1wUnderlayPromise = fetchVerifiedAssetBytes({
+      url,
+      expectedSha256: t1wUnderlayAsset.sha256,
+      computeSha256: sha256Bytes,
+      formatHttpError: status => `无法读取 MNI152 T1w 底图（${status}）`,
+      formatHashError: () => 'MNI152 T1w 底图校验失败',
+    })
+      .then(bytes => parseNifti(bytes, 'mni152-t1w-1.5mm.nii.gz'))
+      .then(parsed => {
+        t1wUnderlayVolume = parsed;
+        return parsed;
+      })
+      .catch(() => {
+        t1wUnderlayPromise = null;
+        return null;
+      });
+  }
+  return t1wUnderlayPromise;
+}
+function syncSliceUnderlayUI({ loadIfOpen = false } = {}) {
+  const button = $('sliceUnderlayToggle');
+  const supported = supportsT1wUnderlay();
+  const s = t();
+  const active = supported && sliceUnderlayMode === 't1w';
+  if (button) {
+    button.dataset.supported = String(supported);
+    button.setAttribute('aria-pressed', String(active));
+    button.textContent = active ? s.sliceUnderlayT1w : s.sliceUnderlayAtlas;
+    button.title = s.sliceUnderlayTitle;
+    const onSlicesTab = $('slicesTab')?.getAttribute('aria-selected') !== 'false';
+    button.hidden = !(supported && onSlicesTab && mode === 'volume');
+  }
+  if (!slices) return;
+  if (!supported) {
+    slices.setUnderlay(null);
+    return;
+  }
+  slices.setUnderlayMode(sliceUnderlayMode);
+  if (t1wUnderlayVolume) {
+    slices.setUnderlay(t1wUnderlayVolume);
+    return;
+  }
+  if (sliceUnderlayMode === 't1w' && (loadIfOpen || inspector?.state?.panelOpen)) {
+    loadT1wUnderlay().then(underlayVol => {
+      if (!underlayVol || !supportsT1wUnderlay()) return;
+      slices.setUnderlayMode(sliceUnderlayMode);
+      slices.setUnderlay(underlayVol);
+    });
+  }
+}
 function syncTractRadiusUI(){
   const setting=$('tractRadiusSetting');
   const input=$('tractRadius');
@@ -420,6 +532,41 @@ function syncTractRadiusUI(){
   if(setting)setting.hidden=!show;
   if(input)input.value=tractRadius.toFixed(2);
   if(out)out.textContent=`${tractRadius.toFixed(2)} mm`;
+}
+function syncShellStylePlacement() {
+  const control = $('shellStyleControl');
+  const select = $('shellStyle');
+  const depthGroup = $('depthOpacityGroup');
+  const depthHint = $('depthRevealHint');
+  const wmSubgroup = $('glassBrainSubgroup');
+  if (!control || !select) return;
+  const canShowWm = (
+    isWhiteMatterVolume() &&
+    !scene?.surfaceVisible &&
+    Boolean(glassBrainAsset) &&
+    location.protocol !== 'file:'
+  );
+  const allowContext = supportsGlassContextShell();
+  const hemispheres = scene?._effectiveHemisphereDisplay?.() || { gap: 0 };
+  const separated = hemispheres.gap > 0 || (scene?.explodeState?.current || 0) > 0;
+  if (wmSubgroup) {
+    wmSubgroup.hidden = !canShowWm || !glassBrainVisible;
+  }
+  select.value = glassBrainStyle;
+  if (canShowWm) {
+    if (wmSubgroup && control.parentElement !== wmSubgroup) {
+      wmSubgroup.appendChild(control);
+    }
+    control.hidden = !glassBrainVisible || separated;
+  } else if (allowContext) {
+    if (depthGroup && control.parentElement !== depthGroup) {
+      depthGroup.insertBefore(control, depthHint || null);
+    }
+    control.hidden = separated;
+  } else {
+    control.hidden = true;
+  }
+  tactileSettings?.syncSegmented();
 }
 function syncGlassBrainUI() {
   syncTractRadiusUI();
@@ -443,12 +590,14 @@ function syncGlassBrainUI() {
     opacityInput.disabled = !glassBrainVisible;
   }
   if (opacityOut) opacityOut.textContent = `${Math.round(glassBrainOpacity * 100)}%`;
+  syncShellStylePlacement();
   if (!scene) return;
   if (!canShowWhiteMatterShell && !allowContextShell) {
     scene.setReferenceShellOptions({
       visible: false,
       opacity: glassBrainOpacity,
       allowContextShell: false,
+      style: glassBrainStyle,
     });
     return;
   }
@@ -458,6 +607,7 @@ function syncGlassBrainUI() {
       visible: canShowWhiteMatterShell && glassBrainVisible,
       opacity: glassBrainOpacity,
       allowContextShell,
+      style: glassBrainStyle,
     });
     return;
   }
@@ -465,6 +615,7 @@ function syncGlassBrainUI() {
     visible: canShowWhiteMatterShell && glassBrainVisible,
     opacity: glassBrainOpacity,
     allowContextShell,
+    style: glassBrainStyle,
   });
   loadGlassBrainShell({ silent: !canShowWhiteMatterShell }).then(mesh => {
     if (!mesh || !scene) return;
@@ -475,7 +626,9 @@ function syncGlassBrainUI() {
       visible: wmNow && glassBrainVisible,
       opacity: glassBrainOpacity,
       allowContextShell: contextNow,
+      style: glassBrainStyle,
     });
+    syncShellStylePlacement();
     if (wmNow && glassBrainVisible) scene.resetView(undefined, { preserveDirection: true });
   });
 }
@@ -502,6 +655,7 @@ const hemisphereControls=initHemisphereControls({document,scene,getLanguage:()=>
       selectRegion(nextPrimary,undefined,false,{ids:remaining});
     }
   }
+  syncShellStylePlacement();
   tactileSettings?.syncSegmented();
 }});
 tactileSettings=createTactileSettingsController({
@@ -1718,6 +1872,7 @@ function syncExplodeUI(){
   }
   const explodeBlock=$('explodeControlBlock');
   if(explodeBlock)explodeBlock.title=st.supported?s.explodeNote:'';
+  syncShellStylePlacement();
 }
 function applyExplode(factor,{animate=false,playSound=false}={}){
   if(!scene)return;
@@ -1920,7 +2075,7 @@ async function loadVolume(v,newLabels,source='user'){
     updateSmoothVoxUI();updateMeshRetentionUI();hemisphereControls.refresh();syncExplodeUI();
     return;
   }
-  scene?.clearRegions();scene?.setVolume(v);scene?.setOptions({clip:1,colorStyle:baseColorStyle});$('clip').value=100;surfaceMode(false);slices.setVolume(v);$('search').value='';$('hemisphere').value='all';
+  scene?.clearRegions();scene?.setVolume(v);scene?.setOptions({clip:1,colorStyle:baseColorStyle});$('clip').value=100;surfaceMode(false);slices.setVolume(v);syncSliceUnderlayUI({loadIfOpen:Boolean(inspector?.state?.panelOpen)});$('search').value='';$('hemisphere').value='all';
   updateLabels();selectRegion(null);setPickerMode('search');
   refreshDatasetInfo();
   if(!scene){toast('三维视图无法启动，体素切片仍可使用。');return;}
@@ -2336,6 +2491,7 @@ function applyUiLanguage(next,{persist=true}={}){
   refreshDatasetInfo();
   slices?.setLanguage(uiLanguage);
   inspector.setLanguage();
+  syncSliceUnderlayUI();
   hemisphereControls.refresh();
   tactileSettings?.syncAll({isRevealed:Boolean(scene?.isDepthRevealed())});
   analysisUI?.languageChanged();
@@ -2650,6 +2806,22 @@ if($('glassBrainOpacity')){
     syncGlassBrainUI();
   };
 }
+if($('shellStyle')){
+  $('shellStyle').onchange=()=>{
+    glassBrainStyle=$('shellStyle').value==='xray'?'xray':'frosted';
+    saveShellStyle(glassBrainStyle);
+    sound.playLensSwitch();
+    syncGlassBrainUI();
+  };
+}
+if($('sliceUnderlayToggle')){
+  $('sliceUnderlayToggle').onclick=()=>{
+    sliceUnderlayMode=sliceUnderlayMode==='t1w'?'atlas':'t1w';
+    saveSliceUnderlayMode(sliceUnderlayMode);
+    sound.playLensSwitch();
+    syncSliceUnderlayUI({loadIfOpen:true});
+  };
+}
 $('depthReveal').onchange=()=>{
   if(scene)scene.suppressDeepReveal=false;
   sound.playLensSwitch();
@@ -2853,7 +3025,7 @@ window.brainAtlasDebug=()=>({
   pending:Boolean(volume?.atlasPending),
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
-window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),contextActive:Boolean(scene?.isGlassContextRevealActive?.()),opacity:glassBrainOpacity},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
+window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),contextActive:Boolean(scene?.isGlassContextRevealActive?.()),opacity:glassBrainOpacity,style:glassBrainStyle},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,sliceUnderlay:{loaded:Boolean(t1wUnderlayVolume),mode:sliceUnderlayMode,active:Boolean(slices?._useUnderlay?.())},pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
 let initialBootPromise = Promise.resolve();
 let liveQueue = null;
 let liveCommandSeq = 0;

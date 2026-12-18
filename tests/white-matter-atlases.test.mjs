@@ -78,12 +78,12 @@ function collectText(node) {
 
 test('MNI152 gyral glass-brain shell decodes cleanly with outward orientation and valid mm bounds', async () => {
   const bytes = await readFile('public/surface/mni152-glass-brain.bin.gz');
-  assert.ok(bytes.byteLength > 80_000 && bytes.byteLength < 450_000);
+  assert.ok(bytes.byteLength > 80_000 && bytes.byteLength < 600_000);
   const decoded = decodeSurfaceTemplate(bytes);
   const vertexCount = decoded.positions.length / 3;
   const faceCount = decoded.indices.length / 3;
-  assert.ok(vertexCount > 10_000 && vertexCount < 30_000);
-  assert.ok(faceCount > 20_000 && faceCount < 50_000);
+  assert.ok(vertexCount > 15_000 && vertexCount < 35_000);
+  assert.ok(faceCount > 30_000 && faceCount < 70_000);
 
   let minX = Infinity;
   let maxX = -Infinity;
@@ -105,6 +105,57 @@ test('MNI152 gyral glass-brain shell decodes cleanly with outward orientation an
   assert.ok(minX < -65 && maxX > 65);
   assert.ok(minY < -95 && maxY > 65);
   assert.ok(minZ < -55 && maxZ > 70);
+
+  // Enforce 3 independent Genus-0 closed sphere components (L Pial, R Pial,
+  // Cerebellum + Brainstem), each with V - E + F = 2 and zero midline pinholes.
+  const parent = new Int32Array(vertexCount);
+  for (let i = 0; i < vertexCount; i++) parent[i] = i;
+  const find = (node) => {
+    let root = node;
+    while (parent[root] !== root) root = parent[root];
+    let cur = node;
+    while (parent[cur] !== root) {
+      const next = parent[cur];
+      parent[cur] = root;
+      cur = next;
+    }
+    return root;
+  };
+  const union = (a, b) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+  for (let i = 0; i < decoded.indices.length; i += 3) {
+    union(decoded.indices[i], decoded.indices[i + 1]);
+    union(decoded.indices[i + 1], decoded.indices[i + 2]);
+  }
+  const components = new Map();
+  for (let i = 0; i < decoded.indices.length; i += 3) {
+    const a = decoded.indices[i];
+    const b = decoded.indices[i + 1];
+    const c = decoded.indices[i + 2];
+    const root = find(a);
+    let comp = components.get(root);
+    if (!comp) {
+      comp = { verts: new Set(), edges: new Set(), faces: 0 };
+      components.set(root, comp);
+    }
+    comp.verts.add(a);
+    comp.verts.add(b);
+    comp.verts.add(c);
+    comp.faces += 1;
+    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+      const lo = u < v ? u : v;
+      const hi = u < v ? v : u;
+      comp.edges.add(lo * 0x1000000 + hi);
+    }
+  }
+  assert.equal(components.size, 3, `Expected 3 glass-brain shells, got ${components.size}`);
+  for (const comp of components.values()) {
+    const euler = comp.verts.size - comp.edges.size + comp.faces;
+    assert.equal(euler, 2, `Expected Genus-0 shell component (Euler=2), got Euler=${euler}`);
+  }
 });
 
 test('deep-link aliases resolve white-matter HCP-1065 atlas accurately', () => {
