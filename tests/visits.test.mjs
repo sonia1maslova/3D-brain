@@ -31,6 +31,7 @@ test('legacy totals survive breakdown tracking across Beijing dates', async () =
     ok: true, total: 13, today: 2,
     sources: { web: 1, zotero: 1, pwa: 1 },
     todaySources: { web: 1, zotero: 0, pwa: 1 },
+    zoteroLookups: 0, todayZoteroLookups: 0,
     returningTotal: 1, todayReturning: 0,
   });
   assert.equal((await visit(null, first, true)).todayReturning, 1);
@@ -137,12 +138,12 @@ test('visits worker falls back to private closed GitHub stats issue when KV is n
   assert.equal(calls.some(c => c.method === 'PATCH' && c.body.state === 'closed'), true);
 });
 
-test('GitHub Pages skips visit reporting before accessing browser storage', async t => {
+test('third-party GitHub Pages forks skip visit reporting before accessing browser storage', async t => {
   const fetchImpl = t.mock.fn();
   const badge = { hidden: false };
   const text = { textContent: 'old count' };
   const elements = { visitBadge: badge, visitCountText: text };
-  const location = new URL('https://sonia1maslova.github.io/3D-brain/?embed=1');
+  const location = new URL('https://some-fork.github.io/3D-brain/?embed=1');
   const getItem = t.mock.fn();
   const counter = initVisitCounter({
     document: { getElementById: id => elements[id] },
@@ -155,6 +156,125 @@ test('GitHub Pages skips visit reporting before accessing browser storage', asyn
   assert.equal(fetchImpl.mock.callCount(), 0);
   assert.equal(badge.hidden, true);
   assert.equal(text.textContent, '');
+});
+
+test('official GitHub Pages Zotero embed reports anonymous daily visit and active lookup via CORS simple POST', async () => {
+  const requests = [];
+  const fetchImpl = async (url, init) => {
+    requests.push({ url, init, body: JSON.parse(init.body) });
+    return { ok: true, json: async () => ({ ok: true, total: 864, today: 14 }) };
+  };
+  const makeStorage = () => {
+    const map = new Map();
+    return { getItem: k => map.get(k) || null, setItem: (k, v) => map.set(k, v) };
+  };
+  const fixedNow = () => new Date('2026-12-19T09:30:00Z');
+
+  // Case 1: Zotero opens directly with coordinate/region lookup param
+  const store1 = makeStorage();
+  const c1 = initVisitCounter({
+    document: { getElementById: () => null },
+    window: { location: new URL('https://sonia1maslova.github.io/3D-brain/?embed=mini&mni=-24,-22,-14') },
+    storage: store1,
+    localStorage: store1,
+    fetchImpl,
+    now: fixedNow,
+  });
+  await c1.ready;
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, 'https://3d-brain.pages.dev/api/visits');
+  assert.equal(requests[0].init.mode, 'cors');
+  assert.equal(requests[0].init.headers['Content-Type'], 'text/plain;charset=UTF-8');
+  assert.deepEqual(requests[0].body, { source: 'zotero', returning: false, lookup: true });
+
+  // Case 2: Zotero opens blank panel first, then triggers PDF highlight via hashchange
+  const listeners = new Map();
+  const store2 = makeStorage();
+  const win2 = {
+    location: new URL('https://sonia1maslova.github.io/3D-brain/?embed=mini'),
+    addEventListener(type, fn) { listeners.set(type, fn); },
+    removeEventListener(type) { listeners.delete(type); },
+  };
+  const c2 = initVisitCounter({
+    document: { getElementById: () => null },
+    window: win2,
+    storage: store2,
+    localStorage: store2,
+    fetchImpl,
+    now: fixedNow,
+  });
+  await c2.ready;
+  assert.equal(requests.length, 2);
+  assert.deepEqual(requests[1].body, { source: 'zotero', returning: false });
+  win2.location = new URL('https://sonia1maslova.github.io/3D-brain/?embed=mini#atlas=aal3&region=41');
+  listeners.get('hashchange')?.();
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(requests.length, 3);
+  assert.deepEqual(requests[2].body, { source: 'zotero', returning: false, lookup: true });
+});
+
+test('visits worker enforces strict CORS allowlist and tracks daily deduplicated Zotero lookups without inflating total', async () => {
+  let storedRaw = JSON.stringify({ total: 10, days: { '2026-12-19': 1 } });
+  const kv = {
+    async get(_k, type) { return type === 'json' ? JSON.parse(storedRaw) : storedRaw; },
+    async put(_k, v) { storedRaw = v; },
+  };
+  const env = { VISITS_KV: kv, VISITS_SALT: 'cors-test-salt' };
+  const now = new Date('2026-12-19T09:30:00Z');
+
+  // Allowlisted OPTIONS preflight
+  const preflightOk = await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://sonia1maslova.github.io' },
+  }), env, undefined, now);
+  assert.equal(preflightOk.status, 204);
+  assert.equal(preflightOk.headers.get('access-control-allow-origin'), 'https://sonia1maslova.github.io');
+
+  // Untrusted origin OPTIONS rejected
+  const preflightBad = await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://evil.example' },
+  }), env, undefined, now);
+  assert.equal(preflightBad.status, 403);
+  assert.equal(preflightBad.headers.get('access-control-allow-origin'), null);
+
+  // Same IP first visits web, then uses Zotero lookup -> total only +1, zoteroLookups +1
+  await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+    method: 'POST',
+    headers: { 'cf-connecting-ip': '203.0.113.88', 'User-Agent': 'Mozilla/5.0' },
+    body: JSON.stringify({ source: 'web', returning: false }),
+  }), env, undefined, now);
+
+  const zRes = await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+    method: 'POST',
+    headers: {
+      Origin: 'https://sonia1maslova.github.io',
+      'Content-Type': 'text/plain;charset=UTF-8',
+      'cf-connecting-ip': '203.0.113.88',
+      'User-Agent': 'Mozilla/5.0',
+    },
+    body: JSON.stringify({ source: 'zotero', returning: false, lookup: true }),
+  }), env, undefined, now);
+  assert.equal(zRes.headers.get('access-control-allow-origin'), 'https://sonia1maslova.github.io');
+  assert.deepEqual(await zRes.json(), { ok: true, total: 11, today: 2 });
+
+  // Repeat Zotero lookup from same IP same day is deduplicated
+  await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+    method: 'POST',
+    headers: { 'cf-connecting-ip': '203.0.113.88', 'User-Agent': 'Mozilla/5.0' },
+    body: JSON.stringify({ source: 'zotero', returning: false, lookup: true }),
+  }), env, undefined, now);
+
+  const detailRes = await handleVisitsRequest(
+    new Request('https://3d-brain.pages.dev/api/visits?detail=1'),
+    env,
+    undefined,
+    now,
+  );
+  const detail = await detailRes.json();
+  assert.equal(detail.total, 11);
+  assert.equal(detail.zoteroLookups, 1);
+  assert.equal(detail.todayZoteroLookups, 1);
 });
 
 test('initVisitCounter hides public badge, tracks once per session via silent POST, and skips on file://', async () => {

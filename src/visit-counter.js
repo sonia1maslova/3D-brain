@@ -2,9 +2,25 @@ import { isGitHubPages } from './hosting.js';
 import { isStandaloneMode } from './pwa.js';
 
 export const VISITS_API_ENDPOINT = '/api/visits';
+export const REMOTE_VISITS_API_ENDPOINT = 'https://3d-brain.pages.dev/api/visits';
+const OFFICIAL_GH_PAGES_HOST = 'sonia1maslova.github.io';
 const SEEN_DAY_KEY = '3d-brain-seen-day-v1';
 const SESSION_KEY = '3d-brain-visit-day-v1';
+const LOOKUP_DAY_KEY = '3d-brain-zotero-lookup-day-v1';
 export const VISIT_EXCLUDE_KEY = '3d-brain-exclude-visits-v1';
+const LOOKUP_PARAM_KEYS = ['region', 'mni', 'coord', 'q', 'search', 'query', 'term', 'function'];
+
+export function isOfficialGitHubPages(location) {
+  return String(location?.hostname || '').trim().toLowerCase() === OFFICIAL_GH_PAGES_HOST;
+}
+
+export function hasZoteroLookupParams(location) {
+  const rawSearch = String(location?.search || '');
+  const rawHash = String(location?.hash || '').replace(/^#/, '');
+  const searchParams = new URLSearchParams(rawSearch);
+  const hashParams = new URLSearchParams(rawHash);
+  return LOOKUP_PARAM_KEYS.some(key => Boolean(searchParams.get(key) || hashParams.get(key)));
+}
 
 export function beijingDayKey(now = new Date()) {
   const bj = new Date(now.getTime() + 8 * 60 * 60 * 1000);
@@ -64,15 +80,21 @@ export function initVisitCounter({
   const badge = document?.getElementById('visitBadge') || null;
   const textEl = document?.getElementById('visitCountText') || null;
   const protocol = window?.location?.protocol || '';
+  const onGhPages = isGitHubPages(window?.location);
+  const onOfficialGhPages = isOfficialGitHubPages(window?.location);
   if (badge) badge.hidden = true;
   if (textEl) textEl.textContent = '';
   if (protocol === 'file:'
-      || isGitHubPages(window?.location)
+      || (onGhPages && !onOfficialGhPages)
       || isLocalVisitHost(window?.location)
       || window?.navigator?.webdriver === true
       || typeof fetchImpl !== 'function') {
     return noop;
   }
+  const targetEndpoint = onOfficialGhPages && endpoint === VISITS_API_ENDPOINT
+    ? REMOTE_VISITS_API_ENDPOINT
+    : endpoint;
+  const crossOrigin = onOfficialGhPages && targetEndpoint.startsWith('https://');
 
   function browserStorage(name) {
     try {
@@ -101,6 +123,8 @@ export function initVisitCounter({
   const day = beijingDayKey(now());
   const alreadyCounted = safeGet(history, SESSION_KEY) === day
     || safeGet(store, SESSION_KEY) === day;
+  let alreadyCountedLookup = safeGet(history, LOOKUP_DAY_KEY) === day
+    || safeGet(store, LOOKUP_DAY_KEY) === day;
   const seenDay = safeGet(history, SEEN_DAY_KEY);
   const validSeenDay = /^\d{4}-\d{2}-\d{2}$/.test(seenDay);
   const returning = validSeenDay && seenDay < day;
@@ -110,31 +134,58 @@ export function initVisitCounter({
   let source = 'web';
   if (embedded) source = 'zotero';
   else if (isStandaloneMode(window)) source = 'pwa';
+  const initialLookup = source === 'zotero' && hasZoteroLookupParams(window?.location);
   const state = { total: null, today: null };
 
-  const ready = alreadyCounted
-    ? Promise.resolve(null)
-    : (async () => {
-        try {
-          const response = await fetchImpl(endpoint, {
-            method: 'POST',
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ source, returning }),
-          });
-          if (!response?.ok) return null;
-          const data = await response.json();
-          if (!data?.ok || !Number.isSafeInteger(data.total)) return null;
-          state.total = data.total;
-          state.today = Number.isSafeInteger(data.today) ? data.today : null;
-          safeSet(store, SESSION_KEY, day);
-          safeSet(history, SESSION_KEY, day);
-          if (badge) badge.hidden = true;
-          if (textEl) textEl.textContent = '';
-          return { ...state };
-        } catch {
-          return null;
-        }
-      })();
+  async function postVisit(lookupFlag) {
+    try {
+      const headers = crossOrigin
+        ? { 'Content-Type': 'text/plain;charset=UTF-8' }
+        : { Accept: 'application/json', 'Content-Type': 'application/json' };
+      const body = lookupFlag
+        ? { source, returning, lookup: true }
+        : { source, returning };
+      const response = await fetchImpl(targetEndpoint, {
+        method: 'POST',
+        ...(crossOrigin ? { mode: 'cors' } : {}),
+        headers,
+        body: JSON.stringify(body),
+      });
+      if (!response?.ok) return null;
+      const data = await response.json();
+      if (!data?.ok || !Number.isSafeInteger(data.total)) return null;
+      state.total = data.total;
+      state.today = Number.isSafeInteger(data.today) ? data.today : null;
+      safeSet(store, SESSION_KEY, day);
+      safeSet(history, SESSION_KEY, day);
+      if (lookupFlag) {
+        alreadyCountedLookup = true;
+        safeSet(store, LOOKUP_DAY_KEY, day);
+        safeSet(history, LOOKUP_DAY_KEY, day);
+      }
+      if (badge) badge.hidden = true;
+      if (textEl) textEl.textContent = '';
+      return { ...state };
+    } catch {
+      return null;
+    }
+  }
+
+  const shouldPostInitial = !alreadyCounted || (initialLookup && !alreadyCountedLookup);
+  const ready = shouldPostInitial
+    ? postVisit(initialLookup)
+    : Promise.resolve(null);
+
+  if (source === 'zotero' && !initialLookup && !alreadyCountedLookup
+      && typeof window?.addEventListener === 'function') {
+    const onHashLookup = () => {
+      if (alreadyCountedLookup || !hasZoteroLookupParams(window?.location)) return;
+      alreadyCountedLookup = true;
+      window.removeEventListener?.('hashchange', onHashLookup);
+      void postVisit(true);
+    };
+    window.addEventListener('hashchange', onHashLookup);
+  }
 
   return {
     state,

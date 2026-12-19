@@ -15,7 +15,33 @@ export { beijingDateKey };
 const SOURCE_KEYS = ['web', 'zotero', 'pwa'];
 const MAX_DAILY_IP_HASHES = 2500;
 const DEFAULT_VISITS_SALT = '3d-brain-visits-v1';
+const ALLOWED_CORS_ORIGINS = new Set([
+  'https://sonia1maslova.github.io',
+  'https://3d-brain.pages.dev',
+]);
 const sourceCounts = raw => countsFor(SOURCE_KEYS, raw);
+
+function corsHeadersFor(request) {
+  const origin = request?.headers?.get('origin')?.trim() || '';
+  if (!ALLOWED_CORS_ORIGINS.has(origin)) return null;
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'Content-Type, Accept',
+    'access-control-max-age': '86400',
+    vary: 'Origin',
+  };
+}
+
+function withCors(response, request) {
+  const cors = corsHeadersFor(request);
+  if (!cors) return response;
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(cors)) {
+    headers.set(key, value);
+  }
+  return new Response(response.body, { status: response.status, headers });
+}
 
 export function extractClientIp(request) {
   const forwarded = request?.headers?.get('cf-connecting-ip')
@@ -83,33 +109,55 @@ function normalizeStats(raw) {
     daySources: recentDays(raw?.daySources, sourceCounts),
     returningTotal: safeCount(raw?.returningTotal),
     returningDays: recentDays(raw?.returningDays, safeCount),
+    zoteroLookups: safeCount(raw?.zoteroLookups),
+    zoteroLookupDays: recentDays(raw?.zoteroLookupDays, safeCount),
     seenDay,
     seenIpHashes: normalizeSeenIpHashes(raw?.seenIpHashes, seenDay),
+    seenLookupHashes: normalizeSeenIpHashes(raw?.seenLookupHashes, seenDay),
   };
 }
 
-function recordVisit(stats, day, source, returning, ipHash) {
-  if (ipHash && stats.seenDay === day && stats.seenIpHashes.includes(ipHash)) {
-    return null;
-  }
+function recordVisit(stats, day, source, returning, ipHash, lookup = false) {
   if (stats.seenDay !== day) {
     stats.seenDay = day;
     stats.seenIpHashes = [];
+    stats.seenLookupHashes = [];
   }
-  if (ipHash) {
-    stats.seenIpHashes.push(ipHash);
-    if (stats.seenIpHashes.length > MAX_DAILY_IP_HASHES) {
-      stats.seenIpHashes = stats.seenIpHashes.slice(-MAX_DAILY_IP_HASHES);
+  const alreadyCountedVisit = Boolean(ipHash && stats.seenIpHashes.includes(ipHash));
+  const wantLookup = source === 'zotero' && Boolean(lookup);
+  const alreadyCountedLookup = Boolean(ipHash && stats.seenLookupHashes.includes(ipHash));
+  const shouldRecordVisit = !alreadyCountedVisit;
+  const shouldRecordLookup = wantLookup && !alreadyCountedLookup;
+
+  if (!shouldRecordVisit && !shouldRecordLookup) {
+    return null;
+  }
+  if (shouldRecordVisit) {
+    if (ipHash) {
+      stats.seenIpHashes.push(ipHash);
+      if (stats.seenIpHashes.length > MAX_DAILY_IP_HASHES) {
+        stats.seenIpHashes = stats.seenIpHashes.slice(-MAX_DAILY_IP_HASHES);
+      }
+    }
+    stats.total = increment(stats.total);
+    stats.days[day] = increment(stats.days[day]);
+    stats.sources[source] = increment(stats.sources[source]);
+    const todaySources = stats.daySources[day] ??= sourceCounts();
+    todaySources[source] = increment(todaySources[source]);
+    if (returning) {
+      stats.returningTotal = increment(stats.returningTotal);
+      stats.returningDays[day] = increment(stats.returningDays[day]);
     }
   }
-  stats.total = increment(stats.total);
-  stats.days[day] = increment(stats.days[day]);
-  stats.sources[source] = increment(stats.sources[source]);
-  const todaySources = stats.daySources[day] ??= sourceCounts();
-  todaySources[source] = increment(todaySources[source]);
-  if (returning) {
-    stats.returningTotal = increment(stats.returningTotal);
-    stats.returningDays[day] = increment(stats.returningDays[day]);
+  if (shouldRecordLookup) {
+    if (ipHash) {
+      stats.seenLookupHashes.push(ipHash);
+      if (stats.seenLookupHashes.length > MAX_DAILY_IP_HASHES) {
+        stats.seenLookupHashes = stats.seenLookupHashes.slice(-MAX_DAILY_IP_HASHES);
+      }
+    }
+    stats.zoteroLookups = increment(stats.zoteroLookups);
+    stats.zoteroLookupDays[day] = increment(stats.zoteroLookupDays[day]);
   }
   return stats;
 }
@@ -117,18 +165,19 @@ function recordVisit(stats, day, source, returning, ipHash) {
 function formatStatsIssueBody(stats, updatedIso) {
   const rows = Object.entries(stats.days).slice(0, 30).map(([day, count]) => {
     const { web, zotero, pwa } = stats.daySources[day] || sourceCounts();
+    const lookups = stats.zoteroLookupDays[day] || 0;
     const returning = stats.returningDays[day] || 0;
-    return `| ${day} | ${count} | ${web} | ${zotero} | ${pwa} | ${returning} |`;
+    return `| ${day} | ${count} | ${web} | ${zotero} | ${lookups} | ${pwa} | ${returning} |`;
   });
   const { web, zotero, pwa } = stats.sources;
   return [
     `累计访问：${stats.total}`,
-    `网页：${web} · Zotero 侧栏：${zotero} · 桌面客户端：${pwa} · 老访客回访：${stats.returningTotal}`,
+    `网页：${web} · Zotero 侧栏：${zotero} · Zotero 划词定位：${stats.zoteroLookups} · 桌面客户端：${pwa} · 老访客回访：${stats.returningTotal}`,
     '口径：北京时间同一 IP 每日仅计 1 次（已排除爬虫与自用白名单）',
     `最近更新（UTC）：${updatedIso}`,
     '',
-    '| 日期（北京时间） | 访问人次 | 网页 | Zotero 侧栏 | 桌面客户端 | 老访客回访 |',
-    '| --- | ---: | ---: | ---: | ---: | ---: |',
+    '| 日期（北京时间） | 访问人次 | 网页 | Zotero 侧栏 | Zotero 划词 | 桌面客户端 | 老访客回访 |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...rows,
     '',
     `<!-- 3D_BRAIN_VISITS_JSON:${JSON.stringify(stats)} -->`,
@@ -147,8 +196,12 @@ export async function handleVisitsRequest(
   request, env = {}, fetchImpl = globalThis.fetch, now = new Date(),
 ) {
   const { method } = request;
+  if (method === 'OPTIONS') {
+    const cors = corsHeadersFor(request);
+    return new Response(null, { status: cors ? 204 : 403, headers: cors || {} });
+  }
   if (method !== 'GET' && method !== 'POST') {
-    return jsonResponse({ ok: false, error: '仅支持 GET 或 POST 请求。' }, 405);
+    return withCors(jsonResponse({ ok: false, error: '仅支持 GET 或 POST 请求。' }, 405), request);
   }
   const day = beijingDateKey(now);
   try {
@@ -160,22 +213,31 @@ export async function handleVisitsRequest(
       const payload = await request.json().catch(() => null);
       const source = SOURCE_KEYS.includes(payload?.source) ? payload.source : 'web';
       const ipHash = await hashDailyIp(day, clientIp, env);
-      update = stats => recordVisit(stats, day, source, Boolean(payload?.returning), ipHash);
+      update = stats => recordVisit(
+        stats,
+        day,
+        source,
+        Boolean(payload?.returning),
+        ipHash,
+        Boolean(payload?.lookup),
+      );
     }
     const stats = await accessStats(visitStore, env, fetchImpl, now, update);
     const summary = { ok: true, total: stats.total, today: stats.days[day] || 0 };
     if (method === 'GET' && new URL(request.url).searchParams.get('detail') === '1') {
-      return jsonResponse({
+      return withCors(jsonResponse({
         ...summary,
         sources: stats.sources,
         todaySources: stats.daySources[day] || sourceCounts(),
+        zoteroLookups: stats.zoteroLookups,
+        todayZoteroLookups: stats.zoteroLookupDays[day] || 0,
         returningTotal: stats.returningTotal,
         todayReturning: stats.returningDays[day] || 0,
-      });
+      }), request);
     }
-    return jsonResponse(summary);
+    return withCors(jsonResponse(summary), request);
   } catch (error) {
-    return storageErrorResponse(error);
+    return withCors(storageErrorResponse(error), request);
   }
 }
 
@@ -183,4 +245,8 @@ export function onRequest(context) {
   return handleVisitsRequest(context.request, context.env);
 }
 
-export { onRequest as onRequestGet, onRequest as onRequestPost };
+export {
+  onRequest as onRequestGet,
+  onRequest as onRequestPost,
+  onRequest as onRequestOptions,
+};
