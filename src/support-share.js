@@ -67,10 +67,10 @@ function drawQrCodeOnCanvas(ctx, url, padX, padY, modulePx = 3) {
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  drawRoundedRect(ctx, padX, padY, boxSize, boxSize, 10);
+  drawRoundedRect(ctx, padX, padY, boxSize, boxSize, 12);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.10)';
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
@@ -160,39 +160,65 @@ export async function renderShareCardCanvas({
   canvas.height = POSTER_H;
   const ctx = canvas.getContext('2d');
 
-  // 1. Warm Porcelain Gallery Background (G2-B)
+  // 1. L1 Swiss Gallery Warm Alabaster Backdrop + Architectural Inset Hairline Frame
   const bgGrad = ctx.createLinearGradient(0, 0, POSTER_W, POSTER_H);
-  bgGrad.addColorStop(0, '#f8f9f8');
-  bgGrad.addColorStop(0.55, '#f2f4f7');
-  bgGrad.addColorStop(1, '#eaeef3');
+  bgGrad.addColorStop(0, '#f9f9f7');
+  bgGrad.addColorStop(0.56, '#f2f4f6');
+  bgGrad.addColorStop(1, '#e8edf2');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, POSTER_W, POSTER_H);
 
-  // Subtle top-right porcelain studio halo behind the floating glass brain
-  const halo = ctx.createRadialGradient(870, 310, 40, 870, 310, 390);
-  halo.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+  // Luminous studio spotlight behind the sculpted brain
+  const halo = ctx.createRadialGradient(845, 360, 48, 845, 360, 410);
+  halo.addColorStop(0, 'rgba(255, 255, 255, 0.90)');
+  halo.addColorStop(0.65, 'rgba(255, 255, 255, 0.34)');
   halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(460, 0, 740, 720);
+  ctx.fillRect(420, 0, 780, 720);
 
-  // 2. Left Editorial Column — Brand Lockup, Slogan, Intro, Borderless 2x2 Spec Grid
-  const leftX = 58;
-  let cursorY = 122;
+  // Subtle architectural inner border frame (strictly enclosing all content)
+  const frameInset = 28;
+  ctx.save();
+  drawRoundedRect(
+    ctx,
+    frameInset,
+    frameInset,
+    POSTER_W - frameInset * 2,
+    POSTER_H - frameInset * 2,
+    24,
+  );
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.09)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
 
-  // Brand icon (clean textless brand-mark-96 data URI)
-  const logoSize = 52;
+  const leftX = 78;
+  const rightEdge = POSTER_W - 78;
+
+  // Top-right stereotaxic specimen micro-label (crisp readable mono)
+  ctx.save();
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'top';
+  ctx.font = `500 14px ${MONO_STACK}`;
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('MNI152 · AAL3 · L HIPPOCAMPUS', rightEdge, 62);
+  ctx.restore();
+
+  // 2. Left Editorial Column — Generous Typography & Swiss Restraint
+  let cursorY = 148;
+  const logoSize = 48;
   if (brandImg) {
     ctx.save();
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.24)';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 7;
-    drawRoundedRect(ctx, leftX, cursorY, logoSize, logoSize, 13);
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 6;
+    drawRoundedRect(ctx, leftX, cursorY, logoSize, logoSize, 12);
     ctx.fillStyle = '#0b1829';
     ctx.fill();
     ctx.restore();
 
     ctx.save();
-    drawRoundedRect(ctx, leftX, cursorY, logoSize, logoSize, 13);
+    drawRoundedRect(ctx, leftX, cursorY, logoSize, logoSize, 12);
     ctx.clip();
     ctx.drawImage(brandImg, leftX, cursorY, logoSize, logoSize);
     ctx.restore();
@@ -200,95 +226,76 @@ export async function renderShareCardCanvas({
 
   ctx.textBaseline = 'middle';
   const titleY = cursorY + logoSize / 2 + 1;
-  let tx = leftX + (brandImg ? logoSize + 15 : 0);
-  ctx.font = `800 31px ${FONT_STACK}`;
+  let tx = leftX + (brandImg ? logoSize + 16 : 0);
+  ctx.font = `800 32px ${FONT_STACK}`;
   ctx.fillStyle = '#0f172a';
   ctx.fillText('3D_brain', tx, titleY);
-  tx += ctx.measureText('3D_brain').width + 11;
+  tx += ctx.measureText('3D_brain').width + 16;
 
-  ctx.font = `500 28px ${FONT_STACK}`;
-  ctx.fillStyle = '#94a3b8';
-  ctx.fillText('·', tx, titleY);
-  tx += ctx.measureText('·').width + 11;
+  // Crisp vertical hairline divider between brand name and category
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+  ctx.fillRect(tx, titleY - 11, 1, 22);
+  tx += 16;
 
-  ctx.font = `800 ${isEn ? 26 : 30}px ${FONT_STACK}`;
-  ctx.fillStyle = '#2b62ea';
+  ctx.font = `550 ${isEn ? 20 : 22}px ${FONT_STACK}`;
+  ctx.fillStyle = '#475569';
   ctx.fillText(isEn ? '3D Brain Atlas' : '三维脑图谱', tx, titleY);
 
-  // Official Slogan
-  cursorY += 86;
+  // Monumental Pure Monochrome Slogan
+  cursorY = 256;
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#0f172a';
-  ctx.font = `800 ${isEn ? 34 : 38}px ${FONT_STACK}`;
+  ctx.font = `800 ${isEn ? 38 : 50}px ${FONT_STACK}`;
   const sloganLines = isEn
     ? ['Starting from brain atlases,', 'a clearer way to see the brain']
     : ['一个从脑图谱出发，', '带你认识大脑的工具'];
   for (const line of sloganLines) {
-    ctx.fillText(line, leftX, cursorY);
-    cursorY += isEn ? 45 : 50;
+    ctx.fillText(line, leftX, cursorY, 496);
+    cursorY += isEn ? 52 : 68;
   }
 
-  // Concise 2-line intro
-  cursorY += 10;
-  ctx.font = `450 16.5px ${FONT_STACK}`;
-  ctx.fillStyle = '#475569';
-  const introLines = isEn
-    ? [
-        'Free, open-source 3D brain atlas workbench in your browser.',
-        'Gray-matter parcellations, networks, MNI slices & Zotero PDF lookup.',
-      ]
-    : [
-        '开源免费、浏览器即用的三维脑图谱工作台。',
-        '涵盖常用灰质脑图谱、功能网络与文献解码，读论文划词直达 3D。',
-      ];
-  for (const line of introLines) {
-    ctx.fillText(line, leftX, cursorY);
-    cursorY += 28;
-  }
+  // Quiet cobalt signature hairline rule
+  cursorY += isEn ? 24 : 20;
+  ctx.fillStyle = '#2563eb';
+  drawRoundedRect(ctx, leftX, cursorY, 56, 3, 2);
+  ctx.fill();
 
-  // Borderless 2x2 editorial specification grid (hairline top divider only, zero fake buttons)
+  // Enlarged, airy 2-line capability summary (zero brochure grid clutter)
   cursorY += 32;
-  const specs = isEn
+  ctx.font = `500 ${isEn ? 18.5 : 21}px ${FONT_STACK}`;
+  ctx.fillStyle = '#334155';
+  const summaryLines = isEn
     ? [
-        ['12 Built-In Atlases', 'AAL3 · Glasser · Tracts · Mouse/Macaque'],
-        ['8 Network Taxonomies', 'Yeo 7/17 · DU15NET · CAB-NP · Gordon'],
-        ['MNI152 + Literature', 'Synced T1w MRI slices · NeuroStore decoding'],
-        ['Zotero 7+ Plugin', 'Highlight regions or coordinates in PDFs'],
+        '12 Brain Atlases · 8 Functional Networks',
+        'T1w MRI Slices · Zotero 7+ PDF Lookup',
       ]
     : [
-        ['12 套常用脑图谱', 'AAL3 · Glasser 360 · 白质 · 鼠/猴脑'],
-        ['8 套功能网络参照', 'Yeo 7/17 · DU15NET · CAB-NP · Gordon'],
-        ['MNI 坐标 + 文献解码', 'T1w 三视图切片 · NeuroStore 文献解码'],
-        ['Zotero 7+ 划词插件', '读论文选中脑区或坐标，一键联动 3D'],
+        '12 套常用脑图谱 · 8 套功能网络参照',
+        'T1w 切片对照 · Zotero 7+ 划词直达 3D',
       ];
-  const colW = 236;
-  const colGap = 24;
-  const rowH = 92;
-  specs.forEach(([heading, desc], idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const sx = leftX + col * (colW + colGap);
-    const sy = cursorY + row * rowH;
+  for (const line of summaryLines) {
+    ctx.fillText(line, leftX, cursorY, 496);
+    cursorY += isEn ? 34 : 38;
+  }
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.13)';
-    ctx.fillRect(sx, sy, colW, 1);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = `700 16px ${FONT_STACK}`;
-    ctx.fillText(heading, sx, sy + 14);
-
-    ctx.fillStyle = '#64748b';
-    ctx.font = `450 13px ${FONT_STACK}`;
-    ctx.fillText(desc, sx, sy + 40, colW);
-  });
-
-  // 3. Right Visual Column — Seamless G2-B Frosted Glass Brain + 3x T1w Slices
-  const heroBoxX = 576;
-  const heroBoxY = 58;
-  const heroBoxW = 568;
-  const heroBoxH = 580;
+  // 3. Right Monumental Sculpture Stage — Oversized Sculpted Frosted Gyral Glass Brain
+  const heroBoxX = 562;
+  const heroBoxY = 104;
+  const heroBoxW = 584;
+  const heroBoxH = 516;
 
   if (heroResult.img && heroResult.isCuratedSheet) {
+    // Subtle studio floor shadow beneath the floating brain sculpture
+    ctx.save();
+    const shadowGrad = ctx.createRadialGradient(854, 588, 12, 854, 588, 195);
+    shadowGrad.addColorStop(0, 'rgba(15, 23, 42, 0.065)');
+    shadowGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = shadowGrad;
+    ctx.beginPath();
+    ctx.ellipse(854, 588, 195, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     const scale = Math.min(heroBoxW / heroResult.img.width, heroBoxH / heroResult.img.height);
     const dw = heroResult.img.width * scale;
     const dh = heroResult.img.height * scale;
@@ -296,106 +303,76 @@ export async function renderShareCardCanvas({
     const dy = heroBoxY + (heroBoxH - dh) / 2;
     ctx.drawImage(heroResult.img, dx, dy, dw, dh);
 
-    // Draw crisp localized slice labels inside the bottom strip of the 3 dark T1w bezels
-    const sliceLabels = isEn
-      ? ['Axial · T1w', 'Coronal · T1w', 'Sagittal · T1w']
-      : ['轴向 Axial · T1w', '冠状 Coronal · T1w', '矢状 Sagittal · T1w'];
-    const totalSheetW = 344 * 3 + 22 * 2;
-    const startSheetX = (1120 - totalSheetW) / 2;
-    const labelSheetY = 730 + 244;
     ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `500 11.5px ${FONT_STACK}`;
-    ctx.fillStyle = '#9fb1c8';
-    sliceLabels.forEach((label, idx) => {
-      const centerSheetX = startSheetX + idx * (344 + 22) + 172;
-      ctx.fillText(label, dx + centerSheetX * scale, dy + labelSheetY * scale);
-    });
-    ctx.restore();
-
-    ctx.save();
-    ctx.textAlign = 'center';
+    ctx.textAlign = 'right';
     ctx.textBaseline = 'top';
-    ctx.font = `450 12.5px ${FONT_STACK}`;
+    ctx.font = `500 14.5px ${MONO_STACK}`;
     ctx.fillStyle = '#64748b';
-    const caption = isEn
-      ? 'AAL3 Gray-Matter Atlas · Left Hippocampus · Frosted Glass Brain & T1w Slices'
-      : 'AAL3 灰质图谱 · 左侧海马 · 磨砂沟回玻璃脑与 T1w 三视图切片';
-    ctx.fillText(caption, heroBoxX + heroBoxW / 2, dy + dh + 14);
+    ctx.fillText('MNI (X, Y, Z)  -25.3, -22.0, -11.4 mm', rightEdge, 638);
     ctx.restore();
   } else if (heroResult.img) {
     // Offline file:// fallback: live same-origin 3D scene screenshot in a soft porcelain frame
     ctx.save();
-    drawRoundedRect(ctx, heroBoxX + 16, heroBoxY + 34, heroBoxW - 32, heroBoxH - 74, 24);
+    drawRoundedRect(ctx, heroBoxX + 18, heroBoxY + 24, heroBoxW - 36, heroBoxH - 48, 22);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.clip();
-    const innerW = heroBoxW - 56;
-    const innerH = heroBoxH - 98;
+    const innerW = heroBoxW - 60;
+    const innerH = heroBoxH - 72;
     const scale = Math.min(innerW / heroResult.img.width, innerH / heroResult.img.height);
     const dw = heroResult.img.width * scale;
     const dh = heroResult.img.height * scale;
     ctx.drawImage(
       heroResult.img,
       heroBoxX + (heroBoxW - dw) / 2,
-      heroBoxY + 34 + (heroBoxH - 74 - dh) / 2,
+      heroBoxY + (heroBoxH - dh) / 2,
       dw,
       dh,
     );
     ctx.restore();
   }
 
-  // 4. Footer — Hairline divider, Fixed-Width Aligned Links & Real ISO V3-M QR Code
-  const footY = 736;
+  // 4. Clean Architectural Footer — Enlarged Domain + Crisp Framed QR (Zero MIT copy)
+  const footY = 688;
   ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
-  ctx.fillRect(leftX, footY, POSTER_W - leftX * 2, 1);
+  ctx.fillRect(leftX, footY, rightEdge - leftX, 1);
 
-  const linkRows = isEn
-    ? [
-        ['Web App', '3d-brain.pages.dev'],
-        ['Zotero Plugin', 'zoteroplugins.org/p/3d-brain'],
-        ['GitHub', 'github.com/sonia1maslova/3D-brain'],
-      ]
-    : [
-        ['在线主站', '3d-brain.pages.dev'],
-        ['Zotero 插件', 'zotero-chinese.github.io/plugins/sonia1maslova/3D-brain'],
-        ['GitHub', 'github.com/sonia1maslova/3D-brain'],
-      ];
-  const labelColW = isEn ? 116 : 104;
   ctx.textBaseline = 'top';
-  linkRows.forEach(([label, urlText], idx) => {
-    const ry = footY + 32 + idx * 30;
-    ctx.font = `600 14px ${FONT_STACK}`;
-    ctx.fillStyle = '#475569';
-    ctx.fillText(label, leftX, ry);
+  ctx.font = `700 26px ${MONO_STACK}`;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillText('3d-brain.pages.dev', leftX, footY + 34);
 
-    ctx.font = `500 13.5px ${MONO_STACK}`;
-    ctx.fillStyle = '#2452c7';
-    ctx.fillText(urlText, leftX + labelColW, ry + 1);
-  });
+  ctx.font = `500 ${isEn ? 16 : 17}px ${FONT_STACK}`;
+  ctx.fillStyle = '#475569';
+  ctx.fillText(
+    isEn
+      ? 'Free · No Login · Runs Locally in Browser'
+      : '免费 · 免登录浏览器即用 · Zotero 插件评级 A',
+    leftX,
+    footY + 76,
+  );
 
-  // Real scannable ISO V3-M QR code (3px/module -> 111x111 px with 4-module white quiet zone)
+  // Real scannable ISO V3-M QR code (111x111 px, strictly aligned inside outer frame)
   const qrSizePx = (29 + 8) * 3;
-  const qrX = POSTER_W - leftX - qrSizePx;
-  const qrY = footY + 20;
+  const qrX = rightEdge - qrSizePx;
+  const qrY = footY + 24;
   drawQrCodeOnCanvas(ctx, CANONICAL_SITE_URL, qrX, qrY, 3);
 
   ctx.save();
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
-  ctx.font = `700 14.5px ${FONT_STACK}`;
+  ctx.font = `700 18px ${FONT_STACK}`;
   ctx.fillStyle = '#0f172a';
-  ctx.fillText(isEn ? 'Scan to open Web App' : '扫码打开在线版', qrX - 18, qrY + 33);
-  ctx.font = `450 12.5px ${FONT_STACK}`;
+  ctx.fillText(isEn ? 'Scan to Open' : '扫码打开在线版', qrX - 22, qrY + 26);
+  ctx.font = `500 15px ${FONT_STACK}`;
   ctx.fillStyle = '#64748b';
   ctx.fillText(
-    isEn ? 'Free · No Login · MIT Open Source' : '免费 · 免登录 · MIT 开源',
-    qrX - 18,
-    qrY + 57,
+    isEn ? 'Free · Browser Ready' : '免费 · 打开即用',
+    qrX - 22,
+    qrY + 58,
   );
   ctx.restore();
 

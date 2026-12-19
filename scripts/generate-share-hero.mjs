@@ -27,13 +27,16 @@ const MIME = {
 
 const server = createServer((req, res) => {
   try {
-    const rel = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '');
-    const full = resolve(DOCS, rel || 'index.html');
-    if (!full.startsWith(DOCS + sep)) { res.writeHead(403).end(); return; }
-    const st = statSync(full);
-    if (!st.isFile()) { res.writeHead(404).end(); return; }
+    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '');
+    let full = resolve(DOCS, pathname || 'index.html');
+    if (!full.startsWith(DOCS + sep) && full !== DOCS) return res.writeHead(403).end();
+    let st = statSync(full);
+    if (st.isDirectory()) {
+      full = resolve(full, 'index.html');
+      st = statSync(full);
+    }
     res.writeHead(200, {
-      'content-type': MIME[extname(full)] || 'application/octet-stream',
+      'content-type': MIME[extname(full).toLowerCase()] || 'application/octet-stream',
       'cache-control': 'no-store',
     });
     createReadStream(full).pipe(res);
@@ -58,30 +61,21 @@ const browser = await chromium.launch({
 });
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1080, height: 840 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 1120, height: 880 }, deviceScaleFactor: 2 });
   await page.route('**/api/visits', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
     body: '{"ok":false}',
   }));
 
-  // Capture AAL3 Left Hippocampus (ID 41) in native Frosted Gyral Glass Brain + real MNI152 T1w slices
+  // Capture AAL3 Left Hippocampus (ID 41) in sculpted Frosted Gyral Glass Brain
   await page.goto(`${baseUrl}?atlas=aal3&region=41`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(
-    () => document.body.dataset.ready === 'true' && window.brainDebug?.state?.selected === 41,
+    () => document.body.dataset.ready === 'true' && window.brainDebug?.state?.selected === 41 && window.brainDebug?.state?.glassBrain?.loaded,
     null,
     { timeout: 90000 },
   );
-  await page.locator('#settingsButton').click();
-  await page.locator('#openInspector').check();
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(1800);
-
-  const sliceDataUrls = await page.evaluate(() => {
-    return Array.from(document.querySelectorAll('#slices canvas'))
-      .slice(0, 3)
-      .map(canvas => canvas.toDataURL('image/png'));
-  });
+  await page.waitForTimeout(300);
 
   await page.evaluate(() => {
     const hideSelectors = [
@@ -94,120 +88,68 @@ try {
     }
     const sc = window.brainDebug.scene;
     sc.setBackground('#f3f5f7');
-    sc.setReferenceShellOptions({ style: 'frosted', opacity: 0.25 });
-    sc.camera.position.set(-268, 52, 98);
-    sc.controls.target.set(0, -6, 4);
+    sc.setReferenceShellOptions({ style: 'frosted', opacity: 0.30 });
+    sc.camera.position.set(-282, 54, 106);
+    sc.controls.target.set(0, -8, 4);
     sc.controls.update();
     sc.renderNow?.();
   });
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(400);
   const brainDataUrl = await page.evaluate(() => window.brainDebug.scene.screenshot());
 
-  // Composite a clean 1120x1020 transparent-edge hero sheet (brain + 3 crisp T1w slices, zero text)
-  const webpBase64 = await page.evaluate(async ({ brainSrc, slices }) => {
-    const loadImg = src => new Promise((res, rej) => {
+  // Extract seamless sculpted RGBA hero cutout (1120x900) with crisp sulcal contrast
+  const webpBase64 = await page.evaluate(async ({ brainSrc }) => {
+    const brainImg = await new Promise((res, rej) => {
       const img = new Image();
       img.onload = () => res(img);
       img.onerror = rej;
-      img.src = src;
+      img.src = brainSrc;
     });
-    const brainImg = await loadImg(brainSrc);
-    const sliceImgs = await Promise.all(slices.map(loadImg));
 
-    // Step 1: Extract clean seamless alpha for the frosted glass brain on #f3f5f7
-    // Pixels identical to background (#f3f5f7) become fully transparent; glass/hippo stay crisp
-    const tmp = document.createElement('canvas');
-    tmp.width = 1120;
-    tmp.height = 720;
-    const tctx = tmp.getContext('2d');
-    const scale = Math.min(tmp.width / brainImg.width, tmp.height / brainImg.height) * 0.98;
+    const out = document.createElement('canvas');
+    out.width = 1120;
+    out.height = 900;
+    const ctx = out.getContext('2d');
+    const scale = Math.min(out.width / brainImg.width, out.height / brainImg.height) * 0.96;
     const bw = brainImg.width * scale;
     const bh = brainImg.height * scale;
-    const bx = Math.round((tmp.width - bw) / 2);
-    const by = Math.round((tmp.height - bh) / 2);
-    tctx.drawImage(brainImg, bx, by, bw, bh);
-    const imgData = tctx.getImageData(0, 0, tmp.width, tmp.height);
+    const bx = Math.round((out.width - bw) / 2);
+    const by = Math.round((out.height - bh) / 2);
+    ctx.drawImage(brainImg, bx, by, bw, bh);
+
+    const imgData = ctx.getImageData(0, 0, out.width, out.height);
     const px = imgData.data;
-    // Sample inside the drawn WebGL image corner so we read the exact #f3f5f7 backdrop color
-    const sampleIdx = ((Math.max(0, by + 6) * tmp.width) + Math.max(0, bx + 6)) * 4;
+    const sampleIdx = ((Math.max(0, by + 6) * out.width) + Math.max(0, bx + 6)) * 4;
     const bgR = px[sampleIdx];
     const bgG = px[sampleIdx + 1];
     const bgB = px[sampleIdx + 2];
+
     for (let i = 0; i < px.length; i += 4) {
       if (px[i + 3] === 0) continue;
-      const dr = Math.abs(px[i] - bgR);
-      const dg = Math.abs(px[i + 1] - bgG);
-      const db = Math.abs(px[i + 2] - bgB);
-      const diff = Math.max(dr, dg, db);
+      const r = px[i];
+      const g = px[i + 1];
+      const b = px[i + 2];
+      const diff = Math.max(Math.abs(r - bgR), Math.abs(g - bgG), Math.abs(b - bgB));
       if (diff <= 3) {
         px[i + 3] = 0;
-      } else if (diff < 18) {
+        continue;
+      }
+      if (diff < 18) {
         px[i + 3] = Math.round(((diff - 3) / 15) * 255);
       }
+      // Gently deepen neutral marble-gray cortical sulci without shifting cobalt blue hippocampus
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      if (sat < 26) {
+        const lum = (r + g + b) / 3;
+        const factor = lum < 238 ? 0.93 : 0.975;
+        px[i] = Math.max(0, Math.round(r * factor));
+        px[i + 1] = Math.max(0, Math.round(g * factor));
+        px[i + 2] = Math.max(0, Math.round(b * Math.min(1, factor + 0.01)));
+      }
     }
-    tctx.putImageData(imgData, 0, 0);
-
-    // Step 2: Compose final hero sheet (1120x1020 RGBA): top 700px brain, bottom 280px 3x T1w slices
-    const out = document.createElement('canvas');
-    out.width = 1120;
-    out.height = 1020;
-    const ctx = out.getContext('2d');
-    ctx.drawImage(tmp, 0, 0);
-
-    const cardW = 344;
-    const cardH = 270;
-    const gap = 22;
-    const totalW = cardW * 3 + gap * 2;
-    const startX = Math.round((out.width - totalW) / 2);
-    const startY = 730;
-    const r = 24;
-
-    const roundRect = (x, y, w, h, rad) => {
-      ctx.beginPath();
-      ctx.moveTo(x + rad, y);
-      ctx.lineTo(x + w - rad, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-      ctx.lineTo(x + w, y + h - rad);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-      ctx.lineTo(x + rad, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-      ctx.lineTo(x, y + rad);
-      ctx.quadraticCurveTo(x, y, x + rad, y);
-      ctx.closePath();
-    };
-
-    sliceImgs.forEach((sImg, idx) => {
-      const x = startX + idx * (cardW + gap);
-      const y = startY;
-      ctx.save();
-      ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-      ctx.shadowBlur = 24;
-      ctx.shadowOffsetY = 10;
-      roundRect(x, y, cardW, cardH, r);
-      ctx.fillStyle = '#030508';
-      ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      roundRect(x, y, cardW, cardH, r);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.clip();
-      const padX = 14;
-      const padTop = 14;
-      const availW = cardW - padX * 2;
-      const availH = cardH - padTop - 48;
-      const sScale = Math.min(availW / sImg.width, availH / sImg.height);
-      const sw = sImg.width * sScale;
-      const sh = sImg.height * sScale;
-      ctx.drawImage(sImg, x + (cardW - sw) / 2, y + padTop + (availH - sh) / 2, sw, sh);
-      ctx.restore();
-    });
-
-    const dataUrl = out.toDataURL('image/webp', 0.90);
-    return dataUrl.split(',')[1];
-  }, { brainSrc: brainDataUrl, slices: sliceDataUrls });
+    ctx.putImageData(imgData, 0, 0);
+    return out.toDataURL('image/webp', 0.92).split(',')[1];
+  }, { brainSrc: brainDataUrl });
 
   mkdirSync(resolve(ROOT, 'public'), { recursive: true });
   const bytes = Buffer.from(webpBase64, 'base64');
