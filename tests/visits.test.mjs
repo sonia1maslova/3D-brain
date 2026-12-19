@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleVisitsRequest, beijingDateKey } from '../functions/api/visits.js';
-import { formatVisitBadge, initVisitCounter } from '../src/visit-counter.js';
+import {
+  handleVisitsRequest,
+  beijingDateKey,
+  extractClientIp,
+  isExcludedIp,
+} from '../functions/api/visits.js';
+import {
+  formatVisitBadge,
+  initVisitCounter,
+  VISIT_EXCLUDE_KEY,
+} from '../src/visit-counter.js';
 
 test('legacy totals survive breakdown tracking across Beijing dates', async () => {
   const endpoint = 'https://example.org/api/visits';
@@ -182,4 +191,180 @@ test('initVisitCounter hides public badge, tracks once per session via silent PO
   assert.equal(badge.hidden, true);
   assert.equal(textEl.textContent, '');
   assert.deepEqual(methods, ['POST']);
+});
+
+test('visits worker deduplicates repeated POSTs from the same IP within a Beijing day and resets next day', async () => {
+  let putCount = 0;
+  let storedRaw = JSON.stringify({ total: 20, days: { '2026-12-18': 5 } });
+  const kv = {
+    async get(_key, type) {
+      return type === 'json' ? JSON.parse(storedRaw) : storedRaw;
+    },
+    async put(_key, val) {
+      putCount += 1;
+      storedRaw = val;
+    },
+  };
+  const env = { VISITS_KV: kv, VISITS_SALT: 'unit-test-salt' };
+  const dayOne = new Date('2026-12-18T10:00:00Z'); // 2026-12-18 18:00 Beijing
+  const dayTwo = new Date('2026-12-18T16:05:00Z'); // 2026-12-19 00:05 Beijing
+
+  const postFromIp = (ip, now, body = { source: 'web', returning: false }) => handleVisitsRequest(
+    new Request('https://3d-brain.pages.dev/api/visits', {
+      method: 'POST',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 Chrome/131',
+        'cf-connecting-ip': ip,
+      },
+      body: JSON.stringify(body),
+    }),
+    env,
+    undefined,
+    now,
+  ).then(res => res.json());
+
+  assert.deepEqual(await postFromIp('203.0.113.10', dayOne), { ok: true, total: 21, today: 6 });
+  assert.equal(putCount, 1);
+
+  // Same IP on the same Beijing day must NOT increment or write to KV again
+  assert.deepEqual(await postFromIp('203.0.113.10', dayOne, { source: 'zotero', returning: true }), {
+    ok: true, total: 21, today: 6,
+  });
+  assert.equal(putCount, 1);
+
+  // Different IP on the same Beijing day DOES count once
+  assert.deepEqual(await postFromIp('203.0.113.11', dayOne), { ok: true, total: 22, today: 7 });
+  assert.equal(putCount, 2);
+
+  // Raw IPs must never be persisted
+  assert.doesNotMatch(storedRaw, /203\.0\.113\.10|203\.0\.113\.11/);
+  const parsedDayOne = JSON.parse(storedRaw);
+  assert.equal(parsedDayOne.seenDay, '2026-12-18');
+  assert.equal(parsedDayOne.seenIpHashes.length, 2);
+
+  // Next Beijing day resets daily IP hashes so the same IP counts once on the new day
+  assert.deepEqual(await postFromIp('203.0.113.10', dayTwo), { ok: true, total: 23, today: 1 });
+  assert.equal(putCount, 3);
+  const parsedDayTwo = JSON.parse(storedRaw);
+  assert.equal(parsedDayTwo.seenDay, '2026-12-19');
+  assert.equal(parsedDayTwo.seenIpHashes.length, 1);
+});
+
+test('visits worker excludes owner IPs configured in VISITS_EXCLUDE_IPS without writing', async () => {
+  assert.equal(extractClientIp(new Request('https://3d-brain.pages.dev/api/visits', {
+    headers: { 'x-forwarded-for': ' 198.51.100.42 , 10.0.0.1 ' },
+  })), '198.51.100.42');
+  assert.equal(isExcludedIp('198.51.100.42', '198.51.100.42, 240e:471:'), true);
+  assert.equal(isExcludedIp('240e:471:24a0::1', '198.51.100.42, 240e:471:'), true);
+  assert.equal(isExcludedIp('198.51.100.99', '198.51.100.42, 240e:471:'), false);
+
+  let patchCount = 0;
+  const storedBody = '<!-- 3D_BRAIN_VISITS_JSON:{"total":850,"days":{"2026-12-18":22}} -->';
+  const fakeFetch = async (url, init) => {
+    if (init.method === 'GET' && url.includes('labels=site-stats')) {
+      return new Response(JSON.stringify([{
+        number: 1,
+        title: '[系统] 网站访问统计（请勿删除）',
+        state: 'closed',
+        body: storedBody,
+      }]), { status: 200 });
+    }
+    if (init.method === 'PATCH') {
+      patchCount += 1;
+      return new Response(JSON.stringify({ number: 1, state: 'closed' }), { status: 200 });
+    }
+    throw new Error(`Unexpected call ${init.method} ${url}`);
+  };
+  const res = await handleVisitsRequest(
+    new Request('https://3d-brain.pages.dev/api/visits', {
+      method: 'POST',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 Chrome/131',
+        'cf-connecting-ip': '240e:471:24a0:325d::1',
+      },
+    }),
+    {
+      FEEDBACK_GITHUB_TOKEN: 'mock-token',
+      FEEDBACK_GITHUB_REPO: 'owner/ops',
+      VISITS_EXCLUDE_IPS: '198.51.100.42, 240e:471:24a0:',
+    },
+    fakeFetch,
+    new Date('2026-12-18T12:00:00Z'),
+  );
+  assert.deepEqual(await res.json(), { ok: true, total: 850, today: 22 });
+  assert.equal(patchCount, 0);
+});
+
+test('initVisitCounter skips localhost, webdriver, ?notrack=1 opt-out, and duplicate tabs on the same day', async () => {
+  const badge = { hidden: true };
+  const textEl = { textContent: '' };
+  const doc = { getElementById: id => id === 'visitBadge' ? badge : id === 'visitCountText' ? textEl : null };
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    return { ok: true, json: async () => ({ ok: true, total: 100, today: 1 }) };
+  };
+  const makeStorage = () => {
+    const map = new Map();
+    return {
+      getItem: k => map.get(k) || null,
+      setItem: (k, v) => map.set(k, v),
+      removeItem: k => map.delete(k),
+    };
+  };
+
+  // Localhost and automated webdriver skip completely
+  await initVisitCounter({
+    document: doc,
+    window: { location: new URL('http://127.0.0.1:4175/') },
+    fetchImpl,
+  }).ready;
+  await initVisitCounter({
+    document: doc,
+    window: { location: new URL('https://3d-brain.pages.dev/'), navigator: { webdriver: true } },
+    fetchImpl,
+  }).ready;
+  assert.equal(calls, 0);
+
+  // ?notrack=1 persists opt-out in localStorage so later visits without query param stay excluded
+  const sharedLocal = makeStorage();
+  await initVisitCounter({
+    document: doc,
+    window: { location: new URL('https://3d-brain.pages.dev/?notrack=1') },
+    localStorage: sharedLocal,
+    storage: makeStorage(),
+    fetchImpl,
+  }).ready;
+  assert.equal(sharedLocal.getItem(VISIT_EXCLUDE_KEY), '1');
+  await initVisitCounter({
+    document: doc,
+    window: { location: new URL('https://3d-brain.pages.dev/') },
+    localStorage: sharedLocal,
+    storage: makeStorage(),
+    fetchImpl,
+  }).ready;
+  assert.equal(calls, 0);
+
+  // ?notrack=0 re-enables; second new tab on the same day deduplicates via shared localStorage
+  const fixedNow = () => new Date('2026-12-18T10:00:00Z');
+  await initVisitCounter({
+    document: doc,
+    window: { location: new URL('https://3d-brain.pages.dev/?notrack=0') },
+    localStorage: sharedLocal,
+    storage: makeStorage(),
+    fetchImpl,
+    now: fixedNow,
+  }).ready;
+  assert.equal(sharedLocal.getItem(VISIT_EXCLUDE_KEY), null);
+  assert.equal(calls, 1);
+
+  await initVisitCounter({
+    document: doc,
+    window: { location: new URL('https://3d-brain.pages.dev/') },
+    localStorage: sharedLocal,
+    storage: makeStorage(), // brand-new tab sessionStorage
+    fetchImpl,
+    now: fixedNow,
+  }).ready;
+  assert.equal(calls, 1);
 });

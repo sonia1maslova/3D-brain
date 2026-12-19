@@ -32,14 +32,10 @@ test('UI_STRINGS.zh and UI_STRINGS.en have exact key parity and matching types',
   for (const key of zhKeys) {
     assert.equal(typeof UI_STRINGS.en[key], typeof UI_STRINGS.zh[key], `Type mismatch on key "${key}"`);
   }
-  assert.equal(
-    UI_STRINGS.zh.starBlessing,
-    '收到你的小星星 ✨ 愿你读懂每一处脑区，也和自己的大脑成为一辈子的好朋友！'
-  );
-  assert.equal(
-    UI_STRINGS.en.starBlessing,
-    'Got your star ✨ May you understand every brain region and be lifelong friends with your brain!'
-  );
+  assert.equal(UI_STRINGS.zh.supportBtn, '鼓励一下');
+  assert.equal(UI_STRINGS.en.supportBtn, 'Support');
+  assert.equal(UI_STRINGS.zh.supportGithubLabel, '去 GitHub 点颗 Star');
+  assert.equal(UI_STRINGS.en.supportGithubLabel, 'Star on GitHub');
 });
 
 test('atlasTitleForLanguage translates all 10 built-in atlases cleanly', () => {

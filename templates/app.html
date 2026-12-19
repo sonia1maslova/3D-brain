@@ -122,9 +122,8 @@ body>:not(#templateNotice){display:none!important}
       <button id="exportButton" class="hud-pill" popovertarget="exportMenu"><span data-i18n="exportBtn">导出</span> <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
       <button id="importButton" class="hud-pill" data-i18n="importVolume">导入图谱</button>
       <a id="editionSwitch" class="hud-quiet edition-switch" href="./animal/" hidden>动物脑</a>
-      <button id="feedbackButton" class="hud-quiet" type="button" data-i18n-title="feedbackTitle" title="意见反馈"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.5v-2.5H4.5A1.5 1.5 0 0 1 3 13V6a1.5 1.5 0 0 1 1.5-1.5Z"/></svg><span data-i18n="feedbackBtn">反馈</span></button>
-      <button id="helpButton" class="hud-quiet" data-i18n="helpBtn">帮助</button>
-      <button id="mobileMoreButton" class="hud-icon-btn mobile-more-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="mobileMoreMenu" data-i18n-aria="moreActions" aria-label="更多操作"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg></button>
+      <button id="supportButton" class="hud-quiet hud-support" type="button" popovertarget="supportMenu" data-i18n-title="supportTitle" title="鼓励一下"><svg class="support-star-svg" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 3.2 2.1 4.2 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7Z"/></svg><span data-i18n="supportBtn">鼓励一下</span></button>
+      <button id="mobileMoreButton" class="hud-icon-btn mobile-more-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="mobileMoreMenu" data-i18n-title="moreActions" title="更多操作" data-i18n-aria="moreActions" aria-label="更多操作"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg></button>
     </div>
   </header>
 
@@ -212,18 +211,6 @@ body>:not(#templateNotice){display:none!important}
     <p data-i18n="networkLegendNote">颜色越深代表重叠占比越高</p>
   </section>
 
-  <!-- Bottom-Left Visit Counter & Cute Star Widget -->
-  <div class="bottom-left-badges">
-    <div id="visitBadge" class="visit-badge" role="status" aria-live="polite" hidden><svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 10s3-5.2 7.8-5.2S17.8 10 17.8 10s-3 5.2-7.8 5.2S2.2 10 2.2 10Z"/><circle cx="10" cy="10" r="2.3"/></svg><span id="visitCountText"></span></div>
-    <div class="star-badge-wrap">
-      <div id="starBlessingBubble" class="star-blessing-bubble" role="status" aria-live="polite" hidden></div>
-      <button id="starBadge" class="star-badge" type="button" aria-pressed="false" hidden>
-        <span id="starBadgeIcon" class="star-badge-icon" aria-hidden="true"></span>
-        <span class="star-badge-label" data-i18n="starLabel">Star</span>
-        <span id="starCountText" class="star-count-text" hidden></span>
-      </button>
-    </div>
-  </div>
 
   <!-- Bottom-Center Floating 4-Lens Spatial Dock -->
   <div class="spatial-dock-stack">
@@ -534,6 +521,7 @@ body>:not(#templateNotice){display:none!important}
   </div>
 </div>
 
+<div id="supportMenu" popover="auto" class="popover support-popover" aria-labelledby="supportMenuTitle"></div>
 <dialog id="regionDialog"><form method="dialog"><div class="dialog-head"><h2 data-i18n="regionDialogTitle">脑区详情</h2><button aria-label="关闭脑区详情" class="quiet" data-i18n="close">关闭</button></div></form><p id="detailName" class="detail-name">—</p><p id="selectionHint" class="muted">—</p><details><summary data-i18n="otherNames">其他名称</summary><p id="detailAliases">—</p></details><dl class="stats"><div><dt id="idCaption" data-i18n="idVolume">标签 ID</dt><dd id="detailId">—</dd></div><div><dt id="countCaption" data-i18n="countVolume">体素数</dt><dd id="voxelCount">—</dd></div><div><dt id="sizeCaption" data-i18n="sizeVolume">体积 mm³</dt><dd id="regionVolume">—</dd></div><div><dt id="coordinateCaption" data-i18n="coordVolume">定位坐标 mm</dt><dd id="worldCoord">—</dd></div></dl><p class="control-note" id="statsFootnote">体积根据原始标签体素计算，平滑与简化只影响三维模型的外观。</p><div id="regionAnalysis"></div></dialog>
 <dialog id="infoDialog">
   <form method="dialog">
@@ -697,6 +685,7 @@ body>:not(#templateNotice){display:none!important}
   <span> · </span>
   <a href="https://www.brainfacts.org/3d-brain" target="_blank" rel="noreferrer">BrainFacts</a>
 </dialog>
+<dialog id="shareCardDialog" class="share-card-dialog" aria-labelledby="shareCardTitle"></dialog>
 <dialog id="feedbackDialog" aria-labelledby="feedbackDialogTitle"><form method="dialog"><div class="dialog-head"><h2 id="feedbackDialogTitle" data-i18n="feedbackTitle">意见反馈</h2><button class="quiet" aria-label="关闭意见反馈" data-i18n="close">关闭</button></div></form><p class="muted" data-i18n="feedbackIntro">欢迎提交功能建议、使用问题、新增图谱需求或脑区译名勘误，填写后直接点击「提交反馈」即可。</p><form id="feedbackForm" class="feedback-form"><input id="feedbackWebsite" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" hidden><div class="feedback-field"><span class="feedback-label" data-i18n="feedbackCatLabel">反馈类型</span><div id="feedbackCategories" class="feedback-cats" role="group" aria-label="反馈类型"></div></div><label class="feedback-field" for="feedbackTitle"><span class="feedback-label" data-i18n="feedbackTitleLabel">标题</span><input id="feedbackTitle" type="text" maxlength="140" data-i18n-placeholder="feedbackTitlePh" placeholder="简要概括你的建议或遇到的问题" autocomplete="off"></label><label class="feedback-field" for="feedbackDescription"><span class="feedback-label" data-i18n="feedbackDescLabel">详细说明</span><textarea id="feedbackDescription" rows="5" maxlength="4000" data-i18n-placeholder="feedbackDescPh" placeholder="请描述具体场景、期望效果，或指明涉及的图谱与脑区名称…"></textarea></label><label class="feedback-field" for="feedbackContact"><span class="feedback-label" data-i18n="feedbackContactLabel">联系方式（可选）</span><input id="feedbackContact" type="text" maxlength="120" data-i18n-placeholder="feedbackContactPh" placeholder="邮箱或称呼，便于后续回复跟进" autocomplete="off"></label><div class="feedback-context-box"><label class="feedback-context-toggle"><input id="feedbackIncludeContext" type="checkbox" checked><span data-i18n="feedbackIncludeCtx">自动附带当前图谱、脑区与视口环境信息（不含本地上传文件）</span></label><p id="feedbackContextPreview" class="feedback-context-preview"></p></div><p id="feedbackError" class="error" hidden></p><div class="feedback-actions"><button type="submit" id="submitFeedbackButton" class="primary" data-i18n="feedbackSubmit">提交反馈</button><button type="button" id="copyFeedbackButton" data-i18n="feedbackCopy">复制反馈内容</button></div></form></dialog>
 <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div><div id="fileDropOverlay" class="file-drop-overlay" aria-hidden="true" hidden><div class="file-drop-card"><strong data-i18n="dropTitle">松手即可在本地打开图谱</strong><span data-i18n="dropSubtitle">支持 .nii / .nii.gz（可同时拖入 .csv 名称表）、.brainatlas.zip、.label.gii / .dlabel.nii · 零文件上传</span></div></div><div id="toast" role="status" hidden></div><input type="file" id="labelOnlyFile" accept=".csv,.tsv,.txt" hidden>
 <dialog id="nativeImportDialog"><form method="dialog"><div class="dialog-head"><h2 data-i18n="nativeImportTitle">载入表面标签</h2><button class="quiet" aria-label="关闭表面标签导入" data-i18n="close">关闭</button></div></form>

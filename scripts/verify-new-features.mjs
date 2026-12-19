@@ -86,23 +86,9 @@ try {
 
   const downloadEvents = await interceptDownloads(page);
   let visitPostCount = 0;
-  let starCount = 12;
-  let starPostCount = 0;
-  let lastStarClientId = '';
   await page.route('**/api/visits', async route => {
     if (route.request().method() === 'POST') visitPostCount++;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
-  });
-  await page.route('**/api/stars', async route => {
-    if (route.request().method() === 'POST') {
-      starPostCount++;
-      const payload = JSON.parse(route.request().postData() || '{}');
-      lastStarClientId = payload.clientId || '';
-      starCount += 1;
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: starCount, incremented: true, alreadyStarred: false }) });
-    } else {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: starCount, incremented: false, alreadyStarred: false }) });
-    }
   });
   // Simulate a browser without a native install prompt for the manual guide check.
   await page.addInitScript(() => {
@@ -113,12 +99,11 @@ try {
   });
   await page.goto(`${url}?lang=zh`);
   await page.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
-  await page.waitForSelector('#starBadge:not([hidden])', { timeout: 10000 });
-  await page.waitForTimeout(100);
-  assert.equal(await page.locator('#visitBadge').isVisible(), false);
-  assert.equal(await page.locator('#visitCountText').textContent(), '');
-  assert.ok(visitPostCount >= 1, 'Expected silent background visit POST');
-  console.log('Visit counter badge hidden & background POST verified:', { visitPostCount });
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('#starBadge').count(), 0, 'Bottom-left #starBadge should be removed');
+  assert.equal(await page.locator('#visitBadge').count(), 0, 'Bottom-left #visitBadge should be removed');
+  assert.equal(visitPostCount, 0, 'Expected localhost/webdriver self-exclusion to skip /api/visits POST');
+  console.log('Bottom-left badges removed & localhost/webdriver visit self-exclusion verified:', { visitPostCount });
 
   // 0. Verify decluttered topbar (切片 & 拆解 moved to Display Settings, 说明 merged into Help, EN switch added)
   assert.equal(await page.locator('#moreInfo').count(), 0, '#moreInfo should be removed from topbar');
@@ -163,40 +148,38 @@ try {
   await page.keyboard.press('Escape');
   console.log('Desktop download menu, install guide and Zotero XPI verified.');
 
-  // Verify Help dialog is concise (4 items) and links cleanly to Atlas Info
+  // Verify Help dialog via desktop More (⋯) menu is concise (4 items) and links cleanly to Atlas Info
+  await page.locator('#mobileMoreButton').click();
   await page.locator('#helpButton').click();
   assert.equal(await page.locator('#helpDialog').evaluate(d => d.open), true);
   assert.equal(await page.locator('#helpDialog .help-list li').count(), 4);
   await page.locator('#infoButton').click();
   assert.equal(await page.locator('#infoDialog').evaluate(d => d.open), true);
   await page.locator('#infoDialog button[class="quiet"]').click();
-  console.log('Decluttered topbar and merged Help dialog verified.');
+  console.log('Decluttered topbar, More (⋯) menu, and merged Help dialog verified.');
 
-  // 0b. Verify Cute Smiling Jelly Star widget + blessing + repeat count POST (public count hidden)
-  assert.equal(await page.locator('#starCountText').isVisible(), false);
-  assert.equal(await page.locator('#starCountText').textContent(), '');
-  assert.equal(await page.locator('#starBadge').getAttribute('aria-pressed'), 'false');
-  await page.locator('#starBadge').click();
-  await page.waitForTimeout(160);
-  assert.equal(await page.locator('#starBadge').getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.locator('#starCountText').isVisible(), false);
-  assert.equal(await page.locator('#starCountText').textContent(), '');
-  assert.equal(starPostCount, 1);
-  assert.ok(lastStarClientId.length >= 8);
-  assert.equal(await page.locator('#starBlessingBubble').isVisible(), true);
+  // 0b. Verify Top-Right Support popover (#supportButton -> #supportMenu -> #shareCardDialog)
+  const supportBtn = page.locator('#supportButton');
+  assert.equal(await supportBtn.isVisible(), true);
+  assert.equal((await supportBtn.textContent()).trim(), '鼓励一下');
+  await supportBtn.click();
+  await page.waitForSelector('#supportMenu:popover-open', { timeout: 5000 });
   assert.equal(
-    await page.locator('#starBlessingBubble').textContent(),
-    '收到你的小星星 ✨ 愿你读懂每一处脑区，也和自己的大脑成为一辈子的好朋友！'
+    await page.locator('#supportGithubLink').getAttribute('href'),
+    'https://github.com/sonia1maslova/3D-brain'
   );
-  if (shotDir) await page.screenshot({ path: resolve(shotDir, '0-star-blessing-zh.png') });
-  // Second click replays animation/echo AND also counts repeat click privately
-  await page.locator('#starBadge').click();
-  await page.waitForTimeout(120);
-  assert.equal(starPostCount, 2);
-  assert.equal(await page.locator('#starCountText').isVisible(), false);
-  assert.equal(await page.locator('#starCountText').textContent(), '');
-  assert.equal(await page.locator('#starBlessingBubble').textContent(), '小星星已经收好啦，大脑也在向你挥手 ✨');
-  console.log('Cute star badge, hidden public count, blessing bubble, and repeat POST verified.');
+  await page.locator('#supportShareAction').click();
+  assert.equal(await page.locator('#shareCardDialog').evaluate(d => d.open), true);
+  await page.waitForSelector('#shareCardPreviewImg:not([hidden])', { timeout: 10000 });
+  const cardDims = await page.locator('#shareCardPreviewImg').evaluate(img => ({
+    w: img.naturalWidth,
+    h: img.naturalHeight,
+  }));
+  assert.deepEqual(cardDims, { w: 1200, h: 900 });
+  if (shotDir) await page.screenshot({ path: resolve(shotDir, '0-support-share-zh.png') });
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#shareCardDialog').evaluate(d => d.open), false);
+  console.log('Top-right Support popover and G2-B Share Card dialog verified.');
 
   // 0c. Verify Bilingual UI switch (ZH -> EN -> ZH)
   await page.locator('#uiLangToggle').click();
@@ -204,19 +187,14 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
   assert.equal(await page.locator('#uiLangToggle').textContent(), '中文');
   assert.equal(await page.locator('#settingsButton span').textContent(), 'Display');
-  assert.equal(await page.locator('#helpButton').textContent(), 'Help');
   assert.equal(await downloadsButton.isVisible(), true);
   assert.equal((await downloadsButton.textContent()).trim(), 'Download');
+  assert.equal((await supportBtn.textContent()).trim(), 'Support');
   assert.equal(await page.locator('#lensRegion span').textContent(), 'Regions');
-  assert.equal(await page.locator('#visitBadge').isVisible(), false);
-  await page.locator('#starBadge').click();
-  await page.waitForTimeout(100);
-  assert.equal(await page.locator('#starBlessingBubble').textContent(), 'Star saved — your brain is waving back at you ✨');
   if (shotDir) await page.screenshot({ path: resolve(shotDir, '0b-bilingual-en.png') });
   await page.locator('#uiLangToggle').click();
   await page.waitForTimeout(120);
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-CN');
-  assert.equal(await page.locator('#visitBadge').isVisible(), false);
   console.log('Full bilingual UI switch (ZH <-> EN) verified.');
 
   // 1. Check all 10 built-in atlases are present in #atlasChoice under 2 optgroups,
@@ -429,6 +407,7 @@ try {
     capturedFeedbackBody = JSON.parse(route.request().postData() || '{}');
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 'FB-TEST' }) });
   });
+  await page.locator('#mobileMoreButton').click();
   await page.locator('#feedbackButton').click();
   assert.equal(await page.locator('#feedbackDialog').evaluate(d => d.open), true);
   const dialogText = await page.locator('#feedbackDialog').textContent();
@@ -500,7 +479,7 @@ try {
   assert.equal(await page.locator('#nomenclatureNotice').isVisible(),true);
   console.log('VWFA placed NeuroQuery reference pin at [-46,-54,-20].');
 
-  // 6. Verify ?lang=en opens directly in English UI with English first-star blessing
+  // 6. Verify ?lang=en opens directly in English UI with English Support button
   const enPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   enPage.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   enPage.on('pageerror', e => errors.push(e.message));
@@ -508,20 +487,12 @@ try {
   await enPage.route('**/api/visits', async route => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, total: 256, today: 18 }) });
   });
-  await enPage.route('**/api/stars', async route => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, count: route.request().method() === 'POST' ? 14 : 13, incremented: route.request().method() === 'POST' }) });
-  });
   await enPage.goto(`${url}?lang=en`);
   await enPage.waitForFunction(() => document.body.dataset.ready === 'true', {}, { timeout: 60000 });
   assert.equal(await enPage.evaluate(() => document.documentElement.lang), 'en');
   assert.equal(await enPage.locator('#settingsButton span').textContent(), 'Display');
-  assert.equal(await enPage.locator('#visitBadge').isVisible(), false);
-  await enPage.locator('#starBadge').click();
-  await enPage.waitForTimeout(120);
-  assert.equal(
-    await enPage.locator('#starBlessingBubble').textContent(),
-    'Got your star ✨ May you understand every brain region and be lifelong friends with your brain!'
-  );
+  assert.equal((await enPage.locator('#supportButton').textContent()).trim(), 'Support');
+  assert.equal(await enPage.locator('#starBadge').count(), 0);
   for(const width of [320,820,390]){
     await enPage.setViewportSize({width,height:844});
     for(const id of ['mobileList','atlasPickerBtn','globalSearchButton','settingsButton']){
@@ -660,9 +631,9 @@ try {
     return st && document.body.dataset.ready === 'true' && st.embedded === true && st.coordinate;
   }, {}, { timeout: 60000 });
   assert.equal(await embedPage.evaluate(() => document.documentElement.dataset.embed), 'true');
-  assert.equal(await embedPage.locator('#feedbackButton').isVisible(), false);
+  assert.equal(await embedPage.locator('#mobileMoreButton').isVisible(), false);
+  assert.equal(await embedPage.locator('#supportButton').isVisible(), false);
   assert.equal(await embedPage.locator('#downloadsButton').isVisible(), false);
-  assert.equal(await embedPage.locator('#helpButton').isVisible(), false);
   await embedPage.locator('#globalSearchButton').click();
   await embedPage.keyboard.press('Escape');
   assert.equal(await embedPage.evaluate(()=>window.brainDebug.state.searchFocusReveal),true);

@@ -171,6 +171,7 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
   await copyReadableTree('public/icons','docs/icons');
   await cp('public/manifest.webmanifest','docs/manifest.webmanifest');
   await cp('public/opensearch.xml','docs/opensearch.xml');
+  await cp('public/share-hero-g2b.webp','docs/share-hero-g2b.webp');
   const swSource=(await readFile('public/sw.js','utf8'))
     .replaceAll('__CACHE_VERSION__',`${cssHash}-${jsHash}`)
     .replaceAll('__CSS_FILE__',cssFile)
@@ -429,6 +430,7 @@ await cp('public/surface','dist/surface',{recursive:true});
 await copyReadableTree('public/icons','dist/icons');
 await cp('public/manifest.webmanifest', 'dist/manifest.webmanifest');
 await cp('public/opensearch.xml', 'dist/opensearch.xml');
+await cp('public/share-hero-g2b.webp', 'dist/share-hero-g2b.webp');
 await cp('public/analysis','dist/analysis',{recursive:true});
 await cp('public/nomenclature','dist/nomenclature',{recursive:true});
 async function copyReadableTree(src, dst) {

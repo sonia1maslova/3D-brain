@@ -44,7 +44,7 @@ import { createTactileSettingsController } from './tactile-settings.js';
 import { createAtlasPickerController } from './atlas-picker.js';
 import { initFeedbackDialog } from './feedback.js';
 import { beijingDayKey, initVisitCounter } from './visit-counter.js';
-import { initStarBadge } from './star-badge.js';
+import { initSupportShare } from './support-share.js';
 import { chooseInitialAtlasId, persistLastAtlasId, buildShareUrl } from './deep-link.js';
 import { initPwa } from './pwa.js';
 import { initEmbedBridge, isEmbedMode, parseStartupCommand, parseEmbedTheme } from './embed-bridge.js';
@@ -319,7 +319,7 @@ function toast(message){$('toast').textContent=message;$('toast').hidden=false;c
 function errorAt(id,error){$(id).hidden=false;$(id).textContent=error.message||String(error);}
 function download(data,name,type='text/plain'){const url=typeof data==='string'&&data.startsWith('data:')?data:URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();if(url.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function labelsCSV(){const quote=s=>'"'+String(s).replaceAll('"','""')+'"';return '\uFEFFid,name,color,name_zh,name_en,aliases'+(mode==='surface'?',source_label_id,hemisphere':'')+'\n'+activeRegions().map(r=>[r.id,quote(nameFor(r.id)),colorFor(r.id),quote(regionName(labels.get(r.id),r.id,'zh')),quote(regionName(labels.get(r.id),r.id,'en')),quote((labels.get(r.id)?.aliases||[]).join('|')),...(mode==='surface'?[r.sourceLabelId,r.hemisphere]:[])].join(',')).join('\n');}
-let scene,analysisUI,customAnalysis,functionExplorer,feedbackDialog,visitCounter,starBadge;
+let scene,analysisUI,customAnalysis,functionExplorer,feedbackDialog,visitCounter,supportShare;
 function clearSelectionAndFocus(){
   hoveredPreviewId=null;
   multiSelectMode=false;
@@ -2233,6 +2233,7 @@ const anchoredPopovers = [
   ['displaySettings', 'settingsButton', false],
   ['exportMenu', 'exportButton', false],
   ['downloadsMenu', 'downloadsButton', false],
+  ['supportMenu', 'supportButton', false],
   ['networkFilterPopover', 'networkFilterBtn', true],
 ];
 
@@ -2248,17 +2249,29 @@ function renderMobileMoreMenu(){
   const menu=$('mobileMoreMenu');
   if(!menu)return;
   const s=t();
+  const isCompactDesktop=innerWidth>760;
+  menu.classList.toggle('is-compact-desktop',isCompactDesktop);
   const frag=document.createDocumentFragment();
   const addDivider=()=>{const d=document.createElement('div');d.className='mobile-more-divider';d.setAttribute('role','separator');frag.append(d);};
-  const addAction=({id,label,meta,accent,href,onClick})=>{
+  const addAction=({id,label,meta,iconSvg,accent,href,onClick})=>{
     const el=document.createElement(href?'a':'button');
     if(!href)el.type='button';
     else el.href=href;
     if(id)el.id=id;
     el.className=accent?'mobile-more-item is-accent':'mobile-more-item';
     el.setAttribute('role','menuitem');
+    const main=document.createElement('span');
+    main.className='mobile-more-item-main';
+    if(iconSvg){
+      const iconWrap=document.createElement('span');
+      iconWrap.className='mobile-more-item-icon';
+      iconWrap.setAttribute('aria-hidden','true');
+      iconWrap.innerHTML=iconSvg;
+      main.append(iconWrap);
+    }
     const lbl=document.createElement('span');lbl.textContent=label;
-    el.append(lbl);
+    main.append(lbl);
+    el.append(main);
     if(meta){
       const m=document.createElement('span');m.className='mobile-more-meta';m.textContent=meta;
       el.append(m);
@@ -2268,6 +2281,18 @@ function renderMobileMoreMenu(){
     }
     frag.append(el);
   };
+
+  const feedbackIcon='<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 2.5v-2.5H4.5A1.5 1.5 0 0 1 3 13V6a1.5 1.5 0 0 1 1.5-1.5Z"/></svg>';
+  const helpIcon='<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.2"/><path d="M8.1 7.9a2 2 0 1 1 3.2 1.6c-.7.5-1.3 1-1.3 1.9"/><circle cx="10" cy="14.1" r="0.7" fill="currentColor" stroke="none"/></svg>';
+
+  if(isCompactDesktop){
+    if(!embedBridge?.embedded){
+      addAction({id:'feedbackButton',label:s.feedbackTitle,iconSvg:feedbackIcon,onClick:openFeedback});
+      addAction({id:'helpButton',label:s.helpTitle,iconSvg:helpIcon,onClick:()=>openDialog('helpDialog')});
+    }
+    menu.replaceChildren(frag);
+    return;
+  }
 
   if(!embedBridge?.embedded&&location.protocol!=='file:'&&activeAtlasCatalog.length){
     addAction({
@@ -2290,9 +2315,9 @@ function renderMobileMoreMenu(){
   }
   addDivider();
   if(!embedBridge?.embedded){
-    addAction({id:'mobileMoreFeedback',label:s.feedbackBtn,onClick:()=>$('feedbackButton')?.click()});
-    addAction({id:'mobileMoreHelp',label:s.helpBtn,onClick:()=>$('helpButton')?.click()});
-    addAction({id:'mobileMoreStar',label:s.moreStarLabel,meta:starBadge?.state?.starred?'★':'☆',onClick:()=>$('starBadge')?.click()});
+    addAction({id:'mobileMoreFeedback',label:s.feedbackTitle,iconSvg:feedbackIcon,onClick:openFeedback});
+    addAction({id:'mobileMoreHelp',label:s.helpTitle,iconSvg:helpIcon,onClick:()=>openDialog('helpDialog')});
+    addAction({id:'mobileMoreSupport',label:s.moreSupportLabel,meta:'▾',onClick:()=>{const p=$('supportMenu');if(p&&!p.matches(':popover-open'))p.showPopover();}});
   }
   menu.replaceChildren(frag);
 }
@@ -2523,7 +2548,8 @@ function applyUiLanguage(next,{persist=true}={}){
   feedbackDialog?.setLanguage();
   subscribePrompt.refresh();
   visitCounter?.setLanguage();
-  starBadge?.setLanguage();
+  supportShare?.setLanguage();
+  if(mobileMoreOpen)renderMobileMoreMenu();
   pwa?.setLanguage();
   syncZoteroDownloadUi();
   syncShareLinkButton();
@@ -2552,7 +2578,7 @@ const openFeedback=()=>{clearHoverPreview();hidePopovers();setSidebar(false);for
 if($('feedbackButton'))$('feedbackButton').onclick=openFeedback;
 if($('helpFeedbackButton'))$('helpFeedbackButton').onclick=openFeedback;
 visitCounter=initVisitCounter({document,window,getLanguage:()=>uiLanguage});
-starBadge=initStarBadge({document,window,getLanguage:()=>uiLanguage,onChime:()=>sound.playStarChime()});
+supportShare=initSupportShare({document,window,getLanguage:()=>uiLanguage,isAnimalEdition,getLiveScreenshot:()=>scene?.screenshot?.()||'',onOpenDialog:openDialog,onToast:toast,onChime:()=>sound.playStarChime()});
 if($('copyShareLink'))$('copyShareLink').onclick=copyCurrentShareLink;
 async function openLocalFiles(rawFiles){
   const files=[...(rawFiles||[])].filter(Boolean);
@@ -2735,7 +2761,7 @@ pwa = initPwa({
   onCloseMenu: hidePopovers,
   swUrl: isEmbeddedView ? '' : (isAnimalEdition ? '../sw.js' : './sw.js'),
 });
-$('importButton').onclick=()=>openDialog(mode==='surface'?'nativeImportDialog':'importDialog');$('helpButton').onclick=()=>openDialog('helpDialog');$('infoButton').onclick=()=>openDialog('infoDialog');if($('moreInfo'))$('moreInfo').onclick=()=>openDialog('infoDialog');$('regionDetails').onclick=()=>openDialog('regionDialog');$('labelsButton').onclick=()=>{setSidebar(false);$('labelOnlyFile').click();};$('mobileList').onclick=()=>{if($('sidebar').classList.contains('open'))setSidebar(false);else{setPickerMode('search');setSidebar(true);}};$('closeList').onclick=$('sidebarBackdrop').onclick=()=>setSidebar(false);
+$('importButton').onclick=()=>openDialog(mode==='surface'?'nativeImportDialog':'importDialog');if($('helpButton'))$('helpButton').onclick=()=>openDialog('helpDialog');$('infoButton').onclick=()=>openDialog('infoDialog');if($('moreInfo'))$('moreInfo').onclick=()=>openDialog('infoDialog');$('regionDetails').onclick=()=>openDialog('regionDialog');$('labelsButton').onclick=()=>{setSidebar(false);$('labelOnlyFile').click();};$('mobileList').onclick=()=>{if($('sidebar').classList.contains('open'))setSidebar(false);else{setPickerMode('search');setSidebar(true);}};$('closeList').onclick=$('sidebarBackdrop').onclick=()=>setSidebar(false);
 $('searchMode').onclick=()=>{setPickerMode('search');$('search').focus();};$('positionMode').onclick=openPositionCandidates;$('relatedRegions').onclick=openPositionCandidates;$('matchingInfo').onclick=()=>openDialog('matchingDialog');
 $('functionMode').onclick=$('changeFunction').onclick=openFunctionPicker;
 $('functionSearch').oninput=renderList;
@@ -3050,7 +3076,7 @@ window.brainAtlasDebug=()=>({
   pending:Boolean(volume?.atlasPending),
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
-window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),contextActive:Boolean(scene?.isGlassContextRevealActive?.()),opacity:glassBrainOpacity,style:glassBrainStyle},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},stars:{...starBadge.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,sliceUnderlay:{loaded:Boolean(t1wUnderlayVolume),mode:sliceUnderlayMode,active:Boolean(slices?._useUnderlay?.())},pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
+window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),contextActive:Boolean(scene?.isGlassContextRevealActive?.()),opacity:glassBrainOpacity,style:glassBrainStyle},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},support:{...supportShare.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,sliceUnderlay:{loaded:Boolean(t1wUnderlayVolume),mode:sliceUnderlayMode,active:Boolean(slices?._useUnderlay?.())},pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
 let initialBootPromise = Promise.resolve();
 let liveQueue = null;
 let liveCommandSeq = 0;
