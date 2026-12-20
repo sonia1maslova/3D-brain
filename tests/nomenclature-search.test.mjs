@@ -43,9 +43,14 @@ test('bilingual functional names carry the provenance of the selected reference'
     assert.ok(c.en && c.zh, query);
     assert.equal(c.bestMni.length, 3);
     assert.ok(c.bestMni.every(Number.isFinite));
-    assert.equal(c.mniSource, c.atlasMatches.length ? 'atlas-match' : 'neuroquery');
+    assert.ok(
+      c.atlasMatches.length
+        ? c.mniSource === 'atlas-match'
+        : c.mniSource === 'curated' || c.mniSource === 'neuroquery',
+      `${query}: unexpected mniSource ${c.mniSource}`,
+    );
   }
-  assert.deepEqual(resolveBestAutoLocate(search('VWFA')).mni, [-46,-54,-20]);
+  assert.deepEqual(resolveBestAutoLocate(search('VWFA')).mni, [-44, -58, -14]);
 });
 
 test('short codes match full tokens and BA variants resolve within the active atlas', () => {

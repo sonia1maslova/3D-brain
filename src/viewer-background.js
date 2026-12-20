@@ -58,5 +58,12 @@ export function initViewerBackground({ document, scene, storage, initialTheme = 
     state = backgroundPreference({ preset });
     apply(persist);
   }
-  return { get state() { return { ...state }; }, setPreset };
+  function setColor(hex, { persist = false } = {}) {
+    const color = normalizeBackgroundColor(hex);
+    if (!color) return;
+    const matchedPreset = Object.entries(BACKGROUND_PRESETS).find(([, value]) => value === color)?.[0];
+    state = matchedPreset ? { preset: matchedPreset, color } : { preset: 'custom', color };
+    apply(persist);
+  }
+  return { get state() { return { ...state }; }, setPreset, setColor };
 }

@@ -193,7 +193,13 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
   await cp('public/' + t1wUnderlayPath, 'docs/' + t1wUnderlayPath);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
   await mkdir('docs/analysis', { recursive: true });
-  for (const analysisFile of ['network-overlap.json', 'precompute-manifest.json', 'NCT-LICENSE.txt', 'NCT-SOURCES.txt']) {
+  for (const analysisFile of [
+    'network-overlap.json',
+    'gm-wm-connectivity.json',
+    'precompute-manifest.json',
+    'NCT-LICENSE.txt',
+    'NCT-SOURCES.txt',
+  ]) {
     await cp(`public/analysis/${analysisFile}`, `docs/analysis/${analysisFile}`);
   }
   for (const humanAtlasId of ['anatomical-mni152','aal3','brainnetome246','glasser360','brodmann','schaefer200','desikan-killiany','destrieux2009','hcp1065-tracts']) {

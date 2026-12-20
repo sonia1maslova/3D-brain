@@ -107,6 +107,14 @@ export function createFunctionExplorer({ document, getRegions, modelFor, getLang
       }
     },
     clear() { active = null; apply(false); },
+    selectConceptById(conceptId, { reveal = false } = {}) {
+      if (!conceptId) return false;
+      const found = index.concepts.find((concept) => concept.id === conceptId);
+      if (!found) return false;
+      active = found;
+      apply(reveal);
+      return true;
+    },
     get active() { return active; },
     get state() {
       return { conceptId: active?.id || null, zMax: index.zMax,

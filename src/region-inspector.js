@@ -10,19 +10,56 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
   const profile = byId('profileSelection');
   const actionsFooter = byId('profileActionsFooter');
   const empty = byId('profileEmpty');
-  const tabs = [byId('slicesTab'), byId('functionResultsTab')];
-  const panels = [byId('slicesPanel'), byId('functionResultsPanel')];
+  const tabsHost = byId('inspectorTabs');
+  let coordTab = byId('coordTableTab');
+  let coordPanel = byId('coordTablePanel');
+  if (!coordTab && tabsHost && typeof document.createElement === 'function') {
+    coordTab = document.createElement('button');
+    coordTab.id = 'coordTableTab';
+    coordTab.type = 'button';
+    coordTab.setAttribute('role', 'tab');
+    coordTab.setAttribute('aria-controls', 'coordTablePanel');
+    coordTab.setAttribute('aria-selected', 'false');
+    coordTab.tabIndex = -1;
+    coordTab.hidden = true;
+    coordTab.textContent = '坐标表';
+    tabsHost.append(coordTab);
+  }
+  if (!coordPanel && inspector && typeof document.createElement === 'function') {
+    coordPanel = document.createElement('section');
+    coordPanel.id = 'coordTablePanel';
+    coordPanel.className = 'inspector-pane coord-table-panel';
+    coordPanel.setAttribute('role', 'tabpanel');
+    coordPanel.setAttribute('aria-labelledby', 'coordTableTab');
+    coordPanel.tabIndex = 0;
+    coordPanel.hidden = true;
+    inspector.append(coordPanel);
+  }
+  const tabs = [byId('slicesTab'), byId('functionResultsTab'), coordTab].filter(Boolean);
+  const panels = [byId('slicesPanel'), byId('functionResultsPanel'), coordPanel].filter(Boolean);
   const open = byId('openInspector'), close = byId('closeInspector');
   const openSetting = byId('slicesPanelSetting');
   const isCheckbox = open?.tagName === 'INPUT' && open?.type === 'checkbox';
 
   // Spatial-canvas first: right slices drawer starts closed so the brain breathes full-bleed.
-  let selected = null, hoverPreview = null, mode = 'volume', tab = 0, panelOpen = false, panelOpenBeforeFunction = false;
-  let cardOpen = false, expanded = false;
-  let hasCoordinate = false, hasResults = false;
+  let selected = null;
+  let hoverPreview = null;
+  let mode = 'volume';
+  let tab = 0;
+  let panelOpen = false;
+  let panelOpenBeforeFunction = false;
+  let panelOpenBeforeCoordTable = false;
+  let cardOpen = false;
+  let expanded = false;
+  let hasCoordinate = false;
+  let hasResults = false;
+  let hasCoordTable = false;
 
-  const available = index => (index === 0 && mode === 'volume') || (index === 1 && hasResults);
-  const hasAnyPanel = () => available(0) || available(1);
+  const available = (index) =>
+    (index === 0 && mode === 'volume') ||
+    (index === 1 && hasResults) ||
+    (index === 2 && hasCoordTable && Boolean(coordTab && coordPanel));
+  const hasAnyPanel = () => available(0) || available(1) || available(2);
   const hasPinnedContent = () => selected !== null || hasCoordinate;
   const isPreviewOnly = () => !hasPinnedContent() && hoverPreview !== null;
   const hasCardContent = () => hasPinnedContent() || hoverPreview !== null;
@@ -43,13 +80,20 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
         open.setAttribute('aria-expanded', String(showPanel));
         open.setAttribute('aria-pressed', String(showPanel));
         open.classList.toggle('active', showPanel);
-        open.textContent = en
-          ? (hasResults && mode === 'surface' ? 'Results' : hasResults ? 'Slices · Results' : 'Slices')
-          : (hasResults && mode === 'surface' ? '结果' : hasResults ? '切片 · 结果' : '切片');
+        const labelParts = [];
+        if (mode === 'volume') labelParts.push(en ? 'Slices' : '切片');
+        if (hasResults) labelParts.push(en ? 'Results' : '结果');
+        if (hasCoordTable) labelParts.push(en ? 'Table (Beta)' : '坐标表（测试）');
+        open.textContent = labelParts.join(' · ') || (en ? 'Slices' : '切片');
       }
     }
 
-    if (!available(tab)) tab = available(1) ? 1 : 0;
+    if (coordTab) {
+      coordTab.textContent = en ? 'Coord Table (Beta)' : '坐标表（测试）';
+    }
+    if (!available(tab)) {
+      tab = available(2) ? 2 : available(1) ? 1 : 0;
+    }
     tabs.forEach((button, index) => {
       const active = tab === index && available(index);
       button.hidden = !available(index);
@@ -254,8 +298,23 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
         panelOpen = true;
         tab = 1;
       } else if (!hasResults) {
-        tab = 0;
-        panelOpen = mode === 'volume' ? panelOpenBeforeFunction : false;
+        tab = hasCoordTable ? 2 : 0;
+        panelOpen = hasCoordTable || (mode === 'volume' ? panelOpenBeforeFunction : false);
+      }
+      render();
+    },
+    setCoordTableResults(active, { reveal = false } = {}) {
+      const next = Boolean(active);
+      if (next && !hasCoordTable) {
+        panelOpenBeforeCoordTable = panelOpen;
+      }
+      hasCoordTable = next;
+      if (hasCoordTable && reveal) {
+        panelOpen = true;
+        tab = 2;
+      } else if (!hasCoordTable) {
+        tab = hasResults ? 1 : 0;
+        panelOpen = hasResults || (mode === 'volume' ? panelOpenBeforeCoordTable : false);
       }
       render();
     },
@@ -274,9 +333,12 @@ export function createRegionInspector(document, { onDrawerToggle = () => {}, onC
     dismiss,
     get state() {
       const preview = isPreviewOnly();
+      const panelTab = tab === 2 && hasCoordTable
+        ? 'coordTable'
+        : (tab === 1 && hasResults ? 'function' : 'slices');
       return {
-        tab: (cardOpen && hasPinnedContent()) || preview ? 'profile' : tab === 1 && hasResults ? 'function' : 'slices',
-        panelTab: tab === 1 && hasResults ? 'function' : 'slices',
+        tab: (cardOpen && hasPinnedContent()) || preview ? 'profile' : panelTab,
+        panelTab,
         selected,
         hoverPreview: preview ? hoverPreview : null,
         previewing: preview,

@@ -15,7 +15,8 @@ import { locationCandidates } from './location-candidates.js';
 import { parseSurfaceLabelFile, parseGiftiSurface } from './surface-formats.js';
 import { createSurfaceDataset, decodeSurfaceTemplate } from './surface-data.js';
 import { createSurfaceAssetStore } from './surface-assets.js';
-import { createRegionAnalysisUI, getRegionAnalysis } from './region-analysis.js';
+import { createRegionAnalysisUI, getRegionAnalysis, coveredNetworks } from './region-analysis.js';
+import { getNetworkSchemeMeta } from './network-schemes.js';
 import { createRegionInspector } from './region-inspector.js';
 import { createFunctionExplorer } from './function-explorer.js';
 import { parseCoordinateQuery, lookupCoordinate } from './coordinate-search.js';
@@ -45,7 +46,16 @@ import { createAtlasPickerController } from './atlas-picker.js';
 import { initFeedbackDialog } from './feedback.js';
 import { beijingDayKey, initVisitCounter } from './visit-counter.js';
 import { initSupportShare } from './support-share.js';
-import { chooseInitialAtlasId, persistLastAtlasId, buildShareUrl } from './deep-link.js';
+import {
+  chooseInitialAtlasId,
+  persistLastAtlasId,
+  buildShareUrl,
+  buildShareUrlWithMeta,
+} from './deep-link.js';
+import { createGmWmLinkageUI } from './gm-wm-linkage.js';
+import { createCoordTableUI } from './coord-table-ui.js';
+import { mountExportMenuExtras } from './export-menu-v2.js';
+import { mountBetaLabMenu } from './beta-lab-menu.js';
 import { initPwa } from './pwa.js';
 import { initEmbedBridge, isEmbedMode, parseStartupCommand, parseEmbedTheme } from './embed-bridge.js';
 import { initSubscribePrompt } from './subscribe-prompt.js';
@@ -320,6 +330,16 @@ function errorAt(id,error){$(id).hidden=false;$(id).textContent=error.message||S
 function download(data,name,type='text/plain'){const url=typeof data==='string'&&data.startsWith('data:')?data:URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();if(url.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function labelsCSV(){const quote=s=>'"'+String(s).replaceAll('"','""')+'"';return '\uFEFFid,name,color,name_zh,name_en,aliases'+(mode==='surface'?',source_label_id,hemisphere':'')+'\n'+activeRegions().map(r=>[r.id,quote(nameFor(r.id)),colorFor(r.id),quote(regionName(labels.get(r.id),r.id,'zh')),quote(regionName(labels.get(r.id),r.id,'en')),quote((labels.get(r.id)?.aliases||[]).join('|')),...(mode==='surface'?[r.sourceLabelId,r.hemisphere]:[])].join(',')).join('\n');}
 let scene,analysisUI,customAnalysis,functionExplorer,feedbackDialog,visitCounter,supportShare;
+let coordTableUI = null;
+let gmWmUI = null;
+let exportMenuExtras = null;
+let betaLabMenu = null;
+let gmWmConnectivityData = null;
+let gmWmConnectivityPromise = null;
+let tractLabelsLite = null;
+let overlayTractRecord = null;
+let overlayTractPromise = null;
+let overlayTractRequestId = 0;
 function clearSelectionAndFocus(){
   hoveredPreviewId=null;
   multiSelectMode=false;
@@ -395,7 +415,7 @@ function syncLensUI(){
   if(probeSpan)probeSpan.textContent=compact?s.lensProbeShort:s.lensProbe;
   const funcSpan=$('lensFunction')?.querySelector('span');
   if(funcSpan)funcSpan.textContent=compact?s.lensFunctionShort:s.lensFunction;
-  const probeHintSpan=$('probeDockHint')?.querySelector('span:last-child');
+  const probeHintSpan=$('probeDockHint')?.querySelector('span[data-i18n]');
   if(probeHintSpan)probeHintSpan.textContent=wm?s.probeHintWhiteMatter:isAnimalEdition?s.probeHintAnimal:s.probeHint;
   for(const [lens,btnId] of Object.entries(LENS_BUTTONS)){
     const btn=$(btnId);if(!btn)continue;
@@ -404,6 +424,8 @@ function syncLensUI(){
   $('networkDockStrip').hidden=activeLens!=='network';
   $('probeDockHint').hidden=activeLens!=='probe'||Boolean(coordinateFocus);
   $('probeSwitchToRegion').hidden=!(activeLens==='probe'&&selected!==null);
+  coordTableUI?.refresh();
+  exportMenuExtras?.syncState();
 }
 function setLens(next,{silent=false,openPicker=true}={}){
   const requested=Object.hasOwn(LENS_BUTTONS,next)?next:'region';
@@ -650,6 +672,17 @@ try{
     onSelect: (id, point, opts) => {
       setSearchReveal(false);
       pickLocation(id, point, true, opts);
+    },
+    onSelectCoordinatePoint: (pointId, xyz) => {
+      coordTableUI?.setSelectedId(pointId);
+      scene?.setSelectedCoordinatePoint(pointId);
+      if (Array.isArray(xyz) && xyz.length === 3 && !isStreamlineVolume()) {
+        slices?.select?.(selected, xyz, selectedIds);
+      }
+      if (embedBridge?.embedMode !== 'mini') {
+        inspector.setCoordTableResults(true, { reveal: true });
+      }
+      sound.playLensSwitch();
     },
     onClearSelection: handleEmptyCanvasClick,
     isOverlayOpen: hasOpenOverlay,
@@ -1639,7 +1672,11 @@ function renderNameNotice() {
   if (!concept || !row) return;
   const source = row.atlasId
     ? t().centroid.replace('NAME', atlasBadge(row.atlasId))
-    : t().empirical;
+    : concept.mniSource === 'curated'
+      ? (uiLanguage === 'en'
+        ? `${concept.noteEn || t().curatedLandmark} (Beta)`
+        : `${concept.noteZh || t().curatedLandmark}（测试）`)
+      : t().empirical;
   const score = Number.isFinite(row.z) ? ' · Z = ' + row.z.toFixed(2) : '';
   box.append(nameElement('strong', bilingual(concept)), nameElement('small', source + score));
   const points = picker ? [] : refPoints(concept);
@@ -1741,7 +1778,15 @@ function renderGlobalMatches(fragment,result){
     item.append(nameElement('strong',bilingual(concept)),nameElement('small',s.synonym+' · '+concept.matchedText));
     if(concept.partOf.length)item.append(nameElement('small',s.partOf+' · '+concept.partOf.join(' / ')));
     const points=refPoints(concept,result.hemisphere);
-    const provenance=[concept.uberonId && s.ontology,points[0]?.atlasId && s.centroid.replace('NAME',atlasBadge(points[0].atlasId)),concept.mniSource==='neuroquery' && s.empirical].filter(Boolean);
+    const provenance = [
+      concept.uberonId && s.ontology,
+      points[0]?.atlasId && s.centroid.replace('NAME', atlasBadge(points[0].atlasId)),
+      concept.mniSource === 'curated' &&
+        (uiLanguage === 'en'
+          ? `${concept.noteEn || s.curatedLandmark} (Beta)`
+          : `${concept.noteZh || s.curatedLandmark}（测试）`),
+      concept.mniSource === 'neuroquery' && s.empirical,
+    ].filter(Boolean);
     item.append(nameElement('small',provenance.join(' · '),'atlas-badge'));
     for(const p of points){
       const button=actionButton((p.hemisphere==='left'?'L · ':p.hemisphere==='right'?'R · ':'')+s.refPoint+' ('+p.mni.join(', ')+')',pickCandidate(()=>globalCoordinateAction(()=>pinReference(concept,p))));
@@ -1850,6 +1895,10 @@ function selectRegion(id,point,reveal=false,{additive=false,ids=null,keepSelecti
   $('exportMesh').disabled=!r||!canExportSelection()||smoothingBusy;
   document.querySelectorAll('.region-row').forEach(b=>{const active=selectedIds.has(Number(b.dataset.id));b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
   syncMultiSelectUI();updateSelectedSwatch();syncLensUI();inspector.select(selected,{reveal});analysisUI.refresh();functionExplorer.renderResults();syncShareLinkButton();
+  if (r && !isAnimalEdition && !isWhiteMatterVolume()) {
+    loadGmWmConnectivity();
+  }
+  gmWmUI?.refresh();
   return point;
 }
 function updateLabels(){
@@ -1903,6 +1952,8 @@ function applyExplode(factor,{animate=false,playSound=false}={}){
   scene.setExplode(factor,{animate});
   const next=scene.explodeState.factor>0;
   syncExplodeUI();
+  gmWmUI?.refresh();
+  coordTableUI?.refresh();
   if(playSound&&prev!==next)sound.playDrawerToggle(next);
 }
 function surfaceMode(enabled){if(mode!=='volume')return;hasSurface=hasSurface||Boolean(scene?.surface);scene?.setSurfaceVisible(enabled);$('roiTab').classList.toggle('active',!enabled);$('surfaceTab').classList.toggle('active',enabled);$('roiTab').setAttribute('aria-pressed',String(!enabled));$('surfaceTab').setAttribute('aria-pressed',String(enabled));$('smoothing').disabled=enabled;$('smoothingHint').textContent=enabled?t().smoothingHintSurface:t().smoothingHintVolume;updateDepthReveal();syncGlassBrainUI();updateSmoothingStatus();updateSmoothVoxUI();updateMeshRetentionUI();hemisphereControls.refresh();syncExplodeUI();}
@@ -2096,11 +2147,18 @@ async function loadVolume(v,newLabels,source='user'){
     $('loading').hidden=true;
     document.body.dataset.ready='true';
     updateSmoothVoxUI();updateMeshRetentionUI();hemisphereControls.refresh();syncExplodeUI();
+    gmWmUI?.setOverlayEnabled(false);
+    coordTableUI?.refresh();
+    exportMenuExtras?.syncState();
     return;
   }
+  scene?.clearOverlayTracts({ dispose: false });
   scene?.clearRegions();scene?.setVolume(v);scene?.setOptions({clip:1,colorStyle:baseColorStyle});$('clip').value=100;surfaceMode(false);slices.setVolume(v);syncSliceUnderlayUI({loadIfOpen:Boolean(inspector?.state?.panelOpen)});$('search').value='';$('hemisphere').value='all';
   updateLabels();selectRegion(null);setPickerMode('search');
   refreshDatasetInfo();
+  gmWmUI?.refresh();
+  coordTableUI?.refresh();
+  exportMenuExtras?.syncState();
   if(!scene){toast('三维视图无法启动，体素切片仍可使用。');return;}
   buildVolumeMeshes(v,{preserveState:false});
 }
@@ -2190,6 +2248,8 @@ async function loadCatalogAtlas(id){
     v.atlasPending=false;
     if(volume===v&&mode==='volume'){
       analysisUI.updateHighlightOptions();functionExplorer.refresh();analysisUI.refresh();renderList();emitEmbedState();
+      coordTableUI?.refresh();
+      exportMenuExtras?.syncState();
       if(selected!==null||activeLens==='function'||pickerMode==='function'||hoveredPreviewId!==null)ensureFunctionalResults();
     }
   }catch(error){
@@ -2311,6 +2371,13 @@ function renderMobileMoreMenu(){
   addAction({id:'mobileMoreImport',label:mode==='surface'?s.importSurface:s.importVolume,onClick:()=>$('importButton')?.click()});
   addAction({id:'mobileMoreExport',label:s.exportBtn,meta:'▾',onClick:()=>{const p=$('exportMenu');if(p&&!p.matches(':popover-open'))p.showPopover();}});
   if(!isAnimalEdition&&!embedBridge?.embedded){
+    addAction({
+      id:'mobileMoreBetaLab',
+      label:uiLanguage==='en'?'Beta Features (Test)':'测试功能（测试）',
+      meta:'▾',
+      accent:true,
+      onClick:()=>betaLabMenu?.open(),
+    });
     addAction({id:'mobileMoreDownloads',label:s.downloadsTitle,meta:'▾',onClick:()=>{const p=$('downloadsMenu');if(p&&!p.matches(':popover-open'))p.showPopover();}});
   }
   addDivider();
@@ -2364,13 +2431,39 @@ function setSidebar(open){
   if(open){$('sidebar').setAttribute('role','dialog');$('sidebar').setAttribute('aria-modal','true');$(pickerMode==='search'?'search':pickerMode==='function'?'functionSearch':'positionMode').focus();}else{$('sidebar').removeAttribute('role');$('sidebar').removeAttribute('aria-modal');if(wasOpen)$('mobileList').focus();}
 }
 function openFunctionPicker(){setPickerMode('function');setSidebar(true);}
-for (const [id, anchorId, preferAbove] of anchoredPopovers) {
-  const popover=$(id),anchor=$(anchorId);if(!popover||!anchor)continue;
-  anchor.setAttribute('aria-expanded','false');
-  const position=()=>{const rawRect=anchor.getBoundingClientRect(),r=rawRect.width>0?rawRect:($('mobileMoreButton')?.getBoundingClientRect()||rawRect),bounds=popover.getBoundingClientRect();popover.style.left=`${Math.max(12,Math.min(r.right-bounds.width,innerWidth-bounds.width-12))}px`;const top=preferAbove?r.top-bounds.height-8:r.bottom+8;popover.style.top=`${Math.max(12,Math.min(top,innerHeight-bounds.height-12))}px`;};
-  popover.addEventListener('toggle',e=>{anchor.setAttribute('aria-expanded',String(e.newState==='open'));if(e.newState==='open'){clearHoverPreview();position();}});window.addEventListener('resize',()=>{if(popover.matches(':popover-open'))position();});
+function registerAnchoredPopover(id, anchorId, preferAbove = false) {
+  if (!anchoredPopovers.some(([existingId]) => existingId === id)) {
+    anchoredPopovers.push([id, anchorId, preferAbove]);
+  }
+  const popover = $(id);
+  const anchor = $(anchorId);
+  if (!popover || !anchor) return;
+  anchor.setAttribute('aria-expanded', 'false');
+  const position = () => {
+    const rawRect = anchor.getBoundingClientRect();
+    const r = rawRect.width > 0 ? rawRect : ($('mobileMoreButton')?.getBoundingClientRect() || rawRect);
+    const bounds = popover.getBoundingClientRect();
+    popover.style.left = `${Math.max(12, Math.min(r.right - bounds.width, innerWidth - bounds.width - 12))}px`;
+    const top = preferAbove ? r.top - bounds.height - 8 : r.bottom + 8;
+    popover.style.top = `${Math.max(12, Math.min(top, innerHeight - bounds.height - 12))}px`;
+  };
+  popover.addEventListener('toggle', (e) => {
+    anchor.setAttribute('aria-expanded', String(e.newState === 'open'));
+    if (e.newState === 'open') {
+      clearHoverPreview();
+      position();
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (popover.matches(':popover-open')) position();
+  });
   // Expanding settings must keep the whole panel inside a short viewport.
-  new ResizeObserver(()=>{if(popover.matches(':popover-open'))position();}).observe(popover);
+  new ResizeObserver(() => {
+    if (popover.matches(':popover-open')) position();
+  }).observe(popover);
+}
+for (const [id, anchorId, preferAbove] of [...anchoredPopovers]) {
+  registerAnchoredPopover(id, anchorId, preferAbove);
 }
 function updateSmoothingStatus(){
   const en=uiLanguage==='en';
@@ -2553,6 +2646,10 @@ function applyUiLanguage(next,{persist=true}={}){
   pwa?.setLanguage();
   syncZoteroDownloadUi();
   syncShareLinkButton();
+  coordTableUI?.refresh();
+  gmWmUI?.refresh();
+  exportMenuExtras?.setLanguage();
+  betaLabMenu?.setLanguage();
   renderList();
   if(globalDialog.open)renderGlobalSearch();
   renderCoordinateProfile();
@@ -2580,6 +2677,406 @@ if($('helpFeedbackButton'))$('helpFeedbackButton').onclick=openFeedback;
 visitCounter=initVisitCounter({document,window,getLanguage:()=>uiLanguage});
 supportShare=initSupportShare({document,window,getLanguage:()=>uiLanguage,isAnimalEdition,getLiveScreenshot:()=>scene?.screenshot?.()||'',onOpenDialog:openDialog,onToast:toast,onChime:()=>sound.playStarChime()});
 if($('copyShareLink'))$('copyShareLink').onclick=copyCurrentShareLink;
+
+function isMiniEmbedMode() {
+  return embedBridge?.embedMode === 'mini' ||
+    document.documentElement?.dataset?.embedMode === 'mini';
+}
+
+function loadGmWmConnectivity() {
+  if (gmWmConnectivityData) return Promise.resolve(gmWmConnectivityData);
+  if (isAnimalEdition || location.protocol === 'file:') return Promise.resolve(null);
+  if (!gmWmConnectivityPromise) {
+    const connFetch = fetch('./analysis/gm-wm-connectivity.json')
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null);
+    const tractMetaEntry = atlasLibrary?.entries?.find((entry) => entry.id === 'hcp1065-tracts');
+    const manifestFetch = !tractLabelsLite && tractMetaEntry?.manifest?.file
+      ? fetch(`./${tractMetaEntry.manifest.file}`)
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+      : Promise.resolve(null);
+    gmWmConnectivityPromise = Promise.all([connFetch, manifestFetch])
+      .then(([json, manifest]) => {
+        if (manifest?.labels?.length && !tractLabelsLite) {
+          tractLabelsLite = new Map(
+            manifest.labels.map((row) => [row.id, {
+              name: row.source_name,
+              nameZh: row.name_zh,
+              nameEn: row.name_en,
+              group: row.group,
+              color: row.color,
+            }]),
+          );
+        }
+        if (json?.version === 1 && json.atlases) {
+          gmWmConnectivityData = json;
+          gmWmUI?.refresh();
+        }
+        return gmWmConnectivityData;
+      })
+      .finally(() => {
+        gmWmConnectivityPromise = null;
+      });
+  }
+  return gmWmConnectivityPromise;
+}
+
+function loadOverlayTractRecord() {
+  if (overlayTractRecord) return Promise.resolve(overlayTractRecord);
+  if (isAnimalEdition || !atlasLibrary) return Promise.resolve(null);
+  if (!atlasLibrary.entries.some((entry) => entry.id === 'hcp1065-tracts')) {
+    return Promise.resolve(null);
+  }
+  if (!overlayTractPromise) {
+    overlayTractPromise = atlasLibrary.getVolume('hcp1065-tracts')
+      .then((record) => {
+        overlayTractRecord = record;
+        return record;
+      })
+      .catch(() => null)
+      .finally(() => {
+        overlayTractPromise = null;
+      });
+  }
+  return overlayTractPromise;
+}
+
+function sampleAtlasForCoordTable(xyz) {
+  if (mode !== 'volume' || !volume || isStreamlineVolume()) return null;
+  const located = lookupCoordinate(volume, xyz);
+  if (!located) return null;
+  if (located.id) {
+    const label = labels.get(located.id);
+    return {
+      regionId: located.id,
+      regionName: regionName(label, located.id, 'zh'),
+      regionNameEn: regionName(label, located.id, 'en'),
+      hemisphere: inferHemisphere(label) || null,
+      distanceMm: 0,
+      exact: true,
+    };
+  }
+  const nearest = (located.candidates || []).find(
+    (candidate) => Number.isFinite(candidate.distanceMM) && candidate.distanceMM <= 4.0,
+  );
+  if (!nearest) return null;
+  const label = labels.get(nearest.id);
+  return {
+    regionId: nearest.id,
+    regionName: regionName(label, nearest.id, 'zh'),
+    regionNameEn: regionName(label, nearest.id, 'en'),
+    hemisphere: inferHemisphere(label) || null,
+    distanceMm: Number(nearest.distanceMM.toFixed(1)),
+    exact: false,
+  };
+}
+
+function sampleNetworkForCoordTable(_xyz, regionId) {
+  if (regionId === null || regionId === undefined) return null;
+  if (isPureAnatomyVolume() || isAnimalEdition) return null;
+  const schemeId = analysisUI?.state?.scheme || 'yeo7';
+  const ctx = regionContext(regionId);
+  const analysis = getRegionAnalysis(ctx, functionalAssociations, networkOverlap);
+  const netDataset = ctx?.customResult?.network || ctx?.atlasResults?.network || networkOverlap;
+  const reference = netDataset?.references?.[schemeId] || networkOverlap?.references?.[schemeId];
+  const rows = coveredNetworks(analysis?.network, reference, schemeId);
+  if (!rows.length) return null;
+  const top = rows[0];
+  return {
+    networkId: String(top.id),
+    networkName: top.short_zh || top.name_zh || top.name_en || `网络 ${top.id}`,
+    networkNameEn: top.short_en || top.name_en || `Network ${top.id}`,
+    color: top.color || '#64748b',
+  };
+}
+
+function collectFullViewState() {
+  const cam = scene?.getViewState?.() || null;
+  const bgState = viewerBackground?.state || null;
+  const netState = analysisUI?.state || null;
+  const fnState = functionExplorer?.state || null;
+  const pts = coordTableUI?.points || [];
+  return {
+    v: 1,
+    position: cam?.position || null,
+    target: cam?.target || null,
+    zoom: cam?.zoom ?? 1,
+    background: bgState ? (bgState.preset === 'custom' ? bgState.color : bgState.preset) : null,
+    shellStyle: glassBrainStyle,
+    explode: scene?.explodeState?.factor || 0,
+    linkedTracts: Boolean(gmWmUI?.overlayEnabled),
+    networkId: netState?.highlight ? `${netState.scheme}:${netState.highlight}` : null,
+    functionId: fnState?.conceptId || null,
+    points: pts.length ? pts : null,
+  };
+}
+
+async function copyFullStateLink() {
+  const en = uiLanguage === 'en';
+  const atlasId = mode === 'volume'
+    ? (volume?.atlasEntry?.id || (state.source === 'demo' ? SCHAEFER_ATLAS : null))
+    : null;
+  const coordParam = volume?.atlasEntry?.space && volume.atlasEntry.space !== 'MNI152NLin6Asym'
+    ? 'coord'
+    : 'mni';
+  const { url, truncatedPoints, exceededLimit } = buildShareUrlWithMeta({
+    locationHref: location.href,
+    mode,
+    atlasId,
+    regionId: selected,
+    regionIds: [...selectedIds],
+    coordinate: coordinateFocus?.point || null,
+    coordParam,
+    lens: activeLens,
+    lang: uiLanguage,
+    state: collectFullViewState(),
+  });
+  let copied = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    }
+  } catch { /* fallback below */ }
+  if (!copied) {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.cssText = 'position:fixed;top:-9999px;opacity:0';
+      document.body.append(textarea);
+      textarea.select();
+      copied = document.execCommand('copy');
+      textarea.remove();
+    } catch { /* ignore */ }
+  }
+  hidePopovers();
+  if (copied) {
+    sound.playLensSwitch();
+    if (truncatedPoints > 0 || exceededLimit) {
+      toast(
+        en
+          ? `Copied view link (trimmed ${truncatedPoints} peak${truncatedPoints === 1 ? '' : 's'} to keep URL compact).`
+          : `已复制完整视图链接（因 URL 长度限制已精简 ${truncatedPoints} 个坐标峰）。`,
+      );
+    } else {
+      toast(
+        en
+          ? 'Copied full reproducible view link (camera, overlays & coordinates).'
+          : '已复制完整视图直达链接（含视角、外壳、白质叠加与坐标表）。',
+      );
+    }
+  } else {
+    toast(url);
+  }
+}
+
+function buildFourViewExportMeta() {
+  const en = uiLanguage === 'en';
+  const bgState = viewerBackground?.state || { color: '#f0f2f2' };
+  const isDark = document.documentElement?.dataset?.canvasTone === 'dark';
+  const atlasTitle = mode === 'surface'
+    ? (nativeSession?.dataset?.name || 'Surface Atlas')
+    : (volume?.atlasEntry ? atlasTitleForLanguage(volume.atlasEntry, uiLanguage) : activeName());
+  const hasCoordPoints = Boolean(coordTableUI?.points?.length);
+  const hasOverlayTracts = Boolean(gmWmUI?.overlayEnabled);
+  const isWholeBrainPreferred = isAnimalEdition ||
+    isWhiteMatterVolume() ||
+    hasCoordPoints ||
+    hasOverlayTracts ||
+    Boolean(scene?.explodeState?.factor > 0.01) ||
+    Boolean(selectedIds.size > 0 && [...selectedIds].every((id) => volume?.deepRegionIds?.has(id)));
+  const supportsCorticalFourView = Boolean(
+    mode === 'surface' ||
+    (mode === 'volume' && !isWhiteMatterVolume() && !scene?.surfaceVisible &&
+      scene?.regionHemispheres?.size > 0),
+  );
+  const legendItems = [];
+  if (hasCoordPoints) {
+    const stats = coordTableUI?.stats;
+    if (stats?.positiveCount > 0) {
+      legendItems.push({ color: '#c84b31', label: en ? 'Positive peak (+t / +Z)' : '正向激活峰 (+t / +Z)' });
+    }
+    if (stats?.negativeCount > 0) {
+      legendItems.push({ color: '#2b6cb0', label: en ? 'Negative peak (-t / -Z)' : '负向激活峰 (-t / -Z)' });
+    }
+    if (stats?.neutralCount > 0) {
+      legendItems.push({ color: '#0f8b8d', label: en ? 'Unsigned coordinate' : '无统计值坐标点' });
+    }
+  } else if (hasOverlayTracts) {
+    legendItems.push({ color: getSelectionColor(), label: en ? 'Selected GM ROI' : '选中灰质脑区' });
+    legendItems.push({ color: '#5f8db5', label: en ? 'Linked HCP-1065 WM Tracts' : '关联 HCP-1065 白质纤维' });
+  } else if (selectedIds.size > 0) {
+    const names = [...selectedIds].slice(0, 3).map((id) => displayName(id));
+    legendItems.push({
+      color: getSelectionColor(),
+      label: names.join(en ? ', ' : '、') + (selectedIds.size > 3 ? ` +${selectedIds.size - 3}` : ''),
+    });
+  }
+  const subtitleParts = [];
+  if (mode === 'volume' && volume?.atlasEntry?.space) subtitleParts.push(volume.atlasEntry.space);
+  if (hasCoordPoints) {
+    subtitleParts.push(en ? `${coordTableUI.points.length} peaks` : `${coordTableUI.points.length} 个坐标峰`);
+  } else if (selectedIds.size > 0) {
+    subtitleParts.push(
+      selectedIds.size === 1
+        ? displayName(selected)
+        : (en ? `${selectedIds.size} selected ROIs` : `已选 ${selectedIds.size} 个脑区`),
+    );
+  }
+  return {
+    backgroundColor: bgState.color || '#f0f2f2',
+    isDark,
+    title: atlasTitle || '3D_brain',
+    subtitle: subtitleParts.join(' · '),
+    legendItems,
+    supportsCorticalFourView,
+    recommendedLayout: isWholeBrainPreferred ? 'wholeBrain' : 'cortical',
+  };
+}
+
+coordTableUI = createCoordTableUI({
+  document,
+  getLanguage: () => uiLanguage,
+  isSupported: () => !isAnimalEdition && mode === 'volume' && !isWhiteMatterVolume(),
+  isMiniEmbed: isMiniEmbedMode,
+  isExploded: () => Boolean(scene?.getOverlayExplodeHidden?.().hidden),
+  getNetworkSchemeName: () => {
+    const schemeId = analysisUI?.state?.scheme || 'yeo7';
+    return getNetworkSchemeMeta(schemeId)?.name || schemeId;
+  },
+  sampleAtlas: sampleAtlasForCoordTable,
+  sampleNetwork: sampleNetworkForCoordTable,
+  onPointsChange: (mappedPoints, { reveal }) => {
+    scene?.setCoordinatePoints(mappedPoints);
+    if (mappedPoints.length > 0) {
+      syncGlassBrainUI();
+      if (mappedPoints[0]) {
+        scene?.setSelectedCoordinatePoint(mappedPoints[0].id);
+        if (!isStreamlineVolume()) slices?.select?.(selected, mappedPoints[0].xyz, selectedIds);
+      }
+      inspector.setCoordTableResults(true, { reveal: Boolean(reveal && !isMiniEmbedMode()) });
+    } else {
+      scene?.setSelectedCoordinatePoint(null);
+      inspector.setCoordTableResults(false);
+    }
+    exportMenuExtras?.syncState();
+  },
+  onSelectPoint: (point) => {
+    if (!point) return;
+    scene?.setSelectedCoordinatePoint(point.id);
+    if (!isStreamlineVolume()) slices?.select?.(selected, point.xyz, selectedIds);
+    sound.playLensSwitch();
+  },
+  onDownloadCsv: (csv) => {
+    download(csv, '3D_brain-coordinate-table.csv', 'text/csv;charset=utf-8');
+    toast(uiLanguage === 'en' ? 'Exported mapped coordinate table CSV.' : '已导出坐标映射表 CSV。');
+  },
+  onNotify: toast,
+});
+
+gmWmUI = createGmWmLinkageUI({
+  document,
+  getLanguage: () => uiLanguage,
+  getAtlasId: () => activeAtlasId(),
+  getSelectedIds: () => selectedIds,
+  getConnectivityData: () => gmWmConnectivityData,
+  getTractMetadata: () => overlayTractRecord?.labels || tractLabelsLite || null,
+  isSupported: () => !isAnimalEdition && mode === 'volume' && !isWhiteMatterVolume() && Boolean(volume?.atlasEntry),
+  isExploded: () => Boolean(scene?.getOverlayExplodeHidden?.().hidden),
+  onOverlayChange: async (bundleIds, { enabled }) => {
+    const requestId = ++overlayTractRequestId;
+    if (!enabled || !bundleIds?.length) {
+      scene?.clearOverlayTracts({ dispose: false });
+      exportMenuExtras?.syncState();
+      return;
+    }
+    syncGlassBrainUI();
+    if (!overlayTractRecord) {
+      gmWmUI?.setLoading(true);
+    }
+    const record = await loadOverlayTractRecord();
+    gmWmUI?.setLoading(false);
+    if (requestId !== overlayTractRequestId) return;
+    if (!record?.volume) {
+      toast(uiLanguage === 'en' ? 'Could not load HCP-1065 white-matter streamlines.' : '暂时无法加载 HCP-1065 白质流线数据。');
+      return;
+    }
+    gmWmUI?.refresh();
+    scene?.setOverlayTracts(record.volume, record.labels, bundleIds);
+    syncGlassBrainUI();
+    exportMenuExtras?.syncState();
+  },
+  onOpenTractAtlas: async (bundleId) => {
+    if (!atlasLibrary?.entries.some((entry) => entry.id === 'hcp1065-tracts')) return;
+    await loadSearchAtlas('hcp1065-tracts', false);
+    if (activeAtlasId() === 'hcp1065-tracts') {
+      focusNamedRegion(bundleId);
+    }
+  },
+});
+
+exportMenuExtras = mountExportMenuExtras({
+  document,
+  getLanguage: () => uiLanguage,
+  getScene: () => scene,
+  getExportMeta: buildFourViewExportMeta,
+  onCopyStateLink: copyFullStateLink,
+  onDownloadBlob: (blob, filename) => download(blob, filename, 'image/png'),
+  onBeforeExport: hidePopovers,
+  onNotify: toast,
+});
+
+$('networkScheme')?.addEventListener('change', () => {
+  coordTableUI?.refresh();
+});
+
+betaLabMenu = mountBetaLabMenu({
+  document,
+  getLanguage: () => uiLanguage,
+  isAnimalEdition,
+  isEmbedded: () => Boolean(embedBridge?.embedded || isEmbedMode(location.search)),
+  onAnchorPopover: registerAnchoredPopover,
+  onOpenCoordTable: async () => {
+    if (isWhiteMatterVolume() && atlasLibrary?.entries.some((entry) => entry.id === 'aal3')) {
+      await loadSearchAtlas('aal3', false);
+    }
+    setLens('probe', { silent: true });
+    coordTableUI?.openDialog();
+  },
+  onTryGmWmLinkage: async () => {
+    if ((isWhiteMatterVolume() || mode === 'surface') && atlasLibrary?.entries.some((entry) => entry.id === 'aal3')) {
+      await loadSearchAtlas('aal3', false);
+    }
+    await loadGmWmConnectivity();
+    if (!selectedIds.size) {
+      const currentId = activeAtlasId();
+      const showcaseId = currentId === 'aal3'
+        ? 41
+        : currentId === 'anatomical-mni152'
+          ? 109
+          : activeRegions()[0]?.id;
+      if (showcaseId !== undefined) {
+        focusNamedRegion(showcaseId);
+      }
+    }
+    gmWmUI?.setOverlayEnabled(true, { openSection: true });
+  },
+  onOpenFourViewExport: () => {
+    const exportPopover = $('exportMenu');
+    const disclosure = $('fourViewDisclosure');
+    if (disclosure) disclosure.open = true;
+    if (exportPopover && !exportPopover.matches(':popover-open')) {
+      exportPopover.showPopover();
+    }
+  },
+  onTryCuratedAliases: async () => {
+    setPickerQuery('PAG');
+    await openGlobalSearch();
+  },
+  onOpenFeedback: openFeedback,
+});
 async function openLocalFiles(rawFiles){
   const files=[...(rawFiles||[])].filter(Boolean);
   if(!files.length)return;
@@ -2991,6 +3488,19 @@ function renderGlobalSearch(){
       examples.append(actionButton(term,()=>{setPickerQuery(term);renderGlobalSearch();globalInput.focus();}));
     }
     fragment.append(examples);
+    if (!isAnimalEdition && embedBridge?.embedMode !== 'mini') {
+      const batchBtn = actionButton(
+        uiLanguage === 'en'
+          ? 'Batch-project paper MNI coordinate table in 3D (Beta) ↗'
+          : '粘贴论文 MNI152 坐标表批量 3D 投影（测试） ↗',
+        () => {
+          globalDialog.close();
+          coordTableUI?.openDialog();
+        },
+      );
+      batchBtn.className = 'global-coord-table-btn';
+      fragment.append(batchBtn);
+    }
   }else if(parsed.kind==='coordinate'){
     fragment.append(actionButton(s.locate+' · '+formatPoint(parsed.point),()=>globalCoordinateAction(()=>locateCoordinatePoint(parsed.point))));
   }else if(parsed.kind==='invalid'){
@@ -3076,7 +3586,7 @@ window.brainAtlasDebug=()=>({
   pending:Boolean(volume?.atlasPending),
   comparison:crossAtlas?{point:[...crossAtlas.point],space:crossAtlas.space,rows:crossAtlas.rows?.map(({entry,inside,ids,unavailable})=>({id:entry.id,inside,ids:[...ids],unavailable}))}:null,
 });
-window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),contextActive:Boolean(scene?.isGlassContextRevealActive?.()),opacity:glassBrainOpacity,style:glassBrainStyle},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},support:{...supportShare.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,sliceUnderlay:{loaded:Boolean(t1wUnderlayVolume),mode:sliceUnderlayMode,active:Boolean(slices?._useUnderlay?.())},pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
+window.brainDebug={get scene(){return scene;},get state(){return {...state,edition:isAnimalEdition?'animal':'human',species:mode==='volume'?(volume?.species||'human'):'human',mode,format:mode==='volume'?(volume?.format||'volume'):'surface',tissue:isWhiteMatterVolume()?'white-matter':'gray-matter',glassBrain:{loaded:Boolean(glassBrainMesh),visible:Boolean(scene?.referenceShell?.visible),contextActive:Boolean(scene?.isGlassContextRevealActive?.()),opacity:glassBrainOpacity,style:glassBrainStyle},tractRadius:scene?.options?.tractRadius??tractRadius,lens:activeLens,sound:sound.enabled,accent:accentTheme?.state,ready,selected,selectedIds:[...selectedIds],multiSelectMode,searchFocusReveal:Boolean(scene?.options?.searchFocusReveal),hoveredPreviewId,background:viewerBackground.state,hemispheres:hemisphereControls.state,explode:scene?.explodeState,visits:{...visitCounter.state},support:{...supportShare.state},pwa:pwa?.state,embedded:Boolean(embedBridge?.embedded),shareUrl:currentShareUrl(),viewState:scene?.getViewState?.()||null,coordTable:{count:coordTableUI?.points?.length||0,selectedId:coordTableUI?.selectedId||null,stats:coordTableUI?.stats||null},gmWm:{loaded:Boolean(gmWmConnectivityData),overlayEnabled:Boolean(gmWmUI?.overlayEnabled),activeBundleIds:gmWmUI?.activeBundleIds||[]},analysis:analysisUI.state,inspector:inspector.state,customAnalysis:customAnalysis.state,functions:functionExplorer.state,coordinate:coordinateFocus?{id:coordinateFocus.id,point:[...coordinateFocus.point],candidateIds:coordinateFocus.candidates.map(row=>row.id)}:null,regions:activeRegions().length,meshes:mode==='surface'?1:isStreamlineVolume()?(scene?.tractLayer?.meshes.size||0):scene?.regions.size,surface:hasSurface,flipFaces:scene?.options.flipFaces,smoothing:scene?.options.smoothing,smoothVox,meshRetention:scene?.options.meshRetention,meshStats:scene?.meshStats,depthOpacity:scene?.options.depthOpacity,smoothingBusy,language,uiLanguage,world:mode==='surface'?[...(nativeSession?.point||[0,0,0])]:isStreamlineVolume()?[...(rawPickWorld||[0,0,0])]:[...slices.world],sliceSelected:mode==='surface'||isStreamlineVolume()?null:slices.selected,sliceUnderlay:{loaded:Boolean(t1wUnderlayVolume),mode:sliceUnderlayMode,active:Boolean(slices?._useUnderlay?.())},pickerMode,catalogSize:catalog.length,candidateIds:[...candidateIds],rawPickWorld:rawPickWorld?[...rawPickWorld]:null,native:nativeSession?{templateId:nativeSession.dataset.template.id,sourceIds:nativeSession.dataset.regions.map(({id,sourceLabelId,hemisphere})=>({id,sourceLabelId,hemisphere}))}:null};}};
 let initialBootPromise = Promise.resolve();
 let liveQueue = null;
 let liveCommandSeq = 0;
@@ -3213,6 +3723,58 @@ async function openQueryPicker(
   await openGlobalSearch();
 }
 
+async function applyRestoredViewState(viewState, seq) {
+  if (!viewState || seq !== liveCommandSeq) return;
+  if (viewState.background) {
+    if (['light', 'white', 'dark'].includes(viewState.background)) {
+      viewerBackground?.setPreset?.(viewState.background, { persist: false });
+    } else if (/^#[0-9a-f]{6}$/i.test(viewState.background)) {
+      viewerBackground?.setColor?.(viewState.background, { persist: false });
+    }
+  }
+  if (viewState.shellStyle === 'xray' || viewState.shellStyle === 'frosted') {
+    glassBrainStyle = viewState.shellStyle;
+    if ($('shellStyle')) $('shellStyle').value = glassBrainStyle;
+    syncGlassBrainUI();
+  }
+  if (Number.isFinite(viewState.explode) && viewState.explode > 0) {
+    applyExplode(viewState.explode, { animate: false });
+  }
+  if (viewState.networkId && !isPureAnatomyVolume()) {
+    const sepIndex = viewState.networkId.indexOf(':');
+    const schemeId = sepIndex > 0 ? viewState.networkId.slice(0, sepIndex) : (analysisUI?.state?.scheme || 'yeo7');
+    const netId = sepIndex > 0 ? viewState.networkId.slice(sepIndex + 1) : viewState.networkId;
+    if ($('networkScheme') && [...$('networkScheme').options].some((opt) => opt.value === schemeId)) {
+      $('networkScheme').value = schemeId;
+      $('networkScheme').dispatchEvent(new Event('change'));
+    }
+    if ($('highlightNetwork') && [...$('highlightNetwork').options].some((opt) => opt.value === netId)) {
+      $('highlightNetwork').value = netId;
+      $('highlightNetwork').dispatchEvent(new Event('change'));
+    }
+  }
+  if (viewState.functionId && !isPureAnatomyVolume() && !isAnimalEdition) {
+    await ensureFunctionalResults();
+    if (seq !== liveCommandSeq) return;
+    functionExplorer?.selectConceptById?.(viewState.functionId, { reveal: !isMiniEmbedMode() });
+  }
+  if (Array.isArray(viewState.points) && viewState.points.length && !isAnimalEdition && !isWhiteMatterVolume()) {
+    coordTableUI?.setPoints(viewState.points, { reveal: !isMiniEmbedMode(), emit: true });
+  }
+  if (viewState.linkedTracts && selectedIds.size > 0 && !isAnimalEdition && !isWhiteMatterVolume()) {
+    await loadGmWmConnectivity();
+    if (seq !== liveCommandSeq) return;
+    gmWmUI?.setOverlayEnabled(true, { openSection: true });
+  }
+  if (viewState.position && viewState.target) {
+    scene?.applyViewState({
+      position: viewState.position,
+      target: viewState.target,
+      zoom: viewState.zoom,
+    });
+  }
+}
+
 async function applyInitialDeepLink(link, seq, { preResolvedPlan, requestedAtlasId } = {}) {
   if (seq !== liveCommandSeq || !link?.hasDeepLink) return;
   if (link.clear || link.mode === 'surface') lastAtlasChangeAuto = false;
@@ -3222,6 +3784,7 @@ async function applyInitialDeepLink(link, seq, { preResolvedPlan, requestedAtlas
     selectRegion(null);
     return;
   }
+  const hasExplicitCamera = Boolean(link.state?.position && link.state?.target);
   const requestedIds=Array.isArray(link.regionIds)&&link.regionIds.length
     ? link.regionIds
     : (link.regionId!==null&&link.regionId!==undefined?[link.regionId]:[]);
@@ -3242,11 +3805,13 @@ async function applyInitialDeepLink(link, seq, { preResolvedPlan, requestedAtlas
           autoLocate: Boolean(link.auto || embedBridge?.embedMode === 'mini'),
         });
       }
+      if (link.state) await applyRestoredViewState(link.state, seq);
     }
     return;
   }
   if(link.coordinate){
     if(!locateCoordinatePoint(link.coordinate,{silent:true}))toast(t().coordOutOfBounds);
+    if (link.state) await applyRestoredViewState(link.state, seq);
     return;
   }
   if(requestedIds.length){
@@ -3257,10 +3822,11 @@ async function applyInitialDeepLink(link, seq, { preResolvedPlan, requestedAtlas
     if(matched.length){
       setSearchReveal(true);
       const chosen=selectRegion(matched[0].id,undefined,true,{ids:matched.map(m=>m.id)});
-      if(chosen&&matched.length===1)scene?.focusRegion(matched[0].id,chosen);
+      if(chosen&&matched.length===1&&!hasExplicitCamera)scene?.focusRegion(matched[0].id,chosen);
     }else{
       toast(uiLanguage==='en'?`Region ID ${requestedIds.join(', ')} not found in this atlas.`:`当前图谱中未找到编号 ${requestedIds.join(', ')}。`);
     }
+    if (link.state) await applyRestoredViewState(link.state, seq);
     return;
   }
   const textQuery=link.regionQuery||link.query;
@@ -3271,10 +3837,14 @@ async function applyInitialDeepLink(link, seq, { preResolvedPlan, requestedAtlas
       preResolvedPlan,
       requestedAtlasId,
     });
+    if (link.state) await applyRestoredViewState(link.state, seq);
     return;
   }
   if(link.lens&&link.lens!=='region'){
-    setLens(link.lens,{silent:true});
+    setLens(link.lens,{silent:true,openPicker:!link.state?.functionId});
+  }
+  if (link.state) {
+    await applyRestoredViewState(link.state, seq);
   }
 }
 async function handleLiveBridgeCommand(cmd, seq) {

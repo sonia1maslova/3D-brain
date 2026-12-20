@@ -8,6 +8,7 @@ import { normalizeSmoothingLevel, smoothPositions } from './smoothing.js';
 import { createAtlasSmoothingData } from './atlas-smoothing.js';
 import { normalizeMeshRetention, simplifyAtlasMeshes } from './mesh-simplify.js';
 import { NativeSurfaceLayer } from './native-surface.js';
+import { CoordSphereLayer } from './coord-sphere-layer.js';
 import {
   DEFAULT_TRACT_RADIUS_MM,
   normalizeTractRadius,
@@ -23,6 +24,34 @@ import {
 import { VIEW_AXES } from './orientation-gizmo.js';
 
 const BACKGROUND = new THREE.Color('#f0f2f2');
+
+function finiteTriple(values) {
+  return Array.isArray(values) && values.length === 3 &&
+    [values[0], values[1], values[2]].every(Number.isFinite);
+}
+
+function captureCameraFor(bounds, fov, aspect, direction, up, padding, sharedRadius) {
+  if (!finiteTriple(direction) || !finiteTriple(up)) throw Error('无效的相机方向。');
+  const axis = new THREE.Vector3().fromArray(direction).normalize();
+  if (!axis.lengthSq()) throw Error('相机方向不能为零。');
+  const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+  const radius = Math.max(sharedRadius ?? sphere.radius, 0.001);
+  // Fit the same sphere to the narrower field of view for every camera axis.
+  const halfAngle = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * Math.min(1, aspect));
+  const distance = radius * padding / Math.sin(halfAngle);
+  const camera = new THREE.PerspectiveCamera(fov, aspect, radius / 1000, distance + 2 * radius);
+  camera.position.copy(sphere.center).addScaledVector(axis, distance);
+  camera.up.fromArray(up).projectOnPlane(axis);
+  if (camera.up.lengthSq() < 1e-10) {
+    if (Math.abs(axis.z) > 0.9) camera.up.set(0, 1, 0);
+    else camera.up.set(0, 0, 1);
+    camera.up.projectOnPlane(axis);
+  }
+  camera.up.normalize();
+  camera.lookAt(sphere.center);
+  camera.updateMatrixWorld();
+  return camera;
+}
 const PALETTE = ['#5b8def', '#e67e6e', '#4cb89c', '#9b7ee8', '#e5a84b', '#54b2d4', '#d977a8', '#7fb36e'];
 
 /** A world-millimetre RAS scene. Mesh coordinates must already match the atlas. */
@@ -31,6 +60,7 @@ export class BrainScene {
     container,
     {
       onSelect = () => {},
+      onSelectCoordinatePoint = () => {},
       onClearSelection = () => {},
       isOverlayOpen = () => false,
       onHover = () => {},
@@ -39,6 +69,7 @@ export class BrainScene {
   ) {
     this.container = container;
     this.onSelect = onSelect;
+    this.onSelectCoordinatePoint = onSelectCoordinatePoint;
     this.onClearSelection = onClearSelection;
     this.isOverlayOpen = isOverlayOpen;
     this.onHover = onHover;
@@ -91,12 +122,21 @@ export class BrainScene {
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     this.scene = new THREE.Scene();
+    this.coordSphereLayer = new CoordSphereLayer();
+    this.scene.add(this.coordSphereLayer.group);
+    this.overlayTractLayer = null;
+    this._overlayTractVolume = null;
+    this._overlayTractBundleIds = new Set();
     this.background = BACKGROUND.clone();
     this.scene.background = this.background.clone();
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.01, 10000);
     this.camera.up.set(0, 0, 1);
     try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      });
     } catch (error) {
       throw new Error('无法启动三维视图。请使用支持 WebGL 2 的浏览器，并开启硬件加速。', { cause: error });
     }
@@ -193,6 +233,10 @@ export class BrainScene {
       if (wasMultiTouch || !down || down.id !== event.pointerId || down.moved) return;
       if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return;
       const hit = this._pick(event);
+      if (hit?.kind === 'coord-point') {
+        this.onSelectCoordinatePoint(hit.pointId, hit.xyz);
+        return;
+      }
       if (hit && hit.id !== 0) {
         const additive = Boolean(event.shiftKey || event.ctrlKey || event.metaKey);
         this.onSelect(hit.id, hit.point.toArray(), { additive });
@@ -220,6 +264,11 @@ export class BrainScene {
       if (event.pointerType === 'touch' || event.buttons || performance.now() - (this._lastHoverTime || 0) < 45) return;
       this._lastHoverTime = performance.now();
       const hit = this._pick(event);
+      if (hit?.kind === 'coord-point') {
+        this.setHovered(null);
+        this.renderer.domElement.style.cursor = 'pointer';
+        return;
+      }
       const id = hit && hit.id !== 0 ? hit.id : null;
       this.renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
       this.setHovered(id);
@@ -289,25 +338,16 @@ export class BrainScene {
 
   /** Load a real 3D white-matter streamline tractography atlas (e.g., HCP-1065). */
   setTractDataset(volume, labels) {
+    this.clearOverlayTracts({ dispose: false });
     this.clearRegions();
     this._removeTractLayer();
     this.volume = volume;
     this.affine = null;
     this.inverseAffine = null;
     this.regionHemispheres = new Map();
-    const layer = new TractStreamlineLayer({
-      bundles: volume.streamlines.bundles,
-      bundleAo: volume.streamlines.bundleAo || null,
-      labels,
-      regions: volume.regions,
-      clipPlane: this.clipPlane,
-      hemiClipLeft: this._hemiClipLeft,
-      hemiClipRight: this._hemiClipRight,
-    });
-    layer.setViewport(this.renderer.domElement.height, this.camera.fov);
+    const layer = this._createTractLayer(volume, labels);
     this.tractLayer = layer;
     this.tractVisible = true;
-    this.scene.add(layer.group);
     this.bounds.copy(layer.bounds);
     this.volumeBounds = this.bounds.clone();
     this._explodeAnchors = layer._explodeAnchors;
@@ -318,6 +358,92 @@ export class BrainScene {
     this._updateClipping();
     this._updateAppearance();
     this.resetView();
+  }
+
+  _createTractLayer(volume, labels) {
+    const layer = new TractStreamlineLayer({
+      bundles: volume.streamlines.bundles,
+      bundleAo: volume.streamlines.bundleAo || null,
+      labels,
+      regions: volume.regions,
+      clipPlane: this.clipPlane,
+      hemiClipLeft: this._hemiClipLeft,
+      hemiClipRight: this._hemiClipRight,
+    });
+    layer.setViewport(this.renderer.domElement.height, this.camera.fov);
+    this.scene.add(layer.group);
+    return layer;
+  }
+
+  setCoordinatePoints(points = []) {
+    this.coordSphereLayer.setPoints(points);
+    this._updateAppearance();
+  }
+
+  setSelectedCoordinatePoint(id = null) {
+    this.coordSphereLayer.setSelectedId(id);
+    this.needsRender = true;
+  }
+
+  setOverlayTracts(tractVolume, labels, bundleIds = [], options = {}) {
+    if (!tractVolume || !bundleIds?.length) {
+      this.clearOverlayTracts();
+      return;
+    }
+    if (this._overlayTractVolume !== tractVolume || !this.overlayTractLayer) {
+      this.overlayTractLayer?.dispose();
+      this.overlayTractLayer = this._createTractLayer(tractVolume, labels);
+      this._overlayTractVolume = tractVolume;
+    }
+    const layer = this.overlayTractLayer;
+    layer.select(bundleIds);
+    this._overlayTractBundleIds = new Set(layer.selectedIds);
+    layer.setOptions({
+      isolate: true,
+      colorStyle: options.colorStyle || 'atlas',
+      tractRadius: options.tractRadius ?? Math.max(0.14, this.options.tractRadius),
+      opacity: options.opacity ?? 0.92,
+      clip: this.options.clip,
+    });
+    this._updateAppearance();
+  }
+
+  clearOverlayTracts({ dispose = false } = {}) {
+    this._overlayTractBundleIds?.clear();
+    this.overlayTractLayer?.setVisible(false);
+    if (dispose) {
+      this.overlayTractLayer?.dispose();
+      this.overlayTractLayer = null;
+      this._overlayTractVolume = null;
+    }
+    this._updateAppearance();
+  }
+
+  getOverlayExplodeHidden() {
+    const hasCoordPoints = Boolean(this.coordSphereLayer?.count);
+    const hasOverlayTracts = Boolean(this._overlayTractBundleIds?.size);
+    const hidden = (hasCoordPoints || hasOverlayTracts) && this._effectiveExplode() > 0.01;
+    return { hidden, hasCoordPoints, hasOverlayTracts };
+  }
+
+  _updateOverlayVisibility() {
+    const { hidden, hasCoordPoints, hasOverlayTracts } = this.getOverlayExplodeHidden();
+    const available = !hidden && !this.nativeVisible && !this.tractVisible;
+    this.coordSphereLayer?.setVisible(available && hasCoordPoints);
+    this.overlayTractLayer?.setVisible(available && !this.surfaceVisible && hasOverlayTracts);
+  }
+
+  _updateOverlays() {
+    this._updateOverlayVisibility();
+    const display = this._effectiveHemisphereDisplay();
+    this.coordSphereLayer?.setHemisphereDisplay(display);
+    this.coordSphereLayer?.setClipPlane(this.clipPlane, this.options.clip < 1);
+    const layer = this.overlayTractLayer;
+    if (!layer?.group.visible) return;
+    layer.setViewport(this.renderer.domElement.height, this.camera.fov);
+    layer.setBackgroundTone((this.background || BACKGROUND).getHSL({}).l < 0.42);
+    layer.setHemisphereDisplay(display);
+    layer.setOptions({ clip: this.options.clip });
   }
 
   _removeTractLayer() {
@@ -557,15 +683,17 @@ export class BrainScene {
     this.needsRender = true;
   }
 
-  _updateCoordinateMarker() {
+  _updateCoordinateMarker(camera = this.camera, height = this.container?.clientHeight) {
     const marker = this.coordinateMarker;
     if (!marker) return;
     marker.visible = Boolean(this.coordinate);
     if (!marker.visible) return;
     marker.position.fromArray(this.getDisplayPoint(this.coordinate.id, this.coordinate.point));
-    marker.quaternion.copy(this.camera.quaternion);
-    const depth = Math.abs(marker.position.clone().sub(this.camera.position).dot(this.camera.getWorldDirection(new THREE.Vector3())));
-    const perPixel = 2 * depth * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.max(1, this.container.clientHeight);
+    marker.quaternion.copy(camera.quaternion);
+    const forward = camera.getWorldDirection(new THREE.Vector3());
+    const depth = Math.abs(marker.position.clone().sub(camera.position).dot(forward));
+    const halfFov = THREE.MathUtils.degToRad(camera.getEffectiveFOV() / 2);
+    const perPixel = 2 * depth * Math.tan(halfFov) / Math.max(1, height);
     marker.scale.setScalar(10 * perPixel);
   }
 
@@ -622,12 +750,17 @@ export class BrainScene {
   }
 
   setHemisphereDisplay(value) {
-    this.hemisphereDisplay = normalizeHemisphereDisplay({ ...(this.hemisphereDisplay || {}), ...value });
-    this.nativeLayer?.setHemisphereDisplay?.(this.hemisphereDisplay);
-    this.tractLayer?.setHemisphereDisplay?.(this.hemisphereDisplay);
-    this._updateAppearance();
+    const display = normalizeHemisphereDisplay({ ...this.hemisphereDisplay, ...value });
+    this._applyHemisphereDisplay(display);
     this._refitHemisphereView();
     return this.hemisphereState;
+  }
+
+  _applyHemisphereDisplay(display) {
+    this.hemisphereDisplay = display;
+    this.nativeLayer?.setHemisphereDisplay?.(display);
+    this.tractLayer?.setHemisphereDisplay?.(display);
+    this._updateAppearance();
   }
 
   get hemisphereState() {
@@ -724,6 +857,7 @@ export class BrainScene {
   }
 
   _updateRegionPositions() {
+    this._updateOverlayVisibility();
     for (const mesh of this.regions.values()) {
       const id = mesh.userData.regionId;
       const [ox, oy, oz] = this._regionDisplayOffset(id);
@@ -969,6 +1103,7 @@ export class BrainScene {
     this.background = new THREE.Color(value);
     this.scene.background = this.background.clone();
     this.container?.ownerDocument?.documentElement?.style?.setProperty('--canvas', value.toLowerCase());
+    this.overlayTractLayer?.setBackgroundTone(this.background.getHSL({}).l < 0.42);
     this._updateSurfaceAppearance();
     this._updateReferenceShell();
     if (this.tractLayer) {
@@ -1016,6 +1151,7 @@ export class BrainScene {
   }
 
   _updateAppearance() {
+    this._updateOverlays();
     this._lastGlassContextActive = this.isGlassContextRevealActive();
     for (const mesh of this.regions.values()) this._updateRegionAppearance(mesh);
     this._updateSurfaceAppearance();
@@ -1043,6 +1179,7 @@ export class BrainScene {
   setReferenceShell(meshData) {
     this._removeReferenceShell();
     if (!meshData?.positions?.length || !meshData?.indices?.length) {
+      if (this._lastGlassContextActive) this._updateAppearance();
       this.needsRender = true;
       return;
     }
@@ -1292,6 +1429,7 @@ export class BrainScene {
     if (this.options.colorStyle === 'function' || this.options.isolate) return false;
     const hemispheres = this._effectiveHemisphereDisplay();
     if (hemispheres.gap > 0 || this._effectiveExplode() > 0) return false;
+    if (this.coordSphereLayer?.count || this._overlayTractBundleIds?.size) return true;
     const activeIds = this._activeSelectedIds();
     const hasDepthReveal = activeIds.size > 0 && this.isDepthRevealed();
     const hasNetworkReveal = Boolean(this.networkDimOthers && this.networkRegions.size > 0);
@@ -1461,8 +1599,12 @@ export class BrainScene {
     const revealDepth = this.isDepthRevealed();
     const depthFaded = (!heatmap || this.options.searchFocusReveal) && revealDepth && hasSelection && !selected;
     const familyFaded = !heatmap && this.networkDimOthers && !this.networkRegions.has(id) && !selected;
-    const faded = depthFaded || familyFaded;
     const glassContext = this.isGlassContextRevealActive();
+    // A shell alone cannot expose deep peaks behind opaque, unselected cortex.
+    const overlayContext = glassContext &&
+      Boolean(this.coordSphereLayer?.count || this._overlayTractBundleIds?.size);
+    const overlayFaded = overlayContext && !selected && !this.networkRegions?.has(id);
+    const faded = depthFaded || familyFaded || overlayFaded;
     const hoverGhost = glassContext && faded && this.hovered === id;
     mesh.visible = glassContext && faded ? (baseVisible && hoverGhost) : baseVisible;
     const depthTarget = Number.isFinite(this.options.depthOpacity) ? this.options.depthOpacity : DEPTH_OPACITY;
@@ -1614,6 +1756,7 @@ export class BrainScene {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
     this.tractLayer?.setViewport(this.renderer.domElement.height, this.camera.fov);
+    this.overlayTractLayer?.setViewport(this.renderer.domElement.height, this.camera.fov);
     this.needsRender=true;
   }
 
@@ -1622,6 +1765,10 @@ export class BrainScene {
     if (!rect.width || !rect.height) return null;
     this.pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
+    if (this.coordSphereLayer?.group.visible && !this.nativeVisible && !this.tractVisible) {
+      const peak = this.coordSphereLayer.pick(this.raycaster);
+      if (peak) return { kind: 'coord-point', ...peak };
+    }
     if(this.nativeVisible&&this.nativeLayer)return this.nativeLayer.pick(this.raycaster);
     if(this.tractVisible&&this.tractLayer)return this.tractLayer.pick(this.raycaster);
     this.roiGroup?.updateMatrixWorld(true);this.surface?.updateMatrixWorld(true);
@@ -1840,6 +1987,98 @@ export class BrainScene {
     return lines.join('\n') + '\n';
   }
 
+  getViewState() {
+    return {
+      position: this.camera.position.toArray(),
+      target: this.controls.target.toArray(),
+      zoom: this.camera.zoom,
+    };
+  }
+
+  applyViewState(state) {
+    if (!finiteTriple(state?.position) || !finiteTriple(state?.target)) return false;
+    this._viewMotion = null;
+    this.camera.position.fromArray(state.position);
+    this.controls.target.fromArray(state.target);
+    if (Number.isFinite(state.zoom) && state.zoom > 0) this.camera.zoom = state.zoom;
+    this.camera.updateProjectionMatrix();
+    this.controls.update();
+    this.needsRender = true;
+    return true;
+  }
+
+  captureView({
+    direction,
+    up = [0, 0, 1],
+    width = 1000,
+    height = 760,
+    transparent = true,
+    backgroundColor = null,
+    padding = 1.06,
+    hemisphereMode = null,
+    sharedRadius = null,
+  } = {}) {
+    const { renderer, scene, coordinateMarker: marker, hemisphereDisplay } = this;
+    const display = this.displayBounds;
+    // Use full atlas bounds for side overrides, even if the live view is split or unilateral.
+    const bounds = hemisphereMode || !display || display.isEmpty() ? this.bounds : display;
+    const camera = captureCameraFor(
+      bounds, this.camera.fov, width / height, direction, up, padding, sharedRadius,
+    );
+    const size = renderer.getSize(new THREE.Vector2());
+    const ratio = renderer.getPixelRatio();
+    const background = scene.background;
+    const clearColor = renderer.getClearColor(new THREE.Color());
+    const clearAlpha = renderer.getClearAlpha();
+    const needsRender = this.needsRender;
+    const viewports = [this.tractLayer, this.overlayTractLayer].filter(Boolean).map(layer => ({
+      layer,
+      height: layer._viewportHeight,
+      fov: THREE.MathUtils.radToDeg(2 * Math.atan(layer._tanHalfFov)),
+    }));
+    const markerState = marker && {
+      visible: marker.visible,
+      position: marker.position.clone(),
+      quaternion: marker.quaternion.clone(),
+      scale: marker.scale.clone(),
+    };
+    try {
+      if (hemisphereMode) {
+        this._applyHemisphereDisplay(normalizeHemisphereDisplay({ mode: hemisphereMode, gap: 0 }));
+      }
+      renderer.setPixelRatio(1);
+      renderer.setSize(width, height, false);
+      for (const { layer } of viewports) layer.setViewport(height, camera.fov);
+      if (marker?.visible) this._updateCoordinateMarker(camera, height);
+      scene.background = transparent ? null : new THREE.Color(backgroundColor || this.background);
+      renderer.setClearColor(scene.background ?? 0x000000, transparent ? 0 : 1);
+      renderer.clear(true, true, true);
+      renderer.render(scene, camera);
+      const canvas = renderer.domElement.ownerDocument.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(renderer.domElement, 0, 0);
+      return canvas;
+    } finally {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(size.x, size.y, false);
+      scene.background = background;
+      renderer.setClearColor(clearColor, clearAlpha);
+      if (hemisphereMode) this._applyHemisphereDisplay(hemisphereDisplay);
+      for (const viewport of viewports) {
+        viewport.layer.setViewport(viewport.height, viewport.fov);
+      }
+      if (marker) {
+        marker.visible = markerState.visible;
+        marker.position.copy(markerState.position);
+        marker.quaternion.copy(markerState.quaternion);
+        marker.scale.copy(markerState.scale);
+      }
+      this.needsRender = needsRender;
+      renderer.render(scene, this.camera);
+    }
+  }
+
   screenshot() {
     this._updateCoordinateMarker();
     this.renderer.render(this.scene, this.camera);
@@ -1855,6 +2094,8 @@ export class BrainScene {
     cancelAnimationFrame(this.animationFrame);
     this.resizeObserver.disconnect();
     this.controls.dispose();
+    this.clearOverlayTracts({ dispose: true });
+    this.coordSphereLayer.dispose();
     this.clearRegions();
     this._removeTractLayer();
     this._removeReferenceShell();
