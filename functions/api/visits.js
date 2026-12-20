@@ -100,6 +100,12 @@ function normalizeSeenIpHashes(rawHashes, seenDay) {
   return unique.slice(-MAX_DAILY_IP_HASHES);
 }
 
+function normalizeSeenSourceHashes(rawMap, seenDay) {
+  return Object.fromEntries(SOURCE_KEYS.map(source => [
+    source, normalizeSeenIpHashes(rawMap?.[source], seenDay),
+  ]));
+}
+
 function normalizeStats(raw) {
   const seenDay = normalizeSeenDay(raw?.seenDay);
   return {
@@ -113,6 +119,7 @@ function normalizeStats(raw) {
     zoteroLookupDays: recentDays(raw?.zoteroLookupDays, safeCount),
     seenDay,
     seenIpHashes: normalizeSeenIpHashes(raw?.seenIpHashes, seenDay),
+    seenSourceHashes: normalizeSeenSourceHashes(raw?.seenSourceHashes, seenDay),
     seenLookupHashes: normalizeSeenIpHashes(raw?.seenLookupHashes, seenDay),
   };
 }
@@ -121,15 +128,19 @@ function recordVisit(stats, day, source, returning, ipHash, lookup = false) {
   if (stats.seenDay !== day) {
     stats.seenDay = day;
     stats.seenIpHashes = [];
+    stats.seenSourceHashes = normalizeSeenSourceHashes(null, day);
     stats.seenLookupHashes = [];
   }
   const alreadyCountedVisit = Boolean(ipHash && stats.seenIpHashes.includes(ipHash));
+  const shouldRecordVisit = !alreadyCountedVisit;
+  const sourceHashes = stats.seenSourceHashes[source] ??= [];
+  const alreadyCountedSource = Boolean(ipHash && sourceHashes.includes(ipHash));
+  const shouldRecordSource = !alreadyCountedSource;
   const wantLookup = source === 'zotero' && Boolean(lookup);
   const alreadyCountedLookup = Boolean(ipHash && stats.seenLookupHashes.includes(ipHash));
-  const shouldRecordVisit = !alreadyCountedVisit;
   const shouldRecordLookup = wantLookup && !alreadyCountedLookup;
 
-  if (!shouldRecordVisit && !shouldRecordLookup) {
+  if (!shouldRecordVisit && !shouldRecordSource && !shouldRecordLookup) {
     return null;
   }
   if (shouldRecordVisit) {
@@ -141,13 +152,21 @@ function recordVisit(stats, day, source, returning, ipHash, lookup = false) {
     }
     stats.total = increment(stats.total);
     stats.days[day] = increment(stats.days[day]);
-    stats.sources[source] = increment(stats.sources[source]);
-    const todaySources = stats.daySources[day] ??= sourceCounts();
-    todaySources[source] = increment(todaySources[source]);
     if (returning) {
       stats.returningTotal = increment(stats.returningTotal);
       stats.returningDays[day] = increment(stats.returningDays[day]);
     }
+  }
+  if (shouldRecordSource) {
+    if (ipHash) {
+      sourceHashes.push(ipHash);
+      if (sourceHashes.length > MAX_DAILY_IP_HASHES) {
+        stats.seenSourceHashes[source] = sourceHashes.slice(-MAX_DAILY_IP_HASHES);
+      }
+    }
+    stats.sources[source] = increment(stats.sources[source]);
+    const todaySources = stats.daySources[day] ??= sourceCounts();
+    todaySources[source] = increment(todaySources[source]);
   }
   if (shouldRecordLookup) {
     if (ipHash) {
@@ -173,7 +192,7 @@ function formatStatsIssueBody(stats, updatedIso) {
   return [
     `累计访问：${stats.total}`,
     `网页：${web} · Zotero 侧栏：${zotero} · Zotero 划词定位：${stats.zoteroLookups} · 桌面客户端：${pwa} · 老访客回访：${stats.returningTotal}`,
-    '口径：北京时间同一 IP 每日仅计 1 次（已排除爬虫与自用白名单）',
+    '口径：北京时间同一 IP 每日总访问仅计 1 次，分渠道（网页 / Zotero 侧栏 / 桌面端）各自按日同 IP 去重（已排除爬虫与自用白名单）',
     `最近更新（UTC）：${updatedIso}`,
     '',
     '| 日期（北京时间） | 访问人次 | 网页 | Zotero 侧栏 | Zotero 划词 | 桌面客户端 | 老访客回访 |',

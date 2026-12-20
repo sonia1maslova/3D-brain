@@ -213,39 +213,38 @@ test('official GitHub Pages Zotero embed reports anonymous daily visit and activ
   assert.deepEqual(requests[2].body, { source: 'zotero', returning: false, lookup: true });
 });
 
-test('visits worker enforces strict CORS allowlist and tracks daily deduplicated Zotero lookups without inflating total', async () => {
-  let storedRaw = JSON.stringify({ total: 10, days: { '2026-12-19': 1 } });
-  const kv = {
-    async get(_k, type) { return type === 'json' ? JSON.parse(storedRaw) : storedRaw; },
-    async put(_k, v) { storedRaw = v; },
-  };
+test('visits worker enforces CORS and deduplicates channel visits and Zotero lookups', async () => {
+  const endpoint = 'https://example.org/api/visits';
+  const kv = makeKV({ total: 10, days: { '2026-12-19': 1 } });
   const env = { VISITS_KV: kv, VISITS_SALT: 'cors-test-salt' };
   const now = new Date('2026-12-19T09:30:00Z');
+  function request(url, options) {
+    return handleVisitsRequest(new Request(url, options), env, undefined, now);
+  }
 
   // Allowlisted OPTIONS preflight
-  const preflightOk = await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+  const preflightOk = await request(endpoint, {
     method: 'OPTIONS',
     headers: { Origin: 'https://sonia1maslova.github.io' },
-  }), env, undefined, now);
+  });
   assert.equal(preflightOk.status, 204);
   assert.equal(preflightOk.headers.get('access-control-allow-origin'), 'https://sonia1maslova.github.io');
 
   // Untrusted origin OPTIONS rejected
-  const preflightBad = await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+  const preflightBad = await request(endpoint, {
     method: 'OPTIONS',
     headers: { Origin: 'https://evil.example' },
-  }), env, undefined, now);
+  });
   assert.equal(preflightBad.status, 403);
   assert.equal(preflightBad.headers.get('access-control-allow-origin'), null);
 
-  // Same IP first visits web, then uses Zotero lookup -> total only +1, zoteroLookups +1
-  await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+  await request(endpoint, {
     method: 'POST',
     headers: { 'cf-connecting-ip': '203.0.113.88', 'User-Agent': 'Mozilla/5.0' },
     body: JSON.stringify({ source: 'web', returning: false }),
-  }), env, undefined, now);
+  });
 
-  const zRes = await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
+  const zoteroRequest = {
     method: 'POST',
     headers: {
       Origin: 'https://sonia1maslova.github.io',
@@ -254,27 +253,33 @@ test('visits worker enforces strict CORS allowlist and tracks daily deduplicated
       'User-Agent': 'Mozilla/5.0',
     },
     body: JSON.stringify({ source: 'zotero', returning: false, lookup: true }),
-  }), env, undefined, now);
-  assert.equal(zRes.headers.get('access-control-allow-origin'), 'https://sonia1maslova.github.io');
-  assert.deepEqual(await zRes.json(), { ok: true, total: 11, today: 2 });
-
-  // Repeat Zotero lookup from same IP same day is deduplicated
-  await handleVisitsRequest(new Request('https://3d-brain.pages.dev/api/visits', {
-    method: 'POST',
-    headers: { 'cf-connecting-ip': '203.0.113.88', 'User-Agent': 'Mozilla/5.0' },
-    body: JSON.stringify({ source: 'zotero', returning: false, lookup: true }),
-  }), env, undefined, now);
-
-  const detailRes = await handleVisitsRequest(
-    new Request('https://3d-brain.pages.dev/api/visits?detail=1'),
-    env,
-    undefined,
-    now,
+  };
+  const zoteroResponse = await request(endpoint, zoteroRequest);
+  assert.equal(
+    zoteroResponse.headers.get('access-control-allow-origin'),
+    'https://sonia1maslova.github.io',
   );
-  const detail = await detailRes.json();
-  assert.equal(detail.total, 11);
-  assert.equal(detail.zoteroLookups, 1);
-  assert.equal(detail.todayZoteroLookups, 1);
+  assert.deepEqual(await zoteroResponse.json(), { ok: true, total: 11, today: 2 });
+
+  const detailEndpoint = `${endpoint}?detail=1`;
+  const detailResponse = await request(detailEndpoint);
+  const detail = await detailResponse.json();
+  assert.deepEqual(detail, {
+    ok: true,
+    total: 11,
+    today: 2,
+    sources: { web: 1, zotero: 1, pwa: 0 },
+    todaySources: { web: 1, zotero: 1, pwa: 0 },
+    zoteroLookups: 1,
+    todayZoteroLookups: 1,
+    returningTotal: 0,
+    todayReturning: 0,
+  });
+
+  const repeatedLookup = await request(endpoint, zoteroRequest);
+  assert.equal(repeatedLookup.status, 200);
+  const repeatedDetail = await request(detailEndpoint);
+  assert.deepEqual(await repeatedDetail.json(), detail);
 });
 
 test('initVisitCounter hides public badge, tracks once per session via silent POST, and skips on file://', async () => {
@@ -313,7 +318,48 @@ test('initVisitCounter hides public badge, tracks once per session via silent PO
   assert.deepEqual(methods, ['POST']);
 });
 
-test('visits worker deduplicates repeated POSTs from the same IP within a Beijing day and resets next day', async () => {
+test('visit reporting counts web and PWA separately in shared daily browser storage', async () => {
+  const history = new Map();
+  const localStorage = {
+    getItem: key => history.get(key),
+    setItem: (key, value) => history.set(key, value),
+  };
+  const requests = [];
+  const fetchImpl = async (_url, options) => {
+    requests.push({ method: options.method, body: JSON.parse(options.body) });
+    return Response.json({ ok: true, total: 1, today: 1 });
+  };
+  function launch(standalone) {
+    const session = new Map();
+    const counter = initVisitCounter({
+      window: {
+        location: new URL('https://example.org/'),
+        navigator: { standalone },
+      },
+      localStorage,
+      storage: {
+        getItem: key => session.get(key),
+        setItem: (key, value) => session.set(key, value),
+      },
+      fetchImpl,
+      now: () => new Date('2026-12-18T16:05:00Z'),
+    });
+    return counter.ready;
+  }
+
+  await launch(false);
+  assert.equal(history.get('3d-brain-visit-day-v1'), '2026-12-19');
+  await launch(true);
+  assert.equal(history.get('3d-brain-visit-day-v1:pwa'), '2026-12-19');
+  assert.equal(await launch(true), null);
+  assert.deepEqual(requests, [
+    { method: 'POST', body: { source: 'web', returning: false } },
+    { method: 'POST', body: { source: 'pwa', returning: false } },
+  ]);
+});
+
+test('visits worker resets global and per-source IP deduplication each Beijing day', async () => {
+  const endpoint = 'https://example.org/api/visits';
   let putCount = 0;
   let storedRaw = JSON.stringify({ total: 20, days: { '2026-12-18': 5 } });
   const kv = {
@@ -329,45 +375,93 @@ test('visits worker deduplicates repeated POSTs from the same IP within a Beijin
   const dayOne = new Date('2026-12-18T10:00:00Z'); // 2026-12-18 18:00 Beijing
   const dayTwo = new Date('2026-12-18T16:05:00Z'); // 2026-12-19 00:05 Beijing
 
-  const postFromIp = (ip, now, body = { source: 'web', returning: false }) => handleVisitsRequest(
-    new Request('https://3d-brain.pages.dev/api/visits', {
+  async function postFromIp(ip, now, body = { source: 'web', returning: false }) {
+    const request = new Request(endpoint, {
       method: 'POST',
       headers: {
         'User-Agent': 'Mozilla/5.0 Chrome/131',
         'cf-connecting-ip': ip,
       },
       body: JSON.stringify(body),
-    }),
-    env,
-    undefined,
-    now,
-  ).then(res => res.json());
+    });
+    const response = await handleVisitsRequest(request, env, undefined, now);
+    return response.json();
+  }
+  async function readDetail(now) {
+    const request = new Request(`${endpoint}?detail=1`);
+    const response = await handleVisitsRequest(request, env, undefined, now);
+    return response.json();
+  }
 
-  assert.deepEqual(await postFromIp('203.0.113.10', dayOne), { ok: true, total: 21, today: 6 });
+  const firstIp = '203.0.113.10';
+  const secondIp = '203.0.113.11';
+  const firstVisit = { ok: true, total: 21, today: 6 };
+  const zoteroVisit = { source: 'zotero', returning: true, lookup: true };
+  assert.deepEqual(await postFromIp(firstIp, dayOne), firstVisit);
   assert.equal(putCount, 1);
 
-  // Same IP on the same Beijing day must NOT increment or write to KV again
-  assert.deepEqual(await postFromIp('203.0.113.10', dayOne, { source: 'zotero', returning: true }), {
-    ok: true, total: 21, today: 6,
-  });
+  const repeatWeb = { source: 'web', returning: true };
+  assert.deepEqual(await postFromIp(firstIp, dayOne, repeatWeb), firstVisit);
   assert.equal(putCount, 1);
+  const firstDetail = {
+    ...firstVisit,
+    sources: { web: 1, zotero: 0, pwa: 0 },
+    todaySources: { web: 1, zotero: 0, pwa: 0 },
+    zoteroLookups: 0,
+    todayZoteroLookups: 0,
+    returningTotal: 0,
+    todayReturning: 0,
+  };
+  assert.deepEqual(await readDetail(dayOne), firstDetail);
 
-  // Different IP on the same Beijing day DOES count once
-  assert.deepEqual(await postFromIp('203.0.113.11', dayOne), { ok: true, total: 22, today: 7 });
+  assert.deepEqual(await postFromIp(firstIp, dayOne, zoteroVisit), firstVisit);
   assert.equal(putCount, 2);
+  const pwaVisit = { source: 'pwa', returning: true };
+  assert.deepEqual(await postFromIp(firstIp, dayOne, pwaVisit), firstVisit);
+  assert.equal(putCount, 3);
+  assert.deepEqual(await postFromIp(firstIp, dayOne, zoteroVisit), firstVisit);
+  assert.equal(putCount, 3);
+  assert.deepEqual(await readDetail(dayOne), {
+    ...firstDetail,
+    sources: { web: 1, zotero: 1, pwa: 1 },
+    todaySources: { web: 1, zotero: 1, pwa: 1 },
+    zoteroLookups: 1,
+    todayZoteroLookups: 1,
+  });
 
-  // Raw IPs must never be persisted
+  assert.deepEqual(await postFromIp(secondIp, dayOne), { ok: true, total: 22, today: 7 });
+  assert.equal(putCount, 4);
   assert.doesNotMatch(storedRaw, /203\.0\.113\.10|203\.0\.113\.11/);
   const parsedDayOne = JSON.parse(storedRaw);
   assert.equal(parsedDayOne.seenDay, '2026-12-18');
   assert.equal(parsedDayOne.seenIpHashes.length, 2);
+  const [firstHash, secondHash] = parsedDayOne.seenIpHashes;
+  assert.deepEqual(parsedDayOne.seenSourceHashes, {
+    web: [firstHash, secondHash],
+    zotero: [firstHash],
+    pwa: [firstHash],
+  });
+  assert.deepEqual(parsedDayOne.seenLookupHashes, [firstHash]);
 
-  // Next Beijing day resets daily IP hashes so the same IP counts once on the new day
-  assert.deepEqual(await postFromIp('203.0.113.10', dayTwo), { ok: true, total: 23, today: 1 });
-  assert.equal(putCount, 3);
+  const nextVisit = { ok: true, total: 23, today: 1 };
+  assert.deepEqual(await postFromIp(firstIp, dayTwo, zoteroVisit), nextVisit);
+  assert.equal(putCount, 5);
   const parsedDayTwo = JSON.parse(storedRaw);
   assert.equal(parsedDayTwo.seenDay, '2026-12-19');
   assert.equal(parsedDayTwo.seenIpHashes.length, 1);
+  const [nextHash] = parsedDayTwo.seenIpHashes;
+  assert.notEqual(nextHash, firstHash);
+  assert.deepEqual(parsedDayTwo.seenSourceHashes, { web: [], zotero: [nextHash], pwa: [] });
+  assert.deepEqual(parsedDayTwo.seenLookupHashes, [nextHash]);
+  assert.deepEqual(await readDetail(dayTwo), {
+    ...nextVisit,
+    sources: { web: 2, zotero: 2, pwa: 1 },
+    todaySources: { web: 0, zotero: 1, pwa: 0 },
+    zoteroLookups: 2,
+    todayZoteroLookups: 1,
+    returningTotal: 1,
+    todayReturning: 1,
+  });
 });
 
 test('visits worker excludes owner IPs configured in VISITS_EXCLUDE_IPS without writing', async () => {

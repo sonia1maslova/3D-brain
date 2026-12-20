@@ -120,20 +120,22 @@ export function initVisitCounter({
     return noop;
   }
 
+  const embedVal = String(params.get('embed') || '').trim().toLowerCase();
+  const embedded = ['1', 'true', 'yes', 'companion', 'mini'].includes(embedVal);
+  let source = 'web';
+  if (embedded) source = 'zotero';
+  else if (isStandaloneMode(window)) source = 'pwa';
+
   const day = beijingDayKey(now());
-  const alreadyCounted = safeGet(history, SESSION_KEY) === day
-    || safeGet(store, SESSION_KEY) === day;
+  const sourceSessionKey = source === 'web' ? SESSION_KEY : `${SESSION_KEY}:${source}`;
+  const alreadyCounted = safeGet(history, sourceSessionKey) === day
+    || safeGet(store, sourceSessionKey) === day;
   let alreadyCountedLookup = safeGet(history, LOOKUP_DAY_KEY) === day
     || safeGet(store, LOOKUP_DAY_KEY) === day;
   const seenDay = safeGet(history, SEEN_DAY_KEY);
   const validSeenDay = /^\d{4}-\d{2}-\d{2}$/.test(seenDay);
   const returning = validSeenDay && seenDay < day;
   if (!validSeenDay) safeSet(history, SEEN_DAY_KEY, day);
-  const embedVal = String(params.get('embed') || '').trim().toLowerCase();
-  const embedded = ['1', 'true', 'yes', 'companion', 'mini'].includes(embedVal);
-  let source = 'web';
-  if (embedded) source = 'zotero';
-  else if (isStandaloneMode(window)) source = 'pwa';
   const initialLookup = source === 'zotero' && hasZoteroLookupParams(window?.location);
   const state = { total: null, today: null };
 
@@ -156,8 +158,8 @@ export function initVisitCounter({
       if (!data?.ok || !Number.isSafeInteger(data.total)) return null;
       state.total = data.total;
       state.today = Number.isSafeInteger(data.today) ? data.today : null;
-      safeSet(store, SESSION_KEY, day);
-      safeSet(history, SESSION_KEY, day);
+      safeSet(store, sourceSessionKey, day);
+      safeSet(history, sourceSessionKey, day);
       if (lookupFlag) {
         alreadyCountedLookup = true;
         safeSet(store, LOOKUP_DAY_KEY, day);
