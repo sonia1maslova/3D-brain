@@ -15,18 +15,54 @@ const offlineReport = pathToFileURL(resolve(
   '../docs/downloads/3D_brain-verification-report.html'
 ));
 const harvardOxford = '/?atlas=anatomical-mni152';
+const t1wUnderlayPath = '/underlay/mni152-t1w-1.5mm.nii.gz';
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const browserOptions = existsSync(chrome) ? { executablePath: chrome } : { channel: 'msedge' };
 
-async function showSlices(page) {
-  await page.locator('#openInspector').evaluate(toggle => {
+async function showSlices(page, { expectT1w = true } = {}) {
+  await page.locator('#openInspector').evaluate((toggle, expectT1w) => {
+    // The function lens can reveal the drawer without running the underlay load callback.
+    if (toggle.checked && expectT1w && !window.brainDebug.state.sliceUnderlay.loaded) {
+      toggle.click();
+    }
     if (!toggle.checked) toggle.click();
-  });
+  }, expectT1w);
   await page.locator('#slicesTab').click();
   await page.waitForFunction(() => {
     const slices = [...document.querySelectorAll('#slices canvas')];
     return slices.length === 3 && slices.every(canvas => canvas.width > 1 && canvas.clientWidth);
   });
+  if (!expectT1w) return;
+
+  await page.waitForFunction(() => {
+    const { loaded, active } = window.brainDebug.state.sliceUnderlay;
+    return loaded && active && document.querySelector('#slices').dataset.underlay === 't1w';
+  }, null, { timeout: 60000 });
+
+  const planeSamples = await page.locator('#slices canvas').evaluateAll(canvases => {
+    // Require both the dark air around the head and gray tissue within it on each plane.
+    return canvases.map(canvas => {
+      const ctx = canvas.getContext('2d');
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let dark = 0;
+      let tissue = 0;
+      for (let offset = 0; offset < data.length; offset += 32) {
+        const gray = data[offset];
+        const opaqueGray = data[offset + 1] === gray && data[offset + 2] === gray
+          && data[offset + 3] === 255;
+        if (!opaqueGray) continue;
+        if (gray <= 16) dark++;
+        if (gray >= 48 && gray <= 224) tissue++;
+      }
+      return { dark, tissue };
+    });
+  });
+  console.log('MNI152 T1w canvas samples (dark/tissue):', planeSamples);
+  assert.equal(planeSamples.length, 3);
+  assert.ok(
+    planeSamples.every(({ dark, tissue }) => dark >= 100 && tissue >= 100),
+    'Each MNI152 T1w slice must contain dark background and gray tissue pixels',
+  );
 }
 
 async function showLandmark(page) {
@@ -53,6 +89,13 @@ async function showDarkLandmark(page) {
 
 async function showNetwork(page) {
   await page.locator('#lensNetwork').click();
+  await page.locator('#networkSchemeBtn').click();
+  const schemeMenu = page.locator('#networkSchemeMenu');
+  await schemeMenu.waitFor();
+  assert.equal(await schemeMenu.getByRole('option').count(), 8);
+  await page.keyboard.press('Escape');
+  await schemeMenu.waitFor({ state: 'hidden' });
+  console.log('Network reference selector: 8 schemes');
   await page.locator('#networkPills [data-network-id="6"]').click();
   await page.waitForFunction(() => window.brainDebug.scene.networkMeta?.weights.size > 0);
   await showSlices(page);
@@ -60,7 +103,7 @@ async function showNetwork(page) {
 
 async function showAnimal(page) {
   await page.waitForFunction(() => window.brainDebug.state.coordinate?.id != null);
-  await showSlices(page);
+  await showSlices(page, { expectT1w: false });
 }
 
 async function explode(page) {
@@ -225,10 +268,24 @@ async function capture(browser, origin, [name, path, prepare], directory) {
     locale: 'zh-CN',
     serviceWorkers: 'block',
   });
+  const errors = [];
   try {
-    page.on('pageerror', error => console.error(error.message));
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem('3d-brain-mail-dismissed-v1', '1');
+      localStorage.setItem('3d-brain-slice-underlay-v1', 't1w');
+    });
     await page.route('**/*', route => {
-      if (new URL(route.request().url()).origin !== origin) return route.abort();
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname === t1wUnderlayPath) {
+        // The static server uses dist, but the build copies this asset to docs only.
+        const path = resolve(import.meta.dirname, '../public' + t1wUnderlayPath);
+        return route.fulfill({ path });
+      }
       return route.continue();
     });
     await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
@@ -237,13 +294,6 @@ async function capture(browser, origin, [name, path, prepare], directory) {
       return document.body.dataset.ready === 'true' && state?.meshes && !state.smoothingBusy;
     }, null, { timeout: 90000 });
     await prepare(page);
-    if (await page.locator('#floatingCard:visible').count()) {
-      await page.addStyleTag({ content: `
-        .bottom-left-badges {
-          display: none;
-        }
-      ` });
-    }
     await page.mouse.move(1, 1);
     await page.evaluate(({ slices, heatmap }) => {
       const { scene } = window.brainDebug;
@@ -277,7 +327,12 @@ async function capture(browser, origin, [name, path, prepare], directory) {
         .map(panel => panel.id);
     });
     if (overflow.length) throw new Error(`Clipped content in ${name}: ${overflow.join(', ')}`);
-    await page.screenshot({ path: resolve(directory, name + '.png'), animations: 'disabled' });
+    assert.equal(await page.locator('#subscribePromptBar').isVisible(), false);
+    assert.equal(await page.locator('#betaLabMenu:popover-open').count(), 0);
+    const screenshot = await page.screenshot({ animations: 'disabled' });
+    assert.deepEqual(errors, [], `Browser errors in ${name}:\n${errors.join('\n')}`);
+    await writeFile(resolve(directory, name + '.png'), screenshot);
+    console.log(`${name}: no console or page errors`);
   } finally {
     await page.close();
   }
