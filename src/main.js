@@ -3032,7 +3032,18 @@ $('networkScheme')?.addEventListener('change', () => {
   coordTableUI?.refresh();
 });
 
+function openGuidePage(path) {
+  const url = uiLanguage === 'en' ? path + '?lang=en' : path;
+  const opened = window.open(url, '_blank', 'noopener');
+  // A successful noopener call also returns null, but consumes transient activation.
+  if (!opened && navigator.userActivation?.isActive !== false) {
+    location.href = url;
+  }
+}
+
 betaLabMenu = mountBetaLabMenu({
+  onOpenBrainPrimer: () => openGuidePage('./brain-primer.html'),
+  onOpenInteractiveManual: () => openGuidePage('./manual.html'),
   document,
   getLanguage: () => uiLanguage,
   isAnimalEdition,

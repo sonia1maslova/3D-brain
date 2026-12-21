@@ -224,6 +224,15 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
   }
   await writeFile('docs/_headers',[
     ...reportHeaders,
+    '/brain-primer.html',
+    '  Cache-Control: no-cache',
+    '',
+    '/manual.html',
+    '  Cache-Control: no-cache',
+    '',
+    '/guide-assets/*',
+    '  Cache-Control: public, max-age=0, must-revalidate',
+    '',
     '/sw.js',
     '  Cache-Control: no-cache',
     '',
@@ -515,3 +524,51 @@ async function buildStudioEdition() {
 }
 
 await buildStudioEdition();
+
+async function buildGuidePages() {
+  const source = await readFile('src/guide/guide.css', 'utf8');
+  const css = (await transform(source, { loader: 'css', minify: true })).code;
+  const stylesheet = `guide.${hash(css).slice(0, 8)}.css`;
+  const assets = new Map([[stylesheet, css]]);
+  const pages = new Map();
+
+  for (const [page, entry] of [['brain-primer', 'primer'], ['manual', 'manual']]) {
+    const bundle = await build({
+      entryPoints: [`src/guide/${entry}-main.js`],
+      bundle: true,
+      write: false,
+      format: 'iife',
+      target: 'es2020',
+      minify: true,
+      legalComments: 'eof',
+    });
+    const code = bundle.outputFiles[0].text;
+    const script = `${page}.${hash(code).slice(0, 8)}.js`;
+    assets.set(script, code);
+    const template = await readFile(`templates/${page}.html`, 'utf8');
+    pages.set(page, template.replace('__GUIDE_CSS__', stylesheet).replace('__GUIDE_JS__', script));
+  }
+
+  for (const base of ['docs', 'dist']) {
+    const directory = resolve(base, 'assets');
+    await mkdir(directory, { recursive: true });
+    for (const file of await readdir(directory)) {
+      if (/^(brain-primer|manual|guide)\.[a-f0-9]{8}\.(js|css)$/.test(file) && !assets.has(file)) {
+        await rm(resolve(directory, file));
+      }
+    }
+    for (const [file, content] of assets) {
+      await writeFile(resolve(directory, file), content);
+    }
+    for (const [page, html] of pages) {
+      await writeFile(resolve(base, page + '.html'), html);
+    }
+    if (existsSync('public/guide-assets')) {
+      await cp('public/guide-assets', resolve(base, 'guide-assets'), { recursive: true });
+    }
+  }
+  await cp('public/fonts/plex-sans.ttf', 'dist/fonts/plex-sans.ttf');
+  console.log('Built brain-primer.html and manual.html for docs and dist.');
+}
+
+await buildGuidePages();

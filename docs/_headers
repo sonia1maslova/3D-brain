@@ -4,6 +4,15 @@
 /verify-assets/*
   Cache-Control: public, max-age=300
 
+/brain-primer.html
+  Cache-Control: no-cache
+
+/manual.html
+  Cache-Control: no-cache
+
+/guide-assets/*
+  Cache-Control: public, max-age=0, must-revalidate
+
 /sw.js
   Cache-Control: no-cache
 

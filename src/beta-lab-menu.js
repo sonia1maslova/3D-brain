@@ -23,6 +23,8 @@ export function mountBetaLabMenu({
   onTryGmWmLinkage = () => {},
   onOpenFourViewExport = () => {},
   onTryCuratedAliases = () => {},
+  onOpenBrainPrimer = () => {},
+  onOpenInteractiveManual = () => {},
   onOpenFeedback = () => {},
   onAnchorPopover = () => {},
 } = {}) {
@@ -145,6 +147,26 @@ export function mountBetaLabMenu({
       : '以下新功能尚在持续测试与打磨中，主站各处也会标注「（测试）」提示；不影响主站核心图谱与稳定功能。';
 
     const items = [
+      {
+        id: 'betaTryBrainPrimer',
+        title: en
+          ? 'Interactive Brain Primer & Landmarks (Beta)'
+          : '认识大脑与明星脑区（测试）',
+        desc: en
+          ? 'Explore the human brain in eight chapters and six landmark portraits.'
+          : '跟随八个章节认识大脑，近看六处经典脑区。',
+        onClick: onOpenBrainPrimer,
+      },
+      {
+        id: 'betaTryManual',
+        title: en
+          ? '3D_brain Interactive User Manual (Beta)'
+          : '3D_brain 交互使用手册（测试）',
+        desc: en
+          ? 'Try four ways to explore, adjust a live model and compare rendering settings.'
+          : '体验四大探索入口，动手调整显示设置，对比实拍画质。',
+        onClick: onOpenInteractiveManual,
+      },
       {
         id: 'betaTryCoordTable',
         title: en ? 'Paper Coordinate Table 3D Projection (Beta)' : '论文坐标表 3D 批量投影（测试）',
