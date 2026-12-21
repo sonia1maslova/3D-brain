@@ -301,6 +301,153 @@ export const MANUAL_LENSES = [
     id: 'region',
     video: './guide-assets/demo-lens-region.mp4',
     poster: './guide-assets/demo-lens-region-poster.webp',
+    mission: {
+      stages: [
+        {
+          at: 0.08,
+          prompt: pair(
+            '点击顶部搜索框，输入「海马」定位左侧海马',
+            'Click global search to locate the Left Hippocampus',
+          ),
+          hotspot: {
+            x: 42.5,
+            y: 4.6,
+            w: 24,
+            h: 5.4,
+            pillPlace: 'bottom',
+            cta: pair('点这里搜索', 'Click to search'),
+          },
+          tags: [],
+        },
+        {
+          at: 4.95,
+          prompt: pair(
+            '点开「显示设置」打开三向 T1w 切片，核对灰白质边界',
+            'Open Display Settings to reveal 3-plane T1w slices',
+          ),
+          hotspot: {
+            x: 74.5,
+            y: 4.6,
+            w: 7.4,
+            h: 5.4,
+            pillPlace: 'bottom-left',
+            cta: pair('下一步：开切片', 'Next: Slices'),
+          },
+          tags: [
+            {
+              id: 'region-3d-focus',
+              x: 50,
+              y: 48,
+              place: 'right',
+              defaultOpen: true,
+              short: pair('三维透视高亮', '3D translucent focus'),
+              what: pair(
+                '左侧海马以实色高亮，其余皮层自动切换为半透明外壳。',
+                'Left Hippocampus glows solid inside a translucent cortical shell.',
+              ),
+              how: pair(
+                '点击左侧卡片「透视周围」即可切换，便于从任意角度看清深部核团。',
+                'Toggle "Translucent shell" in the left card to inspect deep structures from ' +
+                  'any angle.',
+              ),
+            },
+            {
+              id: 'region-centroid',
+              x: 25,
+              y: 39,
+              place: 'right',
+              short: pair('实测 MNI 质心', 'Voxel MNI centroid'),
+              what: pair(
+                '列出 MNI152 中心坐标 (-25.3, -22.0, -11.4 mm) 与高频关联功能。',
+                'Shows the MNI152 centroid (-25.3, -22.0, -11.4 mm) and top associated functions.',
+              ),
+              how: pair(
+                '质心与体积由原始 NIfTI 体素直接计算，不受三维网格平滑设置影响。',
+                'Computed directly from source NIfTI voxels; surface smoothing never alters ' +
+                  'these values.',
+              ),
+            },
+            {
+              id: 'region-networks',
+              x: 25,
+              y: 63,
+              place: 'right',
+              short: pair('网络覆盖与文献', 'Networks & papers'),
+              what: pair(
+                '显示 Yeo 7 等功能网络体素覆盖占比，以及 NeuroStore 支持文献示例。',
+                'Lists functional network voxel overlap and sample NeuroStore papers.',
+              ),
+              how: pair(
+                '逐体素采样网络标签，未覆盖体素仍计入分母，点「完整数据」可展开全部统计。',
+                'Samples every voxel center; uncovered voxels remain in the denominator.',
+              ),
+            },
+          ],
+        },
+        {
+          at: 7.65,
+          complete: true,
+          prompt: pair(
+            '已同步展开脑区档案、三维透视与三向 T1w 解剖切片。',
+            'Region profile, 3D focus, and 3-plane T1w slices are now synced.',
+          ),
+          hotspot: null,
+          tags: [
+            {
+              id: 'region-slices',
+              x: 75.5,
+              y: 30,
+              place: 'left',
+              defaultOpen: true,
+              short: pair('三向 T1w 解剖切片', '3-plane T1w slices'),
+              what: pair(
+                '右侧同步定位到轴向 (z)、冠状 (y)、矢状 (x) 切面，蓝区直指海马体素。',
+                'Axial (z), coronal (y), and sagittal (x) slices automatically lock onto the ' +
+                  'selected parcel.',
+              ),
+              how: pair(
+                '拖动切面滑块可逐毫米浏览，对照 MNI152 T1w 结构像确认灰白质边界。',
+                'Drag sliders to step millimeter by millimeter against the MNI152 T1w ' +
+                  'anatomical underlay.',
+              ),
+            },
+            {
+              id: 'region-t1w-toggle',
+              x: 91.5,
+              y: 12.2,
+              place: 'left',
+              short: pair('T1w 底图开关', 'T1w underlay toggle'),
+              what: pair(
+                '一键切换「纯分区色块」与「MNI152 T1w 黑色结构像底图」。',
+                'Switch between pure parcel masks and the MNI152 T1w anatomical MRI backdrop.',
+              ),
+              how: pair(
+                '配图前可在此确认海马体素位于颞叶内侧灰质，而非邻近脑室或白质。',
+                'Verify that parcel voxels align with medial temporal gray matter rather than ' +
+                  'adjacent ventricles.',
+              ),
+            },
+            {
+              id: 'region-actions',
+              x: 25.5,
+              y: 78,
+              place: 'right',
+              short: pair('一键联动操作', 'Quick actions'),
+              what: pair(
+                '支持「+ 加上右侧」双侧对比、「多选叠加」组合脑区，以及「复制链接」分享视角。',
+                'Add the contralateral parcel, stack multiple regions, or copy a link to share ' +
+                  'this exact view.',
+              ),
+              how: pair(
+                '链接编码了图谱、脑区与显示参数，合作者点开即可在浏览器复现同款三维画面。',
+                'The URL encodes atlas, parcel, and view state so colleagues see the exact same ' +
+                  '3D scene.',
+              ),
+            },
+          ],
+        },
+      ],
+    },
     windowPath: '3d-brain.pages.dev/?atlas=aal3&region=41',
     steps: [
       {
@@ -358,6 +505,157 @@ export const MANUAL_LENSES = [
     id: 'network',
     video: './guide-assets/demo-lens-network.mp4',
     poster: './guide-assets/demo-lens-network-poster.webp',
+    mission: {
+      stages: [
+        {
+          at: 0.08,
+          prompt: pair(
+            '点击底部「从网络开始」，切换到大尺度功能网络视角',
+            'Click "Networks" at the bottom to explore functional networks',
+          ),
+          hotspot: {
+            x: 45.2,
+            y: 94.5,
+            w: 9.4,
+            h: 5.4,
+            pillPlace: 'top',
+            cta: pair('点这里进网络', 'Open Networks'),
+          },
+          tags: [],
+        },
+        {
+          at: 4.95,
+          prompt: pair(
+            '点击大脑上亮蓝色的语言核心区，查看它的多网络覆盖占比',
+            'Click the bright blue language parcel on the brain to inspect its network breakdown',
+          ),
+          hotspot: {
+            x: 44.5,
+            y: 60,
+            w: 9.5,
+            h: 13.5,
+            pillPlace: 'right',
+            cta: pair('下一步：点选脑区', 'Next: Pick parcel'),
+          },
+          tags: [
+            {
+              id: 'network-legend',
+              x: 10,
+              y: 84,
+              place: 'top-right',
+              defaultOpen: true,
+              short: pair('颜色深浅 = 重叠占比', 'Darker = higher overlap'),
+              what: pair(
+                '蓝色越深表示该脑区与语言网络（DU15NET）的空间体素重叠比例越高。',
+                'Deeper blue indicates a larger share of the parcel’s voxels inside the DU15NET ' +
+                  'Language network.',
+              ),
+              how: pair(
+                '逐体素比对 AAL3 分区与网络掩模（0% → 100%），直观区分核心节点与边缘节点。',
+                'Computed voxel-by-voxel (0% to 100%) to distinguish core network hubs from ' +
+                  'peripheral regions.',
+              ),
+            },
+            {
+              id: 'network-schemes',
+              x: 29,
+              y: 85,
+              place: 'top',
+              short: pair('8 套网络参考切换', '8 network references'),
+              what: pair(
+                '可在 Yeo 7/17、DU15NET（2024）、CAB-NP 12、Kong 17、Gordon 17 等方案间一键切换。',
+                'Switch among Yeo 7/17, DU15NET (2024), CAB-NP 12, Kong 17, Gordon 17 and more.',
+              ),
+              how: pair(
+                '所有方案统一配准在同一 MNI152 空间，切换即可横向比较网络边界差异。',
+                'All references share MNI152 space so boundary shifts across schemes appear ' +
+                  'immediately.',
+              ),
+            },
+            {
+              id: 'network-pills',
+              x: 64,
+              y: 86,
+              place: 'top',
+              short: pair('按网络点亮全脑', 'Highlight any network'),
+              what: pair(
+                '点击「语言」「默认 B」「额顶控制」标签，同时点亮相隔较远的功能协同皮层。',
+                'Click Language, Default B, or Control pills to light up distant co-activated ' +
+                  'cortical regions.',
+              ),
+              how: pair(
+                '点「全部素白」清除高亮，或点右侧「筛选行」展开该参考下的全部网络。',
+                'Use "All white" to clear highlights or expand rows to browse every network in ' +
+                  'the scheme.',
+              ),
+            },
+          ],
+        },
+        {
+          at: 7.65,
+          complete: true,
+          prompt: pair(
+            '已展开左侧额下回三角部的 DU15NET 多网络覆盖占比。',
+            'DU15NET multi-network voxel overlap for Left IFG pars triangularis is now open.',
+          ),
+          hotspot: null,
+          tags: [
+            {
+              id: 'network-coverage',
+              x: 26.4,
+              y: 45,
+              place: 'right',
+              defaultOpen: true,
+              short: pair('多网络体素占比', 'Multi-network breakdown'),
+              what: pair(
+                '该脑区同时跨多个网络：语言网络占 39.4%，额顶控制 A 占 29.5%。',
+                'This parcel spans multiple networks: 39.4% Language and 29.5% Frontoparietal ' +
+                  'Control A.',
+              ),
+              how: pair(
+                '逐个体素中心采样统计；未覆盖体素仍计入分母，因此各项之和可能低于 100%。',
+                'Sampled per voxel center; uncovered voxels stay in the denominator so totals ' +
+                  'may sit under 100%.',
+              ),
+            },
+            {
+              id: 'network-anatomy',
+              x: 26.4,
+              y: 27,
+              place: 'right',
+              short: pair('跨尺度联读', 'Anatomy + function'),
+              what: pair(
+                '同一卡片对齐解剖名称（布洛卡区核心）、MNI 质心与语义/句法/语音高频功能。',
+                'Aligns anatomical name (Broca core), MNI centroid, and ' +
+                  'semantic/syntactic/phonological functions.',
+              ),
+              how: pair(
+                '无需切换软件即可把「解剖分区 × 大尺度网络 × 认知功能」三层信息一一对应。',
+                'Connects parcel anatomy, large-scale network membership, and literature ' +
+                  'functions in one card.',
+              ),
+            },
+            {
+              id: 'network-hub',
+              x: 46,
+              y: 60,
+              place: 'right',
+              short: pair('选中节点对比', 'Selected parcel focus'),
+              what: pair(
+                '选中脑区呈高饱和蓝色，同网络其余额颞叶节点保持淡蓝作为背景对照。',
+                'The selected parcel glows vivid blue while partner language nodes stay shaded ' +
+                  'for context.',
+              ),
+              how: pair(
+                '继续点选大脑上任意其它蓝色区域，即可实时对比不同节点的网络归属结构。',
+                'Click any other shaded parcel on the cortex to compare its network composition ' +
+                  'live.',
+              ),
+            },
+          ],
+        },
+      ],
+    },
     windowPath: '3d-brain.pages.dev/?lens=network',
     steps: [
       {
@@ -415,6 +713,158 @@ export const MANUAL_LENSES = [
     id: 'probe',
     video: './guide-assets/demo-lens-probe.mp4',
     poster: './guide-assets/demo-lens-probe-poster.webp',
+    mission: {
+      stages: [
+        {
+          at: 0.08,
+          prompt: pair(
+            '点击底部「从坐标点开始」，粘贴论文里的 MNI 坐标定位',
+            'Click "Coordinates" at the bottom to probe an MNI coordinate',
+          ),
+          hotspot: {
+            x: 54.8,
+            y: 94.5,
+            w: 9.4,
+            h: 5.4,
+            pillPlace: 'top',
+            cta: pair('点这里查坐标', 'Open Probe'),
+          },
+          tags: [],
+        },
+        {
+          at: 4.95,
+          prompt: pair(
+            '点开「显示设置」打开三向 T1w 切片，用解剖底图核对坐标落点',
+            'Open Display Settings to check the coordinate on T1w anatomical slices',
+          ),
+          hotspot: {
+            x: 74.5,
+            y: 4.6,
+            w: 7.4,
+            h: 5.4,
+            pillPlace: 'bottom-left',
+            cta: pair('下一步：核对切片', 'Next: Check slices'),
+          },
+          tags: [
+            {
+              id: 'probe-cross-atlas',
+              x: 26.4,
+              y: 32,
+              place: 'right',
+              defaultOpen: true,
+              short: pair('10 套图谱同点对照', '10-atlas lookup'),
+              what: pair(
+                '同一点 (-25, -22, -11) 下，AAL3 与 Harvard-Oxford 标为「左侧海马」，纯皮层图谱如 Schaefer 显示「该点无标签」。',
+                'At (-25, -22, -11), AAL3 & Harvard-Oxford report Left Hippocampus while ' +
+                  'cortical-only atlases show no label.',
+              ),
+              how: pair(
+                '各图谱按自身 NIfTI 仿射矩阵独立反算体素，绝不把越界点强行吸附到最近脑区。',
+                'Each atlas applies its own inverse NIfTI affine independently—out-of-mask ' +
+                  'points are never snapped.',
+              ),
+            },
+            {
+              id: 'probe-3d-pin',
+              x: 51,
+              y: 50,
+              place: 'right',
+              short: pair('3D 坐标定位针', '3D coordinate pin'),
+              what: pair(
+                '三维定位环精确停驻在输入毫米坐标上，同时点亮该点所属脑区轮廓。',
+                'The 3D marker pins the exact MNI millimeter coordinate and highlights its ' +
+                  'enclosing parcel.',
+              ),
+              how: pair(
+                '拖动画面可绕坐标点 360° 旋转，直观判断它落在核团核心还是边缘边界。',
+                'Drag to orbit 360° around the pin and inspect whether the peak sits at the ' +
+                  'core or boundary.',
+              ),
+            },
+            {
+              id: 'probe-jump-region',
+              x: 25.5,
+              y: 81,
+              place: 'right',
+              short: pair('一键跳至完整脑区', 'Jump to full parcel'),
+              what: pair(
+                '确认归属后点「切到完整脑区」，直接进入该脑区的功能关联与支持文献页。',
+                'Switch directly from a coordinate probe into the full region profile and ' +
+                  'literature evidence.',
+              ),
+              how: pair(
+                '也可点卡片顶部「复制链接」，将这组 MNI 坐标保存为可分享的网址。',
+                'Or copy the URL at the top of the card to bookmark or share this exact MNI ' +
+                  'coordinate.',
+              ),
+            },
+          ],
+        },
+        {
+          at: 7.65,
+          complete: true,
+          prompt: pair(
+            '三维探针、10 套图谱对照与三向 T1w 十字准星已全部对齐。',
+            'The 3D pin, 10-atlas lookup, and 3-plane T1w crosshairs are now aligned.',
+          ),
+          hotspot: null,
+          tags: [
+            {
+              id: 'probe-crosshairs',
+              x: 75.5,
+              y: 51,
+              place: 'left',
+              defaultOpen: true,
+              short: pair('三向十字准星联动', 'Synced 3-plane crosshairs'),
+              what: pair(
+                '轴向 (z = -11)、冠状 (y = -22)、矢状 (x = -25) 三组十字线与 3D 探针锁定同一点。',
+                'Axial (z = -11), coronal (y = -22), and sagittal (x = -25) crosshairs lock ' +
+                  'onto the exact 3D pin.',
+              ),
+              how: pair(
+                '在 T1w 结构像上一眼确认：该论文峰值点正落在海马灰质内部，而非邻近脑室。',
+                'Confirm directly on T1w anatomy that the paper’s peak lies inside hippocampal ' +
+                  'gray matter.',
+              ),
+            },
+            {
+              id: 'probe-cortical-gap',
+              x: 25.5,
+              y: 57,
+              place: 'right',
+              short: pair('为何部分图谱无标签？', 'Why some atlases say "No label"'),
+              what: pair(
+                'Glasser 360、Schaefer 等为纯皮层图谱，不涵盖海马等皮层下核团，故如实显示无标签。',
+                'Glasser 360 and Schaefer cover cortex only, so subcortical coordinates ' +
+                  'honestly show no label.',
+              ),
+              how: pair(
+                '这能帮你一眼识别纯皮层图谱无法标注深部核团的常见场景。',
+                'Helps spot immediately when cortical-only atlases cannot label deep ' +
+                  'subcortical peaks.',
+              ),
+            },
+            {
+              id: 'probe-3d-2d',
+              x: 50,
+              y: 50,
+              place: 'top',
+              short: pair('3D + 2D 空间互证', '3D + 2D cross-check'),
+              what: pair(
+                '同屏对照海马三维形态走向与 2D 切面落点，减少仅看文字坐标表的误判。',
+                'Inspect 3D morphology and 2D anatomical cross-sections side by side to avoid ' +
+                  'table misreads.',
+              ),
+              how: pair(
+                '需要放入组会 PPT 或论文时，可用顶部「导出」直接存透明底 PNG。',
+                'Use Export in the top bar to save transparent-background PNGs for lab slides ' +
+                  'or manuscripts.',
+              ),
+            },
+          ],
+        },
+      ],
+    },
     windowPath: '3d-brain.pages.dev/?lens=probe',
     steps: [
       {
@@ -494,6 +944,159 @@ export const MANUAL_LENSES = [
     id: 'function',
     video: './guide-assets/demo-lens-function.mp4',
     poster: './guide-assets/demo-lens-function-poster.webp',
+    mission: {
+      stages: [
+        {
+          at: 0.08,
+          prompt: pair(
+            '点击底部「从功能开始」，按认知概念（工作记忆）检索全脑文献关联',
+            'Click "Functions" at the bottom to search brain-wide literature associations',
+          ),
+          hotspot: {
+            x: 64.5,
+            y: 94.5,
+            w: 9.4,
+            h: 5.4,
+            pillPlace: 'top',
+            cta: pair('点这里查功能', 'Open Functions'),
+          },
+          tags: [],
+        },
+        {
+          at: 4.95,
+          prompt: pair(
+            '点击排名第 1 的「右侧额中回 (12.65)」，展开统计四格表与文献证据',
+            'Click #1 "Right middle frontal gyrus (12.65)" to open full statistics and study ' +
+              'counts',
+          ),
+          hotspot: {
+            x: 86.8,
+            y: 27.4,
+            w: 21.5,
+            h: 4.6,
+            pillPlace: 'left',
+            cta: pair('下一步：点选第 1 名', 'Next: Pick #1'),
+          },
+          tags: [
+            {
+              id: 'function-legend',
+              x: 10,
+              y: 84,
+              place: 'top-right',
+              defaultOpen: true,
+              short: pair('signed z ≠ 激活概率', 'signed z ≠ probability'),
+              what: pair(
+                '橙色越深代表该脑区与「工作记忆」在文献中的正向关联越强（已多重比较校正）。',
+                'Warmer orange marks stronger positive literature association with Working ' +
+                  'Memory after FDR correction.',
+              ),
+              how: pair(
+                '基于 NeuroStore 2026-11 的 17,977 项人脑影像研究计算；反映文献共现，不代表激活幅度或因果。',
+                'Built from 17,977 human studies in NeuroStore 2026-11; reflects co-occurrence, ' +
+                  'not magnitude or causality.',
+              ),
+            },
+            {
+              id: 'function-heatmap',
+              x: 46,
+              y: 48,
+              place: 'left',
+              short: pair('全脑额顶环路热图', 'Frontoparietal heatmap'),
+              what: pair(
+                '双侧额中回与顶下回呈深橙色，素白脑区表示未达到正向显著阈值。',
+                'Bilateral middle frontal and inferior parietal parcels glow warm orange; white ' +
+                  'areas are non-significant.',
+              ),
+              how: pair(
+                '全脑 166 个 AAL3 分区独立检验后汇总着色，一眼看清经典工作记忆网络。',
+                'All 166 AAL3 parcels are tested independently and mapped directly onto the 3D ' +
+                  'cortex.',
+              ),
+            },
+            {
+              id: 'function-ranking',
+              x: 75.5,
+              y: 50,
+              place: 'left',
+              short: pair('22 个显著脑区排名', '22 significant parcels'),
+              what: pair(
+                '右侧自动筛出通过校正的 22 个显著脑区，并按 signed z 从高到低排列。',
+                'Automatically filters to the 22 significant regions ranked by signed z from ' +
+                  'highest to lowest.',
+              ),
+              how: pair(
+                '点抽屉顶部「换一项」即可随时切换情景记忆、语言理解等其它认知概念。',
+                'Click "Switch term" at the top of the drawer to explore another cognitive ' +
+                  'concept.',
+              ),
+            },
+          ],
+        },
+        {
+          at: 7.65,
+          complete: true,
+          prompt: pair(
+            '已展开右侧额中回的 signed z、双重校正 q 值与 2×2 研究数四格表。',
+            'Signed z, dual FDR q-values, and the 2×2 study table for Right MFG are now open.',
+          ),
+          hotspot: null,
+          tags: [
+            {
+              id: 'function-stats',
+              x: 26.4,
+              y: 40,
+              place: 'right',
+              defaultOpen: true,
+              short: pair('signed z & 双重 q 值', 'signed z & FDR q-values'),
+              what: pair(
+                '同步报告 signed z (12.65)、卡方校正 q 值 (4.46e-35) 与 Fisher 精确检验 q 值 (3.51e-33)。',
+                'Reports signed z (12.65), Chi-square FDR q (4.46e-35), and Fisher exact FDR q ' +
+                  '(3.51e-33).',
+              ),
+              how: pair(
+                '结合卡方与 Fisher 精确检验，避免稀疏概念仅凭大样本近似高估显著性。',
+                'Pairing Chi-square with Fisher exact FDR safeguards against sparse-count ' +
+                  'inflation.',
+              ),
+            },
+            {
+              id: 'function-table',
+              x: 26.4,
+              y: 55,
+              place: 'right',
+              short: pair('透明 2×2 研究数四格表', 'Transparent 2×2 study table'),
+              what: pair(
+                '666 项研究同时记录了该脑区坐标与「工作记忆」标注，对照 11,351 项背景研究。',
+                '666 studies report both this parcel and Working Memory versus 11,351 ' +
+                  'background studies.',
+              ),
+              how: pair(
+                '完整公开统计原始频数，让你直接核对效应来源而非盲信黑盒分数。',
+                'Exposes the raw contingency counts behind every p/q-value instead of an opaque ' +
+                  'score.',
+              ),
+            },
+            {
+              id: 'function-drawer-tabs',
+              x: 75.5,
+              y: 14,
+              place: 'left',
+              short: pair('排名 / 切片随时互切', 'Switch ranking & slices'),
+              what: pair(
+                '右侧抽屉可在「功能排名」与「体素切片」间一键切换，点「完整数据」可追溯原始论文。',
+                'Toggle the right drawer between Ranking and Voxel Slices, or open Full Data to ' +
+                  'trace source papers.',
+              ),
+              how: pair(
+                '写文献综述或查脑区功能分工时，可一路核对到具体论文与报告坐标。',
+                'Trace every statistical claim down to primary papers and reported MNI ' +
+                  'coordinates.',
+              ),
+            },
+          ],
+        },
+      ],
+    },
     windowPath: '3d-brain.pages.dev/?lens=function',
     steps: [
       {

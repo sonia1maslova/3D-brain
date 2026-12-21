@@ -23,6 +23,17 @@ import {
 } from './guide-page.js';
 
 let lensIndex = 0;
+const missionKey = '3d-brain-manual-missions-v1';
+const completed = new Set();
+try {
+  const saved = JSON.parse(sessionStorage.getItem(missionKey));
+  for (const lens of MANUAL_LENSES) {
+    if (Array.isArray(saved) && saved.includes(lens.id)) completed.add(lens.id);
+  }
+} catch {
+  // Keep progress in memory if this tab cannot read session storage.
+}
+
 let activeNote = 'default';
 let pairIndex = 0;
 let presetIndex = -1;
@@ -51,7 +62,8 @@ function stepList(lens) {
     .map(
       (step, index) => `
         <button data-step="${index}">
-          <span>${number(index)}</span> ${step.label[lang]}
+          <span data-number>${number(index)}</span> ${step.label[lang]}
+          <span data-next-hint hidden aria-hidden="true">→</span>
         </button>`,
     )
     .join('');
@@ -66,7 +78,46 @@ function toolsDialog() {
   );
 }
 
-function showLens(index) {
+function updateMissions() {
+  const total = MANUAL_LENSES.length;
+  main.querySelector('.kicker').textContent = text(
+    `第 ${lensIndex + 1} / ${total} 关 · 已完成 ${completed.size} / ${total}`,
+    `Mission ${lensIndex + 1} / ${total} · ${completed.size} / ${total} done`,
+  );
+  MANUAL_LENSES.forEach((lens, index) => {
+    const tab = main.querySelector('#lens-' + index);
+    if (!completed.has(lens.id) || tab.querySelector('.mission-check')) return;
+    const badge = document.createElement('span');
+    badge.className = 'mission-check';
+    badge.textContent = '✓';
+    badge.setAttribute('aria-label', text('已完成', 'Completed'));
+    tab.append(badge);
+  });
+}
+
+function finishMission() {
+  completed.add(MANUAL_LENSES[lensIndex].id);
+  try {
+    sessionStorage.setItem(missionKey, JSON.stringify([...completed]));
+  } catch {
+    // The current page can still display all completed missions.
+  }
+  updateMissions();
+  return completed.size === MANUAL_LENSES.length;
+}
+
+function nextMission() {
+  const cinema = main.querySelector('.demo-lightbox').open;
+  for (let offset = 1; offset <= MANUAL_LENSES.length; offset++) {
+    const index = (lensIndex + offset) % MANUAL_LENSES.length;
+    if (!completed.has(MANUAL_LENSES[index].id)) {
+      showLens(index, cinema);
+      return;
+    }
+  }
+}
+
+function showLens(index, cinema = false) {
   lensIndex = index;
   const lens = MANUAL_LENSES[index];
   renderMain(
@@ -76,10 +127,11 @@ function showLens(index) {
       ${tabs(MANUAL_LENSES, index, 'lens')}
     </nav>
     <article>
-      <div class="kicker">${number(index)} / 04　 ${text('探索入口', 'Ways to explore')}</div>
+      <div class="kicker" aria-live="polite"></div>
       <h1>${lens.heading[lang]}</h1>
       <p>${lens.story[lang]}</p>
       <div class="step-list">${stepList(lens)}</div>
+      <button class="accent mission-action" data-play></button>
       <div class="row">
         <a class="primary" href="${link(lens.link)}">${text('在主站试一试', 'Try in atlas')} →</a>
         <button class="accent" id="tools" aria-haspopup="dialog">
@@ -90,7 +142,8 @@ function showLens(index) {
     ${demoMarkup(lens)}
   `,
   );
-  bindDemo(lens);
+  updateMissions();
+  bindDemo(lens, { finishMission, nextMission, cinema });
   bindButtons('.lens-tabs', showLens);
   main.querySelector('#tools').onclick = toolsDialog;
 }

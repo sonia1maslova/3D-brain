@@ -104,6 +104,53 @@ test('each manual demo has matching assets and three timed bilingual explanation
   }
 });
 
+test('guided missions use three calibrated checkpoints with bilingual targets and pins', () => {
+  const pillPlaces = new Set(['bottom', 'bottom-left', 'top', 'right', 'left']);
+  const placements = new Set(['right', 'left', 'top', 'top-right', 'bottom']);
+  const tagIds = new Set();
+  for (const lens of MANUAL_LENSES) {
+    const { stages } = lens.mission;
+    assert.equal(stages.length, 3);
+    assert.deepEqual(stages.map((stage) => stage.at), [0.08, 4.95, 7.65]);
+    for (const [index, stage] of stages.entries()) {
+      assert.ok(Number.isFinite(stage.at) && stage.at >= 0 && stage.at < 8.36);
+      if (index > 0) assert.ok(stage.at > stages[index - 1].at);
+      bilingual(stage.prompt);
+      const { hotspot, tags } = stage;
+      if (index === 2) {
+        assert.equal(stage.complete, true);
+        assert.equal(hotspot, null);
+      } else {
+        assert.ok(!stage.complete);
+        for (const value of [hotspot.x, hotspot.y, hotspot.w, hotspot.h]) {
+          assert.ok(Number.isFinite(value) && value > 0 && value <= 100);
+        }
+        assert.ok(hotspot.x >= hotspot.w / 2 && hotspot.x + hotspot.w / 2 <= 100);
+        assert.ok(hotspot.y >= hotspot.h / 2 && hotspot.y + hotspot.h / 2 <= 100);
+        assert.ok(pillPlaces.has(hotspot.pillPlace));
+        bilingual(hotspot.cta);
+      }
+      if (index === 0) {
+        assert.deepEqual(tags, []);
+        continue;
+      }
+      assert.ok(Array.isArray(tags) && tags.length >= 2 && tags.length <= 3);
+      assert.equal(tags.filter((tag) => tag.defaultOpen === true).length, 1);
+      for (const tag of tags) {
+        assert.ok(tag.id.startsWith(lens.id + '-') && !tagIds.has(tag.id));
+        tagIds.add(tag.id);
+        for (const value of [tag.x, tag.y]) {
+          assert.ok(Number.isFinite(value) && value >= 0 && value <= 100);
+        }
+        assert.ok(placements.has(tag.place));
+        bilingual(tag.short);
+        bilingual(tag.what);
+        bilingual(tag.how);
+      }
+    }
+  }
+});
+
 test('every display control and preset has a bilingual note', () => {
   bilingual(DISPLAY_CONTROL_NOTES.default);
   for (const control of DISPLAY_CONTROLS) bilingual(DISPLAY_CONTROL_NOTES[control.id]);
@@ -127,6 +174,7 @@ test('manual content only references stable human brain features', () => {
   const manual = [
     template,
     content,
+    read('src/guide/guide-data.js').toString(),
     read('src/guide/manual-main.js').toString(),
     read('src/guide/manual-demo.js').toString(),
   ].join('\n');
