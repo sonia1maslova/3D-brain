@@ -299,11 +299,56 @@ export const STAR_REGIONS = [
 export const MANUAL_LENSES = [
   {
     id: 'region',
+    video: './guide-assets/demo-lens-region.mp4',
+    poster: './guide-assets/demo-lens-region-poster.webp',
+    windowPath: '3d-brain.pages.dev/?atlas=aal3&region=41',
+    steps: [
+      {
+        at: 0,
+        corner: 'bottom-right',
+        label: pair('搜索并定位脑区', 'Find a region'),
+        what: pair(
+          '在 AAL3、Harvard-Oxford 等图谱中搜索中英文名或缩写。',
+          'Search AAL3 or Harvard-Oxford by Chinese or English name, or abbreviation.',
+        ),
+        how: pair(
+          '点选搜索结果或列表中的脑区，三维模型就会高亮对应分区。',
+          'Pick a result or list entry to highlight its parcel in 3D.',
+        ),
+      },
+      {
+        at: 2.5,
+        corner: 'bottom-right',
+        label: pair('实测质心与功能关联', 'Centroid, volume and functions'),
+        what: pair(
+          '脑区信息卡列出 MNI 质心、体积和相关功能。',
+          'The region card shows its MNI centroid, volume and associated functions.',
+        ),
+        how: pair(
+          '质心和体积由原始 NIfTI 体素计算。平滑三维表面不会改变它们。',
+          'Both measurements use source NIfTI voxels. Surface smoothing leaves them intact.',
+        ),
+      },
+      {
+        at: 5.2,
+        corner: 'bottom-left',
+        label: pair('三向 T1w 解剖切片', 'Three T1w slice views'),
+        what: pair(
+          '右侧的轴向、冠状和矢状切片同步定位到所选脑区。',
+          'Axial, coronal and sagittal slices on the right follow your selection.',
+        ),
+        how: pair(
+          '将分区叠在 MNI152 T1 加权结构像上，可对照灰质和白质核对边界。',
+          'The parcel overlays the MNI152 T1-weighted scan to show gray and white matter.',
+        ),
+      },
+    ],
     title: pair('从脑区开始', 'Regions'),
     heading: pair('找到左侧海马', 'Find the hippocampus'),
     story: pair(
-      '选择 AAL3 图谱，在搜索框输入「海马」。点选左侧海马，拖动模型观察它在颞叶内侧的位置，再查看详情中的坐标和体积。',
-      'Select AAL3, search for hippocampus and pick the left side. Rotate the model to see it inside the temporal lobe. Check the coordinates and volume in the details.',
+      '在 AAL3 图谱中搜索「海马」，点选左侧海马。对照三维模型和切片，看看它在颞叶内侧的什么位置。',
+      'Search AAL3 for the left hippocampus. Compare the 3D view with the slices to ' +
+        'find it in the medial temporal lobe.',
     ),
     example: pair('左侧海马', 'Left hippocampus'),
     link: atlasLink(41),
@@ -311,22 +356,113 @@ export const MANUAL_LENSES = [
   },
   {
     id: 'network',
+    video: './guide-assets/demo-lens-network.mp4',
+    poster: './guide-assets/demo-lens-network-poster.webp',
+    windowPath: '3d-brain.pages.dev/?lens=network',
+    steps: [
+      {
+        at: 0,
+        corner: 'top-right',
+        label: pair('切换 8 套主流网络参考', 'Switch among 8 references'),
+        what: pair(
+          '可选 Yeo 7/17、DU15NET（2024）、CAB-NP 12、Kong 17、Gordon 17 等。',
+          'Options include Yeo 7/17, DU15NET (2024), CAB-NP 12, Kong 17 and Gordon 17.',
+        ),
+        how: pair(
+          '在同一 MNI152 空间切换参考方案，比较各套网络的边界。',
+          'Switch references in MNI152 space to compare network boundaries.',
+        ),
+      },
+      {
+        at: 2.5,
+        corner: 'top-right',
+        label: pair('点亮大尺度功能网络', 'Highlight a functional network'),
+        what: pair(
+          '选中默认网络或语言网络，可同时点亮相隔较远的皮层区域。',
+          'Selecting a default or language network highlights distant cortical areas.',
+        ),
+        how: pair(
+          '参考方案将功能活动模式相近的区域归入同一网络。',
+          'The reference groups regions with similar activity patterns into one network.',
+        ),
+      },
+      {
+        at: 5.2,
+        corner: 'top-right',
+        label: pair('查看脑区网络覆盖占比', 'Check network coverage'),
+        what: pair(
+          '点选高亮脑区，查看各网络覆盖了这个脑区的多少体素。',
+          'Select a region to see the share of its voxels covered by each network.',
+        ),
+        how: pair(
+          '逐个采样原始体素中心。未覆盖的体素仍计入分母，占比之和可能低于 100%。',
+          'Each voxel center is sampled. Uncovered voxels count toward the total, ' +
+            'so shares can sum to less than 100%.',
+        ),
+      },
+    ],
     title: pair('从网络开始', 'Networks'),
     heading: pair('切换网络参考', 'Compare networks'),
     story: pair(
       '进入网络模式，选择一套参考方案，再点选网络查看覆盖范围。切换方案后，同一脑区的归属可能改变。',
-      'Open Networks, choose a reference and select a network to inspect coverage. A region’s assignment can change across references.',
+      'Choose a reference and inspect a network. Switch references to see how the ' +
+        'same region’s assignment changes.',
     ),
     schemes: NETWORK_SCHEMES,
     link: './?atlas=aal3&lens=network',
   },
   {
     id: 'probe',
+    video: './guide-assets/demo-lens-probe.mp4',
+    poster: './guide-assets/demo-lens-probe-poster.webp',
+    windowPath: '3d-brain.pages.dev/?lens=probe',
+    steps: [
+      {
+        at: 0,
+        corner: 'bottom-right',
+        label: pair('输入 MNI152 毫米坐标', 'Enter MNI152 coordinates'),
+        what: pair(
+          '粘贴 X、Y、Z 毫米坐标，可带括号，用逗号或空格分隔。',
+          'Paste X, Y, Z in mm. Commas, spaces and parentheses are accepted.',
+        ),
+        how: pair(
+          '探针按图谱的仿射矩阵反算体素位置，越界点不会被移到边缘。',
+          'The inverse atlas affine locates the voxel. Outside points stay out of bounds.',
+        ),
+      },
+      {
+        at: 2.5,
+        corner: 'bottom-right',
+        label: pair('跨图谱对照同一点', 'Compare labels across atlases'),
+        what: pair(
+          '对照 AAL3、Brainnetome 246、Harvard-Oxford 等图谱给出的名称。',
+          'Compare labels from AAL3, Brainnetome 246, Harvard-Oxford and other atlases.',
+        ),
+        how: pair(
+          '各图谱在同一坐标独立采样。标注不同时，可再看切片核对附近边界。',
+          'Each atlas samples the same point. If labels differ, inspect nearby boundaries.',
+        ),
+      },
+      {
+        at: 5.2,
+        corner: 'bottom-left',
+        label: pair('在三向切片上定位', 'Locate the point on three slices'),
+        what: pair(
+          '三维定位针和三向 T1w 切片的十字线指向同一坐标。',
+          'The 3D pin and crosshairs on all three T1w slices mark the same point.',
+        ),
+        how: pair(
+          '对照结构像，检查文献坐标与皮层灰质、深部核团和白质的位置关系。',
+          'Use the anatomy to check the point against cortex, deep nuclei and white matter.',
+        ),
+      },
+    ],
     title: pair('从坐标点开始', 'Coordinates'),
-    heading: pair('同一点，两种标注', 'One point, two labels'),
+    heading: pair('同一点，不同标注', 'One point, many labels'),
     story: pair(
-      '在坐标探针中输入 MNI152 的 X、Y、Z 值，单位为毫米。试选一个点，看看两套图谱如何划分同一位置。',
-      'Enter MNI152 X, Y and Z in millimetres in the coordinate probe. Pick a point to see how two atlases label the same location.',
+      '把论文中的 MNI152 坐标粘贴到坐标探针中。比较不同图谱怎样标注同一个位置，再用切片核对。',
+      'Paste an MNI152 coordinate from a paper. Compare atlas labels at that point ' +
+        'and check the slices.',
     ),
     examples: [
       {
@@ -352,22 +488,68 @@ export const MANUAL_LENSES = [
       aal3: STAR_REGIONS.find((region) => region.id === point.id).parcel,
       link: './?atlas=aal3&lens=probe&mni=' + point.mni.join(','),
     })),
-    link: './?atlas=aal3&lens=probe',
+    link: './?atlas=aal3&lens=probe&mni=-25,-22,-11',
   },
   {
     id: 'function',
+    video: './guide-assets/demo-lens-function.mp4',
+    poster: './guide-assets/demo-lens-function-poster.webp',
+    windowPath: '3d-brain.pages.dev/?lens=function',
+    steps: [
+      {
+        at: 0,
+        corner: 'top-right',
+        label: pair('按认知概念检索全脑', 'Search by cognitive concept'),
+        what: pair(
+          '搜索工作记忆、运动控制或情景记忆等认知概念。',
+          'Search for working memory, motor control or episodic memory.',
+        ),
+        how: pair(
+          '索引基于 NeuroStore 2026-11 收录的 17,977 项人脑影像研究预先计算。',
+          'The index uses 17,977 human brain imaging studies from NeuroStore 2026-11.',
+        ),
+      },
+      {
+        at: 2.5,
+        corner: 'bottom-left',
+        label: pair('读懂 signed z 文献关联热图', 'Read the signed z heatmap'),
+        what: pair(
+          '热图用颜色深浅表示通过多重比较校正的正关联强度。',
+          'Color shows positive associations that pass multiple-testing correction.',
+        ),
+        how: pair(
+          'signed z 衡量概念与脑区在文献中的共现，不能据此推断激活幅度或因果关系。',
+          'Signed z measures co-occurrence in papers. It cannot establish activation ' +
+            'magnitude or causality.',
+        ),
+      },
+      {
+        at: 5.2,
+        corner: 'bottom-right',
+        label: pair('追溯支持文献', 'Trace the supporting studies'),
+        what: pair(
+          '点击高亮脑区，查看研究数、z 值和支持文献示例。',
+          'Select a region to see the study count, z score and example papers.',
+        ),
+        how: pair(
+          '打开原始研究记录，核对论文中使用的任务和报告的坐标。',
+          'Open the source records to check the tasks and coordinates in each paper.',
+        ),
+      },
+    ],
     title: pair('从功能开始', 'Functions'),
     heading: pair('读懂文献热图', 'Read the heatmap'),
     story: pair(
-      '在功能模式搜索「运动控制」，点选概念，再点脑区查看证据。热图按 signed z 显示通过筛选的正关联，反映 NeuroStore 文献中的共现，不能据此推断激活幅度或因果关系。',
-      'Search for motor control, choose the concept and inspect a region. The heatmap uses signed z for significant positive associations in NeuroStore papers. This cannot establish activation magnitude or causality.',
+      '在功能模式中搜索「工作记忆」，看看哪些脑区经常和它一起出现在文献中。点选高亮脑区，追溯原始研究。',
+      'Search for working memory to see which regions often appear with it in papers. ' +
+        'Select a highlighted region to trace the evidence.',
     ),
-    example: pair('运动控制 · 左侧中央前回', 'Motor control · Left precentral gyrus'),
-    model: STAR_REGIONS[5],
-    signedZ: 10.15,
+    example: pair('工作记忆 · 右侧额中回', 'Working memory · Right middle frontal gyrus'),
+    model: { id: 6 },
+    signedZ: 12.65,
     link:
       './?atlas=aal3&lens=function&vstate=' +
-      encodeViewState({ functionId: 'trm_4a3fd79d0a972' }).encoded,
+      encodeViewState({ functionId: 'trm_4a3fd79d0b5a7' }).encoded,
   },
 ];
 
@@ -457,11 +639,70 @@ export const DISPLAY_DEFAULTS = {
 };
 
 export const DISPLAY_PRESETS = [
-  { title: pair('全脑拆解', 'Explode'), settings: { explode: 82, colorStyle: 'soft' } },
-  { title: pair('双半球分离', 'Split hemispheres'), settings: { hemisphereSplit: 85 } },
-  { title: pair('深部透视', 'Deep view'), settings: { shellStyle: 'xray', shellOpacity: 10 } },
-  { title: pair('X 轴剖面', 'X section'), settings: { clipX: 52, colorStyle: 'atlas' } },
+  {
+    note: 'explode',
+    title: pair('全脑拆解', 'Explode'),
+    settings: { explode: 82, colorStyle: 'soft' },
+  },
+  {
+    note: 'hemisphereSplit',
+    title: pair('双半球分离', 'Split hemispheres'),
+    settings: { hemisphereSplit: 85 },
+  },
+  {
+    note: 'shellStyle',
+    title: pair('深部透视', 'Deep view'),
+    settings: { shellStyle: 'xray', shellOpacity: 10 },
+  },
+  {
+    note: 'clipX',
+    title: pair('X 轴剖面', 'X section'),
+    settings: { clipX: 52, colorStyle: 'atlas' },
+  },
 ];
+
+export const DISPLAY_CONTROL_NOTES = {
+  default: pair(
+    '拖动脑叶模型旋转视角，或选一组预设观察内部结构。',
+    'Drag the lobes to rotate the view or try a preset to look inside.',
+  ),
+  explode: pair(
+    '沿各脑叶的中心方向移开模型，露出相邻脑叶的接触面。',
+    'Moving lobes outward reveals the surfaces where they meet.',
+  ),
+  hemisphereSplit: pair(
+    '将左右半球向两侧平移，留出观察内侧面的空间。',
+    'Moving the hemispheres apart exposes their medial surfaces.',
+  ),
+  shellOpacity: pair(
+    '数值越小，外壳越透明，越容易看清下面的脑叶。',
+    'Lower opacity makes the shell clearer and reveals the lobes beneath.',
+  ),
+  clipX: pair(
+    '沿左右方向移动裁切面，暂时隐藏一侧，露出内部结构。',
+    'Slide the cut plane left or right to hide one side and reveal the interior.',
+  ),
+  hemisphereMode: pair(
+    '单独显示一个半球，转到内侧观察被另一侧遮挡的结构。',
+    'Show one hemisphere and rotate it to inspect the hidden medial surface.',
+  ),
+  shellStyle: pair(
+    '磨砂保留表面起伏。透视淡化外层脑叶，突出岛叶和深部结构。',
+    'Frosted shows folds. X-Ray fades outer lobes to reveal the insula and deep structures.',
+  ),
+  colorStyle: pair(
+    '高亮使用统一颜色。柔和与分区用不同色差区分相邻脑叶。',
+    'Accent uses one color. Soft and Atlas increase contrast between adjacent lobes.',
+  ),
+  accentColor: pair(
+    '主题色改变高亮和柔和配色。分区模式保留各脑叶的固定颜色。',
+    'This color affects Accent and Soft. Atlas keeps its fixed lobe colors.',
+  ),
+  wireframe: pair(
+    '线框显示构成三维表面的三角形。关掉线框可恢复实心外观。',
+    'Wireframe reveals the surface triangles. Turn it off to restore solid faces.',
+  ),
+};
 
 export const DISPLAY_CONTROLS = [
   { id: 'explode', title: pair('脑区拆解', 'Explode'), min: 0, max: 100 },

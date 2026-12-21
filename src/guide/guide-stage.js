@@ -13,7 +13,20 @@ const palettes = {
     diffuseStrength: 0.14,
     specStrength: 0.25,
     accent: '#8470ff',
+    starAccent: '#a796ff',
     glow: '#dfd7ff',
+  },
+  slate: {
+    rimColor: '#d2dce8',
+    coreColor: '#1b2230',
+    additive: true,
+    rimPower: 2.35,
+    rimStrength: 0.86,
+    baseOpacity: 0.04,
+    diffuseStrength: 0.14,
+    specStrength: 0.24,
+    accent: '#5490ff',
+    glow: '#cfe2ff',
   },
   porcelain: {
     rimColor: '#637087',
@@ -211,13 +224,13 @@ function setGlass(mesh, palette, opacity, xray) {
 }
 
 const swatches = {
-  frontal: '#9983ef',
+  frontal: '#3885dd',
   parietal: '#57abc1',
   occipital: '#ec926f',
-  temporal: '#d486b6',
+  temporal: '#cc7964',
   cerebellum: '#84b9a4',
   insula: '#ebb46e',
-  deep: '#707ee5',
+  deep: '#336a96',
 };
 
 function updatePart(mesh, model, palette, clip) {
@@ -235,7 +248,9 @@ function updatePart(mesh, model, palette, clip) {
   const material = mesh.material;
   const color = material.uniforms.uColor.value;
   color.set(settings?.accentColor || palette.accent);
-  if (!settings && palette.additive && key.startsWith('star_')) color.set('#a796ff');
+  if (!settings && palette.starAccent && key.startsWith('star_')) {
+    color.set(palette.starAccent);
+  }
   if (settings && settings.colorStyle !== 'ivory') {
     color.lerp(new THREE.Color(swatches[lobe]), settings.colorStyle === 'atlas' ? 1 : 0.46);
   }

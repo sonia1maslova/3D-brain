@@ -7,7 +7,6 @@ const canvasHost = document.createElement('div');
 canvasHost.className = 'canvas-host';
 const showStage = mountGuideStage(canvasHost);
 const languageKey = '3d-brain-ui-lang-v1';
-const themeKey = '3d-brain-guide-theme-v1';
 const originalTitle = document.title;
 
 export const main = document.querySelector('main');
@@ -25,7 +24,7 @@ function preference(key, paramName, values) {
 }
 
 export let lang = preference(languageKey, 'lang', ['zh', 'en']);
-export let theme = preference(themeKey, 'theme', ['obsidian', 'porcelain']);
+export let theme;
 export const text = (zh, en) => (lang === 'zh' ? zh : en);
 
 export function link(path) {
@@ -70,25 +69,35 @@ export function renderMain(layout, markup, model) {
   if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
 }
 
-export function mountGuide({ rooms, query, englishTitle, render }) {
+export function mountGuide({
+  rooms,
+  query,
+  englishTitle,
+  render,
+  themes = ['obsidian', 'porcelain'],
+  themeStorageKey = '3d-brain-guide-theme-v1',
+}) {
+  theme = preference(themeStorageKey, 'theme', themes);
   const manual = query === 'view';
   let active = rooms.find((room) => room.id === param(query)) || rooms[0];
 
-  function refresh() {
+  function refresh(themeOnly = false) {
     const focused = document.activeElement.id;
     document.documentElement.lang = text('zh-CN', 'en');
     document.documentElement.dataset.theme = theme;
     document.title = text(originalTitle, englishTitle + ' — 3D_brain');
     try {
       localStorage.setItem(languageKey, lang);
-      localStorage.setItem(themeKey, theme);
+      localStorage.setItem(themeStorageKey, theme);
     } catch {
-      // Navigation below carries both preferences even if storage is unavailable.
+      // The current URL still carries both preferences.
     }
     const sibling = manual ? 'brain-primer' : 'manual';
-    const alternate = theme === 'porcelain' ? text('暗房', 'Dark') : text('瓷白', 'Light');
+    const darkLabel = manual ? text('炭灰', 'Dark') : text('暗房', 'Dark');
+    const alternate = theme === 'porcelain' ? darkLabel : text('瓷白', 'Light');
+    const badge = manual ? text('交互使用手册', 'User manual') : text('测试预览', 'Beta');
     header.innerHTML = `
-      <div class="brand">3D_brain <span>${text('测试预览', 'Beta')}</span></div>
+      <div class="brand">3D_brain <span>${badge}</span></div>
       <nav class="rooms" aria-label="${text('展厅', 'Sections')}">
         ${rooms
           .map(
@@ -102,7 +111,7 @@ export function mountGuide({ rooms, query, englishTitle, render }) {
       <div class="actions">
         <button id="language" lang="${text('en', 'zh')}">${text('EN', '中文')}</button>
         <button id="theme">${alternate}</button>
-        <a href="./${sibling}.html?lang=${lang}&theme=${theme}">
+        <a href="./${sibling}.html?lang=${lang}">
           ${manual ? text('认识大脑', 'Primer') : text('使用手册', 'Manual')}
         </a>
         <a class="primary" href="${link('./')}">${text('打开主站', 'Open atlas')} →</a>
@@ -112,8 +121,8 @@ export function mountGuide({ rooms, query, englishTitle, render }) {
       refresh();
     };
     header.querySelector('#theme').onclick = () => {
-      theme = theme === 'obsidian' ? 'porcelain' : 'obsidian';
-      refresh();
+      theme = theme === themes[0] ? themes[1] : themes[0];
+      refresh(true);
     };
     for (const room of rooms) {
       document.getElementById('room-' + room.id).onclick = () => {
@@ -123,7 +132,8 @@ export function mountGuide({ rooms, query, englishTitle, render }) {
       };
     }
     setQuery({ [query]: active.id, theme, lang });
-    render(active.id);
+    // A color change needs no new decoder or slider. WebGL materials do need a refresh.
+    if (!themeOnly || main.querySelector('.model')) render(active.id);
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   }
   refresh();

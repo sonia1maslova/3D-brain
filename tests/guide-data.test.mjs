@@ -6,6 +6,7 @@ import { mountBetaLabMenu } from '../src/beta-lab-menu.js';
 import { parseDeepLink } from '../src/deep-link.js';
 import { decodeGuideBrainBinary } from '../src/guide/guide-assets.js';
 import {
+  DISPLAY_CONTROL_NOTES,
   DISPLAY_CONTROLS,
   DISPLAY_PRESETS,
   MANUAL_ADVANCED_TOOLS,
@@ -78,6 +79,59 @@ test('all guide entries have both languages and usable links', () => {
   for (const comparison of MANUAL_COMPARISONS) bilingual(comparison.caption);
   const source = read('src/guide/guide-data.js').toString();
   assert.doesNotMatch(source, /\b(mouse|macaque|rat|rodent)\b|小鼠|猕猴/i);
+});
+
+test('each manual demo has matching assets and three timed bilingual explanations', () => {
+  const corners = new Set(['bottom-left', 'bottom-right', 'top-right']);
+  assert.deepEqual(MANUAL_LENSES.map((lens) => lens.id), [
+    'region',
+    'network',
+    'probe',
+    'function',
+  ]);
+  for (const lens of MANUAL_LENSES) {
+    const base = './guide-assets/demo-lens-' + lens.id;
+    assert.equal(lens.video, base + '.mp4');
+    assert.equal(lens.poster, base + '-poster.webp');
+    assert.match(lens.windowPath, /^3d-brain\.pages\.dev\/\?/);
+    assert.deepEqual(lens.steps.map((step) => step.at), [0, 2.5, 5.2]);
+    for (const step of lens.steps) {
+      assert.ok(corners.has(step.corner));
+      bilingual(step.label);
+      bilingual(step.what);
+      bilingual(step.how);
+    }
+  }
+});
+
+test('every display control and preset has a bilingual note', () => {
+  bilingual(DISPLAY_CONTROL_NOTES.default);
+  for (const control of DISPLAY_CONTROLS) bilingual(DISPLAY_CONTROL_NOTES[control.id]);
+  for (const preset of DISPLAY_PRESETS) {
+    assert.ok(Object.hasOwn(preset.settings, preset.note));
+    bilingual(DISPLAY_CONTROL_NOTES[preset.note]);
+  }
+});
+
+test('manual content only references stable human brain features', () => {
+  const content = JSON.stringify([
+    MANUAL_LENSES,
+    MANUAL_ADVANCED_TOOLS,
+    MANUAL_COMPARISONS,
+    DISPLAY_CONTROL_NOTES,
+    DISPLAY_CONTROLS,
+    DISPLAY_PRESETS,
+  ]);
+  const template = read('templates/manual.html').toString();
+  assert.match(template, /data-theme="porcelain" data-surface="manual"/);
+  const manual = [
+    template,
+    content,
+    read('src/guide/manual-main.js').toString(),
+    read('src/guide/manual-demo.js').toString(),
+  ].join('\n');
+  assert.doesNotMatch(manual, /\b(mouse|macaque|rat|rodent|animal)\b|小鼠|大鼠|猕猴|动物脑/i);
+  assert.doesNotMatch(manual, /beta|测试预览|测试版|测试功能|实验性功能/i);
 });
 
 test('function lens launches the concept and shows the signed z for its example', () => {

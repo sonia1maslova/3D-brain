@@ -1,4 +1,5 @@
 import {
+  DISPLAY_CONTROL_NOTES,
   DISPLAY_CONTROLS,
   DISPLAY_DEFAULTS,
   DISPLAY_PRESETS,
@@ -7,6 +8,7 @@ import {
   MANUAL_LENSES,
 } from './guide-data.js';
 import { mountComparison } from './guide-compare.js';
+import { bindDemo, demoMarkup } from './manual-demo.js';
 import {
   lang,
   link,
@@ -21,8 +23,7 @@ import {
 } from './guide-page.js';
 
 let lensIndex = 0;
-let pointIndex = 0;
-let networkIndex = 0;
+let activeNote = 'default';
 let pairIndex = 0;
 let presetIndex = -1;
 const defaultPose = [-310, 165, -290];
@@ -45,54 +46,15 @@ function bindButtons(parent, callback) {
   });
 }
 
-function lensVisual(lens) {
-  if (lens.schemes) {
-    const scheme = lens.schemes[networkIndex];
-    return `
-      <div class="examples">
-        <div class="networks">
-          ${lens.schemes
-            .map(
-              (entry, index) => `
-            <button id="network-${index}" aria-pressed="${index === networkIndex}">
-              ${entry.name}
-            </button>`,
-            )
-            .join('')}
-        </div>
-        <p aria-live="polite">${text(scheme.descZh, scheme.descEn)}</p>
-      </div>`;
-  }
-  if (lens.examples) {
-    const point = lens.examples[pointIndex];
-    return `
-      <div class="examples">
-        <div class="kicker">MNI152　 X / Y / Z　 mm</div>
-        <div class="points">
-          ${lens.examples
-            .map(
-              (entry, index) => `
-            <button id="point-${index}" aria-pressed="${index === pointIndex}">
-              ${entry.mni.join(', ')}
-            </button>`,
-            )
-            .join('')}
-        </div>
-        <div aria-live="polite">
-          <h3>AAL3 · #${point.id}</h3>${point.aal3[lang]}
-          <h3>Brainnetome · #${point.brainnetome}</h3>${point.label[lang]}
-        </div>
-      </div>`;
-  }
-  const detail =
-    lens.id === 'region'
-      ? `AAL3 #${lens.model.id}　${lens.model.volume_cm3} cm³`
-      : `NeuroStore　signed z = ${lens.signedZ}`;
-  return `
-    <div class="specimen">
-      <div class="model"></div>
-      <div class="example-caption">${lens.example[lang]}　${detail}</div>
-    </div>`;
+function stepList(lens) {
+  return lens.steps
+    .map(
+      (step, index) => `
+        <button data-step="${index}">
+          <span>${number(index)}</span> ${step.label[lang]}
+        </button>`,
+    )
+    .join('');
 }
 
 function toolsDialog() {
@@ -107,35 +69,29 @@ function toolsDialog() {
 function showLens(index) {
   lensIndex = index;
   const lens = MANUAL_LENSES[index];
-  const target = lens.examples?.[pointIndex].link || lens.link;
   renderMain(
     'lenses',
     `
-    <nav class="lens-tabs">${tabs(MANUAL_LENSES, index, 'lens')}</nav>
-    <article aria-live="polite">
+    <nav class="lens-tabs" aria-label="${text('探索入口', 'Ways to explore')}">
+      ${tabs(MANUAL_LENSES, index, 'lens')}
+    </nav>
+    <article>
       <div class="kicker">${number(index)} / 04　 ${text('探索入口', 'Ways to explore')}</div>
       <h1>${lens.heading[lang]}</h1>
       <p>${lens.story[lang]}</p>
+      <div class="step-list">${stepList(lens)}</div>
       <div class="row">
-        <a class="primary" href="${link(target)}">${text('在主站试一试', 'Try in atlas')} →</a>
+        <a class="primary" href="${link(lens.link)}">${text('在主站试一试', 'Try in atlas')} →</a>
         <button class="accent" id="tools" aria-haspopup="dialog">
           ${text('进阶工具与快捷键', 'Tools & shortcuts')} ＋
         </button>
       </div>
     </article>
-    ${lensVisual(lens)}
+    ${demoMarkup(lens)}
   `,
-    lens.model,
   );
+  bindDemo(lens);
   bindButtons('.lens-tabs', showLens);
-  bindButtons('.networks', (selection) => {
-    networkIndex = selection;
-    showLens(index);
-  });
-  bindButtons('.points', (selection) => {
-    pointIndex = selection;
-    showLens(index);
-  });
   main.querySelector('#tools').onclick = toolsDialog;
 }
 
@@ -158,7 +114,7 @@ function controlMarkup(control) {
       </div>`;
   }
   if (type === 'color') {
-    const accent = value || (theme === 'obsidian' ? '#8470ff' : '#2f54e8');
+    const accent = value || (theme === 'slate' ? '#5490ff' : '#2f54e8');
     return `<label>${caption}<input id="${id}" type="color" value="${accent}"></label>`;
   }
   if (type === 'checkbox') {
@@ -171,11 +127,24 @@ function controlMarkup(control) {
     </div>`;
 }
 
+function updateStudioNote(id) {
+  activeNote = id;
+  const preset = DISPLAY_PRESETS[presetIndex];
+  const control = DISPLAY_CONTROLS.find((item) => item.id === id);
+  const heading = preset?.title || control?.title;
+  const note = main.querySelector('.studio-callout');
+  note.querySelector('strong').textContent = heading?.[lang] || text('观察脑叶', 'Explore lobes');
+  note.querySelector('p').textContent = DISPLAY_CONTROL_NOTES[id][lang];
+}
+
 function bindControl({ id, options, unit = '%' }) {
   const element = document.getElementById(id);
   function change(value) {
     studio.settings[id] = value;
-    presetIndex = -1;
+    if (activeNote !== id || presetIndex !== -1) {
+      presetIndex = -1;
+      updateStudioNote(id);
+    }
     main.querySelectorAll('.presets button').forEach((button) => {
       button.setAttribute('aria-pressed', 'false');
     });
@@ -203,6 +172,7 @@ function bindControl({ id, options, unit = '%' }) {
 
 function applyPreset(index) {
   presetIndex = index;
+  activeNote = DISPLAY_PRESETS[index]?.note || 'default';
   const poses = [defaultPose, [115, 210, -415], [-365, 44, -245], [375, 90, -175]];
   studio = {
     settings: { ...DISPLAY_DEFAULTS, ...DISPLAY_PRESETS[index]?.settings },
@@ -219,10 +189,14 @@ function showDisplay() {
       <div class="kicker">${text('实时预览', 'Live preview')}　 /　 MNI152</div>
       <h1>${text('显示设置实验台', 'Display studio')}</h1>
       <div class="presets">${tabs(DISPLAY_PRESETS, presetIndex, 'preset')}</div>
-      <p>${text(
-        '拖动模型可旋转。这里用脑叶演示显示设置，调整只改变画面，原始体素与体积不变。',
-        'Drag to rotate. This lobe model previews display settings. Source voxels and volumes stay unchanged.',
-      )}</p>
+      <aside class="studio-callout" aria-live="polite" aria-atomic="true">
+        <strong></strong>
+        <p></p>
+        <span>${text(
+          '只改变显示。体积始终按原始体素计算。',
+          'Only the view changes. Volumes still use the original voxels.',
+        )}</span>
+      </aside>
     </article>
     <div class="model"></div>
     <section class="dock" id="displaySettings" aria-label="${text('显示设置', 'Display settings')}">
@@ -240,6 +214,7 @@ function showDisplay() {
     studio,
   );
   bindButtons('.presets', applyPreset);
+  updateStudioNote(activeNote);
   DISPLAY_CONTROLS.forEach(bindControl);
   main.querySelector('#reset').onclick = () => applyPreset(-1);
 }
@@ -261,6 +236,8 @@ function showComparison(index) {
 
 mountGuide({
   query: 'view',
+  themes: ['porcelain', 'slate'],
+  themeStorageKey: '3d-brain-manual-theme-v1',
   englishTitle: 'Interactive User Manual',
   rooms: [
     { id: 'lenses', zh: '4大入口', en: 'Explore' },

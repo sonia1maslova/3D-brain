@@ -1,0 +1,54 @@
+[
+  {
+    "id": "region",
+    "video": "demo-lens-region.mp4",
+    "poster": "demo-lens-region-poster.webp",
+    "width": 1280,
+    "height": 760,
+    "duration": 8.36,
+    "phases": [
+      0,
+      2.411,
+      5.152
+    ]
+  },
+  {
+    "id": "network",
+    "video": "demo-lens-network.mp4",
+    "poster": "demo-lens-network-poster.webp",
+    "width": 1280,
+    "height": 760,
+    "duration": 8.36,
+    "phases": [
+      0,
+      2.455,
+      5.15
+    ]
+  },
+  {
+    "id": "probe",
+    "video": "demo-lens-probe.mp4",
+    "poster": "demo-lens-probe-poster.webp",
+    "width": 1280,
+    "height": 760,
+    "duration": 8.36,
+    "phases": [
+      0,
+      2.579,
+      5.141
+    ]
+  },
+  {
+    "id": "function",
+    "video": "demo-lens-function.mp4",
+    "poster": "demo-lens-function-poster.webp",
+    "width": 1280,
+    "height": 760,
+    "duration": 8.36,
+    "phases": [
+      0,
+      2.466,
+      5.154
+    ]
+  }
+]
