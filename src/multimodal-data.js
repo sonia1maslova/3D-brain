@@ -175,6 +175,16 @@ export function topRegionGenes(matrix, index, regionId, limit = 5) {
   return top;
 }
 
+/** Positive maps of one ecosystem in a parcel, strongest first. Overlapping maps are all kept. */
+export function topRegionMaps(data, maps, regionId, ecosystem, limit = 5) {
+  return maps
+    .filter((item) => item.ecosystem === ecosystem)
+    .map((item) => ({ item, value: data.maps[item.id]?.[regionId] }))
+    .filter(({ value }) => value > 0)
+    .sort((left, right) => right.value - left.value)
+    .slice(0, limit);
+}
+
 const palettes = {
   gene: [[238, 245, 242], [116, 185, 176], [42, 157, 143], [27, 73, 101]],
   sequential: [[244, 239, 232], [233, 168, 94], [198, 93, 58], [109, 31, 71]],

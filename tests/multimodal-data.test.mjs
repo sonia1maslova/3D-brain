@@ -207,12 +207,12 @@ test('Beta menu exposes independent gene and map callbacks in both languages', (
   const item = (id) => list.children.find((child) => child.id === id);
   const title = (id) => item(id).children[0].children[0].textContent;
   assert.equal(title('betaTryGeneLens'), '从基因开始 · AHBA 转录组（测试）');
-  assert.equal(title('betaTryReferenceMaps'), '参考脑图 · Neuromaps & ENIGMA（测试）');
+  assert.equal(title('betaTryReferenceMaps'), '参考脑图 · Neuromaps、ENIGMA 与 NeuroMark（测试）');
   item('betaTryGeneLens').onclick();
   language = 'en';
   menu.setLanguage();
   assert.equal(title('betaTryGeneLens'), 'Start from Genes · AHBA Transcriptomics (Beta)');
-  assert.equal(title('betaTryReferenceMaps'), 'Reference Maps · Neuromaps & ENIGMA (Beta)');
+  assert.equal(title('betaTryReferenceMaps'), 'Reference Maps · Neuromaps, ENIGMA & NeuroMark (Beta)');
   item('betaTryReferenceMaps').onclick();
   assert.deepEqual(calls, ['gene', 'maps']);
 });

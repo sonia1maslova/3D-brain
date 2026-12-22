@@ -7,6 +7,7 @@ import {
   loadMapCatalog,
   spatialPearson,
   topRegionGenes,
+  topRegionMaps,
 } from './multimodal-data.js';
 
 const SHOW_IN_DOCK_BY_DEFAULT = false;
@@ -78,6 +79,7 @@ export function createMultimodalExplorer({
   let geneId = 'DRD2';
   let mapId = 'pet_d2';
   let category = '';
+  let requestedCategory = null;
   let showRanks = false;
   let back = null;
   let previousAtlasId = null;
@@ -166,6 +168,7 @@ export function createMultimodalExplorer({
   }
 
   function selectItem(mode, id, remember = false) {
+    requestedCategory = null;
     back = remember ? { mode: lens, id: lens === 'gene' ? geneId : mapId } : null;
     if (mode === 'gene') {
       geneId = id;
@@ -348,6 +351,20 @@ export function createMultimodalExplorer({
       card.append(element('p', '', text('患者 / 对照 ', 'Patients / controls ') + counts));
     }
     card.append(element('p', '', item.citation));
+    if (item.ecosystem === 'neuromark') overlappingComponents(id);
+  }
+
+  function overlappingComponents(id) {
+    const leaders = topRegionMaps(result.data, catalog.maps, id, 'neuromark');
+    if (!leaders.length) return;
+    const label = text('平均 z 最高的成分（可重叠）', 'Highest mean z (components overlap)');
+    const links = element('div', 'mm-genes', label);
+    for (const { item, value } of leaders) {
+      const link = button(name(item) + ' ' + value.toFixed(2), () => selectItem('maps', item.id));
+      link.title = item.tracer;
+      links.append(link);
+    }
+    card.append(links);
   }
 
   function syncSelection() {
@@ -516,6 +533,8 @@ export function createMultimodalExplorer({
     if (result.data) {
       for (const item of catalog.maps) {
         if (lens === 'maps' && item.id === mapId) continue;
+        // 105 components would crowd out every other map in this short list.
+        if (item.ecosystem === 'neuromark') continue;
         if (item.nativeAtlasOnly && item.nativeAtlasOnly !== currentAtlas) continue;
         const { r, n } = spatialPearson(result.values, mapValues(result.data, item.id));
         if (Number.isFinite(r)) correlations.push({ item, r, n });
@@ -675,8 +694,11 @@ export function createMultimodalExplorer({
       }
       const item = genes
         ? index.geneSets.find(set => set.id === geneId)
-        : catalog.maps.find(map => map.id === mapId) || catalog.maps[0];
+        : catalog.maps.find(map => map.id === mapId &&
+            (!requestedCategory || map.category === requestedCategory)) ||
+          catalog.maps.find(map => map.category === requestedCategory) || catalog.maps[0];
       if (!genes) mapId = item.id;
+      requestedCategory = null;
       const native = item?.nativeAtlasOnly;
       const supported = Object.hasOwn(manifest.atlases, currentAtlas);
       if (!supported || (native && native !== currentAtlas)) {
@@ -722,6 +744,14 @@ export function createMultimodalExplorer({
       syncTab(true);
       if (changed) refresh(true);
     },
+    openCategory(id) {
+      category = id;
+      requestedCategory = id;
+      showRanks = false;
+      back = null;
+      if (lens === 'maps') refresh(true);
+      else onLens('maps');
+    },
     atlasChanged() {
       if (!lens || (getAtlasId() === currentAtlas && currentRegions === getRegions())) return;
       const automatic = switchingTo === getAtlasId();
@@ -739,6 +769,7 @@ export function createMultimodalExplorer({
       back = null;
       showRanks = false;
       category = '';
+      requestedCategory = null;
       fallback = false;
       switchingTo = null;
       clearOverlay();

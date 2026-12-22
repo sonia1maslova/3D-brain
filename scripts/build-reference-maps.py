@@ -728,6 +728,7 @@ def main() -> None:
     (OUT_DIR / "reference-maps-catalog.json").write_bytes(cat_bytes)
     write_licenses()
     print(f"Done! Wrote {len(catalog_entries)} reference maps across {len(atlas_manifest)} atlases.")
+    print("NeuroMark maps are not included. Run scripts/build-neuromark-maps.py to add them.")
     for aid, info in atlas_manifest.items():
         print(f"  {aid}: {info['mapCount']} maps, {info['bytes']/1024:.1f} KiB")
 
