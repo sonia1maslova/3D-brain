@@ -14,7 +14,6 @@ import {
   link,
   main,
   mountGuide,
-  number,
   openDialog,
   renderMain,
   text,
@@ -44,7 +43,8 @@ function tabs(items, selected, prefix) {
   return items
     .map(
       (item, index) => `
-    <button id="${prefix}-${index}" aria-pressed="${selected === index}">
+    <button id="${prefix}-${index}" aria-pressed="${selected === index}"
+      ${item.group === 'toolbar' ? 'data-group="toolbar"' : ''}>
       ${item.title[lang]}
     </button>`,
     )
@@ -55,18 +55,6 @@ function bindButtons(parent, callback) {
   main.querySelectorAll(parent + ' button').forEach((button, index) => {
     button.onclick = () => callback(index);
   });
-}
-
-function stepList(lens) {
-  return lens.steps
-    .map(
-      (step, index) => `
-        <button data-step="${index}">
-          <span data-number>${number(index)}</span> ${step.label[lang]}
-          <span data-next-hint hidden aria-hidden="true">→</span>
-        </button>`,
-    )
-    .join('');
 }
 
 function toolsDialog() {
@@ -110,7 +98,7 @@ function nextMission() {
   const cinema = main.querySelector('.demo-lightbox').open;
   for (let offset = 1; offset <= MANUAL_LENSES.length; offset++) {
     const index = (lensIndex + offset) % MANUAL_LENSES.length;
-    if (!completed.has(MANUAL_LENSES[index].id)) {
+    if (completed.size === MANUAL_LENSES.length || !completed.has(MANUAL_LENSES[index].id)) {
       showLens(index, cinema);
       return;
     }
@@ -130,7 +118,7 @@ function showLens(index, cinema = false) {
       <div class="kicker" aria-live="polite"></div>
       <h1>${lens.heading[lang]}</h1>
       <p>${lens.story[lang]}</p>
-      <div class="step-list">${stepList(lens)}</div>
+      <div class="step-list"></div>
       <button class="accent mission-action" data-play></button>
       <div class="row">
         <a class="primary" href="${link(lens.link)}">${text('在主站试一试', 'Try in atlas')} →</a>

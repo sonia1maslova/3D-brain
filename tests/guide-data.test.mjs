@@ -60,7 +60,7 @@ function bilingual(value) {
 test('all guide entries have both languages and usable links', () => {
   assert.equal(PRIMER_CHAPTERS.length, 8);
   assert.equal(STAR_SELECTION_CRITERIA.length, 4);
-  assert.equal(MANUAL_LENSES.length, 4);
+  assert.equal(MANUAL_LENSES.length, 5);
   assert.equal(MANUAL_LENSES[1].schemes.length, 8);
   assert.equal(MANUAL_COMPARISONS.length, 3);
   assert.equal(DISPLAY_CONTROLS.length, 9);
@@ -88,9 +88,11 @@ test('each manual demo has matching assets and three timed bilingual explanation
     'network',
     'probe',
     'function',
+    'topbar',
   ]);
   for (const lens of MANUAL_LENSES) {
-    const base = './guide-assets/demo-lens-' + lens.id;
+    const recording = lens.id === 'topbar' ? 'region' : lens.id;
+    const base = './guide-assets/demo-lens-' + recording;
     assert.equal(lens.video, base + '.mp4');
     assert.equal(lens.poster, base + '-poster.webp');
     assert.match(lens.windowPath, /^3d-brain\.pages\.dev\/\?/);
@@ -104,51 +106,59 @@ test('each manual demo has matching assets and three timed bilingual explanation
   }
 });
 
-test('guided missions use three calibrated checkpoints with bilingual targets and pins', () => {
-  const pillPlaces = new Set(['bottom', 'bottom-left', 'top', 'right', 'left']);
-  const placements = new Set(['right', 'left', 'top', 'top-right', 'bottom']);
-  const tagIds = new Set();
+test('each guided beat has one bounded focus and a continuous recording timeline', () => {
+  const places = new Set(['bottom', 'bottom-left', 'top', 'right', 'left']);
+  const shapes = new Set(['pill', 'oval', 'rect']);
   for (const lens of MANUAL_LENSES) {
-    const { stages } = lens.mission;
-    assert.equal(stages.length, 3);
-    assert.deepEqual(stages.map((stage) => stage.at), [0.08, 4.95, 7.65]);
-    for (const [index, stage] of stages.entries()) {
-      assert.ok(Number.isFinite(stage.at) && stage.at >= 0 && stage.at < 8.36);
-      if (index > 0) assert.ok(stage.at > stages[index - 1].at);
-      bilingual(stage.prompt);
-      const { hotspot, tags } = stage;
-      if (index === 2) {
-        assert.equal(stage.complete, true);
-        assert.equal(hotspot, null);
+    const { beats } = lens.mission;
+    const toolbar = lens.id === 'topbar';
+    assert.equal(beats.length, toolbar ? 6 : 4);
+    assert.equal(beats[0].at, toolbar ? 4.95 : 0.08);
+    assert.equal(beats.at(-1).kind, 'inspect');
+    for (const [index, beat] of beats.entries()) {
+      assert.ok(['action', 'inspect'].includes(beat.kind));
+      assert.ok(Number.isFinite(beat.at) && beat.at >= 0 && beat.at < 8.36);
+      if (beat.kind === 'action') {
+        assert.ok(Number.isFinite(beat.playTo) && beat.playTo > beat.at && beat.playTo < 8.36);
       } else {
-        assert.ok(!stage.complete);
-        for (const value of [hotspot.x, hotspot.y, hotspot.w, hotspot.h]) {
-          assert.ok(Number.isFinite(value) && value > 0 && value <= 100);
-        }
-        assert.ok(hotspot.x >= hotspot.w / 2 && hotspot.x + hotspot.w / 2 <= 100);
-        assert.ok(hotspot.y >= hotspot.h / 2 && hotspot.y + hotspot.h / 2 <= 100);
-        assert.ok(pillPlaces.has(hotspot.pillPlace));
-        bilingual(hotspot.cta);
+        assert.equal(beat.playTo, undefined);
       }
-      if (index === 0) {
-        assert.deepEqual(tags, []);
-        continue;
+      if (index + 1 < beats.length) {
+        assert.equal(beats[index + 1].at, beat.playTo ?? beat.at);
       }
-      assert.ok(Array.isArray(tags) && tags.length >= 2 && tags.length <= 3);
-      assert.equal(tags.filter((tag) => tag.defaultOpen === true).length, 1);
-      for (const tag of tags) {
-        assert.ok(tag.id.startsWith(lens.id + '-') && !tagIds.has(tag.id));
-        tagIds.add(tag.id);
-        for (const value of [tag.x, tag.y]) {
-          assert.ok(Number.isFinite(value) && value >= 0 && value <= 100);
-        }
-        assert.ok(placements.has(tag.place));
-        bilingual(tag.short);
-        bilingual(tag.what);
-        bilingual(tag.how);
+      const { x, y, w, h, shape } = beat.focus;
+      for (const value of [x, y, w, h]) {
+        assert.ok(Number.isFinite(value) && value > 0 && value <= 100);
       }
+      assert.ok(x >= w / 2 && x + w / 2 <= 100);
+      assert.ok(y >= h / 2 && y + h / 2 <= 100);
+      assert.ok(shapes.has(shape));
+      assert.ok(places.has(beat.place));
+      for (const field of ['label', 'cta', 'what', 'how']) bilingual(beat[field]);
     }
   }
+});
+
+test('region and coordinate tours finish in default view, with slices in the top bar tour', () => {
+  const [region, network, probe, functions, topbar] = MANUAL_LENSES;
+  for (const lens of [region, probe]) {
+    assert.doesNotMatch(JSON.stringify(lens.mission), /显示设置|display settings|T1w/i);
+    assert.deepEqual(lens.mission.beats.map((beat) => beat.at), [0.08, 4.95, 4.95, 4.95]);
+    assert.equal(lens.mission.beats[0].playTo, 4.95);
+    assert.ok(lens.mission.beats.every((beat) => (beat.playTo ?? beat.at) <= 5.5));
+  }
+  for (const lens of [network, functions]) {
+    assert.deepEqual(lens.mission.beats.map((beat) => beat.at), [0.08, 4.95, 4.95, 7.65]);
+  }
+  assert.equal(topbar.group, 'toolbar');
+  assert.equal(topbar.windowPath, region.windowPath);
+  assert.equal(topbar.link, region.link);
+  const { beats } = topbar.mission;
+  assert.deepEqual(beats.map((beat) => beat.at), [4.95, 4.95, 4.95, 4.95, 7.65, 7.65]);
+  assert.equal(beats[3].kind, 'action');
+  assert.match(beats[3].cta.zh, /显示设置/);
+  assert.equal(beats[3].playTo, 7.65);
+  assert.match(beats[4].label.en, /T1w/);
 });
 
 test('every display control and preset has a bilingual note', () => {

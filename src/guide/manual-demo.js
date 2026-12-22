@@ -31,14 +31,6 @@ function calloutMarkup(step, index) {
 
 export function demoMarkup(lens) {
   const enlarge = text('放大看清', 'Enlarge');
-  const chips = lens.steps
-    .map(
-      (step, index) => `
-        <button data-step="${index}" aria-label="${step.label[lang]}" title="${step.label[lang]}">
-          ${number(index)}
-        </button>`,
-    )
-    .join('');
   return `
     <section class="demo-window" aria-label="${lens.title[lang]}">
       <div class="demo-chrome">
@@ -53,10 +45,10 @@ export function demoMarkup(lens) {
             <video class="demo-video" muted playsinline preload="metadata"
               poster="${lens.poster}" src="${lens.video}"
               aria-label="${lens.heading[lang]}"></video>
-            <div class="mission-overlay" aria-live="polite"></div>
+            ${spotlightMarkup()}
           </div>
         </div>
-        <div class="mission-mobile-card" aria-live="polite" hidden></div>
+        <div class="mission-mobile-card" hidden></div>
         <div class="demo-progress">
           <div class="progress-track" aria-hidden="true"><i></i><i></i></div>
           <input type="range" min="0" max="1" step="0.01" value="0" disabled
@@ -67,7 +59,7 @@ export function demoMarkup(lens) {
     </section>
     <dialog class="demo-lightbox" aria-label="${lens.heading[lang]}">
       <div class="cinema-controls">
-        <div class="cinema-steps">${chips}</div>
+        <div class="cinema-steps"></div>
         ${playerButtons()}
         <a class="primary" href="${link(lens.link)}">${text('在主站试一试', 'Try in atlas')} →</a>
         <button autofocus data-close>${text('关闭', 'Close')} ×</button>
@@ -100,10 +92,11 @@ function bindCinema(video, viewport, play, cinema) {
   enlarge.onclick = openCinema;
   video.onclick = () => {
     if (mode === 'auto') return openCinema();
-    if (reducedMotion.matches) return;
-    viewport.querySelector('.mission-hotspot')?.animate(
-      [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }],
-      { duration: 380, easing: 'ease-out' },
+    if (reducedMotion.matches || !video.paused || viewport.hasAttribute('data-transition')) return;
+    if (viewport.dataset.complete === 'true') return;
+    viewport.querySelector('.mission-spotlight-target')?.animate(
+      [{ scale: 1 }, { scale: 1.06 }, { scale: 1 }],
+      { duration: 340, easing: 'ease-out' },
     );
   };
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
@@ -115,186 +108,179 @@ function bindCinema(video, viewport, play, cinema) {
   if (cinema) openCinema();
 }
 
-function hotspotMarkup({ hotspot, prompt }) {
-  if (!hotspot) return '';
-  const { x, y, w, h, pillPlace, cta } = hotspot;
+function stepMarkup(step, index, compact) {
+  const label = step.label[lang];
+  if (compact) {
+    return `
+      <button data-step="${index}" aria-label="${label}" title="${label}">
+        <span data-number>${number(index)}</span>
+      </button>`;
+  }
   return `
-    <button class="mission-hotspot" data-place="${pillPlace}"
-      style="left: ${x}%; top: ${y}%; width: ${w}%; height: ${h}%">
-      <span class="hotspot-prompt">
-        <strong>${cta[lang]}</strong>
-        <span>${prompt[lang]}</span>
-      </span>
+    <button data-step="${index}">
+      <span data-number>${number(index)}</span> ${label}
+      <span data-next-hint hidden aria-hidden="true">→</span>
     </button>`;
 }
 
-function pinMarkup(tag, index) {
+function spotlightMarkup() {
   return `
-    <button class="mission-pin" data-pin="${tag.id}" data-place="${tag.place}"
-      style="left: ${tag.x}%; top: ${tag.y}%">
-      <b>${index + 1}</b><span>${tag.short[lang]}</span>
-    </button>`;
+    <div class="mission-scrim" aria-hidden="true">
+      <div class="spotlight-aperture"></div>
+    </div>
+    <button class="mission-spotlight-target">
+      <svg class="hotspot-cue" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M4 3L21 13L13 14L10 21Z" fill="currentColor"
+          stroke="white" stroke-width="2" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <aside class="mission-callout" aria-live="polite" hidden></aside>
+    <div class="mission-complete" aria-live="polite" hidden></div>`;
+}
+
+function beatMarkup(beat, index, count) {
+  const action = beat.kind === 'action';
+  const tag = action ? text('点击亮区', 'Click highlight') : text('点击继续', 'Inspect');
+  let next = text('下一步 →', 'Next →');
+  if (action) next = text('点击发光处，或点此演示 →', 'Click highlight or play →');
+  if (index === count - 1) next = text('完成本关 ✓', 'Finish ✓');
+  return `
+    <div class="step-badge">
+      ${text('步骤', 'Step')} ${number(index)} / ${number(count - 1)}
+      <span>${tag}</span>
+    </div>
+    <strong>${beat.label[lang]}</strong>
+    <p>${beat.what[lang]}</p>
+    <p>${beat.how[lang]}</p>
+    <div class="beat-controls">
+      ${index > 0 ? `<button data-prev-beat>← ${text('上一步', 'Back')}</button>` : ''}
+      <button class="primary" data-next-beat>${next}</button>
+    </div>`;
 }
 
 function completionMarkup(lens, allDone) {
   const message = allDone
-    ? text('全部 4 关通关', 'All 4 missions complete')
+    ? text('全部 5 关通关', 'All 5 missions complete')
     : text('本关完成', 'Mission complete');
   return `
-    <div class="mission-complete">
-      <strong><span class="mission-check">✓</span> ${message}</strong>
-      ${allDone ? '' : `<button data-next>${text('下一关', 'Next mission')} →</button>`}
-      <button data-replay>${text('重玩本关', 'Replay')} ↺</button>
-      <a href="${link(lens.link)}">${text('去主站试试', 'Try in atlas')} ↗</a>
-    </div>`;
+    <strong><span class="mission-check">✓</span> ${message}</strong>
+    <button data-next>${text('下一关', 'Next mission')} →</button>
+    <button data-replay>${text('重玩本关', 'Replay')} ↺</button>
+    <a href="${link(lens.link)}">${text('去主站试试', 'Try in atlas')} ↗</a>`;
 }
 
-function intersects(first, second) {
-  return (
-    first.left < second.right &&
-    first.right > second.left &&
-    first.top < second.bottom &&
-    first.bottom > second.top
-  );
+const focusPadding = 4;
+
+function positionSpotlight(element, { x, y, w, h, shape }) {
+  element.style.left = x + '%';
+  element.style.top = y + '%';
+  element.style.width = `calc(${w}% + ${2 * focusPadding}px)`;
+  element.style.height = `calc(${h}% + ${2 * focusPadding}px)`;
+  element.dataset.shape = shape;
 }
 
-// Prefer the authored placement, but leave every numbered target reachable on small stages.
-function clampPopover(stage, popover, pin, obstacles, compact = false) {
-  const bounds = stage.getBoundingClientRect();
-  // A long translation may not fit between three closely spaced pins at full height.
-  popover.style.maxHeight = compact ? Math.floor(bounds.height * 0.38) + 'px' : '';
-  const anchor = pin.getBoundingClientRect();
-  const { width, height } = popover.getBoundingClientRect();
-  const x = anchor.left + anchor.width / 2;
-  const y = anchor.top + anchor.height / 2;
-  const placements = {
-    right: [x + 26, y - height / 2],
-    left: [x - width - 26, y - height / 2],
-    top: [x - width / 2, y - height - 26],
-    'top-right': [x - 16, y - height - 26],
-    bottom: [x - width / 2, y + 26],
+// Use the destination bounds. Measuring a moving target would anchor the card to a prior beat.
+function placeCallout(card, { width, height }, { focus, place }) {
+  const margin = 12;
+  const gap = 18;
+  const centerX = width * focus.x / 100;
+  const centerY = height * focus.y / 100;
+  const offsetX = width * focus.w / 200 + focusPadding + gap;
+  const offsetY = height * focus.h / 200 + focusPadding + gap;
+  const right = centerX + offsetX;
+  const left = centerX - offsetX;
+  const bottom = centerY + offsetY;
+  const top = centerY - offsetY;
+  const spaces = {
+    right: width - right - margin,
+    left: left - margin,
+    top: width - 2 * margin,
+    bottom: width - 2 * margin,
+    'bottom-left': width - 2 * margin,
   };
-  const footer = stage.querySelector('.mission-complete');
-  const bottom = footer ? footer.getBoundingClientRect().top : bounds.bottom;
-  const [preferredX, preferredY] = placements[pin.dataset.place];
-  const columns = [preferredX, bounds.left + 8, bounds.right - width - 8];
-  const rows = [preferredY, bounds.top + 8, bottom - height - 8];
-  for (const box of obstacles) {
-    columns.push(box.left - width - 6, box.right + 6);
-    rows.push(box.top - height - 6, box.bottom + 6);
+  for (const side of new Set([place, 'right', 'left', 'bottom', 'top'])) {
+    if (spaces[side] < 230) continue;
+    card.style.width = Math.min(354, spaces[side]) + 'px';
+    const box = card.getBoundingClientRect();
+    if (box.height > height - 2 * margin) continue;
+    if (side === 'top' && top - box.height < margin) continue;
+    if (side.startsWith('bottom') && bottom + box.height > height - margin) continue;
+    const positions = {
+      right: [right, centerY - box.height / 2],
+      left: [left - box.width, centerY - box.height / 2],
+      top: [centerX - box.width / 2, top - box.height],
+      bottom: [centerX - box.width / 2, bottom],
+      'bottom-left': [centerX - box.width, bottom],
+    };
+    const [x, y] = positions[side];
+    card.style.left = Math.max(margin, Math.min(x, width - box.width - margin)) + 'px';
+    card.style.top = Math.max(margin, Math.min(y, height - box.height - margin)) + 'px';
+    return true;
   }
-  // The nearest free rectangle must touch a boundary or align with the preferred position.
-  let best;
-  for (const column of columns) {
-    const left = Math.max(bounds.left + 8, Math.min(column, bounds.right - width - 8));
-    for (const row of rows) {
-      const top = Math.max(bounds.top + 8, Math.min(row, bottom - height - 8));
-      const rect = { left, top, right: left + width, bottom: top + height };
-      const conflicts = obstacles.filter((box) => intersects(rect, box)).length;
-      const distance = Math.hypot(left - preferredX, top - preferredY);
-      const score = conflicts * bounds.width * 2 + distance;
-      if (!best || score < best.score) best = { left, top, score };
-    }
-  }
-  if (!compact && best.score >= bounds.width * 2) {
-    return clampPopover(stage, popover, pin, obstacles, true);
-  }
-  popover.style.left = best.left - bounds.left + 'px';
-  popover.style.top = best.top - bounds.top + 'px';
+  return false;
 }
 
-function bindMission(viewport, lens, advance, replay, nextMission) {
+function bindMission(viewport, lens, advance, inspect, nextMission) {
   const stage = viewport.querySelector('.demo-stage');
-  const overlay = viewport.querySelector('.mission-overlay');
   const mobile = viewport.querySelector('.mission-mobile-card');
-  let checkpoint;
-  let selected;
+  const aperture = stage.querySelector('.spotlight-aperture');
+  const target = stage.querySelector('.mission-spotlight-target');
+  const callout = stage.querySelector('.mission-callout');
+  const footer = stage.querySelector('.mission-complete');
+  const { beats } = lens.mission;
+  let beat;
   let notesVisible = true;
+  target.onclick = advance;
 
   function layout() {
-    if (!checkpoint || !stage.isConnected) return;
-    const narrow = stage.getBoundingClientRect().width <= 680;
-    const pins = overlay.querySelector('.mission-pins');
-    pins.hidden = !notesVisible;
-    const buttons = [...pins.querySelectorAll('button')];
-    const active = buttons.find((button) => button.dataset.pin === selected?.id);
-    for (const button of buttons) {
-      button.setAttribute('aria-expanded', button === active);
-    }
+    if (!stage.isConnected || viewport.dataset.mode !== 'guided') return;
+    const bounds = stage.getBoundingClientRect();
+    const card = beat ? callout : footer;
+    callout.hidden = !beat || !notesVisible;
+    footer.hidden = Boolean(beat);
+    mobile.hidden = true;
+    if (card.hidden) return;
 
-    const footer = viewport.querySelector('.mission-complete');
-    const popover = viewport.querySelector('.mission-popover');
-    const description = mobile.querySelector('.mission-description');
-    description.hidden = !narrow;
-    if (footer) {
-      const host = narrow ? mobile : overlay;
-      if (footer.parentNode !== host) host.append(footer);
+    if (bounds.width > 680) {
+      if (card.parentNode !== stage) stage.append(card);
+      if (!beat || placeCallout(card, bounds, beat)) return;
     }
-    const showDetails = notesVisible && Boolean(active);
-    popover.hidden = !showDetails;
-    mobile.hidden = !narrow || (!showDetails && !footer && !checkpoint.hotspot);
-    if (showDetails) {
-      const host = narrow ? mobile : pins;
-      host.append(popover);
-      popover.style.maxHeight = '';
-      popover.innerHTML = `
-        <strong>${selected.short[lang]}</strong>
-        <p>${selected.what[lang]}</p>
-        <p>${selected.how[lang]}</p>`;
-    }
-    if (narrow || !notesVisible) return;
-
-    const obstacles = buttons.map((button) => button.getBoundingClientRect());
-    const prompt = overlay.querySelector('.hotspot-prompt');
-    if (prompt) {
-      obstacles.push(prompt.getBoundingClientRect(), prompt.parentNode.getBoundingClientRect());
-    }
-    if (showDetails) {
-      clampPopover(stage, popover, active, obstacles);
-      obstacles.push(popover.getBoundingClientRect());
-    }
-    // Keep badges at their exact coordinates even when adjacent titles cannot both fit.
-    for (const button of buttons) {
-      const label = button.querySelector('span');
-      const box = label.getBoundingClientRect();
-      const overlaps = obstacles.some((other, index) => {
-        return buttons[index] !== button && intersects(box, other);
-      });
-      button.classList.toggle('compact', overlaps);
-      if (!overlaps) obstacles.push(box);
-    }
+    // Also allow large text settings to move a card below the video if no side fits.
+    card.removeAttribute('style');
+    if (card.parentNode !== mobile) mobile.append(card);
+    mobile.hidden = false;
   }
 
-  function render(value) {
-    checkpoint = value;
-    selected = value.tags.find((tag) => tag.defaultOpen);
-    overlay.innerHTML = `
-      ${hotspotMarkup(value)}
-      <div class="mission-pins">
-        ${value.tags.map(pinMarkup).join('')}
-        <aside class="mission-popover" hidden></aside>
-      </div>
-      ${value.complete ? completionMarkup(lens, value.allDone) : ''}`;
-    mobile.innerHTML = `<div class="mission-description">${value.prompt[lang]}</div>`;
-    const hotspot = overlay.querySelector('.mission-hotspot');
-    if (hotspot) {
-      hotspot.setAttribute('aria-label', value.prompt[lang]);
-      hotspot.onclick = advance;
+  function render(index, allDone) {
+    const previous = beat;
+    beat = beats[index];
+    viewport.dataset.complete = String(!beat);
+    target.hidden = !beat;
+    if (beat) {
+      viewport.dataset.kind = beat.kind;
+      target.dataset.place = beat.place;
+      positionSpotlight(aperture, beat.focus);
+      positionSpotlight(target, beat.focus);
+      target.setAttribute('aria-label', beat.cta[lang]);
+      callout.innerHTML = beatMarkup(beat, index, beats.length);
+      callout.querySelector('[data-next-beat]').onclick = advance;
+      const back = callout.querySelector('[data-prev-beat]');
+      if (back) back.onclick = () => inspect(index - 1);
+    } else {
+      footer.innerHTML = completionMarkup(lens, allDone);
+      footer.querySelector('[data-next]').onclick = nextMission;
+      footer.querySelector('[data-replay]').onclick = () => inspect(0);
     }
-    for (const button of overlay.querySelectorAll('[data-pin]')) {
-      const tag = value.tags.find((item) => item.id === button.dataset.pin);
-      const badge = button.querySelector('b').textContent;
-      button.setAttribute('aria-label', `${badge} · ${tag.short[lang]}`);
-      button.onclick = () => {
-        selected = selected === tag ? null : tag;
-        layout();
-      };
-    }
-    const next = overlay.querySelector('[data-next]');
-    if (next) next.onclick = nextMission;
-    const reset = overlay.querySelector('[data-replay]');
-    if (reset) reset.onclick = replay;
     layout();
+    // Allow the aperture to clear the new card's position before revealing its text.
+    if (!previous || !beat || previous === beat || !notesVisible || reducedMotion.matches) return;
+    if (callout.parentNode === stage) {
+      callout.animate([{ opacity: 0 }, { opacity: 1 }], {
+        delay: 220,
+        duration: 140,
+        fill: 'backwards',
+      });
+    }
   }
 
   const observer = new ResizeObserver(layout);
@@ -302,12 +288,19 @@ function bindMission(viewport, lens, advance, replay, nextMission) {
   document.fonts.ready.then(layout);
   return {
     render,
+    block(blocked) {
+      target.inert = blocked;
+      callout.inert = blocked;
+      footer.inert = blocked;
+    },
     showNotes(visible) {
       notesVisible = visible;
       layout();
     },
   };
 }
+
+let shortcutController;
 
 export function bindDemo(lens, { finishMission, nextMission, cinema }) {
   const viewport = main.querySelector('.demo-viewport');
@@ -316,14 +309,15 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
   const cards = notes.querySelectorAll('.glass-callout');
   const slider = viewport.querySelector('input');
   const track = viewport.querySelector('.progress-track');
-  const stepButtons = main.querySelectorAll('[data-step]');
   const noteButtons = main.querySelectorAll('[data-notes]');
   const playButtons = main.querySelectorAll('[data-play]');
   const modeButtons = main.querySelectorAll('[data-mode-btn]');
-  const { stages } = lens.mission;
-  const mission = bindMission(viewport, lens, advance, () => inspect(0), nextMission);
+  const { beats } = lens.mission;
+  const stops = beats.filter((beat) => beat.kind === 'action').map((beat) => beat.playTo);
+  const mission = bindMission(viewport, lens, advance, inspect, nextMission);
+  let stepButtons;
   let phases = lens.steps.map((step) => step.at);
-  let stageIndex = 0;
+  let beatIndex = 0;
   let highlightedStep;
   let focusNext = false;
   let pendingTime = null;
@@ -350,18 +344,18 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
   function syncSteps() {
     const guided = mode === 'guided';
     const time = pendingTime ?? video.currentTime;
-    const current = guided ? stageIndex : phases.findLastIndex((start) => time >= start);
+    const current = guided ? beatIndex : phases.findLastIndex((start) => time >= start);
     if (highlightedStep === current) return;
     highlightedStep = current;
     stepButtons.forEach((button) => {
       const index = Number(button.dataset.step);
       button.setAttribute('aria-pressed', index === current);
       const badge = button.querySelector('[data-number]');
-      if (!badge) return;
       const reached = guided && index < current;
       badge.textContent = reached ? '✓' : number(index);
       badge.classList.toggle('mission-check', reached);
-      button.querySelector('[data-next-hint]').hidden = !guided || index !== current + 1;
+      const hint = button.querySelector('[data-next-hint]');
+      if (hint) hint.hidden = !guided || index !== current + 1;
     });
     cards.forEach((card, position) => {
       card.setAttribute('aria-hidden', guided || position !== current);
@@ -373,7 +367,9 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     slider.disabled = false;
     slider.max = video.duration;
     track.querySelectorAll('i').forEach((tick, index) => {
-      const time = mode === 'guided' ? stages[index + 1].at : phases[index + 1];
+      const time = mode === 'guided' ? stops[index] : phases[index + 1];
+      tick.hidden = time == null;
+      if (tick.hidden) return;
       tick.style.left = (100 * time) / video.duration + '%';
     });
     if (pendingTime !== null && video.readyState >= 1) {
@@ -386,9 +382,10 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
 
   // Render immediately with fallback times. Ignore incomplete or stale recording metadata.
   timingManifest.then((manifest) => {
+    const recording = lens.id === 'topbar' ? 'region' : lens.id;
     const demo = Array.isArray(manifest)
-      ? manifest.find((entry) => entry?.id === lens.id)
-      : manifest?.demos?.[lens.id];
+      ? manifest.find((entry) => entry?.id === recording)
+      : manifest?.demos?.[recording];
     const times = demo?.phases;
     if (!video.isConnected || !Array.isArray(times) || times.length !== phases.length) return;
     if (times[0] !== 0 || !times.every(Number.isFinite)) return;
@@ -401,35 +398,39 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
   function inspect(index) {
     transitioning = false;
     video.pause();
-    stageIndex = index;
-    const checkpoint = stages[index];
-    seek(checkpoint.at);
-    const allDone = checkpoint.complete && finishMission();
-    mission.render({ ...checkpoint, allDone });
+    beatIndex = index;
+    const complete = index === beats.length;
+    const frame = (beats[index] ?? beats.at(-1)).at;
+    // Consecutive inspection beats share one decoded frame, including the toolbar action.
+    if (Math.abs((pendingTime ?? video.currentTime) - frame) > 0.001) seek(frame);
+    mission.render(index, complete && finishMission());
     updateProgress();
     syncSteps();
     updatePlayback();
-    if (focusNext && document.activeElement === document.body) {
-      viewport.querySelector('.mission-hotspot, .mission-pin')?.focus({ preventScroll: true });
+    if (focusNext) {
+      const selector = complete ? '[data-next]' : '.mission-spotlight-target';
+      viewport.querySelector(selector)?.focus({ preventScroll: true });
+      focusNext = false;
     }
-    focusNext = false;
   }
 
   function advance(event) {
-    if (event?.detail === 0) focusNext = true;
-    if (stages[stageIndex].complete) return inspect(0);
-    if (reducedMotion.matches) return inspect(stageIndex + 1);
-    const start = stages[stageIndex].at;
-    const end = stages[stageIndex + 1].at;
-    if (video.currentTime < start || video.currentTime > end - 0.15) seek(start);
+    if (transitioning) {
+      if (video.paused) play();
+      return;
+    }
+    focusNext = event?.detail === 0;
+    const beat = beats[beatIndex];
+    if (!beat) return inspect(0);
+    if (beat.kind === 'inspect') return inspect(beatIndex + 1);
     transitioning = true;
     play();
   }
 
   function checkProgress() {
     if (!video.isConnected) return;
-    if (transitioning && (video.ended || video.currentTime >= stages[stageIndex + 1].at - 0.025)) {
-      inspect(stageIndex + 1);
+    if (transitioning && (video.ended || video.currentTime >= beats[beatIndex].playTo)) {
+      inspect(beatIndex + 1);
       return;
     }
     updateProgress();
@@ -445,7 +446,7 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     if (!video.paused) return text('暂停', 'Pause');
     if (mode === 'auto') return text('播放', 'Play');
     if (transitioning) return text('继续', 'Resume');
-    if (stages[stageIndex].complete) return text('重玩本关', 'Replay');
+    if (beatIndex === beats.length) return text('重玩本关', 'Replay');
     return text('执行下一步', 'Next step');
   }
 
@@ -456,9 +457,7 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     // A manually paused transition has no matching annotation frame yet.
     viewport.dataset.state = video.paused ? 'paused' : 'playing';
     viewport.toggleAttribute('data-transition', transitioning);
-    const blocked = mode === 'auto' || transitioning;
-    viewport.querySelector('.mission-overlay').inert = blocked;
-    viewport.querySelector('.mission-mobile-card').inert = blocked;
+    mission.block(mode === 'auto' || transitioning);
     playButtons.forEach((button) => {
       button.disabled = Boolean(video.error);
       button.textContent = playLabel();
@@ -486,26 +485,58 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     modeButtons.forEach((button) => {
       button.setAttribute('aria-pressed', button.dataset.modeBtn === mode);
     });
-    if (guided) inspect(stageIndex);
+    renderSteps(guided ? beats : lens.steps);
+    if (guided) inspect(beatIndex);
     else if (autoplay) play();
     updateTimeline();
     updatePlayback();
     syncSteps();
   }
 
-  stepButtons.forEach((button) => {
-    button.onclick = () => {
-      const index = Number(button.dataset.step);
-      if (mode === 'guided') {
-        if (index === stageIndex + 1) advance();
-        else inspect(index);
-        return;
-      }
-      seek(phases[index]);
-      syncSteps();
-      play();
-    };
-  });
+  function renderSteps(steps) {
+    main.querySelector('.step-list').innerHTML = steps
+      .map((step, index) => stepMarkup(step, index, false))
+      .join('');
+    main.querySelector('.cinema-steps').innerHTML = steps
+      .map((step, index) => stepMarkup(step, index, true))
+      .join('');
+    stepButtons = main.querySelectorAll('[data-step]');
+    stepButtons.forEach((button) => {
+      button.onclick = () => {
+        const index = Number(button.dataset.step);
+        if (mode === 'guided') {
+          focusNext = false;
+          inspect(index);
+          return;
+        }
+        seek(phases[index]);
+        syncSteps();
+        play();
+      };
+    });
+  }
+
+  function shortcut(event) {
+    if (mode !== 'guided' || !viewport.isConnected || event.defaultPrevented) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    if (event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (document.querySelector('dialog[open]:not(.demo-lightbox)')) return;
+    const activate = event.key === 'Enter' || event.key === ' ';
+    if (activate && event.target.closest('button, a')) return;
+    if (!activate && !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'ArrowLeft') {
+      focusNext = true;
+      inspect(transitioning ? beatIndex : Math.max(0, beatIndex - 1));
+    } else {
+      advance(event);
+    }
+  }
+
+  shortcutController?.abort();
+  shortcutController = new AbortController();
+  document.addEventListener('keydown', shortcut, { signal: shortcutController.signal });
+
   modeButtons.forEach((button) => {
     button.onclick = () => {
       if (button.dataset.modeBtn !== mode) setMode(button.dataset.modeBtn);

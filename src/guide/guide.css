@@ -41,6 +41,8 @@
   --copy: #354151;
   --accent: #2f5cf2;
   --done: #15803d;
+  --action-scrim: rgb(10 15 26 / 44%);
+  --inspect-scrim: rgb(10 15 26 / 36%);
   --fill: #2f5cf2;
   --tint: #eaf0ff;
   --glass: rgb(255 255 255 / 85%);
@@ -57,6 +59,8 @@
   --copy: #d2dce8;
   --accent: #6ea8ff;
   --done: #4ade80;
+  --action-scrim: rgb(4 8 15 / 54%);
+  --inspect-scrim: rgb(4 8 15 / 44%);
   --fill: #6ea8ff;
   --tint: #1b2d48;
   --glass: rgb(22 29 39 / 88%);
@@ -577,6 +581,19 @@ body:has(.lenses) > dialog {
   margin-top: 2vh;
 }
 
+.lens-tabs [data-group='toolbar'] {
+  position: relative;
+}
+
+.lens-tabs [data-group='toolbar']::before {
+  content: '';
+  position: absolute;
+  left: -1.5vw;
+  width: 1px;
+  height: 1.4em;
+  background: var(--line);
+}
+
 .lenses h1,
 .display h1 {
   font-size: clamp(34px, 3.25vw, 56px);
@@ -717,6 +734,8 @@ body:has(.lenses) > dialog {
 }
 
 .demo-video {
+  position: relative;
+  z-index: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -763,201 +782,213 @@ body:has(.lenses) > dialog {
   font-weight: 600;
 }
 
-.mission-overlay {
+.mission-scrim {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
+  z-index: 1;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mission-overlay,
-.mission-mobile-card {
-  transition: opacity 180ms ease;
+[data-kind='action'] .mission-scrim {
+  --scrim-fill: var(--action-scrim);
 }
 
-[data-mode='auto'] .mission-overlay,
-[data-mode='auto'] .mission-mobile-card {
-  display: none;
+[data-kind='inspect'] .mission-scrim {
+  --scrim-fill: var(--inspect-scrim);
 }
 
-.demo-viewport:is([data-state='playing'], [data-transition]) .mission-overlay,
-.demo-viewport[data-transition] .mission-mobile-card {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.mission-overlay[inert] * {
-  pointer-events: none;
-}
-
-.mission-hotspot,
-.mission-pin {
+.spotlight-aperture,
+.mission-spotlight-target {
+  --glide: 360ms cubic-bezier(0.22, 1, 0.36, 1);
   position: absolute;
   translate: -50% -50%;
-  padding: 0;
-  min-height: 0;
-  min-width: 0;
-  pointer-events: auto;
+  border-radius: 16px;
+  transition:
+    left var(--glide),
+    top var(--glide),
+    width var(--glide),
+    height var(--glide),
+    border-radius var(--glide),
+    box-shadow 260ms ease,
+    opacity 180ms ease;
 }
 
-button.mission-hotspot,
-button.mission-hotspot:enabled:hover {
+.spotlight-aperture {
+  box-shadow: 0 0 0 200vmax var(--scrim-fill);
+}
+
+.demo-stage [data-shape='pill'] {
+  border-radius: 14px;
+}
+
+.demo-stage [data-shape='oval'] {
+  border-radius: 50%;
+}
+
+.mission-spotlight-target,
+.mission-spotlight-target:enabled:hover {
   z-index: 2;
-  border: 2.5px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  border-radius: 12px;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 38%, transparent);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 2px solid rgb(255 255 255 / 92%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 72%, transparent);
 }
 
-.mission-hotspot::after {
+.mission-spotlight-target:enabled:hover {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 18px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+[data-kind='action'] button.mission-spotlight-target {
+  border-color: white;
+  box-shadow:
+    0 0 0 2.5px var(--accent),
+    0 0 22px color-mix(in srgb, var(--accent) 48%, transparent);
+}
+
+[data-kind='action'] .mission-spotlight-target::after {
   content: '';
   position: absolute;
   inset: -3px;
-  border: 2px solid var(--accent);
+  border: 2px solid white;
   border-radius: inherit;
-  animation: hotspotPulse 1.9s ease-out infinite;
+  pointer-events: none;
+  animation: hotspotPulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @keyframes hotspotPulse {
   to {
-    inset: -14px;
-    border-radius: 22px;
+    inset: -11px;
     opacity: 0;
   }
 }
 
-.hotspot-prompt,
-.mission-pin span,
-.mission-popover,
-.mission-complete {
-  background: var(--glass);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  backdrop-filter: blur(20px) saturate(1.4);
-  box-shadow: 0 4px 16px rgb(16 33 52 / 16%);
-}
-
-.hotspot-prompt {
+.hotspot-cue {
+  display: none;
   position: absolute;
-  width: max-content;
-  max-width: clamp(240px, 32cqw, 340px);
-  padding: 9px 14px;
-  font-size: 15px;
-  font-weight: 600;
-  border-radius: 14px;
-  text-align: left;
-  text-wrap: pretty;
-}
-
-.hotspot-prompt strong {
-  display: block;
+  right: -12px;
+  bottom: -14px;
+  width: 22px;
+  height: 22px;
   color: var(--accent);
+  filter: drop-shadow(0 1px 2px #12203c80);
+  transform-origin: 4px 3px;
+  pointer-events: none;
+  animation: hotspotTap 1.8s ease-in-out infinite;
 }
 
-.hotspot-prompt span {
+[data-kind='action'] .hotspot-cue {
   display: block;
-  margin-top: 3px;
 }
 
-[data-place='bottom'] .hotspot-prompt {
-  top: calc(100% + 14px);
+/* The bottom controls leave just 2.8% of the video height below the focus. */
+.mission-spotlight-target[data-place='top'] .hotspot-cue {
+  bottom: max(-14px, calc(4px - 1.66cqw));
 }
 
-[data-place='bottom-left'] .hotspot-prompt {
-  top: calc(100% + 14px);
-  right: 0;
+@keyframes hotspotTap {
+  0%,
+  100% {
+    transform: scale(0.9);
+  }
+
+  25%,
+  75% {
+    transform: translate(2px, 2px);
+  }
 }
 
-[data-place='top'] .hotspot-prompt {
-  bottom: calc(100% + 14px);
-}
-
-[data-place='right'] .hotspot-prompt {
-  left: calc(100% + 14px);
-}
-
-[data-place='left'] .hotspot-prompt {
-  right: calc(100% + 14px);
-}
-
-button.mission-pin {
-  width: 36px;
-  height: 36px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  border-radius: 50%;
-}
-
-.mission-pin b {
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--bg);
-  border: 2px solid var(--panel);
-  box-shadow: 0 2px 8px rgb(16 33 52 / 22%);
-}
-
-.mission-pin[aria-expanded='true'] b,
-.mission-pin:hover b {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.mission-pin span {
+.mission-callout,
+.mission-complete {
   position: absolute;
-  left: 50%;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.25);
+  box-shadow: 0 8px 28px #10213426;
+  color: var(--copy);
+  font-size: 15px;
+  line-height: 1.45;
+  transition: opacity 180ms ease;
+}
+
+.mission-callout {
+  z-index: 3;
+  padding: 14px 16px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+
+.mission-callout .step-badge::before {
+  animation: none;
+}
+
+.mission-callout .step-badge span {
+  margin-left: auto;
+  padding: 2px 9px;
+  background: var(--tint);
+  border-radius: 99px;
+}
+
+.mission-callout strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.mission-callout p {
+  margin: 6px 0 0;
+}
+
+.mission-callout p + p {
+  color: var(--muted);
+}
+
+.beat-controls {
   display: flex;
   align-items: center;
-  min-height: 32px;
-  width: max-content;
-  max-width: 22cqw;
-  padding: 4px 12px 4px 23px;
-  border-radius: 16px;
-  text-align: left;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 12px;
 }
 
-.mission-pin[data-place='left'] span {
-  left: auto;
-  right: 50%;
-  padding: 4px 23px 4px 12px;
+.beat-controls button {
+  font-size: 15px;
+  min-height: 36px;
+  padding: 6px 8px;
 }
 
-.mission-pin.compact span {
+.beat-controls [data-next-beat] {
+  margin-left: auto;
+  padding-inline: 12px;
+}
+
+.beat-controls .primary:enabled:hover {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.demo-viewport:is([data-state='playing'], [data-transition], [data-mode='auto']) :is(
+  .mission-scrim,
+  .mission-spotlight-target,
+  .mission-callout
+),
+.demo-viewport[data-complete='true'] .mission-scrim {
   opacity: 0;
   pointer-events: none;
 }
 
-.mission-popover {
-  position: absolute;
-  width: clamp(260px, 31cqw, 336px);
-  max-height: calc(59.375cqw - 84px);
-  overflow: auto;
-  padding: 13px 16px;
-  border-radius: 16px;
-  font-size: 15px;
-  line-height: 1.5;
-  box-shadow: 0 12px 32px rgb(16 33 52 / 22%);
-  pointer-events: auto;
-}
-
-.mission-popover strong {
-  color: var(--accent);
-}
-
-.mission-popover p {
-  margin: 6px 0 0;
-}
-
-.mission-popover p:last-child {
-  color: var(--copy);
+[data-mode='auto'] .mission-complete,
+[data-mode='auto'] .mission-mobile-card {
+  display: none;
 }
 
 .mission-complete {
-  position: absolute;
+  z-index: 4;
   display: flex;
   align-items: center;
   bottom: 10px;
@@ -967,8 +998,6 @@ button.mission-pin {
   gap: 10px;
   padding: 6px 10px 6px 16px;
   border-radius: 999px;
-  font-size: 15px;
-  pointer-events: auto;
 }
 
 .mission-complete button,
@@ -989,11 +1018,9 @@ button.mission-pin {
 
 .mission-mobile-card {
   padding: 12px 14px 0;
-  font-size: 15px;
-  line-height: 1.5;
 }
 
-.mission-mobile-card .mission-popover,
+.mission-mobile-card .mission-callout,
 .mission-mobile-card .mission-complete {
   position: static;
   width: 100%;
@@ -1022,27 +1049,24 @@ button.mission-pin {
 }
 
 @container (max-width: 680px) {
-  .mission-pin span,
-  .hotspot-prompt span {
-    display: none;
+  .mission-mobile-card {
+    padding: 4px 8px 0;
   }
 
-  .mission-pin b {
-    width: 26px;
-    height: 26px;
+  .mission-mobile-card .mission-callout {
+    padding: 12px;
   }
 
-  .hotspot-prompt {
-    padding: 6px 10px;
-    max-width: 43cqw;
-    text-align: center;
+  .mission-callout .step-badge {
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
-  .mission-hotspot::before {
-    content: '';
-    position: absolute;
-    min-width: 44px;
-    min-height: 36px;
+  .hotspot-cue {
+    width: 17px;
+    height: 17px;
+    right: -11px;
+    bottom: -10px;
   }
 }
 
@@ -1647,6 +1671,15 @@ output {
     order: -2;
   }
 
+  .lens-tabs [data-group='toolbar'] {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .lens-tabs [data-group='toolbar']::before {
+    display: none;
+  }
+
   .demo-window {
     order: -1;
   }
@@ -1742,6 +1775,8 @@ output {
   }
 
   .cinema-steps {
+    flex-wrap: wrap;
+    justify-content: center;
     margin-right: 0;
   }
 
