@@ -19,6 +19,8 @@ export function mountBetaLabMenu({
   getLanguage = () => 'zh',
   isAnimalEdition = false,
   isEmbedded = () => false,
+  onTryGeneLens = () => {},
+  onTryReferenceMaps = () => {},
   onOpenCoordTable = () => {},
   onTryGmWmLinkage = () => {},
   onOpenFourViewExport = () => {},
@@ -146,6 +148,28 @@ export function mountBetaLabMenu({
       ? 'These new features are marked (Beta) while under active validation and refinement. Core atlas viewing and stable workflows remain unaffected.'
       : '以下新功能尚在持续测试与打磨中，主站各处也会标注「（测试）」提示；不影响主站核心图谱与稳定功能。';
 
+    const multimodalItems = hidden ? [] : [
+      {
+        id: 'betaTryGeneLens',
+        title: en
+          ? 'Start from Genes · AHBA Transcriptomics (Beta)'
+          : '从基因开始 · AHBA 转录组（测试）',
+        desc: en
+          ? 'Explore regional expression of individual genes and curated gene sets.'
+          : '查看单个基因或精选基因集在各脑区的相对表达。',
+        onClick: onTryGeneLens,
+      },
+      {
+        id: 'betaTryReferenceMaps',
+        title: en
+          ? 'Reference Maps · Neuromaps & ENIGMA (Beta)'
+          : '参考脑图 · Neuromaps & ENIGMA（测试）',
+        desc: en
+          ? 'Browse receptor, MEG, metabolic, microstructure, gradient and case-control maps.'
+          : '浏览受体、电生理、代谢、微结构、功能梯度及病例对照差异脑图。',
+        onClick: onTryReferenceMaps,
+      },
+    ];
     const items = [
       {
         id: 'betaTryBrainPrimer',
@@ -167,6 +191,7 @@ export function mountBetaLabMenu({
           : '体验四大探索入口，动手调整显示设置，对比实拍画质。',
         onClick: onOpenInteractiveManual,
       },
+      ...multimodalItems,
       {
         id: 'betaTryCoordTable',
         title: en ? 'Paper Coordinate Table 3D Projection (Beta)' : '论文坐标表 3D 批量投影（测试）',

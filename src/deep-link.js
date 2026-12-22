@@ -3,7 +3,7 @@ import { parseCoordinateQuery } from './coordinate-search.js';
 export const LAST_ATLAS_STORAGE_KEY = '3d-brain-last-atlas-v1';
 export const CANONICAL_APP_URL = 'https://3d-brain.pages.dev/';
 
-const VALID_LENSES = new Set(['region', 'network', 'probe', 'function']);
+const VALID_LENSES = new Set(['region', 'network', 'probe', 'function', 'gene', 'maps']);
 
 export const VIEW_STATE_VERSION = 1;
 export const MAX_SHARED_STATE_POINTS = 25;

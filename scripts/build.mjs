@@ -79,6 +79,10 @@ licenses.push(
   '1.5 mm isotropic uint8 structural MRI slice underlay derived from TemplateFlow tpl-MNI152NLin6Asym_res-01_T1w.nii.gz (CC0 1.0 Public Domain Dedication).\n' +
   'https://www.templateflow.org/'
 );
+const multimodalLicense = 'public/multimodal/LICENSES.txt';
+if (existsSync(multimodalLicense)) {
+  licenses.push(multimodalLicense + '\n' + await readFile(multimodalLicense, 'utf8'));
+}
 const licenseText=licenses.join('\n\n');
 
 async function bundleApp(catalog = []) {
@@ -192,6 +196,9 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
   await mkdir('docs/underlay', { recursive: true });
   await cp('public/' + t1wUnderlayPath, 'docs/' + t1wUnderlayPath);
   await copyReadableTree('public/analysis/decoder','docs/analysis/decoder');
+  if (existsSync('public/multimodal')) {
+    await copyReadableTree('public/multimodal', 'docs/multimodal');
+  }
   await mkdir('docs/analysis', { recursive: true });
   for (const analysisFile of [
     'network-overlap.json',
@@ -267,6 +274,12 @@ async function writeDocsWebBundle(appJs, animalCatalog = []) {
     '  Cache-Control: public, max-age=0, must-revalidate',
     '',
     '/analysis/decoder/manifest.json',
+    '  Cache-Control: public, max-age=300',
+    '',
+    '/multimodal/*.bin.gz',
+    '  Cache-Control: public, max-age=0, must-revalidate',
+    '',
+    '/multimodal/*.json',
     '  Cache-Control: public, max-age=300',
     '',
     '/nomenclature/*.json',
@@ -447,6 +460,9 @@ await cp('public/manifest.webmanifest', 'dist/manifest.webmanifest');
 await cp('public/opensearch.xml', 'dist/opensearch.xml');
 await cp('public/share-hero-g2b.webp', 'dist/share-hero-g2b.webp');
 await cp('public/analysis','dist/analysis',{recursive:true});
+if (existsSync('public/multimodal')) {
+  await copyReadableTree('public/multimodal', 'dist/multimodal');
+}
 await cp('public/nomenclature','dist/nomenclature',{recursive:true});
 async function copyReadableTree(src, dst) {
   await mkdir(dst, { recursive: true });
