@@ -83,6 +83,14 @@ test('all guide entries have both languages and usable links', () => {
 
 test('each manual demo has matching assets and three timed bilingual explanations', () => {
   const corners = new Set(['bottom-left', 'bottom-right', 'top-right']);
+  const fallbackTimes = {
+    region: [0, 4.4, 8.0],
+    network: [0, 5.1, 8.7],
+    probe: [0, 5.7, 7.5],
+    function: [0, 5.9, 9.0],
+    topbar: [0, 4.4, 8.0],
+  };
+  const recordings = JSON.parse(read('public/guide-assets/manual-demos-manifest.json'));
   assert.deepEqual(MANUAL_LENSES.map((lens) => lens.id), [
     'region',
     'network',
@@ -92,11 +100,12 @@ test('each manual demo has matching assets and three timed bilingual explanation
   ]);
   for (const lens of MANUAL_LENSES) {
     const recording = lens.id === 'topbar' ? 'region' : lens.id;
-    const base = './guide-assets/demo-lens-' + recording;
-    assert.equal(lens.video, base + '.mp4');
-    assert.equal(lens.poster, base + '-poster.webp');
-    assert.match(lens.windowPath, /^3d-brain\.pages\.dev\/\?/);
-    assert.deepEqual(lens.steps.map((step) => step.at), [0, 2.5, 5.2]);
+    const demo = recordings.find((entry) => entry.id === recording);
+    assert.equal(demo.duration, 12.8);
+    assert.equal(lens.video, `./guide-assets/demo-lens-${recording}.mp4`);
+    assert.equal(lens.poster, `./guide-assets/demo-lens-${lens.id}-poster.webp`);
+    assert.equal(read('public/' + lens.poster).toString('ascii', 8, 12), 'WEBP');
+    assert.deepEqual(lens.steps.map((step) => step.at), fallbackTimes[lens.id]);
     for (const step of lens.steps) {
       assert.ok(corners.has(step.corner));
       bilingual(step.label);
@@ -113,13 +122,13 @@ test('each guided beat has one bounded focus and a continuous recording timeline
     const { beats } = lens.mission;
     const toolbar = lens.id === 'topbar';
     assert.equal(beats.length, toolbar ? 6 : 4);
-    assert.equal(beats[0].at, toolbar ? 4.95 : 0.08);
+    assert.equal(beats[0].at, toolbar ? 7.75 : 0.08);
     assert.equal(beats.at(-1).kind, 'inspect');
     for (const [index, beat] of beats.entries()) {
       assert.ok(['action', 'inspect'].includes(beat.kind));
-      assert.ok(Number.isFinite(beat.at) && beat.at >= 0 && beat.at < 8.36);
+      assert.ok(Number.isFinite(beat.at) && beat.at >= 0 && beat.at < 12.8);
       if (beat.kind === 'action') {
-        assert.ok(Number.isFinite(beat.playTo) && beat.playTo > beat.at && beat.playTo < 8.36);
+        assert.ok(Number.isFinite(beat.playTo) && beat.playTo > beat.at && beat.playTo < 12.8);
       } else {
         assert.equal(beat.playTo, undefined);
       }
@@ -141,24 +150,47 @@ test('each guided beat has one bounded focus and a continuous recording timeline
 
 test('region and coordinate tours finish in default view, with slices in the top bar tour', () => {
   const [region, network, probe, functions, topbar] = MANUAL_LENSES;
-  for (const lens of [region, probe]) {
+  for (const [lens, stop] of [[region, 7.75], [probe, 7.3]]) {
     assert.doesNotMatch(JSON.stringify(lens.mission), /显示设置|display settings|T1w/i);
-    assert.deepEqual(lens.mission.beats.map((beat) => beat.at), [0.08, 4.95, 4.95, 4.95]);
-    assert.equal(lens.mission.beats[0].playTo, 4.95);
-    assert.ok(lens.mission.beats.every((beat) => (beat.playTo ?? beat.at) <= 5.5));
+    const { beats } = lens.mission;
+    assert.deepEqual(beats.map((beat) => beat.at), [0.08, stop, stop, stop]);
+    assert.equal(beats[0].playTo, stop);
+    assert.ok(beats.every((beat) => (beat.playTo ?? beat.at) <= stop));
   }
-  for (const lens of [network, functions]) {
-    assert.deepEqual(lens.mission.beats.map((beat) => beat.at), [0.08, 4.95, 4.95, 7.65]);
+  for (const [lens, stop] of [[network, 8.55], [functions, 8.85]]) {
+    const { beats } = lens.mission;
+    assert.deepEqual(beats.map((beat) => beat.at), [0.08, stop, stop, 12.0]);
+    assert.equal(beats[0].playTo, stop);
+    assert.equal(beats[2].playTo, 12.0);
   }
   assert.equal(topbar.group, 'toolbar');
-  assert.equal(topbar.windowPath, region.windowPath);
+  assert.equal(topbar.poster, './guide-assets/demo-lens-topbar-poster.webp');
   assert.equal(topbar.link, region.link);
   const { beats } = topbar.mission;
-  assert.deepEqual(beats.map((beat) => beat.at), [4.95, 4.95, 4.95, 4.95, 7.65, 7.65]);
+  assert.deepEqual(beats.map((beat) => beat.at), [7.75, 7.75, 7.75, 7.75, 12.0, 12.0]);
   assert.equal(beats[3].kind, 'action');
   assert.match(beats[3].cta.zh, /显示设置/);
-  assert.equal(beats[3].playTo, 7.65);
+  assert.equal(beats[3].playTo, 12.0);
   assert.match(beats[4].label.en, /T1w/);
+});
+
+test('inspection boxes exclude the region heading and the function panel controls', () => {
+  const region = MANUAL_LENSES.find((lens) => lens.id === 'region');
+  const functions = MANUAL_LENSES.find((lens) => lens.id === 'function');
+  assert.deepEqual(region.mission.beats[2].focus, {
+    x: 13.8,
+    y: 41.2,
+    w: 24,
+    h: 17.5,
+    shape: 'rect',
+  });
+  assert.deepEqual(functions.mission.beats[3].focus, {
+    x: 13.8,
+    y: 46.8,
+    w: 24,
+    h: 30.5,
+    shape: 'rect',
+  });
 });
 
 test('every display control and preset has a bilingual note', () => {

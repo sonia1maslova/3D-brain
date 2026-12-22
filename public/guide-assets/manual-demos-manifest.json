@@ -5,11 +5,11 @@
     "poster": "demo-lens-region-poster.webp",
     "width": 1280,
     "height": 760,
-    "duration": 8.36,
+    "duration": 12.8,
     "phases": [
       0,
-      2.411,
-      5.152
+      4.406,
+      7.951
     ]
   },
   {
@@ -18,11 +18,11 @@
     "poster": "demo-lens-network-poster.webp",
     "width": 1280,
     "height": 760,
-    "duration": 8.36,
+    "duration": 12.8,
     "phases": [
       0,
-      2.455,
-      5.15
+      5.094,
+      8.724
     ]
   },
   {
@@ -31,11 +31,11 @@
     "poster": "demo-lens-probe-poster.webp",
     "width": 1280,
     "height": 760,
-    "duration": 8.36,
+    "duration": 12.8,
     "phases": [
       0,
-      2.579,
-      5.141
+      5.688,
+      7.452
     ]
   },
   {
@@ -44,11 +44,11 @@
     "poster": "demo-lens-function-poster.webp",
     "width": 1280,
     "height": 760,
-    "duration": 8.36,
+    "duration": 12.8,
     "phases": [
       0,
-      2.466,
-      5.154
+      5.903,
+      9.015
     ]
   }
 ]

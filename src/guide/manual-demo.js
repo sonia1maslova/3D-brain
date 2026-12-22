@@ -6,18 +6,21 @@ const timingManifest = fetch('./guide-assets/manual-demos-manifest.json')
   .then((response) => (response.ok ? response.json() : null))
   .catch(() => null);
 
-function playerButtons() {
+function dockMarkup() {
   return `
-    <div class="mode-switch" role="group" aria-label="${text('播放模式', 'Playback mode')}">
-      <button data-mode-btn="guided" aria-pressed="${mode === 'guided'}">
-        ${text('任务引导', 'Guided')}
-      </button>
-      <button data-mode-btn="auto" aria-pressed="${mode === 'auto'}">
-        ${text('自动连播', 'Auto')}
-      </button>
-    </div>
-    <button data-play>${text('播放', 'Play')}</button>
-    <button data-notes aria-pressed="true">${text('标注', 'Notes')}</button>`;
+    <div class="stage-dock" role="group" aria-label="${text('演示控制', 'Demo controls')}">
+      <div class="beat-dots" role="group" aria-label="${text('步骤', 'Steps')}"></div>
+      <div class="mode-switch" role="group" aria-label="${text('播放模式', 'Playback mode')}">
+        <button data-mode-btn="guided">${text('任务引导', 'Guided')}</button>
+        <button data-mode-btn="auto">${text('自动连播', 'Auto')}</button>
+      </div>
+      <div class="dock-actions">
+        <button data-play hidden></button>
+        <button data-notes aria-pressed="true">${text('标注', 'Notes')}</button>
+        <button id="tools" aria-haspopup="dialog">${text('快捷键', 'Shortcuts')}</button>
+        <button id="enlarge" aria-haspopup="dialog">${text('全屏', 'Full screen')} ⤢</button>
+      </div>
+    </div>`;
 }
 
 function calloutMarkup(step, index) {
@@ -30,41 +33,30 @@ function calloutMarkup(step, index) {
 }
 
 export function demoMarkup(lens) {
-  const enlarge = text('放大看清', 'Enlarge');
   return `
     <section class="demo-window" aria-label="${lens.title[lang]}">
-      <div class="demo-chrome">
-        <span class="window-dots" aria-hidden="true"></span>
-        <span class="window-path">${lens.windowPath.replaceAll('&', '&amp;')}</span>
-        ${playerButtons()}
-        <button class="accent" id="enlarge" aria-haspopup="dialog">${enlarge} ⤢</button>
-      </div>
-      <div class="demo-viewport" data-mode="${mode}" data-state="paused">
-        <div class="demo-stage-frame">
-          <div class="demo-stage">
-            <video class="demo-video" muted playsinline preload="metadata"
-              poster="${lens.poster}" src="${lens.video}"
-              aria-label="${lens.heading[lang]}"></video>
-            ${spotlightMarkup()}
+      <div class="demo-viewport" data-mode="${mode}">
+        <div class="demo-screen">
+          <div class="demo-bezel">
+            <div class="demo-stage">
+              <video class="demo-video" muted playsinline preload="metadata"
+                poster="${lens.poster}" src="${lens.video}"
+                aria-label="${lens.heading[lang]}"></video>
+              ${spotlightMarkup()}
+              <div class="demo-progress">
+                <div class="progress-track" aria-hidden="true"><i></i><i></i></div>
+                <input type="range" min="0" max="1" step="0.01" value="0" disabled
+                  aria-label="${text('演示进度', 'Demo position')}">
+              </div>
+            </div>
           </div>
+          <div class="demo-notes">${lens.steps.map(calloutMarkup).join('')}</div>
         </div>
         <div class="mission-mobile-card" hidden></div>
-        <div class="demo-progress">
-          <div class="progress-track" aria-hidden="true"><i></i><i></i></div>
-          <input type="range" min="0" max="1" step="0.01" value="0" disabled
-            aria-label="${text('演示进度', 'Demo position')}">
-        </div>
-        <div class="demo-notes">${lens.steps.map(calloutMarkup).join('')}</div>
+        ${dockMarkup()}
       </div>
     </section>
-    <dialog class="demo-lightbox" aria-label="${lens.heading[lang]}">
-      <div class="cinema-controls">
-        <div class="cinema-steps"></div>
-        ${playerButtons()}
-        <a class="primary" href="${link(lens.link)}">${text('在主站试一试', 'Try in atlas')} →</a>
-        <button autofocus data-close>${text('关闭', 'Close')} ×</button>
-      </div>
-    </dialog>`;
+    <dialog class="demo-lightbox" aria-label="${lens.heading[lang]}"></dialog>`;
 }
 
 function bindCinema(video, viewport, play, cinema) {
@@ -73,23 +65,29 @@ function bindCinema(video, viewport, play, cinema) {
   const enlarge = frame.querySelector('#enlarge');
 
   // Keeping one decoder also keeps the playhead and the selected step in sync.
-  function movePlayer(parent, before) {
+  function movePlayer(parent) {
     if (parent.moveBefore) {
-      parent.moveBefore(viewport, before);
+      parent.moveBefore(viewport, null);
       return;
     }
     const playing = !video.paused;
-    parent.insertBefore(viewport, before);
+    parent.append(viewport);
     if (playing) play();
   }
 
+  const openLabel = enlarge.textContent;
   function openCinema() {
     if (dialog.open) return;
-    movePlayer(dialog, dialog.firstElementChild);
+    movePlayer(dialog);
+    enlarge.textContent = text('关闭', 'Close') + ' ×';
     dialog.showModal();
+    enlarge.focus({ preventScroll: true });
   }
 
-  enlarge.onclick = openCinema;
+  enlarge.onclick = () => {
+    if (dialog.open) dialog.close();
+    else openCinema();
+  };
   video.onclick = () => {
     if (mode === 'auto') return openCinema();
     if (reducedMotion.matches || !video.paused || viewport.hasAttribute('data-transition')) return;
@@ -99,28 +97,18 @@ function bindCinema(video, viewport, play, cinema) {
       { duration: 340, easing: 'ease-out' },
     );
   };
-  dialog.querySelector('[data-close]').onclick = () => dialog.close();
   dialog.onclose = () => {
     if (!dialog.isConnected) return;
-    movePlayer(frame, null);
+    enlarge.textContent = openLabel;
+    movePlayer(frame);
     enlarge.focus({ preventScroll: true });
   };
   if (cinema) openCinema();
 }
 
-function stepMarkup(step, index, compact) {
-  const label = step.label[lang];
-  if (compact) {
-    return `
-      <button data-step="${index}" aria-label="${label}" title="${label}">
-        <span data-number>${number(index)}</span>
-      </button>`;
-  }
-  return `
-    <button data-step="${index}">
-      <span data-number>${number(index)}</span> ${label}
-      <span data-next-hint hidden aria-hidden="true">→</span>
-    </button>`;
+function stepMarkup(step, index) {
+  const label = `${number(index)} · ${step.label[lang]}`;
+  return `<button data-step="${index}" aria-label="${label}" title="${label}"></button>`;
 }
 
 function spotlightMarkup() {
@@ -140,14 +128,14 @@ function spotlightMarkup() {
 
 function beatMarkup(beat, index, count) {
   const action = beat.kind === 'action';
-  const tag = action ? text('点击亮区', 'Click highlight') : text('点击继续', 'Inspect');
+  const tag = action ? `<span>${text('点击亮区', 'Click highlight')}</span>` : '';
   let next = text('下一步 →', 'Next →');
   if (action) next = text('点击发光处，或点此演示 →', 'Click highlight or play →');
   if (index === count - 1) next = text('完成本关 ✓', 'Finish ✓');
   return `
     <div class="step-badge">
       ${text('步骤', 'Step')} ${number(index)} / ${number(count - 1)}
-      <span>${tag}</span>
+      ${tag}
     </div>
     <strong>${beat.label[lang]}</strong>
     <p>${beat.what[lang]}</p>
@@ -228,7 +216,9 @@ function bindMission(viewport, lens, advance, inspect, nextMission) {
   const callout = stage.querySelector('.mission-callout');
   const footer = stage.querySelector('.mission-complete');
   const { beats } = lens.mission;
+  const narrowScreen = matchMedia('(max-width: 960px)');
   let beat;
+  let fade;
   let notesVisible = true;
   target.onclick = advance;
 
@@ -241,7 +231,7 @@ function bindMission(viewport, lens, advance, inspect, nextMission) {
     mobile.hidden = true;
     if (card.hidden) return;
 
-    if (bounds.width > 680) {
+    if (!narrowScreen.matches && bounds.width > 680) {
       if (card.parentNode !== stage) stage.append(card);
       if (!beat || placeCallout(card, bounds, beat)) return;
     }
@@ -252,6 +242,7 @@ function bindMission(viewport, lens, advance, inspect, nextMission) {
   }
 
   function render(index, allDone) {
+    fade?.cancel();
     const previous = beat;
     beat = beats[index];
     viewport.dataset.complete = String(!beat);
@@ -274,21 +265,27 @@ function bindMission(viewport, lens, advance, inspect, nextMission) {
     layout();
     // Allow the aperture to clear the new card's position before revealing its text.
     if (!previous || !beat || previous === beat || !notesVisible || reducedMotion.matches) return;
-    if (callout.parentNode === stage) {
-      callout.animate([{ opacity: 0 }, { opacity: 1 }], {
-        delay: 220,
-        duration: 140,
-        fill: 'backwards',
-      });
-    }
+    fade = callout.animate([{ opacity: 0 }, { opacity: 1 }], {
+      delay: 220,
+      duration: 260,
+      easing: 'ease-out',
+      fill: 'backwards',
+    });
   }
 
   const observer = new ResizeObserver(layout);
   observer.observe(stage);
+  narrowScreen.addEventListener('change', layout);
   document.fonts.ready.then(layout);
   return {
     render,
+    dispose() {
+      fade?.cancel();
+      observer.disconnect();
+      narrowScreen.removeEventListener('change', layout);
+    },
     block(blocked) {
+      if (blocked) fade?.cancel();
       target.inert = blocked;
       callout.inert = blocked;
       footer.inert = blocked;
@@ -300,8 +297,6 @@ function bindMission(viewport, lens, advance, inspect, nextMission) {
   };
 }
 
-let shortcutController;
-
 export function bindDemo(lens, { finishMission, nextMission, cinema }) {
   const viewport = main.querySelector('.demo-viewport');
   const video = viewport.querySelector('video');
@@ -309,11 +304,11 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
   const cards = notes.querySelectorAll('.glass-callout');
   const slider = viewport.querySelector('input');
   const track = viewport.querySelector('.progress-track');
-  const noteButtons = main.querySelectorAll('[data-notes]');
-  const playButtons = main.querySelectorAll('[data-play]');
-  const modeButtons = main.querySelectorAll('[data-mode-btn]');
+  const noteButton = viewport.querySelector('[data-notes]');
+  const playButton = viewport.querySelector('[data-play]');
+  const modeButtons = viewport.querySelectorAll('[data-mode-btn]');
+  const dots = viewport.querySelector('.beat-dots');
   const { beats } = lens.mission;
-  const stops = beats.filter((beat) => beat.kind === 'action').map((beat) => beat.playTo);
   const mission = bindMission(viewport, lens, advance, inspect, nextMission);
   let stepButtons;
   let phases = lens.steps.map((step) => step.at);
@@ -321,7 +316,8 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
   let highlightedStep;
   let focusNext = false;
   let pendingTime = null;
-  let transitioning = false;
+  const pendingTimers = new Set();
+  let transitionPhase = 'idle';
   let notesVisible = true;
   let animation;
 
@@ -350,12 +346,7 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     stepButtons.forEach((button) => {
       const index = Number(button.dataset.step);
       button.setAttribute('aria-pressed', index === current);
-      const badge = button.querySelector('[data-number]');
-      const reached = guided && index < current;
-      badge.textContent = reached ? '✓' : number(index);
-      badge.classList.toggle('mission-check', reached);
-      const hint = button.querySelector('[data-next-hint]');
-      if (hint) hint.hidden = !guided || index !== current + 1;
+      button.classList.toggle('reached', index < current);
     });
     cards.forEach((card, position) => {
       card.setAttribute('aria-hidden', guided || position !== current);
@@ -367,7 +358,7 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     slider.disabled = false;
     slider.max = video.duration;
     track.querySelectorAll('i').forEach((tick, index) => {
-      const time = mode === 'guided' ? stops[index] : phases[index + 1];
+      const time = phases[index + 1];
       tick.hidden = time == null;
       if (tick.hidden) return;
       tick.style.left = (100 * time) / video.duration + '%';
@@ -395,9 +386,29 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     updateTimeline();
   });
 
-  function inspect(index) {
-    transitioning = false;
+  function afterPause(delay, callback) {
+    if (reducedMotion.matches) {
+      callback();
+      return;
+    }
+    const timer = setTimeout(() => {
+      pendingTimers.delete(timer);
+      callback();
+    }, delay);
+    pendingTimers.add(timer);
+  }
+
+  function cancelTransition() {
+    for (const timer of pendingTimers) clearTimeout(timer);
+    pendingTimers.clear();
+    transitionPhase = 'idle';
+    delete viewport.dataset.transition;
+    cancelAnimationFrame(animation);
     video.pause();
+  }
+
+  function inspect(index) {
+    cancelTransition();
     beatIndex = index;
     const complete = index === beats.length;
     const frame = (beats[index] ?? beats.at(-1)).at;
@@ -415,23 +426,30 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
   }
 
   function advance(event) {
-    if (transitioning) {
-      if (video.paused) play();
-      return;
-    }
+    if (transitionPhase !== 'idle') return;
     focusNext = event?.detail === 0;
     const beat = beats[beatIndex];
     if (!beat) return inspect(0);
     if (beat.kind === 'inspect') return inspect(beatIndex + 1);
-    transitioning = true;
-    play();
+    if (video.error) return;
+    transitionPhase = 'confirming';
+    updatePlayback();
+    afterPause(150, () => {
+      transitionPhase = 'playing';
+      play();
+    });
   }
 
   function checkProgress() {
     if (!video.isConnected) return;
-    if (transitioning && (video.ended || video.currentTime >= beats[beatIndex].playTo)) {
-      inspect(beatIndex + 1);
-      return;
+    const stop = beats[beatIndex]?.playTo;
+    if (transitionPhase === 'playing' && (video.ended || video.currentTime >= stop)) {
+      // Lock the frame before waiting. Both timeupdate and the animation loop can report it.
+      transitionPhase = 'settling';
+      video.pause();
+      seek(stop);
+      updatePlayback();
+      afterPause(550, () => inspect(beatIndex + 1));
     }
     updateProgress();
   }
@@ -441,80 +459,64 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     if (!video.paused && video.isConnected) animation = requestAnimationFrame(animateProgress);
   }
 
-  function playLabel() {
-    if (video.error) return text('视频不可用', 'Unavailable');
-    if (!video.paused) return text('暂停', 'Pause');
-    if (mode === 'auto') return text('播放', 'Play');
-    if (transitioning) return text('继续', 'Resume');
-    if (beatIndex === beats.length) return text('重玩本关', 'Replay');
-    return text('执行下一步', 'Next step');
-  }
-
   function updatePlayback() {
     cancelAnimationFrame(animation);
     if (!video.isConnected) return;
     if (!video.paused) animation = requestAnimationFrame(animateProgress);
-    // A manually paused transition has no matching annotation frame yet.
-    viewport.dataset.state = video.paused ? 'paused' : 'playing';
-    viewport.toggleAttribute('data-transition', transitioning);
-    mission.block(mode === 'auto' || transitioning);
-    playButtons.forEach((button) => {
-      button.disabled = Boolean(video.error);
-      button.textContent = playLabel();
-      button.hidden = mode === 'auto' && button.classList.contains('mission-action');
-    });
+    if (transitionPhase !== 'idle') viewport.dataset.transition = transitionPhase;
+    mission.block(mode === 'auto' || transitionPhase !== 'idle');
+    playButton.hidden = mode !== 'auto' && !video.error;
+    playButton.disabled = Boolean(video.error);
+    playButton.textContent = video.paused ? text('播放', 'Play') : text('暂停', 'Pause');
+    if (video.error) playButton.textContent = text('视频不可用', 'Unavailable');
   }
 
   function play() {
     if (video.error) return;
-    video.play().catch(updatePlayback);
+    video.play().catch((error) => {
+      if (error.name === 'AbortError' || !video.isConnected) return;
+      if (transitionPhase === 'playing') inspect(beatIndex);
+      else updatePlayback();
+    });
     updatePlayback();
   }
 
-  function setMode(value, autoplay = true) {
+  function setMode(value) {
+    cancelTransition();
     mode = value;
     highlightedStep = undefined;
     focusNext = false;
     const guided = mode === 'guided';
-    transitioning = false;
     pendingTime = null;
     viewport.dataset.mode = mode;
-    video.autoplay = false;
     video.loop = !guided;
+    video.playbackRate = guided ? 0.85 : 1.0;
     notes.hidden = guided || !notesVisible;
     modeButtons.forEach((button) => {
       button.setAttribute('aria-pressed', button.dataset.modeBtn === mode);
     });
-    renderSteps(guided ? beats : lens.steps);
+    dots.innerHTML = (guided ? beats : lens.steps).map(stepMarkup).join('');
+    stepButtons = dots.querySelectorAll('[data-step]');
     if (guided) inspect(beatIndex);
-    else if (autoplay) play();
+    else if (video.error) updatePlayback();
+    else play();
     updateTimeline();
-    updatePlayback();
     syncSteps();
   }
 
-  function renderSteps(steps) {
-    main.querySelector('.step-list').innerHTML = steps
-      .map((step, index) => stepMarkup(step, index, false))
-      .join('');
-    main.querySelector('.cinema-steps').innerHTML = steps
-      .map((step, index) => stepMarkup(step, index, true))
-      .join('');
-    stepButtons = main.querySelectorAll('[data-step]');
-    stepButtons.forEach((button) => {
-      button.onclick = () => {
-        const index = Number(button.dataset.step);
-        if (mode === 'guided') {
-          focusNext = false;
-          inspect(index);
-          return;
-        }
-        seek(phases[index]);
-        syncSteps();
-        play();
-      };
-    });
-  }
+  dots.onclick = (event) => {
+    const button = event.target.closest('[data-step]');
+    if (!button) return;
+    const index = Number(button.dataset.step);
+    if (mode === 'guided') {
+      focusNext = false;
+      inspect(index);
+      return;
+    }
+    seek(phases[index]);
+    syncSteps();
+    play();
+  };
 
   function shortcut(event) {
     if (mode !== 'guided' || !viewport.isConnected || event.defaultPrevented) return;
@@ -527,44 +529,31 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     event.preventDefault();
     if (event.key === 'ArrowLeft') {
       focusNext = true;
-      inspect(transitioning ? beatIndex : Math.max(0, beatIndex - 1));
+      inspect(transitionPhase !== 'idle' ? beatIndex : Math.max(0, beatIndex - 1));
     } else {
       advance(event);
     }
   }
 
-  shortcutController?.abort();
-  shortcutController = new AbortController();
-  document.addEventListener('keydown', shortcut, { signal: shortcutController.signal });
+  document.addEventListener('keydown', shortcut);
 
   modeButtons.forEach((button) => {
     button.onclick = () => {
       if (button.dataset.modeBtn !== mode) setMode(button.dataset.modeBtn);
     };
   });
-  playButtons.forEach((button) => {
-    button.onclick = () => {
-      if (!video.paused) {
-        video.pause();
-        updatePlayback();
-      } else if (mode === 'guided') {
-        advance();
-      } else {
-        play();
-      }
-    };
-  });
-  noteButtons.forEach((button) => {
-    button.onclick = () => {
-      notesVisible = !notesVisible;
-      notes.hidden = mode === 'guided' || !notesVisible;
-      mission.showNotes(notesVisible);
-      noteButtons.forEach((item) => item.setAttribute('aria-pressed', notesVisible));
-    };
-  });
+  playButton.onclick = () => {
+    if (video.paused) play();
+    else video.pause();
+  };
+  noteButton.onclick = () => {
+    notesVisible = !notesVisible;
+    notes.hidden = mode === 'guided' || !notesVisible;
+    mission.showNotes(notesVisible);
+    noteButton.setAttribute('aria-pressed', notesVisible);
+  };
   slider.oninput = () => {
     const time = slider.valueAsNumber;
-    if (mode === 'guided') setMode('auto', false);
     seek(time);
     updateProgress();
     syncSteps();
@@ -577,7 +566,27 @@ export function bindDemo(lens, { finishMission, nextMission, cinema }) {
     if (mode === 'auto') syncSteps();
   };
   video.onloadedmetadata = updateTimeline;
-  video.onerror = updatePlayback;
+  video.onerror = () => {
+    cancelTransition();
+    updatePlayback();
+  };
+  // Keep the toolbar poster visible while the shared recording seeks past its opening.
+  if (lens.id === 'topbar' && mode === 'guided') {
+    const stage = viewport.querySelector('.demo-stage');
+    stage.style.backgroundImage = `url("${lens.poster}")`;
+    video.hidden = true;
+    const reveal = () => {
+      video.hidden = false;
+      stage.style.removeProperty('background-image');
+    };
+    video.onseeked = reveal;
+    video.onplaying = reveal;
+  }
   bindCinema(video, viewport, play, cinema);
   setMode(mode);
+  return () => {
+    cancelTransition();
+    document.removeEventListener('keydown', shortcut);
+    mission.dispose();
+  };
 }

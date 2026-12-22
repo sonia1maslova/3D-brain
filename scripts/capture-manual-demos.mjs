@@ -72,7 +72,7 @@ const positions = new WeakMap()
 function installPointer() {
   const hideStyle = document.createElement('style')
   hideStyle.textContent = `
-    #editionSwitch, #betaLabButton, #linkedTractsProfile, #openCoordTableBtn {
+    #editionSwitch, #betaLabButton, #linkedTractsProfile, #openCoordTableBtn, #subscribePromptBar {
       display: none !important;
     }
   `
@@ -165,11 +165,11 @@ async function glideAndClick(page, selectorOrCoords, durationMs) {
 }
 
 async function orbit(page, distance) {
-  await glide(page, [620, 360], 480)
+  await glide(page, [620, 360], 620)
   await page.mouse.down()
-  await glide(page, [620 - distance, 360], 920)
+  await glide(page, [620 - distance, 360], 1300)
   await page.mouse.up()
-  await wait(350)
+  await wait(450)
 }
 
 async function convertScreenshot(page, findParcel = false) {
@@ -214,38 +214,52 @@ async function choreograph(page, id) {
   const click = (target, duration) => glideAndClick(page, target, duration)
   const phases = [0]
   const slices = id === 'probe' || id === 'region'
+  // Capture true opening frame at t ~ 0.08s so Guided Tour Beat 1 has zero poster flash.
+  await wait(80)
+  const poster = Buffer.from(await convertScreenshot(page), 'base64')
   let selection
   if (id === 'network') {
-    await click('#lensNetwork', 550)
-    await click('#networkSchemeBtn', 390)
-    await click('#networkSchemeMenu :text("DU15NET")', 420)
+    await click('#lensNetwork', 650)
+    await wait(520)
+    await click('#networkSchemeBtn', 560)
+    await wait(620)
+    await click('#networkSchemeMenu :text("DU15NET")', 580)
+    await wait(520)
     selection = '#networkPills :text-is("语言")'
   } else if (id === 'function') {
-    await click('#lensFunction', 550)
-    await click('#functionSearch', 430)
-    await page.keyboard.type('working memory', { delay: 42 })
+    await click('#lensFunction', 650)
+    await wait(520)
+    await click('#functionSearch', 560)
+    await wait(360)
+    await page.keyboard.type('working memory', { delay: 92 })
+    await wait(620)
     selection = '.function-option[data-concept-id="trm_4a3fd79d0b5a7"]'
   } else {
-    if (id === 'probe') await click('#lensProbe', 360)
-    await click('#globalSearchButton', 490)
-    await wait(180)
+    if (id === 'probe') {
+      await click('#lensProbe', 580)
+      await wait(480)
+    }
+    await click('#globalSearchButton', 620)
+    await wait(420)
     if (id === 'region') {
       await page.keyboard.insertText('海')
-      await wait(185)
+      await wait(340)
       await page.keyboard.insertText('马')
+      await wait(680)
       selection = '#globalSearchResults [data-atlas="aal3"][data-region="41"]'
     } else {
-      await page.keyboard.type('-25, -22, -11', { delay: 33 })
+      await page.keyboard.type('-25, -22, -11', { delay: 92 })
+      await wait(620)
       selection = '#globalSearchResults button'
     }
   }
-  await until(1.85)
-  await click(selection, 410)
+  await until(3.6)
+  await click(selection, 560)
   phases.push(elapsed())
-  await wait(440)
+  await wait(620)
   let peak
   if (id === 'probe') {
-    await glide(page, [234, 410], 410)
+    await glide(page, [234, 410], 560)
     await page.locator('#crossAtlasProfile').evaluate(panel => {
       panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
     })
@@ -254,25 +268,31 @@ async function choreograph(page, id) {
     await orbit(page, id === 'network' ? 85 : 70)
     if (id === 'network') peak = await convertScreenshot(page, true)
   }
-  await until(5.14)
+  await until(7.1)
+  const checkpointPoster = id === 'region'
+    ? Buffer.from(await convertScreenshot(page), 'base64')
+    : null
+  await until(7.45)
   phases.push(elapsed())
   if (slices) {
-    await click('#settingsButton', 415)
-    await click('#openInspector', 335)
+    await click('#settingsButton', 620)
+    await wait(850)
+    await click('#openInspector', 580)
+    await wait(550)
     await page.keyboard.press('Escape')
     await page.locator('#slices canvas').first().waitFor()
     await page.locator('#sliceUnderlayToggle[aria-pressed="true"]').waitFor()
-    await glide(page, [900, 150], 240)
+    await glide(page, [900, 150], 450)
   } else {
-    await click(peak ?? '.function-result-row[data-region-id="6"]', 510)
+    await click(peak ?? '.function-result-row[data-region-id="6"]', 720)
     await page.locator('#selectedName').waitFor()
-    await glide(page, [900, 520], 350)
+    await wait(450)
+    await glide(page, [900, 520], 480)
   }
-  await until(7.12)
-  const poster = Buffer.from(await convertScreenshot(page), 'base64')
+  await until(12.0)
   console.log(id, (await page.innerText('#floatingCard')).slice(0, 340))
-  await until(8.45)
-  return { phases, poster }
+  await until(12.95)
+  return { phases, poster, checkpointPoster }
 }
 
 function ffmpeg(...args) {
@@ -295,7 +315,7 @@ function encode(raw, file) {
   }
   if (lastMarker < 0) throw Error('Missing trim marker')
   const first = lastMarker + 1
-  const frames = 209
+  const frames = 320
   const duration = frames / 25
   if (Math.abs(timestamps.length - 1 - decoded.length / frameSize) > 1) {
     throw Error('Frame timestamps do not match the recording')
@@ -319,7 +339,7 @@ function encode(raw, file) {
   }
   const source = join(scratch, 'loop.yuv')
   writeFileSync(source, clip)
-  for (const crf of ['23', '25', '27']) {
+  for (const crf of ['23', '25', '27', '29']) {
     ffmpeg('-f', 'rawvideo', '-s', '1280x760', '-pix_fmt', 'yuv420p', '-r', '25',
       '-i', source, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', crf,
       '-preset', 'medium', '-movflags', '+faststart', '-an', file)
@@ -328,9 +348,9 @@ function encode(raw, file) {
       '-f', 'rawvideo', '-'
     ])
     if (bytes.length !== frames * 256) throw Error('Unexpected frame count')
-    if (statSync(file).size <= 950000) return duration
+    if (statSync(file).size <= 1150000) return duration
   }
-  throw Error('File exceeds 950 KB')
+  throw Error('File exceeds 1150 KB')
 }
 
 async function record(id) {
@@ -349,7 +369,7 @@ async function record(id) {
   await wait(1450)
   await page.evaluate(installPointer)
   await wait(450)
-  const { phases, poster } = await choreograph(page, id)
+  const { phases, poster, checkpointPoster } = await choreograph(page, id)
   await context.close()
   const raw = await page.video().path()
   const video = `demo-lens-${id}.mp4`
@@ -361,6 +381,9 @@ async function record(id) {
     throw Error('Unexpected media format')
   }
   await writeFile(join(output, posterName), poster)
+  if (checkpointPoster) {
+    await writeFile(join(output, 'demo-lens-topbar-poster.webp'), checkpointPoster)
+  }
   const entry = {
     id,
     video,
@@ -374,11 +397,18 @@ async function record(id) {
 }
 
 try {
-  const entries = []
-  for (const id of ['region', 'network', 'probe', 'function']) {
-    entries.push(await record(id))
+  const filter = process.argv.slice(2)
+  const manifestPath = join(output, 'manual-demos-manifest.json')
+  const existing = filter.length && existsSync(manifestPath)
+    ? JSON.parse(await readFile(manifestPath, 'utf8'))
+    : []
+  const byId = new Map(existing.map(item => [item.id, item]))
+  const targets = filter.length ? filter : ['region', 'network', 'probe', 'function']
+  for (const id of targets) {
+    byId.set(id, await record(id))
   }
-  await writeFile(join(output, 'manual-demos-manifest.json'), JSON.stringify(entries, null, 2) + '\n')
+  const entries = ['region', 'network', 'probe', 'function'].map(id => byId.get(id)).filter(Boolean)
+  await writeFile(manifestPath, JSON.stringify(entries, null, 2) + '\n')
 } finally {
   await browser.close()
   server.close()

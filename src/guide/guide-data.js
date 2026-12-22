@@ -306,7 +306,7 @@ export const MANUAL_LENSES = [
         {
           kind: 'action',
           at: 0.08,
-          playTo: 4.95,
+          playTo: 7.75,
           focus: { x: 42.5, y: 4.6, w: 24.4, h: 5.4, shape: 'pill' },
           place: 'bottom',
           label: pair('搜索并定位脑区', 'Search for a region'),
@@ -322,7 +322,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 7.75,
           focus: { x: 48, y: 50, w: 22, h: 34, shape: 'oval' },
           place: 'right',
           label: pair('观察三维透视海马', 'Inspect 3D hippocampus'),
@@ -338,8 +338,8 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
-          focus: { x: 13.8, y: 39.5, w: 24, h: 19, shape: 'rect' },
+          at: 7.75,
+          focus: { x: 13.8, y: 41.2, w: 24, h: 17.5, shape: 'rect' },
           place: 'right',
           label: pair('读懂 MNI 质心与功能', 'MNI centroid & functions'),
           cta: pair('实测质心与关联功能', 'Centroid & top functions'),
@@ -354,7 +354,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 7.75,
           focus: { x: 13.8, y: 60.5, w: 24, h: 19.5, shape: 'rect' },
           place: 'right',
           label: pair('查看网络覆盖与文献', 'Networks & papers'),
@@ -370,7 +370,6 @@ export const MANUAL_LENSES = [
         },
       ],
     },
-    windowPath: '3d-brain.pages.dev/?atlas=aal3&region=41',
     steps: [
       {
         at: 0,
@@ -386,7 +385,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 2.5,
+        at: 4.4,
         corner: 'bottom-right',
         label: pair('实测质心与功能关联', 'Centroid, volume and functions'),
         what: pair(
@@ -399,7 +398,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 5.2,
+        at: 8.0,
         corner: 'bottom-left',
         label: pair('三向 T1w 解剖切片', 'Three T1w slice views'),
         what: pair(
@@ -432,7 +431,7 @@ export const MANUAL_LENSES = [
         {
           kind: 'action',
           at: 0.08,
-          playTo: 4.95,
+          playTo: 8.55,
           focus: { x: 45.2, y: 94.5, w: 9.4, h: 5.4, shape: 'pill' },
           place: 'top',
           label: pair('进入功能网络模式', 'Enter Networks mode'),
@@ -448,7 +447,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 8.55,
           focus: { x: 50, y: 85.2, w: 48.5, h: 10.2, shape: 'rect' },
           place: 'top',
           label: pair('切换 8 套网络参考', 'Switch 8 references'),
@@ -466,8 +465,8 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'action',
-          at: 4.95,
-          playTo: 7.65,
+          at: 8.55,
+          playTo: 12.0,
           focus: { x: 44.5, y: 60, w: 10.5, h: 14.5, shape: 'oval' },
           place: 'right',
           label: pair('点选亮蓝语言核心区', 'Click the Language parcel'),
@@ -483,7 +482,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 7.65,
+          at: 12.0,
           focus: { x: 13.8, y: 51, w: 24, h: 23, shape: 'rect' },
           place: 'right',
           label: pair('读懂多网络体素占比', 'Read network coverage'),
@@ -500,7 +499,6 @@ export const MANUAL_LENSES = [
         },
       ],
     },
-    windowPath: '3d-brain.pages.dev/?lens=network',
     steps: [
       {
         at: 0,
@@ -516,7 +514,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 2.5,
+        at: 5.1,
         corner: 'top-right',
         label: pair('点亮大尺度功能网络', 'Highlight a functional network'),
         what: pair(
@@ -529,7 +527,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 5.2,
+        at: 8.7,
         corner: 'top-right',
         label: pair('查看脑区网络覆盖占比', 'Check network coverage'),
         what: pair(
@@ -562,7 +560,7 @@ export const MANUAL_LENSES = [
         {
           kind: 'action',
           at: 0.08,
-          playTo: 4.95,
+          playTo: 7.3,
           focus: { x: 54.8, y: 94.5, w: 9.4, h: 5.4, shape: 'pill' },
           place: 'top',
           label: pair('输入 MNI152 坐标', 'Enter MNI coordinate'),
@@ -579,7 +577,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 7.3,
           focus: { x: 50, y: 50, w: 16, h: 24, shape: 'oval' },
           place: 'right',
           label: pair('确认三维坐标落点', 'Inspect 3D coordinate pin'),
@@ -596,7 +594,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 7.3,
           focus: { x: 13.8, y: 43, w: 24.2, h: 56, shape: 'rect' },
           place: 'right',
           label: pair('跨 10 套图谱同点对照', '10-atlas lookup table'),
@@ -614,7 +612,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 7.3,
           focus: { x: 13.8, y: 80.5, w: 24.2, h: 16, shape: 'rect' },
           place: 'right',
           label: pair('切到完整脑区档案', 'Jump to full parcel'),
@@ -631,7 +629,6 @@ export const MANUAL_LENSES = [
         },
       ],
     },
-    windowPath: '3d-brain.pages.dev/?lens=probe',
     steps: [
       {
         at: 0,
@@ -647,7 +644,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 2.5,
+        at: 5.7,
         corner: 'bottom-right',
         label: pair('跨图谱对照同一点', 'Compare labels across atlases'),
         what: pair(
@@ -660,7 +657,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 5.2,
+        at: 7.5,
         corner: 'bottom-left',
         label: pair('在三向切片上定位', 'Locate the point on three slices'),
         what: pair(
@@ -715,7 +712,7 @@ export const MANUAL_LENSES = [
         {
           kind: 'action',
           at: 0.08,
-          playTo: 4.95,
+          playTo: 8.85,
           focus: { x: 64.5, y: 94.5, w: 9.4, h: 5.4, shape: 'pill' },
           place: 'top',
           label: pair('按认知概念检索全脑', 'Search by concept'),
@@ -731,7 +728,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 8.85,
           focus: { x: 9.8, y: 89.5, w: 16.8, h: 13.5, shape: 'rect' },
           place: 'top',
           label: pair('读懂 signed z 文献图例', 'Read signed z legend'),
@@ -747,8 +744,8 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'action',
-          at: 4.95,
-          playTo: 7.65,
+          at: 8.85,
+          playTo: 12.0,
           focus: { x: 86.8, y: 27.4, w: 21.5, h: 4.6, shape: 'pill' },
           place: 'left',
           label: pair('点选排名第 1 脑区', 'Pick #1 ranked parcel'),
@@ -764,8 +761,8 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 7.65,
-          focus: { x: 13.8, y: 48, w: 24, h: 34, shape: 'rect' },
+          at: 12.0,
+          focus: { x: 13.8, y: 46.8, w: 24, h: 30.5, shape: 'rect' },
           place: 'right',
           label: pair('核对双重 q 值与四格表', 'Check q-values & 2×2 table'),
           cta: pair('透明统计与 2×2 四格表', 'Dual q-values & 2×2 table'),
@@ -781,7 +778,6 @@ export const MANUAL_LENSES = [
         },
       ],
     },
-    windowPath: '3d-brain.pages.dev/?lens=function',
     steps: [
       {
         at: 0,
@@ -797,7 +793,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 2.5,
+        at: 5.9,
         corner: 'bottom-left',
         label: pair('读懂 signed z 文献关联热图', 'Read the signed z heatmap'),
         what: pair(
@@ -811,7 +807,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 5.2,
+        at: 9.0,
         corner: 'bottom-right',
         label: pair('追溯支持文献', 'Trace the supporting studies'),
         what: pair(
@@ -842,8 +838,7 @@ export const MANUAL_LENSES = [
     id: 'topbar',
     group: 'toolbar',
     video: './guide-assets/demo-lens-region.mp4',
-    poster: './guide-assets/demo-lens-region-poster.webp',
-    windowPath: '3d-brain.pages.dev/?atlas=aal3&region=41',
+    poster: './guide-assets/demo-lens-topbar-poster.webp',
     title: pair('顶栏功能区', 'Top bar'),
     heading: pair('认识顶栏功能区', 'Explore the top bar'),
     story: pair(
@@ -861,7 +856,7 @@ export const MANUAL_LENSES = [
         how: pair('在搜索框输入脑区名或 MNI 坐标。', 'Search by region name or MNI coordinate.'),
       },
       {
-        at: 2.5,
+        at: 4.4,
         corner: 'bottom-right',
         label: pair('下载与导入导出', 'Downloads, import and export'),
         what: pair('从下载菜单获取 Zotero 插件。', 'Find the Zotero plugin under Downloads.'),
@@ -871,7 +866,7 @@ export const MANUAL_LENSES = [
         ),
       },
       {
-        at: 5.2,
+        at: 8.0,
         corner: 'bottom-left',
         label: pair('打开显示设置', 'Open Display Settings'),
         what: pair('打开显示设置，启用三向切片。', 'Enable three slices in Display Settings.'),
@@ -885,7 +880,7 @@ export const MANUAL_LENSES = [
       beats: [
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 7.75,
           focus: { x: 19.5, y: 4.6, w: 18.2, h: 5.4, shape: 'pill' },
           place: 'bottom',
           label: pair('切换图谱与浏览目录', 'Switch atlas & catalog'),
@@ -902,7 +897,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 7.75,
           focus: { x: 42.5, y: 4.6, w: 24.4, h: 5.4, shape: 'pill' },
           place: 'bottom',
           label: pair('全局搜索脑区或坐标', 'Global search'),
@@ -919,7 +914,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 4.95,
+          at: 7.75,
           focus: { x: 65.4, y: 4.6, w: 5.6, h: 5.4, shape: 'pill' },
           place: 'bottom-left',
           label: pair('下载插件与桌面端', 'Downloads & companion'),
@@ -936,8 +931,8 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'action',
-          at: 4.95,
-          playTo: 7.65,
+          at: 7.75,
+          playTo: 12.0,
           focus: { x: 74.8, y: 4.6, w: 7, h: 5.4, shape: 'pill' },
           place: 'bottom-left',
           label: pair('点开「显示设置」开切片', 'Open Display Settings'),
@@ -955,7 +950,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 7.65,
+          at: 12.0,
           focus: { x: 86.8, y: 46.8, w: 23.6, h: 73.6, shape: 'rect' },
           place: 'left',
           label: pair('核对三向 T1w 解剖切片', 'Verify 3-plane T1w slices'),
@@ -973,7 +968,7 @@ export const MANUAL_LENSES = [
         },
         {
           kind: 'inspect',
-          at: 7.65,
+          at: 12.0,
           focus: { x: 83.7, y: 4.6, w: 10.8, h: 5.4, shape: 'pill' },
           place: 'bottom-left',
           label: pair('导出高清图与本地导入', 'Export & local import'),

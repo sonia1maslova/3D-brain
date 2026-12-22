@@ -11,7 +11,6 @@ import { mountComparison } from './guide-compare.js';
 import { bindDemo, demoMarkup } from './manual-demo.js';
 import {
   lang,
-  link,
   main,
   mountGuide,
   openDialog,
@@ -22,6 +21,7 @@ import {
 } from './guide-page.js';
 
 let lensIndex = 0;
+let disposeDemo;
 const missionKey = '3d-brain-manual-missions-v1';
 const completed = new Set();
 try {
@@ -67,11 +67,6 @@ function toolsDialog() {
 }
 
 function updateMissions() {
-  const total = MANUAL_LENSES.length;
-  main.querySelector('.kicker').textContent = text(
-    `第 ${lensIndex + 1} / ${total} 关 · 已完成 ${completed.size} / ${total}`,
-    `Mission ${lensIndex + 1} / ${total} · ${completed.size} / ${total} done`,
-  );
   MANUAL_LENSES.forEach((lens, index) => {
     const tab = main.querySelector('#lens-' + index);
     if (!completed.has(lens.id) || tab.querySelector('.mission-check')) return;
@@ -106,6 +101,7 @@ function nextMission() {
 }
 
 function showLens(index, cinema = false) {
+  disposeDemo?.();
   lensIndex = index;
   const lens = MANUAL_LENSES[index];
   renderMain(
@@ -114,24 +110,11 @@ function showLens(index, cinema = false) {
     <nav class="lens-tabs" aria-label="${text('探索入口', 'Ways to explore')}">
       ${tabs(MANUAL_LENSES, index, 'lens')}
     </nav>
-    <article>
-      <div class="kicker" aria-live="polite"></div>
-      <h1>${lens.heading[lang]}</h1>
-      <p>${lens.story[lang]}</p>
-      <div class="step-list"></div>
-      <button class="accent mission-action" data-play></button>
-      <div class="row">
-        <a class="primary" href="${link(lens.link)}">${text('在主站试一试', 'Try in atlas')} →</a>
-        <button class="accent" id="tools" aria-haspopup="dialog">
-          ${text('进阶工具与快捷键', 'Tools & shortcuts')} ＋
-        </button>
-      </div>
-    </article>
     ${demoMarkup(lens)}
   `,
   );
   updateMissions();
-  bindDemo(lens, { finishMission, nextMission, cinema });
+  disposeDemo = bindDemo(lens, { finishMission, nextMission, cinema });
   bindButtons('.lens-tabs', showLens);
   main.querySelector('#tools').onclick = toolsDialog;
 }
@@ -281,11 +264,15 @@ mountGuide({
   themeStorageKey: '3d-brain-manual-theme-v1',
   englishTitle: 'Interactive User Manual',
   rooms: [
-    { id: 'lenses', zh: '4大入口', en: 'Explore' },
+    { id: 'lenses', zh: '界面引导', en: 'Guided tour' },
     { id: 'display', zh: '显示设置实验台', en: 'Display studio' },
     { id: 'compare', zh: '实拍画质对比', en: 'Compare' },
   ],
   render(view) {
+    if (view !== 'lenses') {
+      disposeDemo?.();
+      disposeDemo = undefined;
+    }
     if (view === 'display') return showDisplay();
     if (view === 'compare') return showComparison(pairIndex);
     showLens(lensIndex);
