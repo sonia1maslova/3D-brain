@@ -31,8 +31,8 @@ import {
   evaluateDualCoding,
 } from './colormaps.js';
 import {
+  ARCHETYPE_LIST,
   getArchetype,
-  getArchetypesByGroup,
 } from './archetypes/registry.js';
 import { buildArchetypeComposition } from './archetype-composer.js';
 import { generateBibtexCitations, generateMethodsText } from './methods-generator.js';
@@ -611,14 +611,17 @@ function setTrustedSvgHtml(container, svgMarkup) {
 const ARCHETYPE_AUTO_TITLES = Object.freeze({
   cortical_3d: 'Cortical Effect Size Map',
   cortical_flatmap: 'Cortical Unfolded Flatmap',
-  mollweide_2d: 'Equal-Area Mollweide Cortical Map',
-  cerebellum_flat: 'Cerebellar Lobular Flatmap',
-  hippocampus_unfold: 'Unfolded Hippocampal Subfield Map',
-  subcortical_2d: 'Subcortical Effect Profile',
   slice_montage: 'MNI152 Statistical Slice Mosaic',
   glass_mip_2d: '2D Orthographic Glass Brain',
   connectogram_2d: 'Whole-Brain Circular Connectogram',
   matrix_2d: 'Modular Connectivity Matrix',
+});
+
+const PANEL_TITLES = Object.freeze({
+  layout: '版式设置',
+  style: '科研配色',
+  data: '数据与图层',
+  annotate: '文字与标注',
 });
 
 async function ensureMniT1Volume() {
@@ -646,45 +649,20 @@ async function ensureMniT1Volume() {
   }
 }
 
-function renderArchetypeGallery() {
-  const host = byId('archetypeGalleryBody');
+function renderArchetypePillStrip() {
+  const host = byId('archetypePillStrip');
   if (!host) return;
   host.textContent = '';
-  for (const group of getArchetypesByGroup()) {
-    const section = document.createElement('div');
-    const heading = document.createElement('div');
-    heading.className = 'st-gallery-group-title';
-    heading.textContent = group.name;
-    const grid = document.createElement('div');
-    grid.className = 'st-gallery-grid';
-    for (const item of group.archetypes) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'st-archetype-card';
-      btn.dataset.archetypeOption = item.id;
-      btn.setAttribute('role', 'menuitem');
-
-      const thumb = document.createElement('span');
-      thumb.className = 'st-archetype-card-thumb';
-      setTrustedSvgHtml(thumb, item.iconSvg);
-
-      const meta = document.createElement('span');
-      meta.className = 'st-archetype-card-meta';
-      const title = document.createElement('strong');
-      title.textContent = item.name;
-      const tag = document.createElement('small');
-      tag.textContent = item.shortTag;
-      meta.append(title, tag);
-
-      btn.append(thumb, meta);
-      btn.addEventListener('click', () => {
-        closeTopPopovers();
-        selectArchetype(item.id);
-      });
-      grid.append(btn);
-    }
-    section.append(heading, grid);
-    host.append(section);
+  for (const item of ARCHETYPE_LIST) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'st-archetype-tab';
+    btn.dataset.archetypeOption = item.id;
+    btn.setAttribute('role', 'tab');
+    btn.title = `${item.name} · ${item.desc}`;
+    btn.textContent = item.pillLabel || item.name;
+    btn.addEventListener('click', () => selectArchetype(item.id));
+    host.append(btn);
   }
 }
 
@@ -705,7 +683,6 @@ function selectArchetype(archetypeId) {
   state.archetypeComposition = null;
   syncControlsFromRecipe();
   renderScene({ updateStyle: true });
-  showToast(`已切换出图范式：${spec.name}`);
 }
 
 function syncArchetypeUi(recipe) {
@@ -713,25 +690,17 @@ function syncArchetypeUi(recipe) {
   const spec = getArchetype(id) || getArchetype('cortical_3d');
   document.body.dataset.archetype = id;
 
-  const pillLabel = byId('archetypePillLabel');
-  if (pillLabel) pillLabel.textContent = spec.name;
-  setTrustedSvgHtml(byId('archetypePillIcon'), spec.iconSvg);
-
-  const infoTitle = byId('activeArchetypeTitle');
-  if (infoTitle) infoTitle.textContent = spec.name;
   const infoBadge = byId('activeArchetypeBadge');
   if (infoBadge) infoBadge.textContent = spec.outputKind === 'pure-svg' ? 'Pure SVG' : 'Hybrid SVG';
-  const infoDesc = byId('activeArchetypeDesc');
-  if (infoDesc) infoDesc.textContent = spec.desc;
 
-  for (const card of document.querySelectorAll('[data-archetype-option]')) {
-    const active = card.dataset.archetypeOption === id;
-    card.classList.toggle('active', active);
-    card.setAttribute('aria-current', active ? 'true' : 'false');
+  for (const tab of document.querySelectorAll('[data-archetype-option]')) {
+    const active = tab.dataset.archetypeOption === id;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
   }
 
   const is3d = id === 'cortical_3d';
-  const isFlat = id === 'cortical_flatmap' || id === 'mollweide_2d';
+  const isFlat = id === 'cortical_flatmap';
   const isSlice = id === 'slice_montage';
   const isGlassMip = id === 'glass_mip_2d';
   const isMatrix = id === 'matrix_2d';
@@ -1108,9 +1077,7 @@ function previewImageUrls(images) {
 
 function renderScene(options = {}) {
   const archetypeId = state.recipe.archetype || 'cortical_3d';
-  const needsMesh = archetypeId === 'cortical_3d'
-    || archetypeId === 'cortical_flatmap'
-    || archetypeId === 'mollweide_2d';
+  const needsMesh = archetypeId === 'cortical_3d' || archetypeId === 'cortical_flatmap';
   if (needsMesh && !renderer.getActiveTemplate()) return;
   clearTimeout(state.renderTimer);
   const updates = { ...state.pendingRender, ...options };
@@ -1732,8 +1699,7 @@ function prepareFrozenExport() {
     .slice(0, 40);
 
   if (frozenRecipe.archetype && frozenRecipe.archetype !== 'cortical_3d') {
-    const isFlat = frozenRecipe.archetype === 'cortical_flatmap'
-      || frozenRecipe.archetype === 'mollweide_2d';
+    const isFlat = frozenRecipe.archetype === 'cortical_flatmap';
     if (isFlat && renderer.getActiveTemplate()) {
       renderer.applyMorph(frozenRecipe.inflation, frozenRecipe.brainStyle);
       renderer.applyOverlayAndStyle(state.overlayData, frozenRecipe);
@@ -1913,27 +1879,6 @@ function loadDemo(demoKey, { silent = false } = {}) {
   if (demoKey === 'connectome_glass') {
     state.recipe.archetype = 'cortical_3d';
     return loadGlassDemo();
-  }
-  if (demoKey === 'flatmap_demo') {
-    const csv = buildSchaeferDemoCsv(tpl.regions, { includeAuditIssues: false });
-    state.recipe.showSurfaceOverlay = true;
-    state.recipe.archetype = 'cortical_flatmap';
-    applyCsvText(csv, {
-      demoLabels: {
-        title: 'Cortical Unfolded Flatmap',
-        metricLabel: 'Effect Size',
-        metricSymbol: 'd',
-      },
-      sourceName: 'Schaefer100_demo.csv',
-      isDemo: true,
-    });
-    if (!silent) showToast('已加载双半球皮层展开图 (Flatmap)');
-    return;
-  }
-  if (demoKey === 'cerebellum_demo') {
-    state.recipe.showSurfaceOverlay = true;
-    selectArchetype('cerebellum_flat');
-    return;
   }
   state.recipe.showSurfaceOverlay = true;
   if (demoKey === 'mni_tmap') {
@@ -2195,6 +2140,7 @@ function openAiSheet(open) {
   if (btn) btn.setAttribute('aria-expanded', String(next));
   if (next) {
     closeTopPopovers();
+    closeInspectorSheet();
     initializeAiPanel();
     byId('aiPrompt')?.focus();
   }
@@ -2202,7 +2148,6 @@ function openAiSheet(open) {
 
 function closeTopPopovers() {
   const pairs = [
-    ['archetypeGallery', 'archetypeMenuBtn'],
     ['demoMenu', 'demoMenuBtn'],
     ['exportMenu', 'exportMenuBtn'],
   ];
@@ -2214,30 +2159,45 @@ function closeTopPopovers() {
   }
 }
 
-function activateInspectorTab(target) {
-  const mapped = target === 'annotate' ? 'data' : target;
-  if (mapped === 'ai') {
+function closeInspectorSheet() {
+  byId('workspace').classList.add('inspector-collapsed');
+  document.querySelectorAll('.st-tab').forEach(tabButton => {
+    tabButton.classList.remove('active');
+    tabButton.setAttribute('aria-selected', 'false');
+  });
+}
+
+function activateInspectorTab(target, { toggleIfActive = false } = {}) {
+  if (target === 'ai') {
     openAiSheet(true);
     return;
   }
-  byId('workspace').classList.remove('inspector-collapsed');
+  const workspace = byId('workspace');
+  const currentlyOpen = !workspace.classList.contains('inspector-collapsed');
+  const activeTab = document.querySelector('.st-tab.active')?.dataset.tab;
+  if (toggleIfActive && currentlyOpen && activeTab === target) {
+    closeInspectorSheet();
+    return;
+  }
+  closeTopPopovers();
+  openAiSheet(false);
+  workspace.classList.remove('inspector-collapsed');
+  const titleEl = byId('inspectorPanelTitle');
+  if (titleEl) titleEl.textContent = PANEL_TITLES[target] || '参数设置';
   const panels = document.querySelector('.st-tab-panels');
   if (panels) panels.scrollTop = 0;
   document.querySelectorAll('.st-tab').forEach(tabButton => {
-    const active = tabButton.dataset.tab === mapped;
+    const active = tabButton.dataset.tab === target;
     tabButton.classList.toggle('active', active);
     tabButton.setAttribute('aria-selected', String(active));
   });
   document.querySelectorAll('.st-panel').forEach(panel => {
-    panel.classList.toggle('active', panel.dataset.panel === mapped);
+    panel.classList.toggle('active', panel.dataset.panel === target);
   });
-  if (target === 'annotate') {
-    byId('annotationsCard')?.scrollIntoView({ block: 'nearest' });
-  }
 }
 
 function createDiffRow({ key, label, before, after, targetTab }) {
-  const tabs = { layout: '版式', style: '配色', annotate: '数据与标注' };
+  const tabs = { layout: '版式', style: '配色', annotate: '文字' };
   const row = document.createElement('div');
   row.className = 'ai-diff';
   const values = document.createElement('div');
@@ -2625,10 +2585,11 @@ function handleStudioShortcut(event) {
       openAiSheet(false);
       return;
     }
-    if (event.target === byId('aiPrompt')) event.target.blur();
-    if (!editing && matchMedia('(max-width: 1220px)').matches) {
-      byId('workspace').classList.add('inspector-collapsed');
+    if (!byId('workspace').classList.contains('inspector-collapsed')) {
+      closeInspectorSheet();
+      return;
     }
+    if (event.target === byId('aiPrompt')) event.target.blur();
   }
 }
 
@@ -2761,24 +2722,26 @@ function bindLayoutControls() {
 
 function bindEvents() {
   initStudioTools();
-  renderArchetypeGallery();
+  renderArchetypePillStrip();
   bindLayerControls();
   bindLayoutControls();
   const workspace = byId('workspace');
-  const drawer = matchMedia('(max-width: 1220px)');
-  workspace.classList.toggle('inspector-collapsed', drawer.matches);
-  drawer.addEventListener('change', () => {
-    workspace.classList.toggle('inspector-collapsed', drawer.matches);
-  });
+  // Canvas-First default: inspector sheet starts closed for 100% full-bleed calm workspace.
+  closeInspectorSheet();
+
   document.addEventListener('change', event => {
     if (event.target.matches('input[type="checkbox"], #cvdSelect')) sound.playLensSwitch();
   });
   document.addEventListener('click', event => {
     const toggle = '.st-tab, [data-stage-bg], [data-hemi], [data-mat], [data-dpi], [data-preset]';
     if (event.target.closest(toggle)) sound.playLensSwitch();
+    if (event.target === byId('stage')) {
+      closeInspectorSheet();
+      openAiSheet(false);
+    }
   });
   document.querySelectorAll('.st-tab').forEach(tab => {
-    tab.addEventListener('click', () => activateInspectorTab(tab.dataset.tab));
+    tab.addEventListener('click', () => activateInspectorTab(tab.dataset.tab, { toggleIfActive: true }));
   });
 
   byId('openAiSheetBtn')?.addEventListener('click', () => openAiSheet());
@@ -2795,7 +2758,6 @@ function bindEvents() {
       btn.setAttribute('aria-expanded', String(willOpen));
     });
   };
-  bindPopoverToggle('archetypeMenuBtn', 'archetypeGallery');
   bindPopoverToggle('demoMenuBtn', 'demoMenu');
   bindPopoverToggle('exportMenuBtn', 'exportMenu');
 
@@ -2875,8 +2837,8 @@ function bindEvents() {
   });
 
   byId('toggleInspectorBtn').addEventListener('click', () => {
-    const closed = workspace.classList.toggle('inspector-collapsed');
-    sound.playDrawerToggle(!closed);
+    closeInspectorSheet();
+    sound.playDrawerToggle(false);
   });
 
   byId('resetCustomLayout').addEventListener('click', () => {

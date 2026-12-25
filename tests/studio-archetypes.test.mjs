@@ -19,7 +19,6 @@ import {
 import {
   ARCHETYPE_GROUP_LIST,
   ARCHETYPE_LIST,
-  ARCHETYPES,
   getArchetype,
   getArchetypesByGroup,
   isValidArchetype,
@@ -29,19 +28,6 @@ import {
   buildFlatmapBuffers,
   projectHemisphereTo2D,
 } from '../src/studio/archetypes/cortical-flatmap.js';
-import {
-  CEREBELLUM_REGIONS,
-  DEMO_CEREBELLUM_DATASET,
-  DEMO_HIPPOCAMPUS_DATASET,
-  DEMO_SUBCORTICAL_DATASET,
-  mapCsvToCerebellum,
-  mapCsvToHippocampus,
-  mapCsvToSubcortical,
-  renderCerebellumFlatSvg,
-  renderHippocampusUnfoldSvg,
-  renderSubcortical2dSvg,
-  SUBCORTICAL_REGIONS,
-} from '../src/studio/archetypes/unfolded-structures.js';
 import { renderConnectogramSvg } from '../src/studio/archetypes/connectogram-2d.js';
 import { renderMatrixSvg } from '../src/studio/archetypes/matrix-2d.js';
 import {
@@ -65,18 +51,20 @@ import {
 import { buildDemoConnectome } from '../src/studio/connectome.js';
 import { buildSyntheticMniStatVolume } from '../src/studio/demo-datasets.js';
 
-test('registry exposes 10 valid archetypes across 4 groups with collision-free inline SVG icons', () => {
-  assert.equal(ARCHETYPE_LIST.length, 10);
-  assert.equal(ARCHETYPE_GROUP_LIST.length, 4);
+test('registry exposes 6 mainstream neuroimaging archetypes across 3 groups', () => {
+  assert.equal(ARCHETYPE_LIST.length, 6);
+  assert.equal(ARCHETYPE_GROUP_LIST.length, 3);
   const grouped = getArchetypesByGroup();
   const totalInGroups = grouped.reduce((sum, g) => sum + g.archetypes.length, 0);
-  assert.equal(totalInGroups, 10);
+  assert.equal(totalInGroups, 6);
   assert.equal(isValidArchetype('cortical_flatmap'), true);
+  assert.equal(isValidArchetype('slice_montage'), true);
   assert.equal(isValidArchetype('nonexistent_plot'), false);
   assert.equal(getArchetype('unknown'), null);
   for (const item of ARCHETYPE_LIST) {
+    assert.ok(item.pillLabel && item.pillLabel.length <= 8);
     assert.ok(item.iconSvg.includes('<svg') && item.iconSvg.includes('</svg>'));
-    assert.ok(!item.iconSvg.includes('<defs'), 'Inline gallery thumbnails must avoid <defs> ID clashes');
+    assert.ok(!item.iconSvg.includes('<defs'));
     assert.doesNotThrow(() => parseXML(item.iconSvg));
   }
 });
@@ -109,21 +97,17 @@ test('colormaps: 14 perceptual palettes, zero jet/rainbow, Oklab audit & categor
   assert.ok(typeof badJet.warning === 'string' && badJet.warning.length > 0);
 });
 
-test('cortical-flatmap: real fsLR32k inflated mesh unfolds cleanly for flatmap and Mollweide', () => {
-  const bytes = new Uint8Array(readFileSync(new URL('../public/surface/fsLR32k-left-inflated.bin.gz', import.meta.url)));
+test('cortical-flatmap: real fsLR32k inflated mesh unfolds cleanly with vector parcel borders', () => {
+  const bytes = new Uint8Array(
+    readFileSync(new URL('../public/surface/fsLR32k-left-inflated.bin.gz', import.meta.url))
+  );
   const mesh = decodeSurfaceTemplate(bytes);
   const origTris = mesh.indices.length / 3;
 
   const flat = buildFlatmapBuffers(mesh.positions, mesh.indices, 'left', 'flatmap');
   const flatTris = flat.indices.length / 3;
-  assert.ok(flatTris > origTris * 0.95, `Expected >95% triangles kept, got ${flatTris}/${origTris}`);
+  assert.ok(flatTris > origTris * 0.95);
   assert.ok(flat.spanU > 80 && flat.spanV > 60);
-
-  const moll = buildFlatmapBuffers(mesh.positions, mesh.indices, 'left', 'mollweide');
-  const mollTris = moll.indices.length / 3;
-  assert.ok(mollTris > origTris * 0.95, `Expected >95% triangles kept, got ${mollTris}/${origTris}`);
-  const aspect = moll.spanU / moll.spanV;
-  assert.ok(Math.abs(aspect - 2.0) < 0.08, `Mollweide aspect should be ~2:1, got ${aspect}`);
 
   const labels = new Uint16Array(mesh.positions.length / 3);
   for (let i = 0; i < labels.length; i++) labels[i] = (i % 7) + 1;
@@ -132,43 +116,6 @@ test('cortical-flatmap: real fsLR32k inflated mesh unfolds cleanly for flatmap a
     x: 0, y: 0, w: 80, h: 60,
   });
   assert.match(borderSvg, /^<path d="M/);
-});
-
-test('unfolded anatomical SVG archetypes render valid XML and map CSV aliases', () => {
-  const recipe = createDefaultRecipe();
-  const box = { x: 5, y: 10, w: 120, h: 80 };
-
-  assert.equal(CEREBELLUM_REGIONS.length, 24);
-  const cerebCsv = mapCsvToCerebellum([
-    { region: 'Left Crus I', d: 0.88, p: 0.002 },
-    { region: 'R_VI', d: -0.54, p: 0.015 },
-  ], 'region', 'd', 'p');
-  assert.equal(cerebCsv.L_CrusI.effect, 0.88);
-  assert.equal(cerebCsv.R_VI.effect, -0.54);
-  const cerebSvg = renderCerebellumFlatSvg(DEMO_CEREBELLUM_DATASET, recipe, box).svg;
-  assert.doesNotThrow(() => parseXML(`<svg xmlns="http://www.w3.org/2000/svg">${cerebSvg}</svg>`));
-  assert.match(cerebSvg, /Crus I/);
-
-  const hippCsv = mapCsvToHippocampus([
-    { region: 'Left_CA1_Head', d: -0.9, p: 0.001 },
-    { region: 'Right_DG', d: 0.7, p: 0.004 },
-  ], 'region', 'd', 'p');
-  assert.equal(hippCsv.L_CA1_Head.effect, -0.9);
-  assert.equal(hippCsv.R_DG_Body.effect, 0.7);
-  const hippSvg = renderHippocampusUnfoldSvg(DEMO_HIPPOCAMPUS_DATASET, recipe, box).svg;
-  assert.doesNotThrow(() => parseXML(`<svg xmlns="http://www.w3.org/2000/svg">${hippSvg}</svg>`));
-  assert.match(hippSvg, /CA1/);
-
-  assert.equal(SUBCORTICAL_REGIONS.length, 15);
-  const subCsv = mapCsvToSubcortical([
-    { region: 'Left_Hippocampus', d: -0.82, p: 0.001 },
-    { region: 'rh_caudate', d: 0.61, p: 0.01 },
-  ], 'region', 'd', 'p');
-  assert.equal(subCsv.L_Hippocampus.effect, -0.82);
-  assert.equal(subCsv.R_Caudate.effect, 0.61);
-  const subSvg = renderSubcortical2dSvg(DEMO_SUBCORTICAL_DATASET, recipe, box).svg;
-  assert.doesNotThrow(() => parseXML(`<svg xmlns="http://www.w3.org/2000/svg">${subSvg}</svg>`));
-  assert.match(subSvg, /Bilateral Effect Profile/);
 });
 
 test('connectogram-2d and matrix-2d produce clean XML and honor split-triangle and color settings', () => {
@@ -201,7 +148,7 @@ test('slice-montage and glass-mip-2d sample synthetic MNI152 volume and extract 
 
   const sample = sampleT1wAndStatSlice(null, vol, 'z', 24, recipe, { resolution: 64 });
   const contours = extractMarchingSquaresContours(sample.sigMask, sample.width, sample.height);
-  assert.ok(contours.length > 10, 'Expected non-empty Marching-Squares contours on active slice');
+  assert.ok(contours.length > 10);
 
   const mosaicSvg = buildSliceMosaicSvg(
     spec.sliceCoords.map(coordMm => ({
@@ -229,13 +176,13 @@ test('slice-montage and glass-mip-2d sample synthetic MNI152 volume and extract 
   assert.doesNotThrow(() => parseXML(`<svg xmlns="http://www.w3.org/2000/svg">${glassSvg}</svg>`));
 });
 
-test('recipe, svg-composer, and archetype-composer round-trip all 9 non-3D archetypes + p_fwe/p_spin', () => {
+test('recipe, svg-composer, and archetype-composer round-trip all 5 non-3D mainstream archetypes', () => {
   assert.ok(JOURNAL_WIDTH_PRESETS.length >= 5);
   for (const [labelType, token] of [['p_fwe', '>FWE</tspan>'], ['p_spin', '>spin</tspan>']]) {
     const r = sanitizeRecipe({ ...createDefaultRecipe(), pLabelType: labelType });
     assert.equal(r.pLabelType, labelType);
     const svg = buildHybridSvg(r, {});
-    assert.ok(svg.includes(token), `Expected ${token} in SVG for ${labelType}`);
+    assert.ok(svg.includes(token));
     assert.equal(extractRecipeFromSvg(svg).pLabelType, labelType);
   }
 
@@ -261,22 +208,21 @@ test('recipe, svg-composer, and archetype-composer round-trip all 9 non-3D arche
       fakeRenderer,
       { rgbaToDataUrl: () => 'data:image/png;base64,AA==' }
     );
-    assert.ok(comp, `Composition should succeed for ${item.id}`);
+    assert.ok(comp);
     const svg = buildHybridSvg(recipe, {}, {
       archetypeContent: comp.archetypeContent,
       hasPValues: comp.hasPValues,
       connectomeLegend: comp.connectomeLegend,
     });
-    assert.doesNotThrow(() => parseXML(svg), `Valid XML SVG required for ${item.id}`);
-    const recovered = extractRecipeFromSvg(svg);
-    assert.equal(recovered.archetype, item.id);
+    assert.doesNotThrow(() => parseXML(svg));
+    assert.equal(extractRecipeFromSvg(svg).archetype, item.id);
   }
 });
 
 test('methods-generator produces honest EN/ZH COBIDAS text and deduplicated BibTeX citations', () => {
   const recipe = sanitizeRecipe({
     ...createDefaultRecipe(),
-    archetype: 'cerebellum_flat',
+    archetype: 'glass_mip_2d',
     colormap: 'roma',
     dualCoding: true,
     cvdMode: 'deuteranopia',
@@ -290,6 +236,6 @@ test('methods-generator produces honest EN/ZH COBIDAS text and deduplicated BibT
   assert.match(zh, /3D_brain Studio/);
   assert.match(bib, /@article\{crameri2020/i);
   assert.match(bib, /@article\{taylor2023/i);
-  assert.match(bib, /@article\{diedrichsen2015/i);
+  assert.match(bib, /@article\{abraham2014/i);
   assert.equal(resolveColormapCitation('roma').citationKey, 'crameri2020');
 });

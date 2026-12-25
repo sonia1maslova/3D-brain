@@ -1,9 +1,6 @@
 /**
- * Unified composition dispatcher for Studio v4's 9 non-3D figure archetypes.
- *
- * Keeps `studio-main.js` focused on UI orchestration while guaranteeing that
- * live preview, Hybrid/Pure SVG export, and 300/600 DPI PNG export all share
- * one deterministic millimeter layout & rendering path.
+ * Unified composition dispatcher for Studio v4's 5 mainstream non-3D archetypes:
+ * cortical_flatmap, slice_montage, glass_mip_2d, connectogram_2d, and matrix_2d.
  */
 
 import { applyCvdRgb } from './colormaps.js';
@@ -15,14 +12,6 @@ import {
 import { buildSyntheticMniStatVolume } from './demo-datasets.js';
 import { computeArchetypeBodyBox } from './svg-composer.js';
 import { getArchetype } from './archetypes/registry.js';
-import {
-  mapCsvToCerebellum,
-  mapCsvToHippocampus,
-  mapCsvToSubcortical,
-  renderCerebellumFlatSvg,
-  renderHippocampusUnfoldSvg,
-  renderSubcortical2dSvg,
-} from './archetypes/unfolded-structures.js';
 import { renderConnectogramSvg } from './archetypes/connectogram-2d.js';
 import { renderMatrixSvg } from './archetypes/matrix-2d.js';
 import {
@@ -181,16 +170,8 @@ function getNormalizedDemoStatVolume(state) {
   return state.fallbackStatVolume;
 }
 
-function extractCsvRows(state) {
-  if (!state.parsedTable?.rows?.length || !state.csvMapping?.columns) return null;
-  return {
-    rows: state.parsedTable.rows,
-    cols: state.csvMapping.columns,
-  };
-}
-
 /**
- * Build the SVG body & sheet layout for any non-`cortical_3d` archetype.
+ * Build the SVG body & sheet layout for any mainstream non-`cortical_3d` archetype.
  */
 export function buildArchetypeComposition(recipe, state, renderer, options = {}) {
   const archetypeId = recipe.archetype;
@@ -200,12 +181,11 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
   const isExport = Boolean(options.isExport);
   const toDataUrl = options.rgbaToDataUrl ?? rgbaToPngDataUrl;
 
-  if (archetypeId === 'cortical_flatmap' || archetypeId === 'mollweide_2d') {
-    const mode = archetypeId === 'mollweide_2d' ? 'mollweide' : 'flatmap';
-    const sides = renderer?.renderFlatmapViews(recipe, mode, {
+  if (archetypeId === 'cortical_flatmap') {
+    const sides = renderer?.renderFlatmapViews(recipe, 'flatmap', {
       longSidePx: isExport ? 2000 : 920,
     });
-    const aspect = sides?.length === 1 ? 1.28 : (mode === 'mollweide' ? 2.18 : 2.08);
+    const aspect = sides?.length === 1 ? 1.28 : 2.08;
     const layout = computeArchetypeBodyBox(recipe, spec, {
       aspect,
       showColorbar: recipe.showSurfaceOverlay !== false,
@@ -221,87 +201,6 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
       connectomeLegend: null,
       archetypeContent: {
         bodySvg,
-        layout,
-        showColorbar: layout.showBar,
-        showDualLegend: layout.showDual,
-        showConnectomeLegend: false,
-      },
-    };
-  }
-
-  if (archetypeId === 'cerebellum_flat') {
-    const csv = extractCsvRows(state);
-    const mapped = csv
-      ? mapCsvToCerebellum(csv.rows, csv.cols.regionCol, csv.cols.effectCol, csv.cols.pCol)
-      : null;
-    const hasCsvMatch = mapped && Object.keys(mapped).length > 0;
-    const layout = computeArchetypeBodyBox(recipe, spec, {
-      aspect: 1.48,
-      showColorbar: true,
-      showDualLegend: true,
-      showConnectomeLegend: false,
-    });
-    const { svg } = renderCerebellumFlatSvg(hasCsvMatch ? mapped : null, recipe, layout.bodyBox);
-    return {
-      layout,
-      hasPValues: hasCsvMatch ? Boolean(csv.cols.pCol) : true,
-      connectomeLegend: null,
-      archetypeContent: {
-        bodySvg: svg,
-        layout,
-        showColorbar: layout.showBar,
-        showDualLegend: layout.showDual,
-        showConnectomeLegend: false,
-      },
-    };
-  }
-
-  if (archetypeId === 'hippocampus_unfold') {
-    const csv = extractCsvRows(state);
-    const mapped = csv
-      ? mapCsvToHippocampus(csv.rows, csv.cols.regionCol, csv.cols.effectCol, csv.cols.pCol)
-      : null;
-    const hasCsvMatch = mapped && Object.keys(mapped).length > 0;
-    const layout = computeArchetypeBodyBox(recipe, spec, {
-      aspect: 1.75,
-      showColorbar: true,
-      showDualLegend: true,
-      showConnectomeLegend: false,
-    });
-    const { svg } = renderHippocampusUnfoldSvg(hasCsvMatch ? mapped : null, recipe, layout.bodyBox);
-    return {
-      layout,
-      hasPValues: hasCsvMatch ? Boolean(csv.cols.pCol) : true,
-      connectomeLegend: null,
-      archetypeContent: {
-        bodySvg: svg,
-        layout,
-        showColorbar: layout.showBar,
-        showDualLegend: layout.showDual,
-        showConnectomeLegend: false,
-      },
-    };
-  }
-
-  if (archetypeId === 'subcortical_2d') {
-    const csv = extractCsvRows(state);
-    const mapped = csv
-      ? mapCsvToSubcortical(csv.rows, csv.cols.regionCol, csv.cols.effectCol, csv.cols.pCol)
-      : null;
-    const hasCsvMatch = mapped && Object.keys(mapped).length > 0;
-    const layout = computeArchetypeBodyBox(recipe, spec, {
-      aspect: 1.88,
-      showColorbar: true,
-      showDualLegend: true,
-      showConnectomeLegend: false,
-    });
-    const { svg } = renderSubcortical2dSvg(hasCsvMatch ? mapped : null, recipe, layout.bodyBox);
-    return {
-      layout,
-      hasPValues: hasCsvMatch ? Boolean(csv.cols.pCol) : true,
-      connectomeLegend: null,
-      archetypeContent: {
-        bodySvg: svg,
         layout,
         showColorbar: layout.showBar,
         showDualLegend: layout.showDual,
