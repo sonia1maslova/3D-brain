@@ -162,11 +162,11 @@ export function mountBetaLabMenu({
       {
         id: 'betaTryReferenceMaps',
         title: en
-          ? 'Reference Maps · Neuromaps & ENIGMA (Beta)'
-          : '参考脑图 · Neuromaps & ENIGMA（测试）',
+          ? 'Reference Maps · Neuromaps, ENIGMA & NeuroMark (Beta)'
+          : '参考脑图 · Neuromaps、ENIGMA 与 NeuroMark（测试）',
         desc: en
-          ? 'Browse receptor, MEG, metabolic, microstructure, gradient and case-control maps.'
-          : '浏览受体、电生理、代谢、微结构、功能梯度及病例对照差异脑图。',
+          ? 'Browse receptor, MEG, metabolic, microstructure, gradient and case-control maps, plus 105 NeuroMark 2.2 ICA networks.'
+          : '浏览受体、电生理、代谢、微结构、功能梯度、病例对照差异脑图，以及 NeuroMark 2.2 的 105 个 ICA 网络。',
         onClick: onTryReferenceMaps,
       },
     ];

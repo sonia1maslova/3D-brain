@@ -14,3 +14,11 @@
 3. ENIGMA Toolbox Summary Statistics & GWAS Risk Genes
    - Toolbox & Curated Disorder Maps: Lariviere et al. (2021) Nature Methods 18:698-700 (doi:10.1038/s41592-021-01186-4), BSD-3-Clause / ENIGMA Consortium.
    - Disorder maps are displayed strictly in their native Desikan-Killiany (68 cortical + 14 subcortical) space without cross-atlas resampling.
+
+4. NeuroMark_fMRI_2.2 multi-scale ICN template
+   - Template: Iraji et al. (2023) Human Brain Mapping (doi:10.1002/hbm.26472); TReNDS Center, distributed with GIFT
+     (https://github.com/trendscenter/gift).
+   - Domain and subdomain labels: Jensen et al. (2026) Human Brain Mapping 47(17):e70695 (doi:10.1002/hbm.70695).
+   - Terms: the GIFT repository states no overall licence for the template (checked 2026-12-22).
+     Both papers are published under CC BY-NC-ND 4.0.
+   - Processing: only parcel-mean z scores are included here. The voxelwise template is not redistributed.

@@ -815,7 +815,8 @@ analysisUI=createRegionAnalysisUI({document,functionalData:functionalAssociation
   isProbeMode:()=>activeLens==='probe'||Boolean(coordinateFocus),
   onNetworkSelect:(netId,idx)=>{if(netId)sound.playNetworkGlow(idx);else sound.playLensSwitch();},
   onSchemeChange:()=>{sound.playLensSwitch();},
-  onSchemeMenuOpen:()=>{clearHoverPreview();hidePopovers({keepNetworkScheme:true});}});
+  onSchemeMenuOpen:()=>{clearHoverPreview();hidePopovers({keepNetworkScheme:true});},
+  onOpenNeuromark:enableMultimodal?()=>multimodal?.openCategory('neuromark'):null});
 function applyHeatmap(colors) {
   scene?.setFunctionHeatmap(colors, baseColorStyle);
   slices?.render();

@@ -96,6 +96,7 @@ export function createRegionAnalysisUI({
   onNetworkSelect = () => {},
   onSchemeChange = () => {},
   onSchemeMenuOpen = () => {},
+  onOpenNeuromark = null,
 }) {
   const byId = id => document.getElementById(id);
   const summary = byId('regionSummary'), schemeSelect = byId('networkScheme');
@@ -1031,12 +1032,44 @@ export function createRegionAnalysisUI({
       }
     }
 
+    if (onOpenNeuromark) schemeMenu.append(...neuromarkEntry());
+
     const footer = make(
       'div',
       'network-scheme-footer',
       en() ? 'Standardized via CBIG Network Correspondence Toolbox (MIT)' : '扩展网络源自 CBIG Network Correspondence Toolbox (MIT)',
     );
     schemeMenu.append(footer);
+  }
+
+  // Its components overlap, so this opens the reference maps instead of selecting a scheme.
+  function neuromarkEntry() {
+    const divider = make('div', 'network-scheme-divider');
+    divider.setAttribute('role', 'separator');
+    const btn = make('button', 'network-scheme-option');
+    btn.type = 'button';
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', 'false');
+    btn.dataset.action = 'open-neuromark';
+    const topRow = make('span', 'network-scheme-option-top');
+    const titleGroup = make('span', 'network-scheme-option-title');
+    titleGroup.append(
+      make('strong', '', 'NeuroMark 2.2'),
+      make('span', 'network-scheme-count', '105'),
+      make('span', 'network-scheme-badge whole-brain', en() ? 'Whole-brain' : '全脑'),
+    );
+    const arrow = make('span', 'network-scheme-check', '→');
+    arrow.setAttribute('aria-hidden', 'true');
+    topRow.append(titleGroup, arrow);
+    btn.append(topRow, make('span', 'network-scheme-option-desc', en()
+      ? 'Iraji 2023 · Overlapping ICA maps (Beta)'
+      : 'Iraji 2023 · 可重叠的 ICA 成分（测试）'));
+    btn.onclick = () => {
+      closeSchemeMenu();
+      onOpenNeuromark();
+    };
+    const label = make('div', 'network-scheme-group-label', en() ? 'Overlapping Networks' : '可重叠网络');
+    return [divider, label, btn];
   }
 
   function openSchemeMenu(anchorEl) {
