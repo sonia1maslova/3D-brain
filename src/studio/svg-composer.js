@@ -426,15 +426,108 @@ function renderSignificanceLabelSvg(recipe, hasPValues, fontMm) {
     const symbol = escapeXml(recipe.metricSymbol || 't');
     return `|<tspan font-style="italic">${symbol}</tspan>| &#x2265; ${recipe.effectThreshold}`;
   }
+  const subSize = (fontMm * 0.62).toFixed(2);
   if (recipe.pLabelType === 'p_fdr') {
-    const subSize = (fontMm * 0.62).toFixed(2);
     return '<tspan font-style="italic">p</tspan>' +
       `<tspan baseline-shift="sub" font-size="${subSize}">FDR</tspan> &lt; ${recipe.pThreshold}`;
+  }
+  if (recipe.pLabelType === 'p_fwe') {
+    return '<tspan font-style="italic">p</tspan>' +
+      `<tspan baseline-shift="sub" font-size="${subSize}">FWE</tspan> &lt; ${recipe.pThreshold}`;
+  }
+  if (recipe.pLabelType === 'p_spin') {
+    return '<tspan font-style="italic">p</tspan>' +
+      `<tspan baseline-shift="sub" font-size="${subSize}">spin</tspan> &lt; ${recipe.pThreshold}`;
   }
   if (recipe.pLabelType === 'q') {
     return `<tspan font-style="italic">q</tspan> &lt; ${recipe.pThreshold}`;
   }
   return `<tspan font-style="italic">p</tspan> &lt; ${recipe.pThreshold}`;
+}
+
+/**
+ * Compute millimeter sheet geometry and inner body box for any non-3D figure
+ * archetype so header, colorbar, dual-coding legend, connectome legend, and
+ * lossless recipe metadata stay unified across all 10 Studio archetypes.
+ */
+export function computeArchetypeBodyBox(recipeInput, archetypeSpec, options = {}) {
+  const recipe = sanitizeRecipe(recipeInput);
+  const custom = sanitizeCustomLayout(recipe.customLayout);
+  const fontPt = custom?.fontPt ?? 7;
+  const panelTagPt = custom?.panelTagPt ?? 9;
+  const defaultWidth = archetypeSpec?.defaultPaperWidthMm ?? 160;
+  const defaultAspect = Number.isFinite(options.aspect) && options.aspect > 0
+    ? options.aspect
+    : (archetypeSpec?.defaultAspect ?? 1.8);
+  const widthMm = custom?.widthMm
+    ?? (Number.isFinite(recipe.paperWidthMm)
+      ? Math.min(260, Math.max(60, recipe.paperWidthMm))
+      : defaultWidth);
+
+  const texts = recipe.editState?.textOverrides ?? {};
+  const title = texts['header:title'] ?? recipe.title;
+  const panelTag = texts['header:panelTag'] ?? recipe.panelTag;
+  const headerH = title || panelTag ? 8.5 : 3;
+
+  const showBar = options.showColorbar !== undefined
+    ? Boolean(options.showColorbar && recipe.showColorbar)
+    : Boolean(recipe.showSurfaceOverlay !== false && recipe.showColorbar);
+  const vertical = showBar && recipe.editState?.colorbarOrientation === 'vertical';
+  const dual = options.showDualLegend !== undefined
+    ? Boolean(options.showDualLegend && recipe.showDualLegend && recipe.dualCoding)
+    : Boolean(recipe.showSurfaceOverlay !== false && recipe.showDualLegend && recipe.dualCoding);
+  const connectome = options.showConnectomeLegend !== undefined
+    ? Boolean(options.showConnectomeLegend)
+    : Boolean(recipe.connectome?.enabled && recipe.connectome.showLegend !== false);
+
+  const padX = 4.5;
+  const sideMargin = vertical ? Math.min(widthMm / 3, Math.max(18, fontPt * 2.6)) : 0;
+  const innerWidth = Math.max(24, widthMm - 2 * padX - sideMargin);
+  const legendH = connectome ? 6 : 0;
+  const footerContent = (showBar && !vertical ? 13 : 0) + (dual ? 5.5 : 0) + legendH;
+  const naturalBodyH = innerWidth / Math.max(0.45, Math.min(4.2, defaultAspect));
+  const fixedH = headerH + 3.5;
+
+  const heightMm = custom?.heightMm
+    ?? Math.min(280, Math.max(58, Math.round((fixedH + naturalBodyH + footerContent + 2.5) * 10) / 10));
+
+  const footerScale = Math.min(1, (heightMm - fixedH - 18) / Math.max(1, footerContent));
+  const footerH = footerScale * footerContent + 2.5;
+  const bodyH = Math.max(22, heightMm - headerH - footerH - 2);
+  const footerY = heightMm - footerH;
+  const cbarW = Math.min(78, Math.max(46, widthMm * 0.44));
+  const cbar = vertical
+    ? { x: widthMm - sideMargin + 1, y: headerH + 3, w: 3.1, h: Math.max(16, footerY - headerH - 6) }
+    : { x: (widthMm - cbarW) / 2, y: footerY + 4.8, w: cbarW, h: 3.1 };
+
+  return {
+    widthMm,
+    heightMm,
+    bodyBox: {
+      x: padX,
+      y: headerH + 0.5,
+      w: innerWidth,
+      h: bodyH,
+    },
+    viewIds: [],
+    viewBoxes: [],
+    headerY: 5.4,
+    title,
+    panelTag,
+    vertical,
+    cbar,
+    footerY,
+    footerScale,
+    dualLegendY: footerY + footerContent - legendH - 1.5,
+    connectomeLegendY: footerY + footerContent - 1.5,
+    fontPt,
+    panelTagPt,
+    fontMm: fontPt * 0.3528,
+    panelTagMm: panelTagPt * 0.3528,
+    showBar,
+    showDual: dual,
+    showConnectome: connectome,
+  };
 }
 
 function textAttributes(recipe, id, size, weight = 500, color = '#0f172a', parentId = null) {
@@ -724,10 +817,14 @@ export function buildHybridSvg(
     connectomeLegend = null,
     projectedNodesByView = null,
     isPreview = false,
+    archetypeContent = null,
   } = {}
 ) {
   const recipe = sanitizeRecipe(recipeInput);
-  const layout = computeJournalLayout(recipe, viewMetrics);
+  const isArchetypeBody = Boolean(archetypeContent && typeof archetypeContent.bodySvg === 'string');
+  const layout = isArchetypeBody && archetypeContent.layout
+    ? archetypeContent.layout
+    : computeJournalLayout(recipe, viewMetrics);
   const { widthMm, heightMm, vertical } = layout;
   const { colormap, cvdMode, customColormap, colormapReversed } = recipe;
   const stops = colormapSvgStops(colormap, cvdMode, customColormap, colormapReversed);
@@ -751,19 +848,30 @@ export function buildHybridSvg(
   const font = FONT_FAMILIES[recipe.editState.globalFont].stack;
   parts.push(`<g font-family="${escapeXml(font)}" fill="#0f172a">`);
   drawHeader(parts, recipe, layout);
-  drawViews(parts, recipe, layout, viewImages, projectedAnnotations, projectedNodesByView);
-  if (vertical && recipe.showSurfaceOverlay) drawColorbar(parts, recipe, layout, gradientId);
+  if (isArchetypeBody) {
+    parts.push('<g id="layer-archetype">', archetypeContent.bodySvg, '</g>');
+  } else {
+    drawViews(parts, recipe, layout, viewImages, projectedAnnotations, projectedNodesByView);
+  }
+  const allowColorbar = isArchetypeBody
+    ? (archetypeContent.showColorbar ?? layout.showBar ?? true)
+    : recipe.showSurfaceOverlay;
+  const allowDual = isArchetypeBody
+    ? (archetypeContent.showDualLegend ?? layout.showDual ?? false)
+    : recipe.showSurfaceOverlay;
+  const allowConnectome = isArchetypeBody
+    ? (archetypeContent.showConnectomeLegend ?? layout.showConnectome ?? false)
+    : true;
+  if (vertical && allowColorbar) drawColorbar(parts, recipe, layout, gradientId);
   const { footerY, footerScale } = layout;
   const cx = widthMm / 2;
   if (footerScale < 1) {
     parts.push(`<g transform="translate(${cx} ${footerY}) scale(${footerScale}) ` +
       `translate(${-cx} ${-footerY})">`);
   }
-  if (recipe.showSurfaceOverlay) {
-    if (!vertical) drawColorbar(parts, recipe, layout, gradientId);
-    drawLegend(parts, recipe, layout, hasPValues);
-  }
-  drawConnectomeLegend(parts, recipe, layout, connectomeLegend);
+  if (!vertical && allowColorbar) drawColorbar(parts, recipe, layout, gradientId);
+  if (allowDual) drawLegend(parts, recipe, layout, hasPValues);
+  if (allowConnectome) drawConnectomeLegend(parts, recipe, layout, connectomeLegend);
   if (footerScale < 1) parts.push('</g>');
   parts.push('</g></svg>');
   return parts.join('\n');

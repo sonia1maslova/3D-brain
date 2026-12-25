@@ -13,6 +13,7 @@
 
 import { sanitizeConnectomeState, sanitizeCustomViews } from './recipe.js';
 import { filterConnectomeForView, getModuleColor, MAX_EDGE_INSTANCES } from './connectome.js';
+import { buildFlatmapBuffers, buildFlatmapBorderSvg } from './archetypes/cortical-flatmap.js';
 import * as THREE from 'three';
 import { decodeSurfaceTemplate } from '../surface-data.js';
 import { parseSurfaceLabelFile } from '../surface-formats.js';
@@ -767,6 +768,15 @@ export class StudioBrainRenderer {
       opacity: 0.92,
       depthTest: true,
       depthWrite: false,
+    });
+
+    this._flatScene = new THREE.Scene();
+    this._flatCamera = new THREE.OrthographicCamera(-80, 80, 60, -60, 0.1, 200);
+    this._flatCamera.position.set(0, 0, 50);
+    this._flatCamera.lookAt(0, 0, 0);
+    this._flatMaterial = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
     });
   }
 
@@ -1643,6 +1653,112 @@ export class StudioBrainRenderer {
     };
   }
 
+  /**
+   * Render 2D analytical cortical unfolded flatmaps or equal-area Mollweide
+   * projections via the single shared WebGLRenderer, reusing the already-painted
+   * vertex colors, dual-coding alpha fade, concavity AO, and CVD simulation.
+   */
+  renderFlatmapViews(recipe, mode = 'flatmap', options = {}) {
+    const tpl = this.getActiveTemplate();
+    if (!tpl) return null;
+    const sides = recipe.hemisphereFilter === 'left'
+      ? ['left']
+      : recipe.hemisphereFilter === 'right'
+        ? ['right']
+        : ['left', 'right'];
+    const targetLongPx = Math.max(480, Math.min(2400, Number(options.longSidePx) || 960));
+    const results = [];
+
+    this.renderer.setPixelRatio(1);
+
+    for (const side of sides) {
+      const h = tpl[side];
+      if (!h) continue;
+      h._flatCache ??= {};
+      if (!h._flatCache[mode]) {
+        const built = buildFlatmapBuffers(h.inflPositions, h.indices, side, mode);
+        const vertexCount = Math.floor(built.positions3D.length / 3);
+        const flatGeo = new THREE.BufferGeometry();
+        flatGeo.setAttribute('position', new THREE.BufferAttribute(built.positions3D, 3));
+        flatGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3));
+        flatGeo.setIndex(new THREE.BufferAttribute(built.indices, 1));
+        const flatMesh = new THREE.Mesh(flatGeo, this._flatMaterial);
+        h._flatCache[mode] = { ...built, geometry: flatGeo, mesh: flatMesh };
+      }
+
+      const cached = h._flatCache[mode];
+      const srcColor = h.geometry.getAttribute('color').array;
+      const dstColor = cached.geometry.getAttribute('color').array;
+      const vertexCount = Math.floor(dstColor.length / 3);
+      for (let i = 0; i < vertexCount; i++) {
+        dstColor[i * 3] = srcColor[i * 4];
+        dstColor[i * 3 + 1] = srcColor[i * 4 + 1];
+        dstColor[i * 3 + 2] = srcColor[i * 4 + 2];
+      }
+      cached.geometry.getAttribute('color').needsUpdate = true;
+
+      const pad = 1.04;
+      const halfW = (cached.spanU * 0.5) * pad;
+      const halfH = (cached.spanV * 0.5) * pad;
+      const aspect = halfW / Math.max(1e-6, halfH);
+      const widthPx = aspect >= 1
+        ? targetLongPx
+        : Math.max(2, Math.round(targetLongPx * aspect));
+      const heightPx = aspect >= 1
+        ? Math.max(2, Math.round(targetLongPx / aspect))
+        : targetLongPx;
+
+      this._flatCamera.left = -halfW;
+      this._flatCamera.right = halfW;
+      this._flatCamera.top = halfH;
+      this._flatCamera.bottom = -halfH;
+      this._flatCamera.updateProjectionMatrix();
+
+      this._flatScene.clear();
+      this._flatScene.add(cached.mesh);
+
+      this.renderer.setSize(widthPx, heightPx, false);
+      this.renderer.clear();
+      this.renderer.render(this._flatScene, this._flatCamera);
+      const dataUrl = this.renderer.domElement.toDataURL('image/png');
+
+      results.push({
+        hemi: side,
+        label: side === 'left'
+          ? (mode === 'mollweide' ? 'Left Hemisphere (Mollweide)' : 'Left Hemisphere (Flatmap)')
+          : (mode === 'mollweide' ? 'Right Hemisphere (Mollweide)' : 'Right Hemisphere (Flatmap)'),
+        dataUrl,
+        spanU: cached.spanU * pad,
+        spanV: cached.spanV * pad,
+        aspect,
+        uv: cached.uv,
+        indices: cached.indices,
+        bounds: cached.bounds,
+        parcelIds: h.parcelIds,
+        sigMask: h.sigMask,
+        buildBorderSvg: (boxMm, opts) => buildFlatmapBorderSvg(
+          cached.uv,
+          cached.indices,
+          h.parcelIds,
+          cached.bounds,
+          boxMm,
+          opts
+        ),
+        buildSigContourSvg: (boxMm, opts) => buildFlatmapBorderSvg(
+          cached.uv,
+          cached.indices,
+          h.sigMask,
+          cached.bounds,
+          boxMm,
+          opts
+        ),
+      });
+    }
+
+    this._flatScene.clear();
+    return results;
+  }
+
   getMaxTextureSize() {
     return this.renderer.capabilities.maxTextureSize;
   }
@@ -1655,6 +1771,12 @@ export class StudioBrainRenderer {
     for (const tpl of this.templates.values()) {
       for (const side of ['left', 'right']) {
         const bundle = tpl[side];
+        if (bundle._flatCache) {
+          for (const entry of Object.values(bundle._flatCache)) {
+            entry.geometry.dispose();
+          }
+          bundle._flatCache = null;
+        }
         bundle.sigMesh.geometry.dispose();
         bundle.sigMesh.material.dispose();
         bundle.glassPrepassMesh.material.dispose();
@@ -1667,6 +1789,7 @@ export class StudioBrainRenderer {
     this.raycastGrid = null;
     this.templates.clear();
     this.contourMaterial.dispose();
+    this._flatMaterial.dispose();
     this.renderer.dispose();
   }
 }

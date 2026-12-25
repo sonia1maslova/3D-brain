@@ -126,9 +126,126 @@ export const COLORMAPS = Object.freeze({
       [1.0, 16, 42, 104],
     ],
   },
+  roma: {
+    id: 'roma',
+    name: 'Roma 双向',
+    nameEn: 'Crameri Roma',
+    type: 'diverging',
+    stops: [
+      [0.0, 26, 51, 153],
+      [0.167, 57, 134, 187],
+      [0.333, 136, 203, 186],
+      [0.5, 229, 233, 182],
+      [0.667, 215, 169, 92],
+      [0.833, 182, 92, 47],
+      [1.0, 126, 23, 0],
+    ],
+  },
+  bam: {
+    id: 'bam',
+    name: 'Bam 粉绿',
+    nameEn: 'Crameri Bam',
+    type: 'diverging',
+    stops: [
+      [0.0, 101, 1, 75],
+      [0.167, 167, 58, 128],
+      [0.333, 216, 139, 179],
+      [0.5, 245, 240, 242],
+      [0.667, 167, 198, 131],
+      [0.833, 86, 138, 63],
+      [1.0, 12, 76, 0],
+    ],
+  },
+  icefire: {
+    id: 'icefire',
+    name: 'Icefire 暗中',
+    nameEn: 'Icefire (Dark Center)',
+    type: 'diverging',
+    stops: [
+      [0.0, 166, 231, 246],
+      [0.2, 66, 159, 214],
+      [0.38, 43, 82, 132],
+      [0.5, 28, 30, 36],
+      [0.62, 124, 42, 46],
+      [0.8, 214, 92, 54],
+      [1.0, 250, 216, 146],
+    ],
+  },
+  lipari: {
+    id: 'lipari',
+    name: 'Lipari 单向',
+    nameEn: 'Crameri Lipari',
+    type: 'sequential',
+    stops: [
+      [0.0, 3, 19, 38],
+      [0.2, 34, 43, 98],
+      [0.4, 95, 58, 118],
+      [0.6, 164, 79, 105],
+      [0.8, 222, 136, 104],
+      [1.0, 253, 245, 218],
+    ],
+  },
+  magma: {
+    id: 'magma',
+    name: 'Magma 单向',
+    nameEn: 'Magma',
+    type: 'sequential',
+    stops: [
+      [0.0, 0, 0, 4],
+      [0.2, 44, 17, 95],
+      [0.4, 114, 31, 129],
+      [0.6, 182, 54, 121],
+      [0.8, 241, 96, 93],
+      [1.0, 252, 253, 191],
+    ],
+  },
+  cividis: {
+    id: 'cividis',
+    name: 'Cividis 色盲优',
+    nameEn: 'Cividis (CVD-Optimal)',
+    type: 'sequential',
+    stops: [
+      [0.0, 0, 32, 77],
+      [0.25, 65, 77, 107],
+      [0.5, 124, 123, 120],
+      [0.75, 188, 175, 111],
+      [1.0, 253, 234, 69],
+    ],
+  },
 });
 
 export const COLORMAP_LIST = Object.values(COLORMAPS);
+
+export const CATEGORICAL_PALETTES = Object.freeze({
+  yeo7_official: Object.freeze([
+    { id: 1, name: 'Visual', nameZh: '视觉网络', hex: '#781286' },
+    { id: 2, name: 'SomMot', nameZh: '体感运动', hex: '#4682B4' },
+    { id: 3, name: 'DorsAttn', nameZh: '背侧注意', hex: '#00760E' },
+    { id: 4, name: 'SalVentAttn', nameZh: '腹侧注意/突显', hex: '#C43AFA' },
+    { id: 5, name: 'Limbic', nameZh: '边缘网络', hex: '#DCF8A4' },
+    { id: 6, name: 'Cont', nameZh: '额顶控制', hex: '#E69422' },
+    { id: 7, name: 'Default', nameZh: '默认网络', hex: '#CD3E4E' },
+  ]),
+  yeo7_porcelain: Object.freeze([
+    { id: 1, name: 'Visual', nameZh: '视觉网络', hex: '#7E4B8B' },
+    { id: 2, name: 'SomMot', nameZh: '体感运动', hex: '#5B8DB8' },
+    { id: 3, name: 'DorsAttn', nameZh: '背侧注意', hex: '#3D8B5F' },
+    { id: 4, name: 'SalVentAttn', nameZh: '腹侧注意/突显', hex: '#B469C8' },
+    { id: 5, name: 'Limbic', nameZh: '边缘网络', hex: '#C8B86A' },
+    { id: 6, name: 'Cont', nameZh: '额顶控制', hex: '#DF9641' },
+    { id: 7, name: 'Default', nameZh: '默认网络', hex: '#C85A64' },
+  ]),
+  okabe_ito: Object.freeze([
+    { id: 1, name: 'Blue', nameZh: '钴蓝', hex: '#0072B2' },
+    { id: 2, name: 'Vermilion', nameZh: '朱红', hex: '#D55E00' },
+    { id: 3, name: 'Bluish Green', nameZh: '青绿', hex: '#009E73' },
+    { id: 4, name: 'Orange', nameZh: '琥珀橙', hex: '#E69F00' },
+    { id: 5, name: 'Reddish Purple', nameZh: '紫红', hex: '#CC79A7' },
+    { id: 6, name: 'Sky Blue', nameZh: '天青', hex: '#56B4E9' },
+    { id: 7, name: 'Slate', nameZh: '石板灰', hex: '#4A5568' },
+    { id: 8, name: 'Yellow', nameZh: '明黄', hex: '#E6D838' },
+  ]),
+});
 
 // Machado et al. (2009) severity=1.0 simulation matrices in linear-like sRGB space
 const CVD_MATRICES = Object.freeze({
@@ -252,6 +369,53 @@ export function buildThreeStopCustomColormap(lowHex, midHex, highHex, name = '�
     type: 'diverging',
     stops: [low, blendStop(low, mid), mid, blendStop(mid, high), high],
   });
+}
+
+/**
+ * Audit a custom colormap's Oklab lightness profile to catch rainbow-like
+ * non-monotonic banding or lopsided diverging endpoints.
+ */
+export function auditColormapUniformity(rawStops, type = 'diverging') {
+  const clean = sanitizeCustomColormap({ type, stops: rawStops });
+  if (!clean) {
+    return { ok: false, warning: '色带节点无效，请检查十六进制颜色格式。' };
+  }
+  const lightness = clean.stops.map(stop => toOklab(stop)[0]);
+  if (type === 'sequential') {
+    const overallDir = lightness.at(-1) >= lightness[0] ? 1 : -1;
+    let reversals = 0;
+    for (let i = 1; i < lightness.length; i++) {
+      const diff = (lightness[i] - lightness[i - 1]) * overallDir;
+      if (diff < -0.04) reversals++;
+    }
+    if (reversals > 0) {
+      return {
+        ok: false,
+        warning: '单向色带存在亮度折返（类似彩虹伪边界），建议改为单调明暗渐变。',
+      };
+    }
+    return { ok: true, warning: null };
+  }
+  const lowL = lightness[0];
+  const highL = lightness.at(-1);
+  const midIdx = Math.floor(lightness.length / 2);
+  const midL = lightness[midIdx];
+  const endDiff = Math.abs(lowL - highL);
+  if (endDiff > 0.24) {
+    return {
+      ok: false,
+      warning: '双向色带两端感知亮度失衡，可能导致正负效应视觉权重偏差。',
+    };
+  }
+  const minEnd = Math.min(lowL, highL);
+  const maxEnd = Math.max(lowL, highL);
+  if (midL > minEnd + 0.04 && midL < maxEnd - 0.04) {
+    return {
+      ok: false,
+      warning: '双向色带中点未形成明确亮峰或暗谷，零点可能难以辨认。',
+    };
+  }
+  return { ok: true, warning: null };
 }
 
 function resolveColormap(cmapId, customColormap) {

@@ -22,6 +22,7 @@ import {
 } from './ai-customizer.js';
 import {
   applyCvdRgb,
+  auditColormapUniformity,
   buildThreeStopCustomColormap,
   sampleColormap,
   clampPThreshold,
@@ -29,6 +30,12 @@ import {
   colormapCssGradient,
   evaluateDualCoding,
 } from './colormaps.js';
+import {
+  getArchetype,
+  getArchetypesByGroup,
+} from './archetypes/registry.js';
+import { buildArchetypeComposition } from './archetype-composer.js';
+import { generateBibtexCitations, generateMethodsText } from './methods-generator.js';
 import {
   BRAIN_STYLES,
   createDefaultConnectomeState,
@@ -124,6 +131,10 @@ const state = {
   isSwitchingTemplate: false,
   comparing: false,
   viewImages: {},
+  mniT1Volume: null,
+  mniT1Loading: false,
+  fallbackStatVolume: null,
+  archetypeComposition: null,
   annotationProjections: new Map(),
   isExporting: false,
   renderTimer: null,
@@ -254,9 +265,17 @@ function syncPaletteTools() {
       ).join('');
     });
   }
+  const activeCustom = customColormap || pickerColormap();
   byId('customGradient').style.background = colormapCssGradient(
-    'custom', cvdMode, customColormap || pickerColormap(), colormapReversed
+    'custom', cvdMode, activeCustom, colormapReversed
   );
+  const auditEl = byId('customCmapAudit');
+  if (auditEl && activeCustom?.stops) {
+    const audit = auditColormapUniformity(activeCustom.stops, activeCustom.type);
+    auditEl.textContent = audit.ok
+      ? '✓ Oklab 亮度梯度检验通过（感知均匀）'
+      : `⚠ ${audit.warning || '建议增大端点明度反差以保证黑白打印可读性'}`;
+  }
 }
 
 let toastTimer = null;
@@ -443,9 +462,10 @@ function updatePThresholdLabel() {
   }
   italicEl.textContent = 'p';
   labelEl.append(italicEl);
-  if (state.recipe.pLabelType === 'p_fdr') {
+  const subs = { p_fdr: 'FDR', p_fwe: 'FWE', p_spin: 'spin' };
+  if (Object.hasOwn(subs, state.recipe.pLabelType)) {
     const subEl = document.createElement('sub');
-    subEl.textContent = 'FDR';
+    subEl.textContent = subs[state.recipe.pLabelType];
     labelEl.append(subEl);
   }
   labelEl.append(document.createTextNode(' <'));
@@ -580,7 +600,181 @@ function populateCsvColumnSelectors(mapping) {
   fill('colPSelect', headers, pCol || '', true);
 }
 
+function setTrustedSvgHtml(container, svgMarkup) {
+  if (!container) return;
+  const doc = new DOMParser().parseFromString(svgMarkup, 'image/svg+xml');
+  if (doc.documentElement && doc.documentElement.localName === 'svg') {
+    container.replaceChildren(document.importNode(doc.documentElement, true));
+  }
+}
+
+const ARCHETYPE_AUTO_TITLES = Object.freeze({
+  cortical_3d: 'Cortical Effect Size Map',
+  cortical_flatmap: 'Cortical Unfolded Flatmap',
+  mollweide_2d: 'Equal-Area Mollweide Cortical Map',
+  cerebellum_flat: 'Cerebellar Lobular Flatmap',
+  hippocampus_unfold: 'Unfolded Hippocampal Subfield Map',
+  subcortical_2d: 'Subcortical Effect Profile',
+  slice_montage: 'MNI152 Statistical Slice Mosaic',
+  glass_mip_2d: '2D Orthographic Glass Brain',
+  connectogram_2d: 'Whole-Brain Circular Connectogram',
+  matrix_2d: 'Modular Connectivity Matrix',
+});
+
+async function ensureMniT1Volume() {
+  if (state.mniT1Volume || state.mniT1Loading) return;
+  state.mniT1Loading = true;
+  try {
+    const url = new URL('../underlay/mni152-t1w-1.5mm.nii.gz', window.location.href).href;
+    const response = await fetch(url);
+    if (!response.ok) return;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const vol = parseContinuousNifti(bytes, 'MNI152_T1w_1.5mm.nii.gz');
+    let maxVal = 0;
+    for (let i = 0; i < vol.data.length; i++) {
+      if (vol.data[i] > maxVal) maxVal = vol.data[i];
+    }
+    vol.maxVal = maxVal || 255;
+    state.mniT1Volume = vol;
+    if (state.recipe.archetype === 'slice_montage') {
+      renderScene({ updateStyle: false });
+    }
+  } catch {
+    // Smooth anatomical silhouette fallback stays active when T1w file is unavailable.
+  } finally {
+    state.mniT1Loading = false;
+  }
+}
+
+function renderArchetypeGallery() {
+  const host = byId('archetypeGalleryBody');
+  if (!host) return;
+  host.textContent = '';
+  for (const group of getArchetypesByGroup()) {
+    const section = document.createElement('div');
+    const heading = document.createElement('div');
+    heading.className = 'st-gallery-group-title';
+    heading.textContent = group.name;
+    const grid = document.createElement('div');
+    grid.className = 'st-gallery-grid';
+    for (const item of group.archetypes) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'st-archetype-card';
+      btn.dataset.archetypeOption = item.id;
+      btn.setAttribute('role', 'menuitem');
+
+      const thumb = document.createElement('span');
+      thumb.className = 'st-archetype-card-thumb';
+      setTrustedSvgHtml(thumb, item.iconSvg);
+
+      const meta = document.createElement('span');
+      meta.className = 'st-archetype-card-meta';
+      const title = document.createElement('strong');
+      title.textContent = item.name;
+      const tag = document.createElement('small');
+      tag.textContent = item.shortTag;
+      meta.append(title, tag);
+
+      btn.append(thumb, meta);
+      btn.addEventListener('click', () => {
+        closeTopPopovers();
+        selectArchetype(item.id);
+      });
+      grid.append(btn);
+    }
+    section.append(heading, grid);
+    host.append(section);
+  }
+}
+
+function selectArchetype(archetypeId) {
+  const spec = getArchetype(archetypeId);
+  if (!spec) return;
+  if (state.recipe.archetype !== archetypeId) {
+    saveManualChange(['archetype', 'title']);
+    state.recipe.archetype = archetypeId;
+    if (state.titleSource === 'auto' && ARCHETYPE_AUTO_TITLES[archetypeId]) {
+      state.recipe.title = ARCHETYPE_AUTO_TITLES[archetypeId];
+    }
+    sound.playLensSwitch();
+  }
+  if (archetypeId === 'slice_montage') {
+    ensureMniT1Volume();
+  }
+  state.archetypeComposition = null;
+  syncControlsFromRecipe();
+  renderScene({ updateStyle: true });
+  showToast(`已切换出图范式：${spec.name}`);
+}
+
+function syncArchetypeUi(recipe) {
+  const id = recipe.archetype || 'cortical_3d';
+  const spec = getArchetype(id) || getArchetype('cortical_3d');
+  document.body.dataset.archetype = id;
+
+  const pillLabel = byId('archetypePillLabel');
+  if (pillLabel) pillLabel.textContent = spec.name;
+  setTrustedSvgHtml(byId('archetypePillIcon'), spec.iconSvg);
+
+  const infoTitle = byId('activeArchetypeTitle');
+  if (infoTitle) infoTitle.textContent = spec.name;
+  const infoBadge = byId('activeArchetypeBadge');
+  if (infoBadge) infoBadge.textContent = spec.outputKind === 'pure-svg' ? 'Pure SVG' : 'Hybrid SVG';
+  const infoDesc = byId('activeArchetypeDesc');
+  if (infoDesc) infoDesc.textContent = spec.desc;
+
+  for (const card of document.querySelectorAll('[data-archetype-option]')) {
+    const active = card.dataset.archetypeOption === id;
+    card.classList.toggle('active', active);
+    card.setAttribute('aria-current', active ? 'true' : 'false');
+  }
+
+  const is3d = id === 'cortical_3d';
+  const isFlat = id === 'cortical_flatmap' || id === 'mollweide_2d';
+  const isSlice = id === 'slice_montage';
+  const isGlassMip = id === 'glass_mip_2d';
+  const isMatrix = id === 'matrix_2d';
+  const isConnectome2d = id === 'connectogram_2d' || isMatrix || isGlassMip;
+
+  const toggleEl = (elId, show) => {
+    const el = byId(elId);
+    if (el) el.hidden = !show;
+  };
+
+  toggleEl('cortical3dLayoutSection', is3d);
+  toggleEl('cortical3dStyleSection', is3d);
+  toggleEl('flatmapLayoutSection', isFlat);
+  toggleEl('sliceLayoutSection', isSlice);
+  toggleEl('glassMipLayoutSection', isGlassMip);
+  toggleEl('matrixLayoutSection', isMatrix);
+  toggleEl('hemiTemplateSection', is3d || isFlat);
+  toggleEl('materialDisclosure', is3d || isFlat);
+  toggleEl('dualCodingCard', !isConnectome2d || isGlassMip);
+  toggleEl('annotationsCard', is3d);
+
+  const bordersToggle = byId('flatmapBordersToggle');
+  if (bordersToggle) bordersToggle.checked = recipe.flatmapShowBorders !== false;
+  const matrixSplitToggle = byId('matrixSplitToggle');
+  if (matrixSplitToggle) matrixSplitToggle.checked = recipe.matrixSplit !== false;
+
+  const sliceSlider = byId('sliceCountSlider');
+  if (sliceSlider) {
+    sliceSlider.value = String(recipe.sliceCount || 6);
+    byId('sliceCountVal').textContent = `${recipe.sliceCount || 6} 片`;
+  }
+  for (const btn of document.querySelectorAll('[data-slice-orient]')) {
+    btn.classList.toggle('active', btn.dataset.sliceOrient === (recipe.sliceOrientation || 'axial'));
+  }
+  for (const btn of document.querySelectorAll('[data-mip-mode]')) {
+    btn.classList.toggle('active', btn.dataset.mipMode === (recipe.glassMipMode || 'lyrz'));
+  }
+  const pSelect = byId('pLabelTypeSelect');
+  if (pSelect) pSelect.value = recipe.pLabelType || 'p_fdr';
+}
+
 function syncLayoutControls(recipe) {
+  syncArchetypeUi(recipe);
   byId('singleViewPicker').hidden = recipe.presetId !== 'single';
   for (const button of document.querySelectorAll('[data-angle]')) {
     button.setAttribute('aria-pressed', String(button.dataset.angle === recipe.singleViewId));
@@ -846,7 +1040,29 @@ function prepareViews(recipe, { updateMorph, updateStyle, updateConnectome }) {
 }
 
 function composeAndMountSvg() {
-  const layout = computeJournalLayout(state.recipe, state.viewMetrics);
+  const is3d = !state.recipe.archetype || state.recipe.archetype === 'cortical_3d';
+  let layout;
+  let svg;
+  let projected = new Map();
+
+  if (is3d) {
+    layout = computeJournalLayout(state.recipe, state.viewMetrics);
+    const composed = composeFigure(state.recipe, state.viewImages, layout, true);
+    svg = composed.svg;
+    projected = composed.projectedAnnotations;
+  } else {
+    const comp = state.archetypeComposition
+      || buildArchetypeComposition(state.recipe, state, renderer, { isExport: false });
+    if (!comp) return;
+    layout = comp.layout;
+    svg = buildHybridSvg(state.recipe, {}, {
+      hasPValues: comp.hasPValues,
+      connectomeLegend: comp.connectomeLegend,
+      archetypeContent: comp.archetypeContent,
+      isPreview: true,
+    });
+  }
+
   buildPhysicalRuler(
     layout.widthMm,
     layout.heightMm,
@@ -854,9 +1070,6 @@ function composeAndMountSvg() {
     state.recipe.exportDpi
   );
 
-  const { svg, projectedAnnotations: projected } = composeFigure(
-    state.recipe, state.viewImages, layout, true
-  );
   let root;
   try {
     root = parseStudioSvg(svg);
@@ -894,16 +1107,40 @@ function previewImageUrls(images) {
 }
 
 function renderScene(options = {}) {
-  if (!renderer.getActiveTemplate()) return;
+  const archetypeId = state.recipe.archetype || 'cortical_3d';
+  const needsMesh = archetypeId === 'cortical_3d'
+    || archetypeId === 'cortical_flatmap'
+    || archetypeId === 'mollweide_2d';
+  if (needsMesh && !renderer.getActiveTemplate()) return;
   clearTimeout(state.renderTimer);
   const updates = { ...state.pendingRender, ...options };
   state.pendingRender = {};
-  const ids = prepareViews(state.recipe, updates);
-  const previous = state.viewImages;
-  state.viewImages = previewImageUrls(renderer.renderViews(ids, state.recipe));
+
+  if (archetypeId === 'cortical_3d') {
+    state.archetypeComposition = null;
+    const ids = prepareViews(state.recipe, updates);
+    const previous = state.viewImages;
+    state.viewImages = previewImageUrls(renderer.renderViews(ids, state.recipe));
+    updateConnectomeSummary();
+    composeAndMountSvg();
+    for (const url of Object.values(previous)) URL.revokeObjectURL(url);
+    return;
+  }
+
+  if (needsMesh) {
+    if (updates.updateMorph) renderer.applyMorph(state.recipe.inflation, state.recipe.brainStyle);
+    if (updates.updateStyle || updates.updateMorph) {
+      renderer.applyOverlayAndStyle(state.overlayData, state.recipe);
+    }
+  }
+  state.archetypeComposition = buildArchetypeComposition(
+    state.recipe,
+    state,
+    renderer,
+    { isExport: false }
+  );
   updateConnectomeSummary();
   composeAndMountSvg();
-  for (const url of Object.values(previous)) URL.revokeObjectURL(url);
 }
 
 function scheduleRender(options = { updateStyle: true }) {
@@ -1490,6 +1727,35 @@ async function handleDroppedOrSelectedFile(file) {
 function prepareFrozenExport() {
   endComparison();
   const frozenRecipe = sanitizeRecipe(structuredClone(state.recipe));
+  const safeName = (frozenRecipe.title || 'brain-figure')
+    .replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '_')
+    .slice(0, 40);
+
+  if (frozenRecipe.archetype && frozenRecipe.archetype !== 'cortical_3d') {
+    const isFlat = frozenRecipe.archetype === 'cortical_flatmap'
+      || frozenRecipe.archetype === 'mollweide_2d';
+    if (isFlat && renderer.getActiveTemplate()) {
+      renderer.applyMorph(frozenRecipe.inflation, frozenRecipe.brainStyle);
+      renderer.applyOverlayAndStyle(state.overlayData, frozenRecipe);
+    }
+    const comp = buildArchetypeComposition(frozenRecipe, state, renderer, { isExport: true });
+    if (!comp) throw new Error('无法构建当前出图范式的矢量内容。');
+    const svg = buildHybridSvg(frozenRecipe, {}, {
+      hasPValues: comp.hasPValues,
+      connectomeLegend: comp.connectomeLegend,
+      archetypeContent: comp.archetypeContent,
+      isPreview: false,
+    });
+    parseStudioSvg(svg);
+    return {
+      frozenRecipe,
+      layout: comp.layout,
+      svg,
+      safeName,
+      effectiveDpi: frozenRecipe.exportDpi,
+    };
+  }
+
   // Flush pending style, morph and connectome changes before measuring the export.
   const viewIds = prepareViews(frozenRecipe, { updateMorph: true });
   const layout = computeJournalLayout(frozenRecipe, state.viewMetrics);
@@ -1499,9 +1765,6 @@ function prepareFrozenExport() {
   const images = renderer.renderViews(viewIds, frozenRecipe, { perView: dims.perView });
   const { svg } = composeFigure(frozenRecipe, images, layout, false);
   parseStudioSvg(svg);
-  const safeName = (frozenRecipe.title || 'brain-figure')
-    .replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]+/g, '_')
-    .slice(0, 40);
   return { frozenRecipe, layout, svg, safeName, effectiveDpi: dims.effectiveDpi };
 }
 
@@ -1568,6 +1831,7 @@ async function exportHiResPng() {
 function handleCanvasClick(event) {
   if (editor.editing) return;
   if (state.comparing || state.isSwitchingTemplate) return;
+  if (state.recipe.archetype && state.recipe.archetype !== 'cortical_3d') return;
   if (state.recipe.annotations.length >= MAX_ANNOTATIONS) {
     showToast('最多支持 ' + MAX_ANNOTATIONS + ' 条标注，请先删除部分标注后再添加');
     return;
@@ -1646,7 +1910,31 @@ function loadDemo(demoKey, { silent = false } = {}) {
   byId('demoMenuBtn').setAttribute('aria-expanded', 'false');
 
   cancelTemplateSwitch();
-  if (demoKey === 'connectome_glass') return loadGlassDemo();
+  if (demoKey === 'connectome_glass') {
+    state.recipe.archetype = 'cortical_3d';
+    return loadGlassDemo();
+  }
+  if (demoKey === 'flatmap_demo') {
+    const csv = buildSchaeferDemoCsv(tpl.regions, { includeAuditIssues: false });
+    state.recipe.showSurfaceOverlay = true;
+    state.recipe.archetype = 'cortical_flatmap';
+    applyCsvText(csv, {
+      demoLabels: {
+        title: 'Cortical Unfolded Flatmap',
+        metricLabel: 'Effect Size',
+        metricSymbol: 'd',
+      },
+      sourceName: 'Schaefer100_demo.csv',
+      isDemo: true,
+    });
+    if (!silent) showToast('已加载双半球皮层展开图 (Flatmap)');
+    return;
+  }
+  if (demoKey === 'cerebellum_demo') {
+    state.recipe.showSurfaceOverlay = true;
+    selectArchetype('cerebellum_flat');
+    return;
+  }
   state.recipe.showSurfaceOverlay = true;
   if (demoKey === 'mni_tmap') {
     const vol = buildSyntheticMniStatVolume();
@@ -1782,7 +2070,7 @@ function prepareAiRequest() {
 }
 
 function refreshAiPreview() {
-  if (!companion.initialized || !document.querySelector('.ai-panel.active')) return;
+  if (!companion.initialized || byId('aiSheet')?.hidden) return;
   const { body } = prepareAiRequest();
   const key = currentApiKey();
   const containsKey = key && JSON.stringify(body).includes(key);
@@ -1851,7 +2139,7 @@ function populateAiConfig(config, expand = false) {
   let scope = companion.scope === 'local' ? '已记住' : '本会话';
   if (preset.localOnly) scope = '零出域';
   byId('aiScopeLabel').textContent = ready ? scope : '';
-  showAiSettings(expand || !ready);
+  showAiSettings(expand);
   refreshAiPreview();
 }
 
@@ -1898,8 +2186,58 @@ function displayDiffValue(key, value) {
   return String(value) || '空';
 }
 
+function openAiSheet(open) {
+  const sheet = byId('aiSheet');
+  const btn = byId('openAiSheetBtn');
+  if (!sheet) return;
+  const next = open === undefined ? sheet.hidden : Boolean(open);
+  sheet.hidden = !next;
+  if (btn) btn.setAttribute('aria-expanded', String(next));
+  if (next) {
+    closeTopPopovers();
+    initializeAiPanel();
+    byId('aiPrompt')?.focus();
+  }
+}
+
+function closeTopPopovers() {
+  const pairs = [
+    ['archetypeGallery', 'archetypeMenuBtn'],
+    ['demoMenu', 'demoMenuBtn'],
+    ['exportMenu', 'exportMenuBtn'],
+  ];
+  for (const [menuId, btnId] of pairs) {
+    const menu = byId(menuId);
+    const btn = byId(btnId);
+    if (menu) menu.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function activateInspectorTab(target) {
+  const mapped = target === 'annotate' ? 'data' : target;
+  if (mapped === 'ai') {
+    openAiSheet(true);
+    return;
+  }
+  byId('workspace').classList.remove('inspector-collapsed');
+  const panels = document.querySelector('.st-tab-panels');
+  if (panels) panels.scrollTop = 0;
+  document.querySelectorAll('.st-tab').forEach(tabButton => {
+    const active = tabButton.dataset.tab === mapped;
+    tabButton.classList.toggle('active', active);
+    tabButton.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.st-panel').forEach(panel => {
+    panel.classList.toggle('active', panel.dataset.panel === mapped);
+  });
+  if (target === 'annotate') {
+    byId('annotationsCard')?.scrollIntoView({ block: 'nearest' });
+  }
+}
+
 function createDiffRow({ key, label, before, after, targetTab }) {
-  const tabs = { layout: '版式', style: '配色', annotate: '标注' };
+  const tabs = { layout: '版式', style: '配色', annotate: '数据与标注' };
   const row = document.createElement('div');
   row.className = 'ai-diff';
   const values = document.createElement('div');
@@ -1909,8 +2247,8 @@ function createDiffRow({ key, label, before, after, targetTab }) {
   const jump = document.createElement('button');
   jump.type = 'button';
   jump.className = 'st-link-btn st-ai-diff-link';
-  jump.textContent = '→ ' + tabs[targetTab];
-  jump.addEventListener('click', () => document.querySelector(`[data-tab="${targetTab}"]`).click());
+  jump.textContent = '→ ' + (tabs[targetTab] || '版式');
+  jump.addEventListener('click', () => activateInspectorTab(targetTab));
   row.append(values, jump);
   return row;
 }
@@ -2266,9 +2604,11 @@ function handleStudioShortcut(event) {
   const typing = editing && !event.target.matches('input[type=range], input[type=checkbox]');
   if (modified && key === 'k') {
     event.preventDefault();
-    byId('workspace').classList.remove('inspector-collapsed');
-    document.querySelector('[data-tab="ai"]').click();
-    byId('aiPrompt').focus();
+    openAiSheet();
+  } else if (modified && event.key === '\\') {
+    event.preventDefault();
+    const closed = byId('workspace').classList.toggle('inspector-collapsed');
+    sound.playDrawerToggle(!closed);
   } else if (modified && key === 'enter' && event.target === byId('aiPrompt')) {
     event.preventDefault();
     if (!event.repeat && !companion.pending) runAiCustomization();
@@ -2280,6 +2620,11 @@ function handleStudioShortcut(event) {
     event.preventDefault();
     undoChange();
   } else if (key === 'escape') {
+    closeTopPopovers();
+    if (!byId('aiSheet')?.hidden) {
+      openAiSheet(false);
+      return;
+    }
     if (event.target === byId('aiPrompt')) event.target.blur();
     if (!editing && matchMedia('(max-width: 1220px)').matches) {
       byId('workspace').classList.add('inspector-collapsed');
@@ -2381,8 +2726,13 @@ function bindLayoutControls() {
     saveManualChange(['customLayout', 'paperWidthMm']);
     state.recipe.customLayout = null;
     state.recipe.paperWidthMm = width;
+    state.archetypeComposition = null;
     syncControlsFromRecipe();
-    composeAndMountSvg();
+    if (state.recipe.archetype && state.recipe.archetype !== 'cortical_3d') {
+      renderScene({ updateStyle: false });
+    } else {
+      composeAndMountSvg();
+    }
   }
   for (const button of document.querySelectorAll('[data-width]')) {
     button.addEventListener('click', () => setWidth(Number(button.dataset.width) || null));
@@ -2411,6 +2761,7 @@ function bindLayoutControls() {
 
 function bindEvents() {
   initStudioTools();
+  renderArchetypeGallery();
   bindLayerControls();
   bindLayoutControls();
   const workspace = byId('workspace');
@@ -2427,21 +2778,100 @@ function bindEvents() {
     if (event.target.closest(toggle)) sound.playLensSwitch();
   });
   document.querySelectorAll('.st-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      const target = tab.dataset.tab;
-      const panels = document.querySelector('.st-tab-panels');
-      panels.classList.toggle('ai-active', target === 'ai');
-      panels.scrollTop = 0;
-      document.querySelectorAll('.st-tab').forEach(tabButton => {
-        const active = tabButton.dataset.tab === target;
-        tabButton.classList.toggle('active', active);
-        tabButton.setAttribute('aria-selected', String(active));
-      });
-      document.querySelectorAll('.st-panel').forEach(panel => {
-        panel.classList.toggle('active', panel.dataset.panel === target);
-      });
-      if (target === 'ai') initializeAiPanel();
+    tab.addEventListener('click', () => activateInspectorTab(tab.dataset.tab));
+  });
+
+  byId('openAiSheetBtn')?.addEventListener('click', () => openAiSheet());
+  byId('closeAiSheetBtn')?.addEventListener('click', () => openAiSheet(false));
+
+  const bindPopoverToggle = (btnId, menuId) => {
+    const btn = byId(btnId);
+    const menu = byId(menuId);
+    if (!btn || !menu) return;
+    btn.addEventListener('click', () => {
+      const willOpen = menu.hidden;
+      closeTopPopovers();
+      menu.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', String(willOpen));
     });
+  };
+  bindPopoverToggle('archetypeMenuBtn', 'archetypeGallery');
+  bindPopoverToggle('demoMenuBtn', 'demoMenu');
+  bindPopoverToggle('exportMenuBtn', 'exportMenu');
+
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.st-menu-wrap')) {
+      closeTopPopovers();
+    }
+  });
+
+  // Contextual Archetype Controls
+  byId('flatmapBordersToggle')?.addEventListener('change', event => {
+    saveManualChange(['flatmapShowBorders']);
+    state.recipe.flatmapShowBorders = event.target.checked;
+    scheduleRender({ updateStyle: false });
+  });
+  byId('matrixSplitToggle')?.addEventListener('change', event => {
+    saveManualChange(['matrixSplit']);
+    state.recipe.matrixSplit = event.target.checked;
+    scheduleRender({ updateStyle: false });
+  });
+  for (const btn of document.querySelectorAll('[data-slice-orient]')) {
+    btn.addEventListener('click', () => {
+      saveManualChange(['sliceOrientation']);
+      state.recipe.sliceOrientation = btn.dataset.sliceOrient;
+      syncArchetypeUi(state.recipe);
+      renderScene({ updateStyle: false });
+    });
+  }
+  bindSlider('sliceCountSlider', ['sliceCount'], value => {
+    state.recipe.sliceCount = Math.round(value);
+    byId('sliceCountVal').textContent = `${state.recipe.sliceCount} 片`;
+    scheduleRender({ updateStyle: false });
+  });
+  for (const btn of document.querySelectorAll('[data-mip-mode]')) {
+    btn.addEventListener('click', () => {
+      saveManualChange(['glassMipMode']);
+      state.recipe.glassMipMode = btn.dataset.mipMode;
+      syncArchetypeUi(state.recipe);
+      renderScene({ updateStyle: false });
+    });
+  }
+  byId('pLabelTypeSelect')?.addEventListener('change', event => {
+    saveManualChange(['pLabelType']);
+    state.recipe.pLabelType = event.target.value;
+    updatePThresholdLabel();
+    composeAndMountSvg();
+  });
+
+  byId('copyMethodsBtn')?.addEventListener('click', async () => {
+    closeTopPopovers();
+    const text = generateMethodsText(state.recipe, {
+      templateId: state.recipe.templateId,
+      inputMode: state.mode,
+      hasPValues: Boolean(state.overlayData?.hasPValues),
+    }, 'en');
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('已复制 COBIDAS 规范英文 Methods 段落');
+      sound.playStarChime();
+    } catch {
+      showToast('剪贴板受限，请手动在 HTTPS 页面中重试', 3500);
+    }
+  });
+
+  byId('copyBibtexBtn')?.addEventListener('click', async () => {
+    closeTopPopovers();
+    const bib = generateBibtexCitations(state.recipe, {
+      templateId: state.recipe.templateId,
+    });
+    try {
+      await navigator.clipboard.writeText(bib);
+      showToast('已复制方法学与色带引用 BibTeX');
+      sound.playStarChime();
+    } catch {
+      showToast('剪贴板受限，请手动在 HTTPS 页面中重试', 3500);
+    }
   });
 
   byId('toggleInspectorBtn').addEventListener('click', () => {
@@ -2457,18 +2887,6 @@ function bindEvents() {
     reanchorViews(state.recipe, previousViews);
     syncControlsFromRecipe();
     renderScene();
-  });
-  byId('demoMenuBtn').addEventListener('click', () => {
-    const menu = byId('demoMenu');
-    const next = menu.hidden;
-    menu.hidden = !next;
-    byId('demoMenuBtn').setAttribute('aria-expanded', String(next));
-  });
-  document.addEventListener('click', event => {
-    if (!event.target.closest('.st-menu-wrap')) {
-      byId('demoMenu').hidden = true;
-      byId('demoMenuBtn').setAttribute('aria-expanded', 'false');
-    }
   });
   document.querySelectorAll('#demoMenu [data-demo]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2539,9 +2957,16 @@ function bindEvents() {
     }
   });
 
-  byId('exportSvgBtn').addEventListener('click', exportHybridSvg);
-  byId('exportPngBtn').addEventListener('click', exportHiResPng);
+  byId('exportSvgBtn').addEventListener('click', () => {
+    closeTopPopovers();
+    exportHybridSvg();
+  });
+  byId('exportPngBtn').addEventListener('click', () => {
+    closeTopPopovers();
+    exportHiResPng();
+  });
   byId('saveRecipeBtn').addEventListener('click', () => {
+    closeTopPopovers();
     if (state.isSwitchingTemplate) return;
     const json = JSON.stringify(sanitizeRecipe(state.recipe), null, 2);
     downloadBytes(json, 'figure_recipe.brainfig.json', 'application/json;charset=utf-8');
@@ -2726,17 +3151,29 @@ function bindEvents() {
   byId('showOrientToggle').addEventListener('change', event => {
     saveManualChange(['showOrientation']);
     state.recipe.showOrientation = event.target.checked;
-    composeAndMountSvg();
+    if (state.recipe.archetype !== 'cortical_3d') {
+      renderScene({ updateStyle: false });
+    } else {
+      composeAndMountSvg();
+    }
   });
   byId('showCbarToggle').addEventListener('change', event => {
     saveManualChange(['showColorbar']);
     state.recipe.showColorbar = event.target.checked;
-    composeAndMountSvg();
+    if (state.recipe.archetype !== 'cortical_3d') {
+      renderScene({ updateStyle: false });
+    } else {
+      composeAndMountSvg();
+    }
   });
   byId('showDualLegToggle').addEventListener('change', event => {
     saveManualChange(['showDualLegend']);
     state.recipe.showDualLegend = event.target.checked;
-    composeAndMountSvg();
+    if (state.recipe.archetype !== 'cortical_3d') {
+      renderScene({ updateStyle: false });
+    } else {
+      composeAndMountSvg();
+    }
   });
   byId('transparentBgToggle').addEventListener('change', event => {
     saveManualChange(['transparentBg']);

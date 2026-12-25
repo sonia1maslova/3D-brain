@@ -5,6 +5,7 @@
 
 import { clampPThreshold, sanitizeCustomColormap } from './colormaps.js';
 import { CONNECTOME_DEFAULT_NEG_COLOR, CONNECTOME_DEFAULT_POS_COLOR } from './connectome.js';
+import { isValidArchetype } from './archetypes/registry.js';
 import { parseXML } from '../surface-format-xml.js';
 
 export function stripIllegalXmlChars(value) {
@@ -178,6 +179,14 @@ export const FONT_FAMILIES = Object.freeze({
 
 export const SINGLE_VIEW_IDS = Object.freeze([
   'lh-lat', 'lh-med', 'rh-lat', 'rh-med', 'dorsal', 'ventral', 'anterior', 'posterior',
+]);
+
+export const JOURNAL_WIDTH_PRESETS = Object.freeze([
+  Object.freeze({ id: 'nature_1', journal: 'Nature', label: '单栏 89mm', widthMm: 89 }),
+  Object.freeze({ id: 'cell_1_5', journal: 'Cell', label: '1.5 栏 114mm', widthMm: 114 }),
+  Object.freeze({ id: 'neuroimage_1_5', journal: 'NeuroImage', label: '1.5 栏 140mm', widthMm: 140 }),
+  Object.freeze({ id: 'nature_2', journal: 'Nature', label: '双栏 183mm', widthMm: 183 }),
+  Object.freeze({ id: 'slide_wide', journal: 'Slide', label: '宽屏 220mm', widthMm: 220 }),
 ]);
 
 export const BRAIN_STYLES = Object.freeze({
@@ -378,6 +387,7 @@ function sanitizeEditState(raw) {
 export function createDefaultRecipe() {
   return {
     schema: RECIPE_SCHEMA,
+    archetype: 'cortical_3d',
     title: 'Cortical Effect Size Map',
     panelTag: 'a',
     metricSymbol: 'd',
@@ -386,6 +396,11 @@ export function createDefaultRecipe() {
     singleViewId: 'lh-lat',
     viewSpacing: 1.6,
     paperWidthMm: null,
+    sliceOrientation: 'axial',
+    sliceCount: 6,
+    glassMipMode: 'lyrz',
+    matrixSplit: true,
+    flatmapShowBorders: true,
     glassOpacity: 0.45,
     showSurfaceOverlay: true,
     showLaterality: true,
@@ -579,6 +594,24 @@ export function sanitizeRecipe(input) {
   const base = createDefaultRecipe();
   if (!input || typeof input !== 'object') return base;
   const out = { ...base };
+  if (isValidArchetype(input.archetype)) {
+    out.archetype = input.archetype;
+  }
+  if (['axial', 'coronal', 'sagittal'].includes(input.sliceOrientation)) {
+    out.sliceOrientation = input.sliceOrientation;
+  }
+  if (Number.isFinite(Number(input.sliceCount))) {
+    out.sliceCount = Math.round(bounded(Number(input.sliceCount), 4, 12, base.sliceCount));
+  }
+  if (['lyrz', 'ortho'].includes(input.glassMipMode)) {
+    out.glassMipMode = input.glassMipMode;
+  }
+  if (typeof input.matrixSplit === 'boolean') {
+    out.matrixSplit = input.matrixSplit;
+  }
+  if (typeof input.flatmapShowBorders === 'boolean') {
+    out.flatmapShowBorders = input.flatmapShowBorders;
+  }
   if (typeof input.brainStyle === 'string' && Object.hasOwn(BRAIN_STYLES, input.brainStyle)) {
     out.brainStyle = input.brainStyle;
   }
@@ -649,7 +682,7 @@ export function sanitizeRecipe(input) {
   if (input.statType === 'pvalue' || input.statType === 'magnitude') {
     out.statType = input.statType;
   }
-  if (['p_fdr', 'q', 'p'].includes(input.pLabelType)) {
+  if (['p_fdr', 'q', 'p', 'p_fwe', 'p_spin'].includes(input.pLabelType)) {
     out.pLabelType = input.pLabelType;
   }
   out.pThreshold = clampPThreshold(input.pThreshold, base.pThreshold);
