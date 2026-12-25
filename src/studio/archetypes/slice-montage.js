@@ -159,6 +159,60 @@ function syntheticAnatomicalBrainGray(wx, wy, wz) {
 }
 
 /**
+ * Compute & cache robust p02 / p98 intensity percentiles on a T1w volume via fast
+ * strided sampling of non-zero voxels so single-voxel spikes never flatten slice contrast.
+ */
+function getT1RobustRange(t1Volume) {
+  if (!t1Volume?.data?.length) {
+    return { p02: 0, p98: 255 };
+  }
+  if (Number.isFinite(t1Volume._p98) && Number.isFinite(t1Volume._p02)) {
+    return { p02: t1Volume._p02, p98: t1Volume._p98 };
+  }
+
+  const data = t1Volume.data;
+  const total = data.length;
+  const stride = Math.max(1, Math.floor(total / 25000));
+  const samples = [];
+  for (let i = 0; i < total; i += stride) {
+    const val = data[i];
+    if (Number.isFinite(val) && val > 0) {
+      samples.push(val);
+    }
+  }
+
+  if (samples.length < 16) {
+    const fallbackMax = t1Volume.maxVal > 0 ? t1Volume.maxVal : 255;
+    t1Volume._p02 = 0;
+    t1Volume._p98 = fallbackMax;
+    return { p02: 0, p98: fallbackMax };
+  }
+
+  samples.sort((a, b) => a - b);
+  const idx02 = Math.floor((samples.length - 1) * 0.02);
+  const idx98 = Math.floor((samples.length - 1) * 0.98);
+  const p02 = samples[idx02];
+  const rawP98 = samples[idx98];
+  const fallbackMax = t1Volume.maxVal > 0 ? t1Volume.maxVal : samples[samples.length - 1];
+  const p98 = rawP98 > p02 + 1e-6 ? rawP98 : Math.max(fallbackMax, p02 + 1);
+
+  t1Volume._p02 = p02;
+  t1Volume._p98 = p98;
+  return { p02, p98 };
+}
+
+/**
+ * Gentle anatomical S-curve enhancing grey/white matter separation and cortical ribbon folds
+ * while keeping white matter luminous and ventricles cleanly dark (MRIcroGL / FSLeyes tone).
+ */
+function smoothContrast(value) {
+  const clamped = Math.max(0, Math.min(1, value));
+  const shaped = Math.pow(clamped, 1.12);
+  const smoothStep = shaped * shaped * (3 - 2 * shaped);
+  return shaped * 0.35 + smoothStep * 0.65;
+}
+
+/**
  * Sample a 2D anatomical T1w + dual-coded statistical overlay slice into RGBA + sigMask.
  */
 export function sampleT1wAndStatSlice(
@@ -182,7 +236,10 @@ export function sampleT1wAndStatSlice(
   const height = Math.max(24, Math.round(resolution * (spanV / spanU)));
   const rgba = new Uint8ClampedArray(width * height * 4);
   const sigMask = new Uint8Array(width * height);
-  const t1Max = t1Volume?.maxVal > 0 ? t1Volume.maxVal : 255;
+  const hasT1Data = Boolean(t1Volume?.data);
+  const { p02, p98 } = hasT1Data ? getT1RobustRange(t1Volume) : { p02: 0, p98: 255 };
+  const t1Span = Math.max(1e-6, p98 - p02);
+  const t1MaskScale = Math.max(1e-6, p98);
 
   for (let py = 0; py < height; py++) {
     const vFrac = 1 - (py + 0.5) / height;
@@ -207,21 +264,30 @@ export function sampleT1wAndStatSlice(
         wz = vCoord;
       }
 
-      const gray = t1Volume?.data
-        ? Math.min(1, Math.max(0, sampleVolumeTrilinear(t1Volume, wx, wy, wz) / t1Max))
-        : syntheticAnatomicalBrainGray(wx, wy, wz);
+      let rawFrac = 0;
+      let gray = 0;
+      if (hasT1Data) {
+        const rawVal = sampleVolumeTrilinear(t1Volume, wx, wy, wz);
+        // Threshold air/background against p98 so dark ventricles stay opaque on skull-stripped T1w.
+        rawFrac = rawVal / t1MaskScale;
+        gray = Math.min(1, Math.max(0, (rawVal - p02) / t1Span));
+      } else {
+        gray = syntheticAnatomicalBrainGray(wx, wy, wz);
+        rawFrac = gray;
+      }
+
       const idx = (py * width + px) * 4;
-      const maskCutoff = t1Volume?.data ? 0.14 : 0.04;
-      if (gray < maskCutoff) {
+      const maskCutoff = hasT1Data ? 0.12 : 0.04;
+      if (rawFrac < maskCutoff) {
         rgba[idx + 3] = 0;
         continue;
       }
-      const edgeFade = t1Volume?.data
-        ? Math.min(1, (gray - maskCutoff) / 0.06)
+      const edgeFade = hasT1Data
+        ? Math.min(1, (rawFrac - maskCutoff) / 0.06)
         : 1;
 
-      // Soft warm-neutral T1w anatomical base for crisp light-paper publication aesthetics
-      const bgLum = Math.round((0.18 + 0.78 * Math.pow(gray, 0.85)) * 255);
+      const contrasted = smoothContrast(gray);
+      const bgLum = Math.round((0.10 + 0.86 * contrasted) * 255);
       let r = bgLum;
       let g = bgLum;
       let bl = bgLum;
@@ -267,9 +333,178 @@ export function sampleT1wAndStatSlice(
 }
 
 /**
+ * Chain raw Marching-Squares segments into continuous polylines and apply 1 pass of
+ * Chaikin corner-cutting smoothing (0.25 / 0.75) for smooth Illustrator-grade outlines.
+ */
+function buildSmoothedContourPath(contours, dx, dy, drawW, drawH) {
+  if (!contours?.length) return '';
+
+  const nodeMap = new Map();
+  const nodeX = [];
+  const nodeY = [];
+  const segA = [];
+  const segB = [];
+
+  const getNodeId = (normX, normY) => {
+    // Quantize normalized coordinates to 1e-5 so shared cell-edge endpoints match reliably.
+    const key = `${Math.round(normX * 1e5)},${Math.round(normY * 1e5)}`;
+    const existing = nodeMap.get(key);
+    if (existing !== undefined) return existing;
+
+    const id = nodeX.length;
+    nodeX.push(dx + normX * drawW);
+    nodeY.push(dy + normY * drawH);
+    nodeMap.set(key, id);
+    return id;
+  };
+
+  for (let i = 0; i < contours.length; i++) {
+    const [x1, y1, x2, y2] = contours[i];
+    const n1 = getNodeId(x1, y1);
+    const n2 = getNodeId(x2, y2);
+    if (n1 === n2) continue;
+    segA.push(n1);
+    segB.push(n2);
+  }
+
+  const segCount = segA.length;
+  if (segCount === 0) return '';
+
+  const nodeCount = nodeX.length;
+  const adjacency = Array.from({ length: nodeCount }, () => []);
+  for (let segIdx = 0; segIdx < segCount; segIdx++) {
+    adjacency[segA[segIdx]].push(segIdx);
+    adjacency[segB[segIdx]].push(segIdx);
+  }
+
+  const visited = new Uint8Array(segCount);
+  const chains = [];
+
+  // Pass 1: Trace open contours starting at boundary endpoints (deg 1) or junctions (deg >= 3).
+  for (let startNode = 0; startNode < nodeCount; startNode++) {
+    const incident = adjacency[startNode];
+    if (incident.length === 0 || incident.length === 2) continue;
+
+    for (let k = 0; k < incident.length; k++) {
+      const startSeg = incident[k];
+      if (visited[startSeg]) continue;
+
+      const nodes = [startNode];
+      let curSeg = startSeg;
+      let curNode = startNode;
+
+      while (true) {
+        visited[curSeg] = 1;
+        const nextNode = segA[curSeg] === curNode ? segB[curSeg] : segA[curSeg];
+        nodes.push(nextNode);
+        curNode = nextNode;
+
+        const nextIncident = adjacency[curNode];
+        if (nextIncident.length !== 2) break;
+
+        const seg0 = nextIncident[0];
+        const seg1 = nextIncident[1];
+        const nextSeg = !visited[seg0] ? seg0 : (!visited[seg1] ? seg1 : -1);
+        if (nextSeg === -1) break;
+        curSeg = nextSeg;
+      }
+
+      chains.push({ nodes, closed: false });
+    }
+  }
+
+  // Pass 2: Trace closed significance loops where every vertex has degree 2.
+  for (let startSeg = 0; startSeg < segCount; startSeg++) {
+    if (visited[startSeg]) continue;
+
+    const startNode = segA[startSeg];
+    const nodes = [startNode];
+    let curSeg = startSeg;
+    let curNode = startNode;
+    let isClosed = false;
+
+    while (true) {
+      visited[curSeg] = 1;
+      const nextNode = segA[curSeg] === curNode ? segB[curSeg] : segA[curSeg];
+      curNode = nextNode;
+      if (curNode === startNode) {
+        isClosed = true;
+        break;
+      }
+      nodes.push(curNode);
+
+      const nextIncident = adjacency[curNode];
+      let nextSeg = -1;
+      for (let k = 0; k < nextIncident.length; k++) {
+        if (!visited[nextIncident[k]]) {
+          nextSeg = nextIncident[k];
+          break;
+        }
+      }
+      if (nextSeg === -1) break;
+      curSeg = nextSeg;
+    }
+
+    chains.push({ nodes, closed: isClosed && nodes.length >= 3 });
+  }
+
+  const pathParts = [];
+  for (let c = 0; c < chains.length; c++) {
+    const { nodes, closed } = chains[c];
+    const count = nodes.length;
+    if (count < 2) continue;
+
+    const smoothed = [];
+    if (closed && count >= 3) {
+      for (let i = 0; i < count; i++) {
+        const a = nodes[i];
+        const b = nodes[(i + 1) % count];
+        smoothed.push([
+          0.75 * nodeX[a] + 0.25 * nodeX[b],
+          0.75 * nodeY[a] + 0.25 * nodeY[b],
+        ]);
+        smoothed.push([
+          0.25 * nodeX[a] + 0.75 * nodeX[b],
+          0.25 * nodeY[a] + 0.75 * nodeY[b],
+        ]);
+      }
+    } else if (count >= 3) {
+      smoothed.push([nodeX[nodes[0]], nodeY[nodes[0]]]);
+      for (let i = 0; i < count - 1; i++) {
+        const a = nodes[i];
+        const b = nodes[i + 1];
+        smoothed.push([
+          0.75 * nodeX[a] + 0.25 * nodeX[b],
+          0.75 * nodeY[a] + 0.25 * nodeY[b],
+        ]);
+        smoothed.push([
+          0.25 * nodeX[a] + 0.75 * nodeX[b],
+          0.25 * nodeY[a] + 0.75 * nodeY[b],
+        ]);
+      }
+      smoothed.push([nodeX[nodes[count - 1]], nodeY[nodes[count - 1]]]);
+    } else {
+      smoothed.push([nodeX[nodes[0]], nodeY[nodes[0]]]);
+      smoothed.push([nodeX[nodes[1]], nodeY[nodes[1]]]);
+    }
+
+    let subPath = `M${smoothed[0][0].toFixed(2)} ${smoothed[0][1].toFixed(2)}`;
+    for (let i = 1; i < smoothed.length; i++) {
+      subPath += `L${smoothed[i][0].toFixed(2)} ${smoothed[i][1].toFixed(2)}`;
+    }
+    if (closed) {
+      subPath += 'Z';
+    }
+    pathParts.push(subPath);
+  }
+
+  return pathParts.join('');
+}
+
+/**
  * Compose multi-slice mosaic tiles + Sagittal Scout locator + pure-vector contours in SVG.
  */
-export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm) {
+export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm, theme = null) {
   const { axis, sliceCoords, cols, rows, includeScout, scoutBounds } = mosaicSpec;
   const gap = 1.6;
   const scoutW = includeScout ? Math.min(34, boxMm.w * 0.22) : 0;
@@ -279,7 +514,12 @@ export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm) {
   const labelH = 3.2;
   const cellW = (gridW - gap * (cols - 1)) / cols;
   const cellH = (boxMm.h - gap * (rows - 1) - labelH * rows) / rows;
-  const contourColor = recipe.contourColor || '#0f172a';
+  const inkPrimary = escapeXml(theme?.inkPrimary || '#0f172a');
+  const tileLabelColor = escapeXml(theme?.inkPrimary || '#1e293b');
+  const inkSecondary = escapeXml(theme?.inkSecondary || '#334155');
+  const scoutStrokeFallback = escapeXml(theme?.inkSecondary || '#64748b');
+  const accentColor = escapeXml(theme?.accent || '#0f6c78');
+  const contourColor = escapeXml(theme?.contourColor || recipe.contourColor || '#0f172a');
   const parts = ['<g id="archetype-slice-montage">'];
 
   // 1. Optional left-hand Sagittal Scout with vector cut lines
@@ -304,7 +544,7 @@ export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm) {
       parts.push(
         `<ellipse cx="${(sx + drawW * 0.5).toFixed(2)}" cy="${(sy + drawH * 0.5).toFixed(2)}" ` +
           `rx="${(drawW * 0.44).toFixed(2)}" ry="${(drawH * 0.42).toFixed(2)}" ` +
-          'fill="#e2e8f0" stroke="#64748b" stroke-width="0.4"/>'
+          `fill="#e2e8f0" stroke="${scoutStrokeFallback}" stroke-width="0.4"/>`
       );
     }
     for (const coord of sliceCoords) {
@@ -313,20 +553,20 @@ export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm) {
         const ly = sy + frac * drawH;
         parts.push(
           `<line x1="${sx.toFixed(2)}" y1="${ly.toFixed(2)}" x2="${(sx + drawW).toFixed(2)}" ` +
-            `y2="${ly.toFixed(2)}" stroke="#0f6c78" stroke-width="0.28" stroke-opacity="0.82"/>`
+            `y2="${ly.toFixed(2)}" stroke="${accentColor}" stroke-width="0.28" stroke-opacity="0.82"/>`
         );
       } else {
         const frac = (coord - scoutBounds.uMin) / (scoutBounds.uMax - scoutBounds.uMin);
         const lx = sx + frac * drawW;
         parts.push(
           `<line x1="${lx.toFixed(2)}" y1="${sy.toFixed(2)}" x2="${lx.toFixed(2)}" ` +
-            `y2="${(sy + drawH).toFixed(2)}" stroke="#0f6c78" stroke-width="0.28" stroke-opacity="0.82"/>`
+            `y2="${(sy + drawH).toFixed(2)}" stroke="${accentColor}" stroke-width="0.28" stroke-opacity="0.82"/>`
         );
       }
     }
     parts.push(
       `<text x="${(sx + drawW * 0.5).toFixed(2)}" y="${(sy + drawH + 3.0).toFixed(2)}" ` +
-        'text-anchor="middle" font-size="2.0" font-weight="700" fill="#334155">Scout x = 0</text>',
+        `text-anchor="middle" font-size="2.0" font-weight="700" fill="${inkSecondary}">Scout x = 0</text>`,
       '</g>'
     );
   }
@@ -356,27 +596,26 @@ export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm) {
       );
     }
     if (recipe.contourEnabled && tile.contours?.length) {
-      const pathParts = tile.contours.map(([x1, y1, x2, y2]) =>
-        `M${(dx + x1 * drawW).toFixed(2)} ${(dy + y1 * drawH).toFixed(2)}` +
-        `L${(dx + x2 * drawW).toFixed(2)} ${(dy + y2 * drawH).toFixed(2)}`
-      );
-      parts.push(
-        `<path d="${pathParts.join('')}" fill="none" stroke="${contourColor}" ` +
-          'stroke-width="0.28" stroke-linecap="round"/>'
-      );
+      const smoothedPath = buildSmoothedContourPath(tile.contours, dx, dy, drawW, drawH);
+      if (smoothedPath) {
+        parts.push(
+          `<path d="${smoothedPath}" fill="none" stroke="${contourColor}" ` +
+            'stroke-width="0.28" stroke-linecap="round" stroke-linejoin="round"/>'
+        );
+      }
     }
     const sign = tile.coordMm > 0 ? '+' : tile.coordMm < 0 ? '−' : '';
     const coordLabel = `${axis} = ${sign}${Math.abs(tile.coordMm)}`;
     parts.push(
       `<text x="${(tileX + cellW * 0.5).toFixed(2)}" y="${(tileY + cellH + 2.4).toFixed(2)}" ` +
-        `text-anchor="middle" font-size="2.1" font-weight="700" fill="#1e293b">${escapeXml(coordLabel)}</text>`
+        `text-anchor="middle" font-size="2.1" font-weight="700" fill="${tileLabelColor}">${escapeXml(coordLabel)}</text>`
     );
     if (index === 0) {
       parts.push(
         `<text x="${(dx + 0.8).toFixed(2)}" y="${(dy + 2.4).toFixed(2)}" ` +
-          'font-size="2.0" font-weight="700" fill="#0f172a">L</text>',
+          `font-size="2.0" font-weight="700" fill="${inkPrimary}">L</text>`,
         `<text x="${(dx + drawW - 0.8).toFixed(2)}" y="${(dy + 2.4).toFixed(2)}" ` +
-          'text-anchor="end" font-size="2.0" font-weight="700" fill="#0f172a">R</text>'
+          `text-anchor="end" font-size="2.0" font-weight="700" fill="${inkPrimary}">R</text>`
       );
     }
     parts.push('</g>');

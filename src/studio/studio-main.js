@@ -41,6 +41,8 @@ import {
   createDefaultConnectomeState,
   FONT_FAMILIES,
   LEGACY_PRESET_ALIASES,
+  PAPER_THEMES,
+  PUBLICATION_PRESETS,
   SINGLE_VIEW_IDS,
   createDefaultRecipe,
   dataMismatch,
@@ -125,6 +127,7 @@ const state = {
   activeVolume: null,
   overlayData: null,
   titleSource: 'auto',
+  colormapSource: 'auto',
   metricLabelSource: 'auto',
   metricSymbolSource: 'auto',
   aiConfig: null,
@@ -164,7 +167,19 @@ function saveManualChange(keys) {
 }
 
 function saveBrainStyle() {
-  saveManualChange(['brainStyle', 'inflation', 'material', 'concavityStrength']);
+  saveManualChange([
+    'brainStyle',
+    'inflation',
+    'material',
+    'concavityStrength',
+    'parcelBorder',
+    'contourEnabled',
+    'shadingMode',
+    'lightingRig',
+    'paperTone',
+    'glassOpacity',
+    'colormap',
+  ]);
 }
 
 function saveVectorChange(before) {
@@ -200,28 +215,50 @@ function initStudioTools() {
   });
 
   const grid = byId('brainStyleGrid');
-  Object.values(BRAIN_STYLES).forEach((style, index) => {
+  Object.values(PUBLICATION_PRESETS).forEach((preset, index) => {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'st-preset-card';
-    card.dataset.brainStyle = style.id;
+    card.dataset.pubPreset = preset.id;
+    card.dataset.brainStyle = preset.brainStyle;
+    const head = document.createElement('div');
+    head.className = 'st-style-head';
+    const dot = document.createElement('i');
+    dot.className = 'st-style-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.background = preset.swatch;
     const name = document.createElement('strong');
-    name.textContent = style.name;
+    name.textContent = preset.name;
+    head.append(dot, name);
     const description = document.createElement('span');
-    description.textContent = style.desc;
-    card.append(name, description);
+    description.textContent = preset.desc;
+    card.append(head, description);
     card.addEventListener('click', () => {
       saveBrainStyle();
-      Object.assign(state.recipe, {
-        brainStyle: style.id,
-        inflation: style.defaultInflation,
-        material: style.defaultMaterial,
-        concavityStrength: style.defaultConcavity,
-      });
+      const patch = {
+        brainStyle: preset.brainStyle,
+        material: preset.material,
+        inflation: preset.inflation,
+        concavityStrength: preset.concavityStrength,
+        parcelBorder: preset.parcelBorder,
+        contourEnabled: preset.contourEnabled,
+        shadingMode: preset.shadingMode,
+        lightingRig: preset.lightingRig,
+        paperTone: preset.paperTone,
+      };
+      if (Number.isFinite(preset.glassOpacity)) {
+        patch.glassOpacity = preset.glassOpacity;
+      }
+      Object.assign(state.recipe, patch);
       reconcileStyleAndMaterial(state.recipe);
+      if (state.colormapSource === 'auto') {
+        state.recipe.colormap = state.recipe.zeroLock
+          ? preset.recommendedColormap
+          : preset.recommendedSeqColormap;
+      }
       sound.playNetworkGlow(index);
       syncControlsFromRecipe();
-      scheduleRender({ updateMorph: true });
+      scheduleRender({ updateMorph: true, updateStyle: true });
     });
     grid.append(card);
   });
@@ -235,6 +272,7 @@ function initStudioTools() {
   });
   for (const input of document.querySelectorAll('.st-picker input')) {
     bindSlider(input.id, ['customColormap', 'colormap'], () => {
+      state.colormapSource = 'user';
       state.recipe.customColormap = pickerColormap();
       state.recipe.colormap = 'custom';
       renderColormapGrid();
@@ -347,39 +385,59 @@ function renderColormapGrid() {
   const host = byId('colormapGrid');
   host.textContent = '';
   const { colormap, customColormap, cvdMode } = state.recipe;
-  const swatches = [...COLORMAP_LIST];
+  const diverging = COLORMAP_LIST.filter(cm => cm.type === 'diverging');
+  const sequential = COLORMAP_LIST.filter(cm => cm.type !== 'diverging');
   if (colormap === 'custom' && customColormap) {
-    swatches.unshift({ ...customColormap, id: 'custom' });
+    const customEntry = { ...customColormap, id: 'custom' };
+    if (customColormap.type === 'sequential') sequential.unshift(customEntry);
+    else diverging.unshift(customEntry);
   }
-  for (const [index, cm] of swatches.entries()) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `st-swatch-card${state.recipe.colormap === cm.id ? ' active' : ''}`;
-    btn.dataset.cmap = cm.id;
 
-    const bar = document.createElement('div');
-    bar.className = 'st-swatch-bar';
-    bar.style.background = colormapCssGradient(
-      cm.id, cvdMode, customColormap, state.recipe.colormapReversed
-    );
+  const groups = [
+    { title: '双向 Diverging', items: diverging },
+    { title: '单向 Sequential', items: sequential },
+  ];
 
-    const meta = document.createElement('div');
-    meta.className = 'st-swatch-meta';
-    const nameEl = document.createElement('span');
-    nameEl.textContent = cm.name.replace(/\s*(双向|单向)$/, '');
-    const tagEl = document.createElement('small');
-    tagEl.textContent = cm.type === 'diverging' ? '双向' : '单向';
-    meta.append(nameEl, tagEl);
+  let flatIndex = 0;
+  for (const group of groups) {
+    if (!group.items.length) continue;
+    const heading = document.createElement('div');
+    heading.className = 'st-cmap-group-title';
+    heading.textContent = group.title;
+    host.appendChild(heading);
 
-    btn.append(bar, meta);
-    btn.addEventListener('click', () => {
-      sound.playNetworkGlow(index);
-      saveManualChange(['colormap']);
-      state.recipe.colormap = cm.id;
-      syncControlsFromRecipe();
-      scheduleRender({ updateStyle: true });
-    });
-    host.appendChild(btn);
+    for (const cm of group.items) {
+      const index = flatIndex++;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `st-swatch-card${state.recipe.colormap === cm.id ? ' active' : ''}`;
+      btn.dataset.cmap = cm.id;
+
+      const bar = document.createElement('div');
+      bar.className = 'st-swatch-bar';
+      bar.style.background = colormapCssGradient(
+        cm.id, cvdMode, customColormap, state.recipe.colormapReversed
+      );
+
+      const meta = document.createElement('div');
+      meta.className = 'st-swatch-meta';
+      const nameEl = document.createElement('span');
+      nameEl.textContent = cm.name.replace(/\s*(双向|单向)$/, '');
+      const tagEl = document.createElement('small');
+      tagEl.textContent = cm.type === 'diverging' ? '双向' : '单向';
+      meta.append(nameEl, tagEl);
+
+      btn.append(bar, meta);
+      btn.addEventListener('click', () => {
+        sound.playNetworkGlow(index);
+        saveManualChange(['colormap']);
+        state.colormapSource = 'user';
+        state.recipe.colormap = cm.id;
+        syncControlsFromRecipe();
+        scheduleRender({ updateStyle: true });
+      });
+      host.appendChild(btn);
+    }
   }
 }
 
@@ -852,14 +910,48 @@ function syncControlsFromRecipe({ vectorOnly = false } = {}) {
   syncConnectomeControls();
   const recipe = state.recipe;
   document.body.dataset.stageBg = recipe.stageBg || 'porcelain';
-  for (const card of document.querySelectorAll('[data-brain-style]')) {
-    const active = card.dataset.brainStyle === recipe.brainStyle;
+  for (const card of document.querySelectorAll('#brainStyleGrid [data-pub-preset]')) {
+    const preset = PUBLICATION_PRESETS[card.dataset.pubPreset];
+    const active = Boolean(
+      preset &&
+      preset.brainStyle === recipe.brainStyle &&
+      preset.lightingRig === recipe.lightingRig &&
+      preset.shadingMode === recipe.shadingMode &&
+      preset.material === recipe.material
+    );
     card.classList.toggle('active', active);
     card.setAttribute('aria-pressed', String(active));
-    if (card.dataset.brainStyle === 'brainnet_smooth') {
-      const template = recipe.templateId === 'fsLR32k' ? 'fs_LR 32k' : 'fsaverage5';
-      card.title = '对当前 ' + template + ' 皮层表面进行 BrainNet 风格平滑';
-    }
+  }
+  const activeBorderStyle = recipe.parcelBorder === 'hairline'
+    ? 'hairline'
+    : recipe.contourEnabled
+      ? 'sig_contour'
+      : 'none';
+  document.querySelectorAll('#borderStyleSeg button').forEach(btn => {
+    const active = btn.dataset.borderStyle === activeBorderStyle;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  document.querySelectorAll('#shadingModeSeg button').forEach(btn => {
+    const active = btn.dataset.shadingMode === (recipe.shadingMode || 'smooth');
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  const activePaperTone = Object.hasOwn(PAPER_THEMES, recipe.paperTone)
+    ? recipe.paperTone
+    : 'white';
+  document.querySelectorAll('#paperToneSeg button').forEach(btn => {
+    const active = btn.dataset.paperTone === activePaperTone;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  const lightingRigSelect = byId('lightingRigSelect');
+  if (lightingRigSelect) {
+    lightingRigSelect.value = recipe.lightingRig || 'gallery_softbox';
+  }
+  const paperSheet = byId('paperSheet');
+  if (paperSheet) {
+    paperSheet.dataset.paperTone = activePaperTone;
   }
   const custom = [];
   if (recipe.customLayout) {
@@ -1038,6 +1130,12 @@ function composeAndMountSvg() {
     layout.fontPt,
     state.recipe.exportDpi
   );
+  const paperSheet = byId('paperSheet');
+  if (paperSheet) {
+    paperSheet.dataset.paperTone = Object.hasOwn(PAPER_THEMES, state.recipe.paperTone)
+      ? state.recipe.paperTone
+      : 'white';
+  }
 
   let root;
   try {
@@ -1087,7 +1185,17 @@ function renderScene(options = {}) {
     state.archetypeComposition = null;
     const ids = prepareViews(state.recipe, updates);
     const previous = state.viewImages;
-    state.viewImages = previewImageUrls(renderer.renderViews(ids, state.recipe));
+    const previewMaxPx = Math.min(
+      1280,
+      Math.max(960, Math.round(760 * (window.devicePixelRatio || 1)))
+    );
+    state.viewImages = previewImageUrls(
+      renderer.renderViews(ids, state.recipe, {
+        widthPx: previewMaxPx,
+        heightPx: previewMaxPx,
+        maxPixels: previewMaxPx,
+      })
+    );
     updateConnectomeSummary();
     composeAndMountSvg();
     for (const url of Object.values(previous)) URL.revokeObjectURL(url);
@@ -1463,6 +1571,7 @@ async function applyLoadedRecipe(importedRecipe, sourceLabel) {
     state.expectedIdentity = clean.dataIdentity;
     const restoreColumns = matchesExpectedSurface(currentDataIdentity());
     state.titleSource = 'user';
+    state.colormapSource = 'user';
     state.metricLabelSource = 'user';
     state.metricSymbolSource = 'user';
     renderer.applyMorph(clean.inflation, clean.brainStyle);
@@ -1584,6 +1693,10 @@ function setGlassStyle() {
     material: 'glass',
     inflation: style.defaultInflation,
     concavityStrength: style.defaultConcavity,
+    lightingRig: 'glass_studio',
+    shadingMode: 'smooth',
+    parcelBorder: 'none',
+    glassOpacity: 0.38,
   });
 }
 
@@ -1844,7 +1957,7 @@ function buildDefaultDemoAnnotations() {
     anns.push({
       id: 'demo_dlpfc',
       viewId: 'lh-lat',
-      label: 'L · dlPFC',
+      label: 'dlPFC',
       hemi: dlpfc.hemi,
       vertexIndex: dlpfc.vertexIndex,
       normX: proj ? proj.imgNormX : 0.32,
@@ -1858,7 +1971,7 @@ function buildDefaultDemoAnnotations() {
     anns.push({
       id: 'demo_mpfc',
       viewId: 'lh-med',
-      label: 'L · mPFC',
+      label: 'mPFC',
       hemi: mpfc.hemi,
       vertexIndex: mpfc.vertexIndex,
       normX: proj ? proj.imgNormX : 0.78,
@@ -1898,14 +2011,38 @@ function loadDemo(demoKey, { silent = false } = {}) {
   const demoLabels = {
     title: includeAuditIssues
       ? 'Schaefer 100 · Mismatch Audit Demo'
-      : 'Cortical Effect Size Map (Cognitive Control)',
+      : 'Cognitive Control vs. Default Mode',
     metricLabel: 'Effect Size',
     metricSymbol: 'd',
   };
   if (!state.expectedIdentity) {
+    if (!includeAuditIssues) {
+      Object.assign(state.recipe, {
+        brainStyle: 'semi_inflated',
+        material: 'porcelain',
+        inflation: 0.36,
+        concavityStrength: 0.42,
+        lightingRig: 'gallery_softbox',
+        shadingMode: 'smooth',
+        parcelBorder: 'none',
+        contourEnabled: true,
+        paperTone: 'white',
+        viewSpacing: 2.8,
+      });
+      if (state.colormapSource === 'auto') {
+        state.recipe.colormap = 'vik';
+      }
+      renderer.applyMorph(state.recipe.inflation, state.recipe.brainStyle);
+    }
     state.recipe.annotations = includeAuditIssues ? [] : buildDefaultDemoAnnotations();
   }
   applyCsvText(csv, { demoLabels, sourceName, isDemo: true });
+  if (!state.expectedIdentity && !includeAuditIssues) {
+    state.recipe.vmin = -1.0;
+    state.recipe.vmax = 1.0;
+    syncControlsFromRecipe();
+    renderScene({ updateStyle: true });
+  }
   if (!silent) {
     showToast(
       includeAuditIssues
@@ -3043,6 +3180,53 @@ function bindEvents() {
   byId('contourToggle').addEventListener('change', event => {
     saveManualChange(['contourEnabled']);
     state.recipe.contourEnabled = event.target.checked;
+    syncControlsFromRecipe();
+    scheduleRender({ updateStyle: true });
+  });
+  document.querySelectorAll('#borderStyleSeg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.borderStyle;
+      saveManualChange(['parcelBorder', 'contourEnabled']);
+      if (mode === 'hairline') {
+        state.recipe.parcelBorder = 'hairline';
+        state.recipe.contourEnabled = false;
+      } else if (mode === 'sig_contour') {
+        state.recipe.parcelBorder = 'none';
+        state.recipe.contourEnabled = true;
+      } else {
+        state.recipe.parcelBorder = 'none';
+        state.recipe.contourEnabled = false;
+      }
+      sound.playLensSwitch();
+      syncControlsFromRecipe();
+      scheduleRender({ updateStyle: true });
+    });
+  });
+  document.querySelectorAll('#shadingModeSeg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      saveManualChange(['shadingMode']);
+      state.recipe.shadingMode = btn.dataset.shadingMode;
+      sound.playLensSwitch();
+      syncControlsFromRecipe();
+      scheduleRender({ updateStyle: true });
+    });
+  });
+  document.querySelectorAll('#paperToneSeg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tone = btn.dataset.paperTone;
+      if (!Object.hasOwn(PAPER_THEMES, tone)) return;
+      saveManualChange(['paperTone']);
+      state.recipe.paperTone = tone;
+      sound.playLensSwitch();
+      syncControlsFromRecipe();
+      scheduleRender({ updateStyle: true });
+    });
+  });
+  byId('lightingRigSelect')?.addEventListener('change', event => {
+    saveManualChange(['lightingRig']);
+    state.recipe.lightingRig = event.target.value;
+    sound.playLensSwitch();
+    syncControlsFromRecipe();
     scheduleRender({ updateStyle: true });
   });
   byId('pThreshInput').addEventListener('change', event => {

@@ -17,7 +17,24 @@ import { buildFlatmapBuffers, buildFlatmapBorderSvg } from './archetypes/cortica
 import * as THREE from 'three';
 import { decodeSurfaceTemplate } from '../surface-data.js';
 import { parseSurfaceLabelFile } from '../surface-formats.js';
-import { meshConcavity } from '../mesh-concavity.js';
+import { computeCorticalShadingFields, meshConcavity } from '../mesh-concavity.js';
+import {
+  buildParcelSplitTopology,
+  extractContinuousIsoContourChains,
+  extractParcelBoundaryChains,
+  syncSplitGeometryAttributes,
+} from './parcel-mesh-splitter.js';
+import {
+  buildContourRibbonGeometry,
+  createContourRibbonMaterial,
+} from './contour-ribbon.js';
+import {
+  createPublicationCorticalMaterial,
+  createPublicationFlatmapMaterial,
+  createPublicationGlassPasses,
+  createSsaaDownsampler,
+  updatePublicationMaterial,
+} from './publication-shaders.js';
 import {
   applyCvdRgb,
   evaluateDualCoding,
@@ -465,6 +482,316 @@ export function createCorticalMeshes(geometry, material, hemi) {
   return { mesh, sigMesh, fullIndex, ...createGlassPasses(geometry, hemi) };
 }
 
+function clampValue(value, min, max) {
+  if (!Number.isFinite(value)) return min;
+  if (value <= min) return min;
+  if (value >= max) return max;
+  return value;
+}
+
+function buildSplitSurface(hemi, base, shading, splitTopology, baseNormals = null) {
+  const hasTopology = Boolean(splitTopology);
+  const vCount = hasTopology ? splitTopology.vertexCount : base.positions.length / 3;
+  const indices = hasTopology ? splitTopology.indices : base.indices;
+  const splitLabels = hasTopology ? splitTopology.splitLabels : null;
+
+  const positions = new Float32Array(vCount * 3);
+  const normals = new Float32Array(vCount * 3);
+  const colors = new Float32Array(vCount * 4);
+  const sulc = new Float32Array(vCount);
+  const curv = new Float32Array(vCount);
+  const ao = new Float32Array(vCount);
+  const medialWall = new Float32Array(vCount);
+  const subStrength = new Float32Array(vCount);
+
+  const splitTargets = { positions, normals, sulc, curv, ao };
+
+  if (hasTopology) {
+    syncSplitGeometryAttributes(
+      splitTopology,
+      {
+        positions: base.positions,
+        normals: baseNormals || undefined,
+        sulc: shading?.sulc,
+        curv: shading?.curv,
+        ao: shading?.ao,
+      },
+      splitTargets
+    );
+    for (let v = 0; v < vCount; v++) {
+      medialWall[v] = splitLabels[v] === 0 ? 1 : 0;
+    }
+  } else {
+    positions.set(base.positions);
+    if (baseNormals) normals.set(baseNormals);
+    if (shading?.sulc) sulc.set(shading.sulc);
+    if (shading?.curv) curv.set(shading.curv);
+    if (shading?.ao) ao.set(shading.ao);
+  }
+
+  const splitGeo = new THREE.BufferGeometry();
+  splitGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  splitGeo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  splitGeo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+  splitGeo.setAttribute('aSulc', new THREE.BufferAttribute(sulc, 1));
+  splitGeo.setAttribute('aAo', new THREE.BufferAttribute(ao, 1));
+  splitGeo.setAttribute('aMedialWall', new THREE.BufferAttribute(medialWall, 1));
+  splitGeo.setAttribute('aSubStrength', new THREE.BufferAttribute(subStrength, 1));
+
+  const fullIndex = new THREE.BufferAttribute(indices, 1);
+  const renderIndex = new THREE.BufferAttribute(indices.slice(), 1);
+  renderIndex.setUsage(THREE.DynamicDrawUsage);
+  splitGeo.setIndex(renderIndex);
+
+  if (!baseNormals) {
+    splitGeo.setIndex(fullIndex);
+    splitGeo.computeVertexNormals();
+    splitGeo.setIndex(renderIndex);
+  }
+
+  const pubMaterial = createPublicationCorticalMaterial();
+  const pubMesh = new THREE.Mesh(splitGeo, pubMaterial);
+  pubMesh.userData = { hemi };
+  pubMesh.renderOrder = 2;
+  pubMesh.layers.set(1);
+
+  const sigGeo = new THREE.BufferGeometry();
+  for (const attrName of ['position', 'normal', 'color', 'aSulc', 'aAo', 'aMedialWall']) {
+    sigGeo.setAttribute(attrName, splitGeo.getAttribute(attrName));
+  }
+  const opaqueIndex = new THREE.BufferAttribute(new indices.constructor(indices.length), 1);
+  opaqueIndex.setUsage(THREE.DynamicDrawUsage);
+  sigGeo.setIndex(opaqueIndex);
+  sigGeo.setDrawRange(0, 0);
+
+  const sigMaterial = pubMaterial.clone();
+  const sigMesh = new THREE.Mesh(sigGeo, sigMaterial);
+  sigMesh.userData = { hemi };
+  sigMesh.renderOrder = 1;
+  sigMesh.layers.set(1);
+  sigMesh.visible = false;
+
+  const glassPasses = createPublicationGlassPasses(splitGeo, hemi);
+  glassPasses.glassPrepassMesh.layers.set(1);
+  glassPasses.glassShellMesh.layers.set(1);
+
+  const sigRibbonMat = createContourRibbonMaterial({
+    color: '#0f172a',
+    opacity: 0.92,
+    widthPx: 2.0,
+    depthBias: 0.38,
+  });
+  const sigRibbonMesh = new THREE.Mesh(buildContourRibbonGeometry([]), sigRibbonMat);
+  sigRibbonMesh.userData = { hemi };
+  sigRibbonMesh.renderOrder = 5;
+  sigRibbonMesh.layers.set(1);
+  sigRibbonMesh.frustumCulled = false;
+  sigRibbonMesh.visible = false;
+
+  const borderRibbonMat = createContourRibbonMaterial({
+    color: '#334155',
+    opacity: 0.42,
+    widthPx: 1.2,
+    depthBias: 0.28,
+  });
+  const borderRibbonMesh = new THREE.Mesh(buildContourRibbonGeometry([]), borderRibbonMat);
+  borderRibbonMesh.userData = { hemi };
+  borderRibbonMesh.renderOrder = 4;
+  borderRibbonMesh.layers.set(1);
+  borderRibbonMesh.frustumCulled = false;
+  borderRibbonMesh.visible = false;
+
+  return {
+    hemi,
+    topology: splitTopology,
+    geometry: splitGeo,
+    fullIndex,
+    indices,
+    splitLabels,
+    medialWall,
+    splitTargets,
+    sigMask: new Uint8Array(vCount),
+    sigByLabel: new Set(),
+    pubMaterial,
+    pubMesh,
+    sigMesh,
+    ...glassPasses,
+    sigRibbonMat,
+    sigRibbonMesh,
+    borderRibbonMat,
+    borderRibbonMesh,
+    borderRibbonDirty: true,
+    hasBorderRibbon: false,
+    hasSigRibbon: false,
+    wantBorders: false,
+    glass: false,
+  };
+}
+
+function sampleSplitScalar(arr, v, topology) {
+  if (!arr) return NaN;
+  if (!topology || v < topology.origVertexCount) {
+    return v < arr.length ? arr[v] : NaN;
+  }
+  const a = topology.srcA[v];
+  const b = topology.srcB[v];
+  const c = topology.srcC[v];
+  const wa = topology.wA[v];
+  const wb = topology.wB[v];
+  const wc = 1 - wa - wb;
+
+  let sum = 0;
+  let weightSum = 0;
+  if (wa > 1e-6 && a < arr.length && Number.isFinite(arr[a])) {
+    sum += wa * arr[a];
+    weightSum += wa;
+  }
+  if (wb > 1e-6 && b < arr.length && Number.isFinite(arr[b])) {
+    sum += wb * arr[b];
+    weightSum += wb;
+  }
+  if (wc > 1e-6 && c < arr.length && Number.isFinite(arr[c])) {
+    sum += wc * arr[c];
+    weightSum += wc;
+  }
+  return weightSum > 1e-6 ? sum / weightSum : NaN;
+}
+
+function updateSplitGlassPasses(ss, glass, opacity) {
+  const { geometry, sigMesh, indices, sigMask } = ss;
+  const hullIndex = geometry.index;
+  const wasGlass = ss.glass;
+  ss.glass = glass;
+  if (!glass) {
+    if (wasGlass) {
+      hullIndex.array.set(indices);
+      hullIndex.needsUpdate = true;
+    }
+    geometry.setDrawRange(0, indices.length);
+    sigMesh.geometry.setDrawRange(0, 0);
+    return;
+  }
+
+  ss.glassShaderMaterial.uniforms.uGlassOpacity.value = opacity;
+  const opaque = sigMesh.geometry.index;
+  let opaqueCount = 0;
+  let hullCount = 0;
+  for (let face = 0; face < indices.length; face += 3) {
+    const a = indices[face];
+    const b = indices[face + 1];
+    const c = indices[face + 2];
+    const significant = sigMask[a] || sigMask[b] || sigMask[c];
+    const target = significant ? opaque : hullIndex;
+    const offset = significant ? opaqueCount : hullCount;
+    target.array[offset] = a;
+    target.array[offset + 1] = b;
+    target.array[offset + 2] = c;
+    if (significant) opaqueCount += 3;
+    else hullCount += 3;
+  }
+  opaque.needsUpdate = true;
+  hullIndex.needsUpdate = true;
+  geometry.setDrawRange(0, hullCount);
+  sigMesh.geometry.setDrawRange(0, opaqueCount);
+}
+
+function rebuildSplitBorderRibbon(ss) {
+  if (!ss?.topology) {
+    ss.hasBorderRibbon = false;
+    ss.borderRibbonDirty = false;
+    return;
+  }
+  const splitPos = ss.geometry.getAttribute('position').array;
+  const splitNorm = ss.geometry.getAttribute('normal').array;
+  const borderChains = extractParcelBoundaryChains(
+    ss.topology,
+    splitPos,
+    splitNorm,
+    (la, lb) => la !== lb && (la > 0 || lb > 0)
+  );
+  ss.borderRibbonMesh.geometry.dispose();
+  const nextGeo = buildContourRibbonGeometry(borderChains);
+  ss.borderRibbonMesh.geometry = nextGeo;
+  ss.hasBorderRibbon = Boolean(nextGeo.index && nextGeo.index.count > 0);
+  ss.borderRibbonDirty = false;
+}
+
+function buildSplitFlatmapSeamSvg(
+  topology,
+  positions3D,
+  flatNormals,
+  halfW,
+  halfH,
+  boxMm,
+  predicate,
+  mode,
+  { stroke = '#1e293b', strokeWidth = 0.16, opacity = 0.42 } = {}
+) {
+  if (!topology || !positions3D || !boxMm || halfW <= 0 || halfH <= 0) return '';
+  const chains = extractParcelBoundaryChains(topology, positions3D, flatNormals, predicate);
+  if (!chains.length) return '';
+
+  const maxJumpX = halfW * (mode === 'mollweide' ? 0.64 : 0.48);
+  const maxJumpY = halfH * (mode === 'mollweide' ? 0.70 : 0.48);
+  const invSpanX = 1 / (2 * halfW);
+  const invSpanY = 1 / (2 * halfH);
+  const projectX = px => boxMm.x + (px + halfW) * invSpanX * boxMm.w;
+  const projectY = py => boxMm.y + (halfH - py) * invSpanY * boxMm.h;
+
+  const pathParts = [];
+  for (let c = 0; c < chains.length; c++) {
+    const chain = chains[c];
+    const pts = chain.positions;
+    const count = Math.floor(pts.length / 3);
+    if (count < 2) continue;
+
+    let brokeChain = false;
+    let subPath = '';
+    let subCount = 0;
+
+    for (let i = 0; i < count; i++) {
+      const px = pts[i * 3];
+      const py = pts[i * 3 + 1];
+      if (i > 0) {
+        const prevX = pts[(i - 1) * 3];
+        const prevY = pts[(i - 1) * 3 + 1];
+        if (Math.abs(px - prevX) > maxJumpX || Math.abs(py - prevY) > maxJumpY) {
+          if (subCount >= 2) pathParts.push(subPath);
+          subPath = `M${projectX(px).toFixed(2)} ${projectY(py).toFixed(2)}`;
+          subCount = 1;
+          brokeChain = true;
+          continue;
+        }
+      }
+      if (subCount === 0) {
+        subPath = `M${projectX(px).toFixed(2)} ${projectY(py).toFixed(2)}`;
+      } else {
+        subPath += `L${projectX(px).toFixed(2)} ${projectY(py).toFixed(2)}`;
+      }
+      subCount++;
+    }
+
+    if (subCount >= 2) {
+      if (chain.closed && !brokeChain) {
+        const lastX = pts[(count - 1) * 3];
+        const lastY = pts[(count - 1) * 3 + 1];
+        if (
+          Math.abs(pts[0] - lastX) <= maxJumpX &&
+          Math.abs(pts[1] - lastY) <= maxJumpY
+        ) {
+          subPath += 'Z';
+        }
+      }
+      pathParts.push(subPath);
+    }
+  }
+
+  if (!pathParts.length) return '';
+  return `<path d="${pathParts.join('')}" fill="none" stroke="${stroke}" ` +
+    `stroke-width="${strokeWidth}" stroke-opacity="${opacity}" ` +
+    'stroke-linecap="round" stroke-linejoin="round"/>';
+}
+
 function setSurfaceVisibility(bundle, visible, contoursOn) {
   const glass = Boolean(bundle.glass);
   bundle.mesh.visible = visible && !glass;
@@ -475,6 +802,19 @@ function setSurfaceVisibility(bundle, visible, contoursOn) {
   }
   bundle.contour.visible = Boolean(visible && contoursOn &&
     bundle.contour.geometry.getAttribute('position').count > 0);
+
+  const ss = bundle.splitSurface;
+  if (ss) {
+    const ssGlass = Boolean(ss.glass);
+    ss.pubMesh.visible = visible && !ssGlass;
+    ss.sigMesh.visible = visible && ssGlass && ss.sigMesh.geometry.drawRange.count > 0;
+    ss.glassPrepassMesh.visible = visible && ssGlass;
+    ss.glassShellMesh.visible = visible && ssGlass;
+    ss.sigRibbonMesh.visible = Boolean(visible && contoursOn && ss.hasSigRibbon);
+    ss.borderRibbonMesh.visible = Boolean(
+      visible && !ssGlass && ss.wantBorders && ss.hasBorderRibbon
+    );
+  }
 }
 
 function updateGlassPasses(bundle, glass, opacity) {
@@ -648,8 +988,14 @@ function prepareNodes(nodes, settings, mode) {
 }
 
 function buildNodeInstances(geometry, nodes) {
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.30, metalness: 0.06 });
+  const material = new THREE.MeshPhysicalMaterial({
+    roughness: 0.24,
+    metalness: 0.04,
+    clearcoat: 0.68,
+    clearcoatRoughness: 0.16,
+  });
   const spheres = new THREE.InstancedMesh(geometry, material, nodes.length);
+  spheres.layers.enable(1);
   spheres.renderOrder = 2;
   const matrix = new THREE.Matrix4();
   nodes.forEach(({ x, y, z, radius, color }, index) => {
@@ -684,8 +1030,14 @@ function buildEdgeInstances(geometry, edges, nodes, settings, mode) {
       count++;
     }
   }
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.05 });
+  const material = new THREE.MeshPhysicalMaterial({
+    roughness: 0.30,
+    metalness: 0.04,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.22,
+  });
   const cylinders = new THREE.InstancedMesh(geometry, material, count);
+  cylinders.layers.enable(1);
   cylinders.renderOrder = 1;
   const positive = simulatedColor(settings.posColor, mode);
   const negative = settings.edgeColorMode === 'uniform'
@@ -734,11 +1086,12 @@ export class StudioBrainRenderer {
     this.scene = new THREE.Scene();
     this.connectomeGroup = new THREE.Group();
     this.connectomeGroup.visible = false;
+    this.connectomeGroup.layers.enable(1);
     this.scene.add(this.connectomeGroup);
     this.connectomeData = null;
     this.connectomeSettings = null;
-    this._unitSphereGeo = new THREE.SphereGeometry(1, 20, 16);
-    this._unitCylinderGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
+    this._unitSphereGeo = new THREE.SphereGeometry(1, 32, 24);
+    this._unitCylinderGeo = new THREE.CylinderGeometry(1, 1, 1, 20);
     this._connectomeViews = new Map();
     this._viewFrustums = new Map();
     this.camera = new THREE.OrthographicCamera(-90, 90, 75, -75, 1, 1000);
@@ -748,6 +1101,10 @@ export class StudioBrainRenderer {
     this.keyLight = new THREE.DirectionalLight(0xffffff, 0.92);
     this.fillLight = new THREE.DirectionalLight(0xeef4ff, 0.56);
     this.rimLight = new THREE.DirectionalLight(0xffffff, 0.24);
+    this.hemiLight.layers.enable(1);
+    this.keyLight.layers.enable(1);
+    this.fillLight.layers.enable(1);
+    this.rimLight.layers.enable(1);
     this.scene.add(this.hemiLight, this.keyLight, this.fillLight, this.rimLight);
 
     this.renderer = new THREE.WebGLRenderer({
@@ -759,6 +1116,10 @@ export class StudioBrainRenderer {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.setClearColor(0x000000, 0);
+
+    this._ssaa = createSsaaDownsampler();
+    this._flatPubMaterial = createPublicationFlatmapMaterial();
+    this._activeRecipe = null;
 
     this.hemiMeshes = { left: null, right: null };
     this.contourLines = { left: null, right: null };
@@ -854,6 +1215,8 @@ export class StudioBrainRenderer {
 
     const lhConcavity = meshConcavity(lhBase.positions, lhBase.indices);
     const rhConcavity = meshConcavity(rhBase.positions, rhBase.indices);
+    const lhShading = computeCorticalShadingFields(lhBase.positions, lhBase.indices);
+    const rhShading = computeCorticalShadingFields(rhBase.positions, rhBase.indices);
 
     const labelMap = { left: null, right: null };
     const regions = [];
@@ -908,7 +1271,7 @@ export class StudioBrainRenderer {
 
     regions.sort((a, b) => a.id - b.id);
 
-    const buildHemiBundle = (hemi, base, infl, concavityBytes, parcelIds) => {
+    const buildHemiBundle = (hemi, base, infl, concavityBytes, shading, parcelIds) => {
       const vCount = base.positions.length / 3;
       const morphed = new Float32Array(base.positions);
       const concavityFloat = new Float32Array(vCount);
@@ -940,12 +1303,23 @@ export class StudioBrainRenderer {
       contour.visible = false;
       contour.renderOrder = 3;
 
+      const hasMatchingParcels = Boolean(
+        parcelIds && infl?.positions && parcelIds.length * 3 === infl.positions.length
+      );
+      const splitTopology = hasMatchingParcels
+        ? buildParcelSplitTopology(base.indices, parcelIds, infl.positions)
+        : null;
+      const baseNormals = geometry.getAttribute('normal').array;
+      const splitSurface = buildSplitSurface(hemi, base, shading, splitTopology, baseNormals);
+
       return {
         hemi,
         basePositions: base.positions,
         inflPositions: infl.positions,
         indices: base.indices,
         parcelIds,
+        shading,
+        splitSurface,
         geometry,
         material,
         ...meshes,
@@ -960,8 +1334,8 @@ export class StudioBrainRenderer {
       name: meta.name,
       shape: meta.shape || 'midthickness',
       regions,
-      left: buildHemiBundle('left', lhBase, lhInfl, lhConcavity, labelMap.left),
-      right: buildHemiBundle('right', rhBase, rhInfl, rhConcavity, labelMap.right),
+      left: buildHemiBundle('left', lhBase, lhInfl, lhConcavity, lhShading, labelMap.left),
+      right: buildHemiBundle('right', rhBase, rhInfl, rhConcavity, rhShading, labelMap.right),
     };
 
     this.templates.set(meta.id, bundle);
@@ -976,10 +1350,22 @@ export class StudioBrainRenderer {
 
   _activateTemplate(templateId) {
     if (this.activeTemplateId === templateId) return;
+    const prevTpl = this.getActiveTemplate();
     for (const side of ['left', 'right']) {
-      const previous = this.getActiveTemplate()?.[side];
+      const previous = prevTpl?.[side];
       if (previous) {
         this.scene.remove(previous.sigMesh, previous.glassPrepassMesh, previous.glassShellMesh);
+        const prevSplit = previous.splitSurface;
+        if (prevSplit) {
+          this.scene.remove(
+            prevSplit.pubMesh,
+            prevSplit.sigMesh,
+            prevSplit.glassPrepassMesh,
+            prevSplit.glassShellMesh,
+            prevSplit.sigRibbonMesh,
+            prevSplit.borderRibbonMesh
+          );
+        }
       }
       if (this.hemiMeshes[side]) this.scene.remove(this.hemiMeshes[side]);
       if (this.contourLines[side]) this.scene.remove(this.contourLines[side]);
@@ -992,6 +1378,17 @@ export class StudioBrainRenderer {
       this.scene.add(tpl[side].mesh, tpl[side].sigMesh);
       this.scene.add(tpl[side].glassPrepassMesh, tpl[side].glassShellMesh);
       this.scene.add(tpl[side].contour);
+      const nextSplit = tpl[side].splitSurface;
+      if (nextSplit) {
+        this.scene.add(
+          nextSplit.pubMesh,
+          nextSplit.sigMesh,
+          nextSplit.glassPrepassMesh,
+          nextSplit.glassShellMesh,
+          nextSplit.sigRibbonMesh,
+          nextSplit.borderRibbonMesh
+        );
+      }
     }
   }
 
@@ -1064,6 +1461,43 @@ export class StudioBrainRenderer {
       h.geometry.setIndex(renderIndex);
       h.sigMesh.geometry.boundingSphere = null;
       h.geometry.computeBoundingSphere();
+
+      if (h.splitSurface) {
+        const ss = h.splitSurface;
+        const norm = h.geometry.getAttribute('normal').array;
+        const splitPosAttr = ss.geometry.getAttribute('position');
+        const splitNormAttr = ss.geometry.getAttribute('normal');
+        const splitSulcAttr = ss.geometry.getAttribute('aSulc');
+        const splitAoAttr = ss.geometry.getAttribute('aAo');
+
+        if (ss.topology) {
+          syncSplitGeometryAttributes(
+            ss.topology,
+            {
+              positions: pos,
+              normals: norm,
+              sulc: h.shading?.sulc,
+              curv: h.shading?.curv,
+              ao: h.shading?.ao,
+            },
+            ss.splitTargets
+          );
+        } else {
+          splitPosAttr.array.set(pos);
+          splitNormAttr.array.set(norm);
+          if (h.shading?.sulc) splitSulcAttr.array.set(h.shading.sulc);
+          if (h.shading?.ao) splitAoAttr.array.set(h.shading.ao);
+        }
+
+        splitPosAttr.needsUpdate = true;
+        splitNormAttr.needsUpdate = true;
+        splitSulcAttr.needsUpdate = true;
+        splitAoAttr.needsUpdate = true;
+        ss.sigMesh.geometry.boundingSphere = null;
+        ss.geometry.computeBoundingSphere();
+        ss.borderRibbonDirty = true;
+      }
+
       h.bounds = {
         min: [minX, minY, minZ],
         max: [maxX, maxY, maxZ],
@@ -1087,6 +1521,7 @@ export class StudioBrainRenderer {
         this.currentInflation !== inflation) {
       this.applyMorph(inflation, style);
     }
+    this._activeRecipe = recipe;
     this.activeData = overlayData;
     if (recipe.showSurfaceOverlay === false) overlayData = null;
     this._contoursOn = Boolean(recipe.contourEnabled && recipe.showSurfaceOverlay !== false);
@@ -1210,8 +1645,215 @@ export class StudioBrainRenderer {
         nextGeo.setAttribute('position', new THREE.BufferAttribute(segVerts, 3));
         h.contour.geometry = nextGeo;
       }
+
+      if (h.splitSurface) {
+        this._updateSplitSurfaceStyle(h, side, overlayData, recipe, glass);
+      }
+
       setSurfaceVisibility(h, true, this._contoursOn);
     }
+  }
+
+  _updateSplitSurfaceStyle(h, side, overlayData, recipe, glass) {
+    const ss = h.splitSurface;
+    const cvdFn = (r, g, b) => applyCvdRgb(r, g, b, recipe.cvdMode);
+    const resolved = updatePublicationMaterial(ss.pubMaterial, recipe, cvdFn);
+    updatePublicationMaterial(ss.sigMesh.material, recipe, cvdFn);
+
+    ss.glassShaderMaterial.uniforms.uBaseColor.value.copy(
+      simulatedColor(resolved.glassBaseColor, recipe.cvdMode)
+    );
+    ss.glassShaderMaterial.uniforms.uRimColor.value.copy(
+      simulatedColor(resolved.glassRimColor, recipe.cvdMode)
+    );
+    ss.glassShaderMaterial.uniforms.uSpecColor.value.copy(
+      simulatedColor(resolved.glassSpecColor, recipe.cvdMode)
+    );
+    ss.glassShaderMaterial.uniforms.uGlassOpacity.value = recipe.glassOpacity ?? 0.45;
+
+    const dualOpts = {
+      dualCoding: recipe.dualCoding,
+      statType: overlayData?.hasPValues ? 'pvalue' : 'magnitude',
+      pThreshold: recipe.pThreshold,
+      effectThreshold: recipe.effectThreshold,
+    };
+    const normOpts = {
+      vmin: recipe.vmin,
+      vmax: recipe.vmax,
+      zeroLock: recipe.zeroLock,
+    };
+
+    const sigByLabel = ss.sigByLabel;
+    sigByLabel.clear();
+    if (overlayData?.type === 'parcel') {
+      for (const [pid, effVal] of overlayData.effectById.entries()) {
+        if (pid <= 0 || !Number.isFinite(effVal)) continue;
+        const statVal = overlayData.statById?.has(pid) ? overlayData.statById.get(pid) : NaN;
+        if (evaluateDualCoding(effVal, statVal, dualOpts).significant) {
+          sigByLabel.add(pid);
+        }
+      }
+    }
+
+    const splitColorAttr = ss.geometry.getAttribute('color');
+    const splitColors = splitColorAttr.array;
+    const splitSubAttr = ss.geometry.getAttribute('aSubStrength');
+    const splitSub = splitSubAttr.array;
+    splitSub.fill(0);
+    ss.sigMask.fill(0);
+
+    const vCount = splitSub.length;
+    const effArr = overlayData?.type === 'vertex'
+      ? (side === 'left' ? overlayData.leftEffect : overlayData.rightEffect)
+      : null;
+    const statArr = overlayData?.type === 'vertex'
+      ? (side === 'left' ? overlayData.leftStat : overlayData.rightStat)
+      : null;
+    const parcelLookup = ss.splitLabels || h.parcelIds;
+
+    for (let v = 0; v < vCount; v++) {
+      const at = v * 4;
+      if (ss.medialWall[v] > 0.5) {
+        splitColors[at] = 0;
+        splitColors[at + 1] = 0;
+        splitColors[at + 2] = 0;
+        splitColors[at + 3] = 0;
+        splitSub[v] = 0;
+        ss.sigMask[v] = 0;
+        continue;
+      }
+
+      let eff = NaN;
+      let stat = NaN;
+
+      if (overlayData?.type === 'parcel') {
+        const pid = parcelLookup ? parcelLookup[v] : 0;
+        if (pid > 0 && overlayData.effectById.has(pid)) {
+          eff = overlayData.effectById.get(pid);
+          stat = overlayData.statById?.has(pid) ? overlayData.statById.get(pid) : NaN;
+        }
+      } else if (overlayData?.type === 'vertex' && effArr) {
+        const val = sampleSplitScalar(effArr, v, ss.topology);
+        if (Number.isFinite(val) && Math.abs(val) > 1e-6) {
+          eff = val;
+          stat = statArr ? sampleSplitScalar(statArr, v, ss.topology) : Math.abs(val);
+        }
+      }
+
+      if (Number.isFinite(eff)) {
+        const { alpha, significant } = evaluateDualCoding(eff, stat, dualOpts);
+        if (significant) ss.sigMask[v] = 1;
+        if (alpha > 0.001) {
+          if (!significant) splitSub[v] = alpha;
+          const u = normalizeEffectValue(eff, normOpts);
+          const [cr, cg, cb] = sampleColormap(
+            recipe.colormap, u, recipe.cvdMode, recipe.customColormap, recipe.colormapReversed
+          );
+          splitColors[at] = cr;
+          splitColors[at + 1] = cg;
+          splitColors[at + 2] = cb;
+          splitColors[at + 3] = alpha;
+          continue;
+        }
+      }
+
+      splitColors[at] = 0;
+      splitColors[at + 1] = 0;
+      splitColors[at + 2] = 0;
+      splitColors[at + 3] = 0;
+    }
+
+    splitColorAttr.needsUpdate = true;
+    splitSubAttr.needsUpdate = true;
+    updateSplitGlassPasses(ss, glass, recipe.glassOpacity ?? 0.45);
+
+    const splitPos = ss.geometry.getAttribute('position').array;
+    const splitNorm = ss.geometry.getAttribute('normal').array;
+
+    if (this._contoursOn && overlayData) {
+      let chains = [];
+      if (overlayData.type === 'parcel' && ss.topology) {
+        chains = extractParcelBoundaryChains(
+          ss.topology,
+          splitPos,
+          splitNorm,
+          (la, lb) => sigByLabel.has(la) !== sigByLabel.has(lb)
+        );
+      } else if (overlayData.type === 'vertex' && effArr) {
+        const canonicalPos = h.geometry.getAttribute('position').array;
+        const canonicalNorm = h.geometry.getAttribute('normal').array;
+        if (overlayData.hasPValues && statArr) {
+          const maskedStat = new Float32Array(statArr.length);
+          for (let i = 0; i < statArr.length; i++) {
+            const pVal = statArr[i];
+            const isMedial = h.parcelIds && h.parcelIds[i] === 0;
+            maskedStat[i] = !isMedial && Number.isFinite(pVal) && pVal >= 0 && pVal <= 1
+              ? -pVal
+              : -Infinity;
+          }
+          chains = extractContinuousIsoContourChains(
+            canonicalPos,
+            canonicalNorm,
+            h.indices,
+            maskedStat,
+            -(recipe.pThreshold ?? 0.05),
+            { signed: true }
+          );
+        } else {
+          const thresh = Math.max(1e-6, recipe.effectThreshold ?? 0.25);
+          let field = effArr;
+          if (h.parcelIds) {
+            field = new Float32Array(effArr.length);
+            for (let i = 0; i < effArr.length; i++) {
+              field[i] = h.parcelIds[i] === 0 ? 0 : effArr[i];
+            }
+          }
+          chains = extractContinuousIsoContourChains(
+            canonicalPos,
+            canonicalNorm,
+            h.indices,
+            field,
+            thresh
+          );
+        }
+      } else {
+        const canonicalPos = h.geometry.getAttribute('position').array;
+        const canonicalNorm = h.geometry.getAttribute('normal').array;
+        chains = extractContinuousIsoContourChains(
+          canonicalPos,
+          canonicalNorm,
+          h.indices,
+          h.sigMask,
+          0.5
+        );
+      }
+
+      ss.sigRibbonMesh.geometry.dispose();
+      const nextRibbonGeo = buildContourRibbonGeometry(chains);
+      ss.sigRibbonMesh.geometry = nextRibbonGeo;
+      ss.hasSigRibbon = Boolean(nextRibbonGeo.index && nextRibbonGeo.index.count > 0);
+
+      const contourHex = recipe.contourColor ||
+        (recipe.paperTone === 'dark' ? '#f8fafc' : '#0f172a');
+      ss.sigRibbonMat.uniforms.uColor.value.copy(simulatedColor(contourHex, recipe.cvdMode));
+    } else {
+      ss.sigRibbonMesh.geometry.dispose();
+      ss.sigRibbonMesh.geometry = buildContourRibbonGeometry([]);
+      ss.hasSigRibbon = false;
+    }
+
+    const wantBorders = Boolean(recipe.parcelBorder === 'hairline' && !glass && ss.topology);
+    ss.wantBorders = wantBorders;
+    if (wantBorders && (ss.borderRibbonDirty || !ss.hasBorderRibbon)) {
+      rebuildSplitBorderRibbon(ss);
+    }
+
+    const isFlatStyle = recipe.shadingMode === 'flat' || resolved.flatUnlit > 0.5;
+    const borderHex = isFlatStyle
+      ? '#ffffff'
+      : (recipe.paperTone === 'dark' ? '#e2e8f0' : '#1e293b');
+    ss.borderRibbonMat.uniforms.uColor.value.copy(simulatedColor(borderHex, recipe.cvdMode));
+    ss.borderRibbonMat.uniforms.uOpacity.value = isFlatStyle ? 0.94 : 0.58;
   }
 
   _clearConnectome() {
@@ -1564,6 +2206,21 @@ export class StudioBrainRenderer {
     this.connectomeStats = { dashedFallback: false, truncatedEdges: 0 };
     const { customViews = recipe.customViews, viewDims = options.perView } = options;
     this._contoursOn = Boolean(recipe.contourEnabled && recipe.showSurfaceOverlay !== false);
+    const activeRecipe = recipe || this._activeRecipe || {};
+    const tpl = this.getActiveTemplate();
+    const usePubLayer = Boolean(
+      this._ssaa && tpl?.left?.splitSurface && tpl?.right?.splitSurface
+    );
+
+    if (usePubLayer) {
+      for (const side of ['left', 'right']) {
+        const ss = tpl[side].splitSurface;
+        if (ss.wantBorders && (ss.borderRibbonDirty || !ss.hasBorderRibbon)) {
+          rebuildSplitBorderRibbon(ss);
+        }
+      }
+    }
+
     const metrics = this.getViewMetrics(viewIds, { customViews });
     const longestSpan = Math.max(1, ...Object.values(metrics).map(
       metric => Math.max(metric.spanU, metric.spanV)
@@ -1577,10 +2234,44 @@ export class StudioBrainRenderer {
       if (!metrics[viewId]) continue;
       const widthPx = viewDims?.[viewId]?.widthPx ?? pixels(metrics[viewId].spanU);
       const heightPx = viewDims?.[viewId]?.heightPx ?? pixels(metrics[viewId].spanV);
-      this.renderer.setSize(widthPx, heightPx, false);
       this._configureCameraForView(viewId, widthPx, heightPx, customViews);
-      this.renderer.clear();
-      this.renderer.render(this.scene, this.camera);
+
+      if (usePubLayer) {
+        const maxTex = Math.min(this.getMaxTextureSize(), 4096);
+        const target = this._ssaa.ensureTarget(this.renderer, widthPx, heightPx, maxTex);
+        const spanV = Math.max(1e-3, metrics[viewId].spanV);
+        const pxPerMm = target.height / spanV;
+        const sigWidthPx = clampValue(0.62 * pxPerMm, 2.4, 9.0);
+
+        for (const side of ['left', 'right']) {
+          const ss = tpl[side].splitSurface;
+          const isFlat = activeRecipe.shadingMode === 'flat' ||
+            (ss.pubMaterial?.uniforms?.uFlatUnlit?.value ?? 0) > 0.5;
+          const borderStrokeMm = isFlat ? 0.44 : 0.36;
+          const borderWidthPx = clampValue(borderStrokeMm * pxPerMm, 1.8, 6.2);
+
+          ss.sigRibbonMat.uniforms.uWidthPx.value = sigWidthPx;
+          ss.sigRibbonMat.uniforms.uViewport.value.set(target.width, target.height);
+          ss.borderRibbonMat.uniforms.uWidthPx.value = borderWidthPx;
+          ss.borderRibbonMat.uniforms.uViewport.value.set(target.width, target.height);
+        }
+
+        try {
+          this.camera.layers.set(1);
+          this.renderer.setRenderTarget(target);
+          this.renderer.clear();
+          this.renderer.render(this.scene, this.camera);
+          this._ssaa.downsampleToScreen(this.renderer, widthPx, heightPx);
+        } finally {
+          this.renderer.setRenderTarget(null);
+          this.camera.layers.set(0);
+        }
+      } else {
+        this.renderer.setSize(widthPx, heightPx, false);
+        this.renderer.clear();
+        this.renderer.render(this.scene, this.camera);
+      }
+
       images[viewId] = this.renderer.domElement.toDataURL('image/png');
     }
     return images;
@@ -1669,33 +2360,94 @@ export class StudioBrainRenderer {
     const targetLongPx = Math.max(480, Math.min(2400, Number(options.longSidePx) || 960));
     const results = [];
 
+    const cvdFn = (r, g, b) => applyCvdRgb(r, g, b, recipe.cvdMode);
+    if (this._flatPubMaterial) {
+      updatePublicationMaterial(this._flatPubMaterial, recipe, cvdFn);
+    }
+
     this.renderer.setPixelRatio(1);
 
     for (const side of sides) {
       const h = tpl[side];
       if (!h) continue;
-      h._flatCache ??= {};
-      if (!h._flatCache[mode]) {
-        const built = buildFlatmapBuffers(h.inflPositions, h.indices, side, mode);
-        const vertexCount = Math.floor(built.positions3D.length / 3);
-        const flatGeo = new THREE.BufferGeometry();
-        flatGeo.setAttribute('position', new THREE.BufferAttribute(built.positions3D, 3));
-        flatGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3));
-        flatGeo.setIndex(new THREE.BufferAttribute(built.indices, 1));
-        const flatMesh = new THREE.Mesh(flatGeo, this._flatMaterial);
-        h._flatCache[mode] = { ...built, geometry: flatGeo, mesh: flatMesh };
-      }
+      const ss = h.splitSurface;
+      const usePubFlat = Boolean(ss && this._ssaa && this._flatPubMaterial);
 
-      const cached = h._flatCache[mode];
-      const srcColor = h.geometry.getAttribute('color').array;
-      const dstColor = cached.geometry.getAttribute('color').array;
-      const vertexCount = Math.floor(dstColor.length / 3);
-      for (let i = 0; i < vertexCount; i++) {
-        dstColor[i * 3] = srcColor[i * 4];
-        dstColor[i * 3 + 1] = srcColor[i * 4 + 1];
-        dstColor[i * 3 + 2] = srcColor[i * 4 + 2];
+      let cached;
+      if (usePubFlat) {
+        h._flatPubCache ??= {};
+        if (!h._flatPubCache[mode]) {
+          const splitInflPos = ss.topology
+            ? syncSplitGeometryAttributes(ss.topology, { positions: h.inflPositions }).positions
+            : h.inflPositions;
+          const built = buildFlatmapBuffers(splitInflPos, ss.indices, side, mode);
+          const vertexCount = Math.floor(built.positions3D.length / 3);
+          const flatGeo = new THREE.BufferGeometry();
+          flatGeo.setAttribute('position', new THREE.BufferAttribute(built.positions3D, 3));
+          flatGeo.setAttribute(
+            'color',
+            new THREE.BufferAttribute(new Float32Array(vertexCount * 4), 4)
+          );
+          flatGeo.setAttribute('aSulc', new THREE.BufferAttribute(new Float32Array(vertexCount), 1));
+          flatGeo.setAttribute('aAo', new THREE.BufferAttribute(new Float32Array(vertexCount), 1));
+          flatGeo.setAttribute(
+            'aMedialWall',
+            new THREE.BufferAttribute(new Float32Array(vertexCount), 1)
+          );
+          flatGeo.setIndex(new THREE.BufferAttribute(built.indices, 1));
+          const flatMesh = new THREE.Mesh(flatGeo, this._flatPubMaterial);
+
+          const flatNormals = new Float32Array(vertexCount * 3);
+          for (let i = 0; i < vertexCount; i++) {
+            flatNormals[i * 3 + 2] = 1;
+          }
+
+          h._flatPubCache[mode] = {
+            ...built,
+            flatNormals,
+            geometry: flatGeo,
+            mesh: flatMesh,
+          };
+        }
+
+        cached = h._flatPubCache[mode];
+        cached.geometry.getAttribute('color').array.set(ss.geometry.getAttribute('color').array);
+        cached.geometry.getAttribute('aSulc').array.set(ss.geometry.getAttribute('aSulc').array);
+        cached.geometry.getAttribute('aAo').array.set(ss.geometry.getAttribute('aAo').array);
+        cached.geometry.getAttribute('aMedialWall').array.set(
+          ss.geometry.getAttribute('aMedialWall').array
+        );
+        cached.geometry.getAttribute('color').needsUpdate = true;
+        cached.geometry.getAttribute('aSulc').needsUpdate = true;
+        cached.geometry.getAttribute('aAo').needsUpdate = true;
+        cached.geometry.getAttribute('aMedialWall').needsUpdate = true;
+      } else {
+        h._flatCache ??= {};
+        if (!h._flatCache[mode]) {
+          const built = buildFlatmapBuffers(h.inflPositions, h.indices, side, mode);
+          const vertexCount = Math.floor(built.positions3D.length / 3);
+          const flatGeo = new THREE.BufferGeometry();
+          flatGeo.setAttribute('position', new THREE.BufferAttribute(built.positions3D, 3));
+          flatGeo.setAttribute(
+            'color',
+            new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3)
+          );
+          flatGeo.setIndex(new THREE.BufferAttribute(built.indices, 1));
+          const flatMesh = new THREE.Mesh(flatGeo, this._flatMaterial);
+          h._flatCache[mode] = { ...built, geometry: flatGeo, mesh: flatMesh };
+        }
+
+        cached = h._flatCache[mode];
+        const srcColor = h.geometry.getAttribute('color').array;
+        const dstColor = cached.geometry.getAttribute('color').array;
+        const vertexCount = Math.floor(dstColor.length / 3);
+        for (let i = 0; i < vertexCount; i++) {
+          dstColor[i * 3] = srcColor[i * 4];
+          dstColor[i * 3 + 1] = srcColor[i * 4 + 1];
+          dstColor[i * 3 + 2] = srcColor[i * 4 + 2];
+        }
+        cached.geometry.getAttribute('color').needsUpdate = true;
       }
-      cached.geometry.getAttribute('color').needsUpdate = true;
 
       const pad = 1.04;
       const halfW = (cached.spanU * 0.5) * pad;
@@ -1717,10 +2469,78 @@ export class StudioBrainRenderer {
       this._flatScene.clear();
       this._flatScene.add(cached.mesh);
 
-      this.renderer.setSize(widthPx, heightPx, false);
-      this.renderer.clear();
-      this.renderer.render(this._flatScene, this._flatCamera);
+      if (usePubFlat) {
+        const maxTex = Math.min(this.getMaxTextureSize(), 4096);
+        const target = this._ssaa.ensureTarget(this.renderer, widthPx, heightPx, maxTex);
+        try {
+          this.renderer.setRenderTarget(target);
+          this.renderer.clear();
+          this.renderer.render(this._flatScene, this._flatCamera);
+          this._ssaa.downsampleToScreen(this.renderer, widthPx, heightPx);
+        } finally {
+          this.renderer.setRenderTarget(null);
+        }
+      } else {
+        this.renderer.setSize(widthPx, heightPx, false);
+        this.renderer.clear();
+        this.renderer.render(this._flatScene, this._flatCamera);
+      }
+
       const dataUrl = this.renderer.domElement.toDataURL('image/png');
+      const padMarginU = cached.bounds.spanU * (pad - 1) * 0.5;
+      const padMarginV = cached.bounds.spanV * (pad - 1) * 0.5;
+      const paddedBounds = {
+        minU: cached.bounds.minU - padMarginU,
+        maxU: cached.bounds.maxU + padMarginU,
+        minV: cached.bounds.minV - padMarginV,
+        maxV: cached.bounds.maxV + padMarginV,
+        spanU: cached.bounds.spanU * pad,
+        spanV: cached.bounds.spanV * pad,
+      };
+
+      const buildBorderSvg = usePubFlat && ss.topology
+        ? (boxMm, opts) => buildSplitFlatmapSeamSvg(
+          ss.topology,
+          cached.positions3D,
+          cached.flatNormals,
+          halfW,
+          halfH,
+          boxMm,
+          (la, lb) => la !== lb && (la > 0 || lb > 0),
+          mode,
+          opts
+        )
+        : (boxMm, opts) => buildFlatmapBorderSvg(
+          cached.uv,
+          cached.indices,
+          h.parcelIds,
+          cached.bounds,
+          boxMm,
+          opts
+        );
+
+      const sigSnapshot = usePubFlat && ss.topology ? new Set(ss.sigByLabel) : null;
+      const isParcelData = this.activeData?.type === 'parcel';
+      const buildSigContourSvg = usePubFlat && ss.topology && isParcelData
+        ? (boxMm, opts) => buildSplitFlatmapSeamSvg(
+          ss.topology,
+          cached.positions3D,
+          cached.flatNormals,
+          halfW,
+          halfH,
+          boxMm,
+          (la, lb) => sigSnapshot.has(la) !== sigSnapshot.has(lb),
+          mode,
+          opts
+        )
+        : (boxMm, opts) => buildFlatmapBorderSvg(
+          cached.uv,
+          cached.indices,
+          usePubFlat ? ss.sigMask : h.sigMask,
+          usePubFlat ? paddedBounds : cached.bounds,
+          boxMm,
+          opts
+        );
 
       results.push({
         hemi: side,
@@ -1734,24 +2554,10 @@ export class StudioBrainRenderer {
         uv: cached.uv,
         indices: cached.indices,
         bounds: cached.bounds,
-        parcelIds: h.parcelIds,
-        sigMask: h.sigMask,
-        buildBorderSvg: (boxMm, opts) => buildFlatmapBorderSvg(
-          cached.uv,
-          cached.indices,
-          h.parcelIds,
-          cached.bounds,
-          boxMm,
-          opts
-        ),
-        buildSigContourSvg: (boxMm, opts) => buildFlatmapBorderSvg(
-          cached.uv,
-          cached.indices,
-          h.sigMask,
-          cached.bounds,
-          boxMm,
-          opts
-        ),
+        parcelIds: usePubFlat ? ss.splitLabels : h.parcelIds,
+        sigMask: usePubFlat ? ss.sigMask : h.sigMask,
+        buildBorderSvg,
+        buildSigContourSvg,
       });
     }
 
@@ -1777,6 +2583,33 @@ export class StudioBrainRenderer {
           }
           bundle._flatCache = null;
         }
+        if (bundle._flatPubCache) {
+          for (const entry of Object.values(bundle._flatPubCache)) {
+            entry.geometry.dispose();
+          }
+          bundle._flatPubCache = null;
+        }
+        const ss = bundle.splitSurface;
+        if (ss) {
+          this.scene.remove(
+            ss.pubMesh,
+            ss.sigMesh,
+            ss.glassPrepassMesh,
+            ss.glassShellMesh,
+            ss.sigRibbonMesh,
+            ss.borderRibbonMesh
+          );
+          ss.sigMesh.geometry.dispose();
+          ss.sigMesh.material.dispose();
+          ss.glassPrepassMesh.material.dispose();
+          ss.glassShellMesh.material.dispose();
+          ss.geometry.dispose();
+          ss.pubMaterial.dispose();
+          ss.sigRibbonMesh.geometry.dispose();
+          ss.sigRibbonMat.dispose();
+          ss.borderRibbonMesh.geometry.dispose();
+          ss.borderRibbonMat.dispose();
+        }
         bundle.sigMesh.geometry.dispose();
         bundle.sigMesh.material.dispose();
         bundle.glassPrepassMesh.material.dispose();
@@ -1790,6 +2623,8 @@ export class StudioBrainRenderer {
     this.templates.clear();
     this.contourMaterial.dispose();
     this._flatMaterial.dispose();
+    this._flatPubMaterial?.dispose();
+    this._ssaa?.dispose();
     this.renderer.dispose();
   }
 }

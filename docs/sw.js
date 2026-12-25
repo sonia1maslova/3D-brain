@@ -1,5 +1,5 @@
 /* 3D_brain Offline-First Service Worker */
-const SHELL_CACHE = '3d-brain-shell-fbf81e74-65ecb114';
+const SHELL_CACHE = '3d-brain-shell-fbf81e74-59556154';
 const DATA_CACHE = '3d-brain-data-v2';
 const CORE_SHELL_URLS = [
   './',
@@ -10,7 +10,7 @@ const CORE_SHELL_URLS = [
   './icons/favicon-64.png?v=2',
   './fonts/plex-sans.ttf',
   './assets/app.fbf81e74.css',
-  './assets/app.65ecb114.js',
+  './assets/app.59556154.js',
 ];
 
 self.addEventListener('install', event => {

@@ -69,9 +69,12 @@ test('registry exposes 6 mainstream neuroimaging archetypes across 3 groups', ()
   }
 });
 
-test('colormaps: 14 perceptual palettes, zero jet/rainbow, Oklab audit & categorical palettes', () => {
-  assert.equal(COLORMAP_LIST.length, 14);
-  for (const id of ['roma', 'bam', 'icefire', 'lipari', 'magma', 'cividis', 'vik', 'rdbu']) {
+test('colormaps: 17 perceptual palettes, zero jet/rainbow, Oklab audit & categorical palettes', () => {
+  assert.equal(COLORMAP_LIST.length, 17);
+  for (const id of [
+    'roma', 'bam', 'icefire', 'lipari', 'magma', 'cividis', 'vik', 'rdbu',
+    'brainchart', 'sa_axis', 'berlin',
+  ]) {
     assert.ok(Object.hasOwn(COLORMAPS, id), `Expected palette ${id}`);
     const rgb = sampleColormap(id, 0.5, 'none');
     assert.equal(rgb.length, 3);

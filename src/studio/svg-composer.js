@@ -20,6 +20,7 @@ import {
   embedRecipeInPng,
   FONT_FAMILIES,
   JOURNAL_PRESETS,
+  PAPER_THEMES,
   VIEW_LAYOUTS,
   sanitizeRecipe,
   stripIllegalXmlChars,
@@ -270,10 +271,10 @@ export function computeJournalLayout(recipe, viewMetrics = null) {
   };
   const viewBoxes = packViews(grid, recipe, frame);
   const footerY = heightMm - footerH;
-  const cbarW = Math.min(78, Math.max(46, widthMm * 0.44));
+  const cbarW = Math.min(68, Math.max(42, widthMm * 0.38));
   const cbar = vertical
-    ? { x: widthMm - sideMargin + 1, y: headerH + 3, w: 3.1, h: footerY - headerH - 6 }
-    : { x: (widthMm - cbarW) / 2, y: footerY + 4.8, w: cbarW, h: 3.1 };
+    ? { x: widthMm - sideMargin + 1, y: headerH + 3, w: 3.2, h: footerY - headerH - 6 }
+    : { x: (widthMm - cbarW) / 2, y: footerY + 5.1, w: cbarW, h: 3.2 };
 
   return {
     preset,
@@ -281,7 +282,7 @@ export function computeJournalLayout(recipe, viewMetrics = null) {
     heightMm,
     viewIds: specs.map(spec => spec.id),
     viewBoxes,
-    headerY: 5.4,
+    headerY: 4.9,
     title,
     panelTag,
     vertical,
@@ -421,6 +422,22 @@ function renderMetricTitleSvg(label, symbol) {
   return `${safeLabel} (<tspan font-style="italic">${safeSym}</tspan>)`;
 }
 
+function plainSignificanceText(recipe, hasPValues) {
+  if (!hasPValues) {
+    const symbol = recipe.metricSymbol || 't';
+    return `|${symbol}| >= ${recipe.effectThreshold}`;
+  }
+  const labels = {
+    p_fdr: 'pFDR',
+    p_fwe: 'pFWE',
+    p_spin: 'pspin',
+    q: 'q',
+    p: 'p',
+  };
+  const prefix = labels[recipe.pLabelType] || 'p';
+  return `${prefix} < ${recipe.pThreshold}`;
+}
+
 function renderSignificanceLabelSvg(recipe, hasPValues, fontMm) {
   if (!hasPValues) {
     const symbol = escapeXml(recipe.metricSymbol || 't');
@@ -495,10 +512,15 @@ export function computeArchetypeBodyBox(recipeInput, archetypeSpec, options = {}
   const footerH = footerScale * footerContent + 2.5;
   const bodyH = Math.max(22, heightMm - headerH - footerH - 2);
   const footerY = heightMm - footerH;
-  const cbarW = Math.min(78, Math.max(46, widthMm * 0.44));
+  const cbarW = Math.min(68, Math.max(42, widthMm * 0.38));
   const cbar = vertical
-    ? { x: widthMm - sideMargin + 1, y: headerH + 3, w: 3.1, h: Math.max(16, footerY - headerH - 6) }
-    : { x: (widthMm - cbarW) / 2, y: footerY + 4.8, w: cbarW, h: 3.1 };
+    ? {
+      x: widthMm - sideMargin + 1,
+      y: headerH + 3,
+      w: 3.2,
+      h: Math.max(16, footerY - headerH - 6),
+    }
+    : { x: (widthMm - cbarW) / 2, y: footerY + 5.1, w: cbarW, h: 3.2 };
 
   return {
     widthMm,
@@ -511,7 +533,7 @@ export function computeArchetypeBodyBox(recipeInput, archetypeSpec, options = {}
     },
     viewIds: [],
     viewBoxes: [],
-    headerY: 5.4,
+    headerY: 4.9,
     title,
     panelTag,
     vertical,
@@ -530,7 +552,7 @@ export function computeArchetypeBodyBox(recipeInput, archetypeSpec, options = {}
   };
 }
 
-function textAttributes(recipe, id, size, weight = 500, color = '#0f172a', parentId = null) {
+function textAttributes(recipe, id, size, weight = 700, color = '#0f172a', parentId = null) {
   const { elementStyles, globalFont } = recipe.editState;
   const parent = parentId ? elementStyles[parentId] : null;
   const style = { ...parent, ...elementStyles[id] };
@@ -555,11 +577,13 @@ function editableGroup(recipe, id, kind, box = null, attributes = '') {
     `transform="${transform}" ${attributes}>`;
 }
 
-function drawHeader(parts, recipe, layout) {
+function drawHeader(parts, recipe, layout, theme) {
   const { panelTag, title, headerY, fontMm, panelTagMm } = layout;
+  const tagWidthMm = panelTag ? panelTag.length * panelTagMm * 0.62 : 0;
+  const titleX = panelTag ? Number((4.5 + Math.max(4.8, tagWidthMm + 2.0)).toFixed(2)) : 4.5;
   const fields = [
     ['header:panelTag', panelTag, 4.5, panelTagMm],
-    ['header:title', title, panelTag ? 9.5 : 4.5, fontMm * 1.12],
+    ['header:title', title, titleX, fontMm * 1.12],
   ];
   parts.push('<g id="layer-header">');
   for (const [id, text, x, size] of fields) {
@@ -567,7 +591,7 @@ function drawHeader(parts, recipe, layout) {
     parts.push(
       editableGroup(recipe, id, 'header'),
       `<text data-semantic="${id}" x="${x}" y="${headerY}" ` +
-        `${textAttributes(recipe, id, size, 700)}>` +
+        `${textAttributes(recipe, id, size, 700, theme.inkPrimary)}>` +
         `${escapeXml(text)}</text>`,
       '</g>'
     );
@@ -575,10 +599,10 @@ function drawHeader(parts, recipe, layout) {
   parts.push('</g>');
 }
 
-function drawLaterality(parts, recipe, box, fontMm) {
+function drawLaterality(parts, recipe, box, fontMm, theme) {
   if (!recipe.showLaterality || !box.laterality) return;
   const { x, y, w, h } = box.base;
-  const style = textAttributes(recipe, 'view:' + box.id, fontMm * 0.9, 600, '#475569');
+  const style = textAttributes(recipe, 'view:' + box.id, fontMm * 0.9, 700, theme.inkMuted);
   for (const [index, marker] of box.laterality.entries()) {
     const markerX = index === 0 ? x + 1.6 : x + w - 1.6;
     parts.push(
@@ -587,7 +611,7 @@ function drawLaterality(parts, recipe, box, fontMm) {
   }
 }
 
-function drawNodeLabels(parts, recipe, box, fontMm, projected) {
+function drawNodeLabels(parts, recipe, box, fontMm, projected, theme) {
   if (!recipe.connectome.enabled || !recipe.connectome.showLabels || !projected) return;
   const nodes = projected instanceof Map ? projected.get(box.id) : projected[box.id];
   const base = box.base;
@@ -596,16 +620,16 @@ function drawNodeLabels(parts, recipe, box, fontMm, projected) {
     const x = base.x + base.w * node.imgNormX;
     const y = base.y + base.h * node.imgNormY;
     const color = legendColor(node.color);
-    const style = textAttributes(recipe, 'view:' + box.id, fontMm * 0.8, 500, color);
+    const style = textAttributes(recipe, 'view:' + box.id, fontMm * 0.8, 700, color);
     parts.push(
       `<text x="${x}" y="${y - 1.5}" text-anchor="middle" ${style} ` +
-        'paint-order="stroke" stroke="#ffffff" stroke-width="0.45" stroke-linejoin="round">' +
+        `paint-order="stroke" stroke="${theme.halo}" stroke-width="0.45" stroke-linejoin="round">` +
         escapeXml(node.label) + '</text>'
     );
   }
 }
 
-function drawViews(parts, recipe, layout, images, projected, projectedNodes) {
+function drawViews(parts, recipe, layout, images, projected, projectedNodes, theme) {
   const { hiddenElements } = recipe.editState;
   const { fontMm, viewBoxes } = layout;
   parts.push('<g id="layer-brains">');
@@ -621,15 +645,15 @@ function drawViews(parts, recipe, layout, images, projected, projectedNodes) {
         `width="${base.w}" height="${base.h}" preserveAspectRatio="none" ` +
         `href="${escapeXml(dataUrl)}"/>`
     );
-    drawLaterality(parts, recipe, box, fontMm);
-    drawNodeLabels(parts, recipe, box, fontMm, projectedNodes);
+    drawLaterality(parts, recipe, box, fontMm, theme);
+    drawNodeLabels(parts, recipe, box, fontMm, projectedNodes, theme);
     parts.push('</g></g>');
   }
-  parts.push('</g>', '<g id="layer-orientations" fill="#1e293b">');
+  parts.push('</g>', `<g id="layer-orientations" fill="${theme.inkSecondary}">`);
   for (const box of viewBoxes) {
     const id = 'orient:' + box.id;
     if (!recipe.showOrientation || hiddenElements.includes(id)) continue;
-    const style = textAttributes(recipe, id, fontMm * 0.96, 600, '#1e293b');
+    const style = textAttributes(recipe, id, fontMm * 0.96, 700, theme.inkSecondary);
     parts.push(
       editableGroup(recipe, id, 'orient'),
       `<text data-semantic="${id}" x="${box.centerX}" y="${box.labelY}" ` +
@@ -644,15 +668,20 @@ function drawViews(parts, recipe, layout, images, projected, projectedNodes) {
     for (const ann of layoutAnnotationsForView(visible, box, fontMm, projected)) {
       const { px, py, tx, ty, elbowY } = ann;
       const id = 'ann:' + ann.id;
-      const style = textAttributes(recipe, id, fontMm * 0.88);
+      const style = textAttributes(recipe, id, fontMm * 0.88, 700, theme.inkPrimary);
       const fit = ann.textLength
         ? `textLength="${ann.textLength}" lengthAdjust="spacingAndGlyphs" `
         : '';
+      const linePoints = `${px},${py} ${tx},${elbowY}`;
       parts.push(
         `<g data-edit-id="${id}" data-edit-kind="annotation" data-parent-view="${box.id}">`,
-        `<polyline points="${px},${py} ${tx},${elbowY}" fill="none" ` +
-          'stroke="#0f172a" stroke-width="0.28"/>',
-        `<circle cx="${px}" cy="${py}" r="0.65" stroke="#ffffff" stroke-width="0.25"/>`,
+        `<polyline points="${linePoints}" fill="none" ` +
+          `stroke="${theme.halo}" stroke-width="0.68" stroke-opacity="0.88" ` +
+          'stroke-linecap="round" stroke-linejoin="round"/>',
+        `<polyline points="${linePoints}" fill="none" ` +
+          `stroke="${theme.inkPrimary}" stroke-width="0.26" stroke-linecap="round"/>`,
+        `<circle cx="${px}" cy="${py}" r="0.58" fill="${theme.inkPrimary}" ` +
+          `stroke="${theme.halo}" stroke-width="0.28"/>`,
         `<text data-semantic="${id}" x="${tx}" y="${ty}" text-anchor="${ann.anchor}" ` +
           `${fit}${style}>${escapeXml(ann.label)}</text>`,
         '</g>'
@@ -662,7 +691,7 @@ function drawViews(parts, recipe, layout, images, projected, projectedNodes) {
   parts.push('</g>');
 }
 
-function drawColorbar(parts, recipe, layout, gradientId) {
+function drawColorbar(parts, recipe, layout, gradientId, theme) {
   if (!recipe.showColorbar || recipe.editState.hiddenElements.includes('colorbar')) return;
   const { cbar, vertical, fontMm } = layout;
   const { x, y, w, h } = cbar;
@@ -677,32 +706,33 @@ function drawColorbar(parts, recipe, layout, gradientId) {
     editableGroup(recipe, 'colorbar', 'colorbar', cbar, 'id="layer-colorbar"'),
     `<text data-semantic="colorbar:label" x="${titleX}" y="${titleY}" ` +
       `text-anchor="middle" transform="${rotation}" ` +
-      textAttributes(recipe, 'colorbar:label', fontMm * 0.98, 600, '#0f172a', 'colorbar') +
+      textAttributes(recipe, 'colorbar:label', fontMm * 0.98, 700, theme.inkPrimary, 'colorbar') +
       `>${title}</text>`,
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="0.55" ` +
-      `fill="url(#${gradientId})" stroke="#334155" stroke-width="0.22"/>`
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="0.2" ` +
+      `fill="url(#${gradientId})" stroke="${theme.hairline}" stroke-width="0.16"/>`
   );
   const ticks = computeColorbarTicks(recipe.vmin, recipe.vmax, { zeroLock: recipe.zeroLock });
   const step = (recipe.vmax - recipe.vmin) / Math.max(1, ticks.length - 1);
   for (const tick of ticks) {
     const x1 = vertical ? x + w : x + tick.pos * w;
     const y1 = vertical ? y + (1 - tick.pos) * h : y + h;
-    const x2 = vertical ? x1 + 1.25 : x1;
-    const y2 = vertical ? y1 : y1 + 1.25;
+    const x2 = vertical ? x1 + 0.85 : x1;
+    const y2 = vertical ? y1 : y1 + 0.85;
     const tx = vertical ? x2 + 0.65 : x2;
-    const ty = y2 + fontMm * (vertical ? 0.32 : 1.15);
+    const ty = y2 + fontMm * (vertical ? 0.32 : 1.02);
     const anchor = vertical ? 'start' : 'middle';
     parts.push(
-      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#0f172a" stroke-width="0.26"/>`,
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ` +
+        `stroke="${theme.inkPrimary}" stroke-width="0.20"/>`,
       `<text x="${tx}" y="${ty}" text-anchor="${anchor}" ` +
-        textAttributes(recipe, 'colorbar:tick', fontMm * 0.88, 500, '#0f172a', 'colorbar') + '>' +
-        `${escapeXml(formatTickNumber(tick.value, step))}</text>`
+        textAttributes(recipe, 'colorbar:tick', fontMm * 0.88, 700, theme.inkSecondary, 'colorbar') +
+        `>${escapeXml(formatTickNumber(tick.value, step))}</text>`
     );
   }
   parts.push('</g>');
 }
 
-function drawLegend(parts, recipe, layout, hasPValues) {
+function drawLegend(parts, recipe, layout, hasPValues, theme) {
   if (!recipe.showDualLegend || !recipe.dualCoding ||
       recipe.editState.hiddenElements.includes('dualLegend')) return;
 
@@ -711,26 +741,41 @@ function drawLegend(parts, recipe, layout, hasPValues) {
   const color = '#' + rgb
     .map(value => Math.round(value * 255).toString(16).padStart(2, '0'))
     .join('');
-  const { fontPt, fontMm, widthMm, dualLegendY } = layout;
-  const width = Math.max(72, 72 * fontPt / 7);
+  const { fontMm, widthMm, dualLegendY } = layout;
+  const legendFontMm = fontMm * 0.82;
+  const formula = renderSignificanceLabelSvg(recipe, hasPValues, fontMm);
+  const stroke = recipe.contourEnabled ? (recipe.contourColor || theme.contourDefault) : 'none';
+  const description = recipe.contourEnabled ? '(opaque + contour)' : '(opaque)';
+  const firstPlainText = `${plainSignificanceText(recipe, hasPValues)} ${description}`;
+  const secondPlainText = 'subthreshold faded';
+  const measureUnits = text => Array.from(text).reduce(
+    (sum, character) => sum + (character.charCodeAt(0) > 255 ? 1 : 0.62), 0
+  );
+  const chipW = 3.6;
+  const chipH = 2.0;
+  const chipGap = 1.2;
+  const itemGap = 5.5;
+  const firstWidth = chipW + chipGap + measureUnits(firstPlainText) * legendFontMm;
+  const secondWidth = chipW + chipGap + measureUnits(secondPlainText) * legendFontMm;
+  const second = Number((firstWidth + itemGap).toFixed(2));
+  const width = Number((second + secondWidth).toFixed(2));
   const scale = Math.min(1, (widthMm - 9) / width);
   const x = (widthMm - width * scale) / 2;
   const y = dualLegendY;
-  const box = { x, y: y - 1.9 * scale, w: width * scale, h: 2.2 * scale };
-  const style = textAttributes(recipe, 'dualLegend', fontMm * 0.82, 500, '#1e293b');
-  const formula = renderSignificanceLabelSvg(recipe, hasPValues, fontMm);
-  const stroke = recipe.contourEnabled ? recipe.contourColor : 'none';
-  const description = recipe.contourEnabled ? '(opaque + contour)' : '(opaque)';
-  const second = width * 0.6;
+  const box = { x, y: y - 1.75 * scale, w: width * scale, h: chipH * scale };
+  const primaryStyle = textAttributes(recipe, 'dualLegend', legendFontMm, 700, theme.inkSecondary);
+  const mutedStyle = textAttributes(recipe, 'dualLegend', legendFontMm, 700, theme.inkMuted);
+  const textOffset = Number((chipW + chipGap).toFixed(2));
+  const secondTextX = Number((second + textOffset).toFixed(2));
   parts.push(
     editableGroup(recipe, 'dualLegend', 'dualLegend', box),
     `<g transform="translate(${x} ${y}) scale(${scale})">`,
-    `<rect y="-1.9" width="4" height="2.2" rx="0.4" fill="${color}" ` +
-      `stroke="${stroke}" stroke-width="0.35"/>`,
-    `<text x="5.2" ${style}>${formula} ${description}</text>`,
-    `<rect x="${second}" y="-1.9" width="4" height="2.2" rx="0.4" ` +
+    `<rect y="-1.75" width="${chipW}" height="${chipH}" rx="0.25" fill="${color}" ` +
+      `stroke="${stroke}" stroke-width="0.32"/>`,
+    `<text x="${textOffset}" ${primaryStyle}>${formula} ${description}</text>`,
+    `<rect x="${second}" y="-1.75" width="${chipW}" height="${chipH}" rx="0.25" ` +
       `fill="${color}" fill-opacity="0.38"/>`,
-    `<text x="${second + 5.2}" ${style}>subthreshold faded</text>`,
+    `<text x="${secondTextX}" ${mutedStyle}>${secondPlainText}</text>`,
     '</g></g>'
   );
 }
@@ -739,7 +784,7 @@ function legendColor(value) {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : '#334155';
 }
 
-function drawConnectomeLegend(parts, recipe, layout, legend) {
+function drawConnectomeLegend(parts, recipe, layout, legend, theme) {
   const id = 'connectomeLegend';
   if (!legend || !recipe.connectome.enabled || !recipe.connectome.showLegend ||
       recipe.editState.hiddenElements.includes(id)) return;
@@ -762,7 +807,7 @@ function drawConnectomeLegend(parts, recipe, layout, legend) {
 
   const override = recipe.editState.elementStyles[id]?.fontPt;
   const fontMm = override == null ? layout.fontMm * 0.88 : override * 0.3528;
-  const style = textAttributes(recipe, id, fontMm, 500, '#1e293b');
+  const style = textAttributes(recipe, id, fontMm, 700, theme.inkSecondary);
   const symbols = [];
   let width = 0;
   for (const entry of entries) {
@@ -771,7 +816,7 @@ function drawConnectomeLegend(parts, recipe, layout, legend) {
     if (entry.circle) {
       symbols.push(
         `<circle cx="${x + 1.2}" cy="0" r="1.15" fill="${entry.color}" ` +
-          'stroke="#334155" stroke-width="0.22"/>'
+          `stroke="${theme.hairline}" stroke-width="0.22"/>`
       );
     } else {
       // A dense bilateral projection and a sparse medial one can use different line styles.
@@ -821,6 +866,9 @@ export function buildHybridSvg(
   } = {}
 ) {
   const recipe = sanitizeRecipe(recipeInput);
+  const theme = Object.hasOwn(PAPER_THEMES, recipe.paperTone)
+    ? PAPER_THEMES[recipe.paperTone]
+    : PAPER_THEMES.white;
   const isArchetypeBody = Boolean(archetypeContent && typeof archetypeContent.bodySvg === 'string');
   const layout = isArchetypeBody && archetypeContent.layout
     ? archetypeContent.layout
@@ -843,15 +891,17 @@ export function buildHybridSvg(
   }
   parts.push('</linearGradient></defs>');
   if (!recipe.transparentBg && !(isPreview && recipe.stageBg === 'checker')) {
-    parts.push(`<rect width="${widthMm}" height="${heightMm}" fill="#ffffff"/>`);
+    parts.push(`<rect width="${widthMm}" height="${heightMm}" fill="${theme.bg}"/>`);
   }
   const font = FONT_FAMILIES[recipe.editState.globalFont].stack;
-  parts.push(`<g font-family="${escapeXml(font)}" fill="#0f172a">`);
-  drawHeader(parts, recipe, layout);
+  parts.push(`<g font-family="${escapeXml(font)}" fill="${theme.inkPrimary}">`);
+  drawHeader(parts, recipe, layout, theme);
   if (isArchetypeBody) {
     parts.push('<g id="layer-archetype">', archetypeContent.bodySvg, '</g>');
   } else {
-    drawViews(parts, recipe, layout, viewImages, projectedAnnotations, projectedNodesByView);
+    drawViews(
+      parts, recipe, layout, viewImages, projectedAnnotations, projectedNodesByView, theme
+    );
   }
   const allowColorbar = isArchetypeBody
     ? (archetypeContent.showColorbar ?? layout.showBar ?? true)
@@ -862,16 +912,16 @@ export function buildHybridSvg(
   const allowConnectome = isArchetypeBody
     ? (archetypeContent.showConnectomeLegend ?? layout.showConnectome ?? false)
     : true;
-  if (vertical && allowColorbar) drawColorbar(parts, recipe, layout, gradientId);
+  if (vertical && allowColorbar) drawColorbar(parts, recipe, layout, gradientId, theme);
   const { footerY, footerScale } = layout;
   const cx = widthMm / 2;
   if (footerScale < 1) {
     parts.push(`<g transform="translate(${cx} ${footerY}) scale(${footerScale}) ` +
       `translate(${-cx} ${-footerY})">`);
   }
-  if (!vertical && allowColorbar) drawColorbar(parts, recipe, layout, gradientId);
-  if (allowDual) drawLegend(parts, recipe, layout, hasPValues);
-  if (allowConnectome) drawConnectomeLegend(parts, recipe, layout, connectomeLegend);
+  if (!vertical && allowColorbar) drawColorbar(parts, recipe, layout, gradientId, theme);
+  if (allowDual) drawLegend(parts, recipe, layout, hasPValues, theme);
+  if (allowConnectome) drawConnectomeLegend(parts, recipe, layout, connectomeLegend, theme);
   if (footerScale < 1) parts.push('</g>');
   parts.push('</g></svg>');
   return parts.join('\n');

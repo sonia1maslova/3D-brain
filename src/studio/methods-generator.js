@@ -250,6 +250,30 @@ const BIBTEX_ENTRIES = Object.freeze({
     '  doi = {10.3389/fninf.2014.00014}',
     '}',
   ].join('\n'),
+  bethlehem2022: [
+    '@article{bethlehem2022brain,',
+    '  title = {Brain charts for the human lifespan},',
+    '  author = {Bethlehem, Richard A. I. and Seidlitz, Jakob and White, Simon R. and Vogel, Jacob W. and Anderson, Kevin M. and Adamson, Chris and others},',
+    '  journal = {Nature},',
+    '  volume = {604},',
+    '  number = {7906},',
+    '  pages = {525--533},',
+    '  year = {2022},',
+    '  doi = {10.1038/s41586-022-04554-y}',
+    '}',
+  ].join('\n'),
+  sydnor2023: [
+    '@article{sydnor2023intrinsic,',
+    '  title = {Intrinsic activity development unfolds along a sensorimotor--association cortical axis in youth},',
+    '  author = {Sydnor, Valerie J. and Larsen, Bart and Seidlitz, Jakob and Adebimpe, Azeez and Alexander-Bloch, Aaron F. and Bassett, Dani S. and Bertolero, Maxwell A. and Cieslak, Matthew and others},',
+    '  journal = {Nature Neuroscience},',
+    '  volume = {26},',
+    '  number = {4},',
+    '  pages = {638--649},',
+    '  year = {2023},',
+    '  doi = {10.1038/s41593-023-01282-y}',
+    '}',
+  ].join('\n'),
 });
 
 function isChineseLocale(lang) {
@@ -379,18 +403,38 @@ function resolveTemplateSummary(recipe, archetype, context, isZh) {
       const inflationPercent = Math.round(
         Math.max(0, Math.min(1, Number(recipe.inflation) || 0)) * 100
       );
+      const shadingLabelsEn = {
+        sharp: 'sharp parcel-boundary shading',
+        flat: 'unlit flat editorial shading',
+      };
+      const shadingLabelsZh = {
+        sharp: '锐利分区边界着色',
+        flat: '无光照扁平编辑着色',
+      };
+      const styleNotesEn = [];
+      const styleNotesZh = [];
+      if (Object.hasOwn(shadingLabelsEn, recipe.shadingMode)) {
+        styleNotesEn.push(shadingLabelsEn[recipe.shadingMode]);
+        styleNotesZh.push(shadingLabelsZh[recipe.shadingMode]);
+      }
+      if (recipe.parcelBorder === 'hairline') {
+        styleNotesEn.push('hairline parcel boundaries');
+        styleNotesZh.push('极细分区界线');
+      }
       if (isZh) {
         const atlasClause = atlasLabel ? `（分区图谱：${atlasLabel}）` : '';
+        const extraClause = styleNotesZh.length ? `，启用${styleNotesZh.join('与')}` : '';
         return (
           `采用 3D 皮层多视角布局（${viewCount} 个标准视角，表面风格为「${styleInfo.name}」，` +
-          `膨胀系数 ${inflationPercent}%），基于 ${templateTextZh}${atlasClause}呈现皮层分布。`
+          `膨胀系数 ${inflationPercent}%${extraClause}），基于 ${templateTextZh}${atlasClause}呈现皮层分布。`
         );
       }
       const atlasClause = atlasLabel ? ` parcellated with the ${atlasLabel}` : '';
+      const extraClause = styleNotesEn.length ? `, with ${styleNotesEn.join(' and ')}` : '';
       return (
         `Cortical maps were displayed as a ${viewCount}-view 3D multi-view layout ` +
         `on the ${templateTextEn}${atlasClause} ` +
-        `(surface style: ${recipe.brainStyle}, inflation: ${inflationPercent}%).`
+        `(surface style: ${recipe.brainStyle}, inflation: ${inflationPercent}%${extraClause}).`
       );
     }
 
@@ -554,6 +598,36 @@ export function resolveColormapCitation(colormapId, customColormap = null) {
       citationZh:
         `感知均匀的 Scientific Colour Maps 色带「${rawId}」` +
         '（Crameri et al., 2020, Nature Communications）',
+    };
+  }
+
+  if (lowerId === 'brainchart') {
+    return {
+      id: 'brainchart',
+      displayName,
+      type: 'diverging',
+      citationKey: 'bethlehem2022',
+      citationEn:
+        'a perceptually uniform teal–coral diverging colormap ("BrainChart", ' +
+        'inspired by Bethlehem et al., 2022, Nature)',
+      citationZh:
+        '感知均匀的青–珊瑚双向发散色带「BrainChart」' +
+        '（灵感源自 Bethlehem et al., 2022, Nature）',
+    };
+  }
+
+  if (lowerId === 'sa_axis') {
+    return {
+      id: 'sa_axis',
+      displayName,
+      type: 'diverging',
+      citationKey: 'sydnor2023',
+      citationEn:
+        'a perceptually uniform gold–purple diverging colormap ("S–A Axis", ' +
+        'inspired by Sydnor et al., 2023, Nature Neuroscience)',
+      citationZh:
+        '感知均匀的金–紫双向发散色带「S–A Axis」' +
+        '（灵感源自 Sydnor et al., 2023, Nature Neuroscience）',
     };
   }
 

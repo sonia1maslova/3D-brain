@@ -6,7 +6,7 @@
   <title>3D_brain Studio — 科研级脑图出图工作台</title>
   <meta name="description" content="零安装、纯浏览器科研脑图出版工作台：覆盖 3D 皮层、皮层展开图、MNI152 T1w 多片层、2D 玻璃脑、环形连接图与模块连接矩阵，支持双编码与 Hybrid SVG 矢量导出。" />
   <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png?v=2" />
-  <link rel="stylesheet" href="../assets/studio.af9b01b7.css">
+  <link rel="stylesheet" href="../assets/studio.9160c0a4.css">
 </head>
 <body data-stage-bg="porcelain" data-archetype="cortical_3d">
   <header class="st-topbar">
@@ -325,13 +325,29 @@
             <div class="st-group-title">脑表面风格</div>
             <div id="brainStyleGrid"></div>
             <label class="st-range-field">
-              <span class="st-range-head">皮层展开度<output id="inflationVal">42%</output></span>
-              <input id="inflationSlider" type="range" min="0" max="100" step="1" value="42" />
+              <span class="st-range-head">皮层展开度<output id="inflationVal">36%</output></span>
+              <input id="inflationSlider" type="range" min="0" max="100" step="1" value="36" />
             </label>
             <label class="st-range-field" id="glassOpacityWrap" hidden>
               <span class="st-range-head">玻璃壳体雾度<output id="glassOpacityVal">45%</output></span>
               <input id="glassOpacitySlider" type="range" min="0" max="100" value="45" />
             </label>
+            <div class="st-field-row" style="margin-top:6px;">
+              <span>脑区边界</span>
+              <div class="st-seg" id="borderStyleSeg" role="group" aria-label="脑区边界样式">
+                <button type="button" data-border-style="none">无边界</button>
+                <button type="button" data-border-style="hairline">极细轮廓</button>
+                <button type="button" data-border-style="sig_contour" class="active">显著描边</button>
+              </div>
+            </div>
+            <div class="st-field-row" style="margin-top:6px;">
+              <span>着色质感</span>
+              <div class="st-seg" id="shadingModeSeg" role="group" aria-label="表面着色质感">
+                <button type="button" data-shading-mode="smooth" class="active">柔滑</button>
+                <button type="button" data-shading-mode="sharp">锐利</button>
+                <button type="button" data-shading-mode="flat">2D 扁平</button>
+              </div>
+            </div>
           </section>
 
           <section class="st-settings-card" id="flatmapLayoutSection" hidden>
@@ -533,9 +549,28 @@
             <label class="st-range-field" style="margin-top:8px;">
               <div class="st-range-head">
                 <span>沟回深度 AO 阴影</span>
-                <output id="aoVal">52%</output>
+                <output id="aoVal">42%</output>
               </div>
-              <input id="aoSlider" type="range" min="0" max="100" step="1" value="52" />
+              <input id="aoSlider" type="range" min="0" max="100" step="1" value="42" />
+            </label>
+            <div class="st-field-row" style="margin-top:8px;">
+              <span>图纸底色</span>
+              <div class="st-seg" id="paperToneSeg" role="group" aria-label="图纸底色主题">
+                <button type="button" data-paper-tone="white" class="active">纯白</button>
+                <button type="button" data-paper-tone="ivory">暖瓷</button>
+                <button type="button" data-paper-tone="dark">暗夜</button>
+              </div>
+            </div>
+            <label class="st-field" style="margin-top:8px;">
+              <span>光影方案</span>
+              <select id="lightingRigSelect">
+                <option value="gallery_softbox">Nature 画廊柔光</option>
+                <option value="workbench_crisp">Workbench 清晰</option>
+                <option value="freesurfer_even">FreeSurfer 均匀</option>
+                <option value="blender_clay">Blender 柔光陶土</option>
+                <option value="glass_studio">BrainNet 玻璃壳</option>
+                <option value="flat_editorial">ggseg 2D 扁平</option>
+              </select>
             </label>
           </details>
         </div>
@@ -848,6 +883,6 @@
   </aside>
   <div class="st-toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="../assets/studio.84d444f0.js"></script>
+  <script src="../assets/studio.b29dd79d.js"></script>
 </body>
 </html>

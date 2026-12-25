@@ -1,7 +1,7 @@
 /* 3D_brain Studio v4 — True Full-Bleed Canvas-First Apple Gallery Atelier */
 
 :root {
-  --st-ground: #f5f5f2;
+  --st-ground: #f3f2ee;
   --st-surface: #ffffff;
   --st-surface-alt: #f0f0ec;
   --st-well: rgba(24, 32, 38, 0.042);
@@ -59,7 +59,10 @@ body {
   --popover-glass: rgba(255, 255, 255, 0.96);
   --hud-border: rgba(255, 255, 255, 0.94);
   --hud-shadow: 0 2px 10px rgba(18, 24, 28, 0.045), 0 18px 44px -16px rgba(18, 24, 28, 0.14);
-  --sheet-shadow: 0 1px 3px rgba(18, 24, 28, 0.045), 0 24px 60px -20px rgba(18, 24, 28, 0.16);
+  --sheet-shadow:
+    0 1px 2px rgba(24, 30, 38, 0.04),
+    0 8px 22px -8px rgba(24, 30, 38, 0.08),
+    0 28px 64px -22px rgba(24, 30, 38, 0.16);
   --feedback-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* High-contrast primary gradient tokens (WCAG AA >= 4.5:1 vs white) */
   --tactile-primary-bg: linear-gradient(180deg, #2b5be3 0%, #1f4acc 100%);
@@ -93,7 +96,8 @@ body[data-stage-bg="darkroom"] {
   --sheet-shadow: 0 6px 24px rgba(0, 0, 0, 0.38), 0 32px 72px -18px rgba(0, 0, 0, 0.58);
 }
 
-body[data-stage-bg="checker"] .st-paper-sheet {
+body[data-stage-bg="checker"] .st-paper-sheet,
+body[data-stage-bg="checker"] .st-paper-sheet[data-paper-tone] {
   background-color: #f4f5f6;
   background-image:
     linear-gradient(45deg, #e1e5ea 25%, transparent 25%),
@@ -540,6 +544,15 @@ body[data-stage-bg="checker"] .st-paper-sheet {
   cursor: crosshair;
 }
 
+.st-paper-sheet[data-paper-tone="ivory"] {
+  background: #faf9f5;
+}
+
+.st-paper-sheet[data-paper-tone="dark"] {
+  background: #11161d;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
 body[data-mode="edit"] .st-paper-sheet {
   cursor: default;
 }
@@ -958,11 +971,33 @@ body[data-mode="edit"] .st-paper-sheet {
   align-items: flex-start;
   text-align: left;
   padding: 7px 9px;
+  gap: 3px;
+}
+
+#brainStyleGrid .st-style-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+#brainStyleGrid .st-style-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid var(--st-border-strong);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55);
 }
 
 #brainStyleGrid .st-preset-card strong {
   font-size: 11.5px;
   color: var(--st-ink);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #brainStyleGrid .st-preset-card span {
@@ -1018,6 +1053,19 @@ body[data-mode="edit"] .st-paper-sheet {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+
+.st-cmap-group-title {
+  grid-column: 1 / -1;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--st-muted);
+  letter-spacing: 0.01em;
+  padding-top: 4px;
+}
+
+.st-cmap-group-title:first-child {
+  padding-top: 0;
 }
 
 .st-swatch-card {
@@ -1142,6 +1190,21 @@ body[data-mode="edit"] .st-paper-sheet {
   gap: 8px;
   font-size: 11.5px;
   color: var(--st-ink-soft);
+}
+
+.st-field-row > span {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.st-inspector .st-field-row .st-seg {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+
+.st-inspector .st-field-row .st-seg button {
+  padding: 0 6px;
 }
 
 .st-field-row .st-field {

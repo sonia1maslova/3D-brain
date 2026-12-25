@@ -17,10 +17,31 @@ function mulberry32(seed) {
   };
 }
 
+// Bilateral Frontoparietal Control / Dorsal Attention / Salience hubs (positive pole)
+const SIGNIFICANT_POS_RE = new RegExp(
+  '(?:Cont_PFCl_|SalVentAttn_PFCl_|Cont_Par_|DorsAttn_Post_[456](?:$|_)|' +
+  'DorsAttn_FEF_|SalVentAttn_FrOperIns_|SalVentAttn_Med_[12](?:$|_)|Cont_Cing_|Cont_PFCmp_)'
+);
+
+// Bilateral Default Mode Network hubs across LH & RH Schaefer-100 naming conventions (negative pole)
+const SIGNIFICANT_NEG_RE = new RegExp(
+  '(?:Default_PFC_|Default_PFCv_|Default_PFCdPFCm_|Default_pCunPCC_|Default_Par_)'
+);
+
+// Coherent subthreshold transition zones bridging association poles
+const SUBTHRESHOLD_NEG_RE = /(?:Default_Temp_|Limbic_TempPole_|Limbic_OFC_)/;
+const SUBTHRESHOLD_POS_RE = new RegExp(
+  '(?:DorsAttn_PrCv_|DorsAttn_Post_[123](?:$|_)|Cont_pCun_|' +
+  'SalVentAttn_Med_3(?:$|_)|SalVentAttn_ParOper_|SalVentAttn_TempOccPar_)'
+);
+
+// Primary sensory & motor cortex remain near zero for serene porcelain-ceramic breathing room
+const CALM_NEUTRAL_RE = /(?:Vis_|SomMot_)/;
+
 /**
- * Generate a realistic Schaefer 100 CSV table where Control & Dorsal Attention show
- * strong positive effects, Default Mode shows negative deactivation, and SomMot/Vis
- * exhibit subtle subthreshold trends ideal for demonstrating Taylor (2023) dual-coding.
+ * Generate a bilateral, anatomically symmetric Schaefer-100 CSV table modeling a classic
+ * Frontoparietal Control (+) vs. Default Mode (-) sensorimotor-association dissociation,
+ * with coherent subthreshold transitions and calm primary sensory/motor cortex.
  */
 export function buildSchaeferDemoCsv(regions, { includeAuditIssues = false } = {}) {
   const rand = mulberry32(20261212);
@@ -28,24 +49,28 @@ export function buildSchaeferDemoCsv(regions, { includeAuditIssues = false } = {
 
   for (const region of regions) {
     const name = region.sourceName || region.name;
-    let effect = (rand() - 0.5) * 0.36;
-    let pVal = 0.14 + rand() * 0.72;
+    let effect = (rand() - 0.5) * 0.10;
+    let pVal = 0.62 + rand() * 0.30;
 
-    if (/Cont_PFCl|Cont_Par|DorsAttn_FEF|DorsAttn_Post_4|DorsAttn_Post_5|SalVentAttn_FrOperIns/.test(name)) {
-      effect = 0.62 + rand() * 0.36;
-      pVal = 0.0004 + rand() * 0.018;
-    } else if (/Default_PFC_[1-5]|Default_pCunPCC|Default_Par/.test(name)) {
-      effect = -(0.58 + rand() * 0.38);
-      pVal = 0.0006 + rand() * 0.022;
-    } else if (/Cont_pCun|Cont_Cing|SalVentAttn_Med|DorsAttn_PrCv/.test(name)) {
-      effect = 0.32 + rand() * 0.24;
-      pVal = 0.042 + rand() * 0.11;
-    } else if (/Default_Temp|Limbic_TempPole/.test(name)) {
-      effect = -(0.28 + rand() * 0.22);
-      pVal = 0.048 + rand() * 0.14;
-    } else if (/SomMot_[1-4]/.test(name)) {
-      effect = 0.16 + rand() * 0.18;
-      pVal = 0.18 + rand() * 0.32;
+    if (SIGNIFICANT_POS_RE.test(name)) {
+      const strength = rand();
+      effect = 0.72 + strength * 0.22;
+      pVal = 0.0002 + (1 - strength * 0.75 - rand() * 0.25) * 0.0078;
+    } else if (SIGNIFICANT_NEG_RE.test(name)) {
+      const strength = rand();
+      effect = -(0.68 + strength * 0.24);
+      pVal = 0.0003 + (1 - strength * 0.75 - rand() * 0.25) * 0.0097;
+    } else if (SUBTHRESHOLD_NEG_RE.test(name)) {
+      const strength = rand();
+      effect = -(0.22 + strength * 0.14);
+      pVal = 0.075 + (1 - strength * 0.65 - rand() * 0.35) * 0.115;
+    } else if (SUBTHRESHOLD_POS_RE.test(name)) {
+      const strength = rand();
+      effect = 0.22 + strength * 0.14;
+      pVal = 0.075 + (1 - strength * 0.65 - rand() * 0.35) * 0.115;
+    } else if (CALM_NEUTRAL_RE.test(name)) {
+      effect = (rand() - 0.5) * 0.10;
+      pVal = 0.62 + rand() * 0.30;
     }
 
     if (includeAuditIssues && region.id === 14) {

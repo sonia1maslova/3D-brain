@@ -240,6 +240,159 @@ export const BRAIN_STYLES = Object.freeze({
   }),
 });
 
+export const PAPER_THEMES = Object.freeze({
+  white: Object.freeze({
+    id: 'white',
+    name: '纯白',
+    bg: '#ffffff',
+    inkPrimary: '#0f172a',
+    inkSecondary: '#334155',
+    inkMuted: '#64748b',
+    hairline: '#334155',
+    halo: '#ffffff',
+    contourDefault: '#0f172a',
+  }),
+  ivory: Object.freeze({
+    id: 'ivory',
+    name: '暖瓷',
+    bg: '#faf9f5',
+    inkPrimary: '#1c1917',
+    inkSecondary: '#44403c',
+    inkMuted: '#78716c',
+    hairline: '#57534e',
+    halo: '#faf9f5',
+    contourDefault: '#292524',
+  }),
+  dark: Object.freeze({
+    id: 'dark',
+    name: '暗夜',
+    bg: '#11161d',
+    inkPrimary: '#f1f5f9',
+    inkSecondary: '#cbd5e1',
+    inkMuted: '#94a3b8',
+    hairline: '#94a3b8',
+    halo: '#11161d',
+    contourDefault: '#f8fafc',
+  }),
+});
+
+export const PUBLICATION_PRESETS = Object.freeze({
+  nature_porcelain: Object.freeze({
+    id: 'nature_porcelain',
+    name: 'Nature 素瓷',
+    desc: '哑光素瓷 · 顶刊主图',
+    swatch: '#e4e6ea',
+    brainStyle: 'semi_inflated',
+    material: 'porcelain',
+    inflation: 0.36,
+    concavityStrength: 0.42,
+    parcelBorder: 'none',
+    contourEnabled: true,
+    shadingMode: 'smooth',
+    lightingRig: 'gallery_softbox',
+    paperTone: 'white',
+    recommendedColormap: 'vik',
+    recommendedSeqColormap: 'lipari',
+  }),
+  workbench_classic: Object.freeze({
+    id: 'workbench_classic',
+    name: 'Workbench 经典',
+    desc: '高对比沟回 · 极细分区界',
+    swatch: '#c8ccd2',
+    brainStyle: 'midthickness',
+    material: 'porcelain',
+    inflation: 0.16,
+    concavityStrength: 0.56,
+    parcelBorder: 'hairline',
+    contourEnabled: false,
+    shadingMode: 'sharp',
+    lightingRig: 'workbench_crisp',
+    paperTone: 'white',
+    recommendedColormap: 'rdbu',
+    recommendedSeqColormap: 'batlow',
+  }),
+  freesurfer_inflated: Object.freeze({
+    id: 'freesurfer_inflated',
+    name: 'FreeSurfer 膨胀',
+    desc: '全膨胀展平 · 沟底全可见',
+    swatch: '#b9bfc8',
+    brainStyle: 'inflated',
+    material: 'porcelain',
+    inflation: 0.94,
+    concavityStrength: 0.50,
+    parcelBorder: 'none',
+    contourEnabled: true,
+    shadingMode: 'smooth',
+    lightingRig: 'freesurfer_even',
+    paperTone: 'white',
+    recommendedColormap: 'coolwarm',
+    recommendedSeqColormap: 'viridis',
+  }),
+  blender_clay: Object.freeze({
+    id: 'blender_clay',
+    name: 'Blender 陶土',
+    desc: '暖柔光雕塑 · Cell 质感',
+    swatch: '#e6d8c5',
+    brainStyle: 'midthickness',
+    material: 'clay',
+    inflation: 0.06,
+    concavityStrength: 0.62,
+    parcelBorder: 'none',
+    contourEnabled: false,
+    shadingMode: 'smooth',
+    lightingRig: 'blender_clay',
+    paperTone: 'ivory',
+    recommendedColormap: 'roma',
+    recommendedSeqColormap: 'lipari',
+  }),
+  brainnet_glass: Object.freeze({
+    id: 'brainnet_glass',
+    name: 'BrainNet 玻璃',
+    desc: '柔滑通透壳 · 适配连接组',
+    swatch: '#dbe6f2',
+    brainStyle: 'glass_brain',
+    material: 'glass',
+    inflation: 0.0,
+    concavityStrength: 0.22,
+    parcelBorder: 'none',
+    contourEnabled: false,
+    shadingMode: 'smooth',
+    lightingRig: 'glass_studio',
+    paperTone: 'white',
+    glassOpacity: 0.38,
+    recommendedColormap: 'vik',
+    recommendedSeqColormap: 'porcelainBlue',
+  }),
+  ggseg_flat: Object.freeze({
+    id: 'ggseg_flat',
+    name: 'ggseg 扁平',
+    desc: '零光照色偏 · 2D 矢量感',
+    swatch: '#e8edf2',
+    brainStyle: 'porcelain_block',
+    material: 'porcelain',
+    inflation: 0.28,
+    concavityStrength: 0.16,
+    parcelBorder: 'hairline',
+    contourEnabled: false,
+    shadingMode: 'flat',
+    lightingRig: 'flat_editorial',
+    paperTone: 'white',
+    recommendedColormap: 'brainchart',
+    recommendedSeqColormap: 'porcelainBlue',
+  }),
+});
+
+const PARCEL_BORDER_MODES = Object.freeze(['none', 'hairline']);
+const SHADING_MODES = Object.freeze(['smooth', 'sharp', 'flat']);
+const LIGHTING_RIGS = Object.freeze([
+  'gallery_softbox',
+  'workbench_crisp',
+  'freesurfer_even',
+  'blender_clay',
+  'glass_studio',
+  'flat_editorial',
+]);
+
 export function createDefaultEditState() {
   return {
     elementOffsets: {},
@@ -412,9 +565,13 @@ export function createDefaultRecipe() {
     brainStyle: 'semi_inflated',
     colormapReversed: false,
     editState: createDefaultEditState(),
-    inflation: 0.42,
+    inflation: 0.36,
     material: 'porcelain',
-    concavityStrength: 0.52,
+    concavityStrength: 0.42,
+    parcelBorder: 'none',
+    shadingMode: 'smooth',
+    lightingRig: 'gallery_softbox',
+    paperTone: 'white',
     colormap: 'rdbu',
     customColormap: null,
     customLayout: null,
@@ -656,6 +813,18 @@ export function sanitizeRecipe(input) {
   }
   if (Number.isFinite(Number(input.concavityStrength))) {
     out.concavityStrength = Math.max(0, Math.min(1, Number(input.concavityStrength)));
+  }
+  if (PARCEL_BORDER_MODES.includes(input.parcelBorder)) {
+    out.parcelBorder = input.parcelBorder;
+  }
+  if (SHADING_MODES.includes(input.shadingMode)) {
+    out.shadingMode = input.shadingMode;
+  }
+  if (LIGHTING_RIGS.includes(input.lightingRig)) {
+    out.lightingRig = input.lightingRig;
+  }
+  if (typeof input.paperTone === 'string' && Object.hasOwn(PAPER_THEMES, input.paperTone)) {
+    out.paperTone = input.paperTone;
   }
   if (typeof input.colormap === 'string') out.colormap = stripIllegalXmlChars(input.colormap);
   out.customColormap = sanitizeCustomColormap(input.customColormap);

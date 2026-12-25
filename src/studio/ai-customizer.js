@@ -3,6 +3,7 @@ import { COLORMAPS } from './colormaps.js';
 import {
   BRAIN_STYLES,
   MAX_ANNOTATIONS,
+  PAPER_THEMES,
   SINGLE_VIEW_IDS,
   VIEW_LAYOUTS,
   reconcileStyleAndMaterial,
@@ -165,6 +166,10 @@ const fields = {
     glassOpacity: '玻璃脑不透明度',
     showSurfaceOverlay: '显示皮层数据',
     concavityStrength: '沟回阴影',
+    parcelBorder: '分区界线',
+    shadingMode: '着色模式',
+    lightingRig: '打光方案',
+    paperTone: '纸张色调',
     cvdMode: '色觉模拟',
     stageBg: '画布背景',
   },
@@ -325,6 +330,10 @@ const instructions = [
   'brainnet_smooth 为当前模板的 BrainNet 风格平滑，保留原始顶点索引。',
   'colormap ' + Object.keys(COLORMAPS).join('|') + '|custom',
   'hemisphereFilter left|right|both，material porcelain|clay|glass，exportDpi 300|600。',
+  'parcelBorder none|hairline，shadingMode smooth|sharp|flat，paperTone ' +
+    Object.keys(PAPER_THEMES).join('|') + '。',
+  'lightingRig gallery_softbox|workbench_crisp|freesurfer_even|' +
+    'blender_clay|glass_studio|flat_editorial。',
   'stageBg porcelain|darkroom|checker，cvdMode none|deuteranopia|protanopia|tritanopia。',
   'inflation、concavityStrength 为 0..1，vmin < vmax，contourColor 为 #rrggbb。',
   '其余开关为布尔值，图题、面板标号、指标名和符号为字符串。保持统计指标含义。',

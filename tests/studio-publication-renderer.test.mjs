@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { decodeSurfaceTemplate } from '../src/surface-data.js';
+import { parseSurfaceLabelFile } from '../src/surface-formats.js';
+import { computeCorticalShadingFields } from '../src/mesh-concavity.js';
+import {
+  buildParcelSplitTopology,
+  extractContinuousIsoContourChains,
+  extractParcelBoundaryChains,
+  syncSplitGeometryAttributes,
+} from '../src/studio/parcel-mesh-splitter.js';
+import { buildContourRibbonGeometry, createContourRibbonMaterial } from '../src/studio/contour-ribbon.js';
+import {
+  LIGHTING_RIG_PRESETS,
+  resolveShadingUniforms,
+} from '../src/studio/publication-shaders.js';
+import {
+  PAPER_THEMES,
+  PUBLICATION_PRESETS,
+  createDefaultRecipe,
+  sanitizeRecipe,
+} from '../src/studio/recipe.js';
+import { buildSchaeferDemoCsv } from '../src/studio/demo-datasets.js';
+
+test('publication shading fields: smooth multiscale sulc/curv/ao on real fsLR32k with zero NaNs', () => {
+  const baseBytes = new Uint8Array(
+    readFileSync(new URL('../public/surface/fsLR32k-left.bin.gz', import.meta.url))
+  );
+  const mesh = decodeSurfaceTemplate(baseBytes);
+  const fields = computeCorticalShadingFields(mesh.positions, mesh.indices);
+  const vCount = mesh.positions.length / 3;
+
+  assert.equal(fields.sulc.length, vCount);
+  assert.equal(fields.curv.length, vCount);
+  assert.equal(fields.ao.length, vCount);
+
+  let sulcMin = Infinity;
+  let sulcMax = -Infinity;
+  let aoNonZero = 0;
+  for (let i = 0; i < vCount; i++) {
+    const s = fields.sulc[i];
+    const c = fields.curv[i];
+    const a = fields.ao[i];
+    assert.ok(Number.isFinite(s) && s >= -1 && s <= 1);
+    assert.ok(Number.isFinite(c) && c >= -1 && c <= 1);
+    assert.ok(Number.isFinite(a) && a >= 0 && a <= 1);
+    if (s < sulcMin) sulcMin = s;
+    if (s > sulcMax) sulcMax = s;
+    if (a > 0.05) aoNonZero++;
+  }
+  assert.ok(sulcMin < -0.8 && sulcMax > 0.8);
+  assert.ok(aoNonZero > vCount * 0.25);
+});
+
+test('parcel-mesh-splitter: 100% label-homogeneous split, watertight seams, and chained ribbons on fsLR32k', async () => {
+  const baseBytes = new Uint8Array(
+    readFileSync(new URL('../public/surface/fsLR32k-left.bin.gz', import.meta.url))
+  );
+  const inflBytes = new Uint8Array(
+    readFileSync(new URL('../public/surface/fsLR32k-left-inflated.bin.gz', import.meta.url))
+  );
+  const labelBytes = new Uint8Array(
+    readFileSync(new URL('../public/surface/Schaefer100_fsLR32k-left.label.gii', import.meta.url))
+  );
+  const base = decodeSurfaceTemplate(baseBytes);
+  const infl = decodeSurfaceTemplate(inflBytes);
+  const parsed = await parseSurfaceLabelFile(labelBytes, {
+    name: 'Schaefer100_fsLR32k-left.label.gii',
+    hemisphere: 'left',
+  });
+  const parcelIds = parsed.maps[0].hemispheres.left || parsed.maps[0].unassigned;
+  const topology = buildParcelSplitTopology(base.indices, parcelIds, infl.positions);
+
+  assert.ok(topology.vertexCount > parcelIds.length);
+  assert.ok(topology.seamSegments.count > 4000);
+
+  // Every emitted triangle must have 3 identical parcel labels (zero color bleed!).
+  for (let f = 0; f < topology.indices.length; f += 3) {
+    const la = topology.splitLabels[topology.indices[f]];
+    const lb = topology.splitLabels[topology.indices[f + 1]];
+    const lc = topology.splitLabels[topology.indices[f + 2]];
+    assert.equal(la, lb);
+    assert.equal(lb, lc);
+  }
+
+  // Sync attributes and verify ribbons build cleanly with zero NaNs.
+  const vCount = base.positions.length / 3;
+  const normals = new Float32Array(vCount * 3);
+  for (let i = 0; i < vCount; i++) normals[i * 3 + 2] = 1;
+  const splitPos = new Float32Array(topology.vertexCount * 3);
+  const splitNorm = new Float32Array(topology.vertexCount * 3);
+  syncSplitGeometryAttributes(topology, { positions: base.positions, normals }, {
+    positions: splitPos,
+    normals: splitNorm,
+  });
+
+  const chains = extractParcelBoundaryChains(
+    topology,
+    splitPos,
+    splitNorm,
+    (la, lb) => la !== lb && (la > 0 || lb > 0)
+  );
+  assert.ok(chains.length > 50);
+
+  const ribbonGeo = buildContourRibbonGeometry(chains);
+  assert.ok(ribbonGeo.index.count > 0);
+  const posArr = ribbonGeo.getAttribute('position').array;
+  for (let i = 0; i < posArr.length; i++) assert.ok(Number.isFinite(posArr[i]));
+  ribbonGeo.dispose();
+
+  const ribbonMat = createContourRibbonMaterial({ color: '#0f172a', opacity: 0.9, widthPx: 2 });
+  assert.ok(ribbonMat.uniforms.uWidthPx.value === 2);
+  ribbonMat.dispose();
+
+  const isoField = new Float32Array(vCount);
+  for (let i = 0; i < vCount; i++) isoField[i] = base.positions[i * 3 + 2];
+  const isoChains = extractContinuousIsoContourChains(base.positions, normals, base.indices, isoField, 25);
+  assert.ok(isoChains.length > 0);
+});
+
+test('publication presets, lighting rigs, paper themes & bilateral Schaefer demo symmetry', () => {
+  assert.equal(Object.keys(PUBLICATION_PRESETS).length, 6);
+  assert.equal(Object.keys(LIGHTING_RIG_PRESETS).length, 6);
+  assert.equal(Object.keys(PAPER_THEMES).length, 3);
+  assert.equal(Object.hasOwn(PUBLICATION_PRESETS, 'exploded'), false);
+
+  for (const preset of Object.values(PUBLICATION_PRESETS)) {
+    const clean = sanitizeRecipe({ ...createDefaultRecipe(), ...preset });
+    const uniforms = resolveShadingUniforms(clean);
+    assert.equal(uniforms.rigId, preset.lightingRig);
+    assert.equal(uniforms.shadingMode, preset.shadingMode);
+  }
+
+  const labelLines = readFileSync(new URL('../public/demo/Schaefer100_labels.txt', import.meta.url), 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map(line => {
+      const [id, name] = line.split('\t');
+      return { id: Number(id), sourceName: name, name };
+    });
+  const csv = buildSchaeferDemoCsv(labelLines);
+  const rows = csv.trim().split(/\r?\n/).slice(1).map(r => r.split(','));
+  const lhNegSig = rows.filter(([n, d, p]) => n.includes('_LH_Default_PFC') && Number(d) < -0.5 && Number(p) < 0.05);
+  const rhNegSig = rows.filter(([n, d, p]) => n.includes('_RH_Default_PFC') && Number(d) < -0.5 && Number(p) < 0.05);
+  assert.ok(lhNegSig.length >= 4, 'Expected bilateral LH Default mPFC deactivation');
+  assert.ok(rhNegSig.length >= 4, 'Expected bilateral RH Default mPFC deactivation');
+});

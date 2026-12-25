@@ -211,17 +211,26 @@ function parentFrame(group, svg) {
   };
 }
 
+function annotationPolylines(group) {
+  const lines = [...group.querySelectorAll('polyline')];
+  if (lines.length) return lines;
+  const line = group.querySelector('polyline');
+  return line ? [line] : [];
+}
+
 function captureAnnotation(group) {
   const dot = group.querySelector('circle');
   const text = group.querySelector('text');
-  const line = group.querySelector('polyline');
+  const lines = annotationPolylines(group).map(node => ({
+    node,
+    points: node.getAttribute('points'),
+  }));
   return {
-    dot, text, line,
+    dot, text, lines,
     px: Number(dot.getAttribute('cx')),
     py: Number(dot.getAttribute('cy')),
     tx: Number(text.getAttribute('x')),
     ty: Number(text.getAttribute('y')),
-    points: line.getAttribute('points'),
     transform: text.getAttribute('transform'),
   };
 }
@@ -235,13 +244,14 @@ function previewAnnotation(label, center, dx, dy, ratio) {
   label.dot.setAttribute('cx', px);
   label.dot.setAttribute('cy', py);
   label.text.setAttribute('transform', `translate(${dx} ${dy})`);
-  label.line.setAttribute('points', `${px},${py} ${tx},${elbow}`);
+  const points = `${px},${py} ${tx},${elbow}`;
+  for (const line of label.lines) line.node.setAttribute('points', points);
 }
 
 function restoreAnnotation(label) {
   label.dot.setAttribute('cx', label.px);
   label.dot.setAttribute('cy', label.py);
-  label.line.setAttribute('points', label.points);
+  for (const line of label.lines) line.node.setAttribute('points', line.points);
   if (label.transform) label.text.setAttribute('transform', label.transform);
   else label.text.removeAttribute('transform');
 }
@@ -266,7 +276,10 @@ function previewTransform(drag, move) {
   const tx = Number(target.getAttribute('x')) * ratio + x;
   const ty = Number(target.getAttribute('y')) * ratio + y;
   const elbow = ty < py ? ty + 1.1 : ty - 2.1;
-  group.querySelector('polyline').setAttribute('points', `${px},${py} ${tx},${elbow}`);
+  const points = `${px},${py} ${tx},${elbow}`;
+  for (const line of annotationPolylines(group)) {
+    line.setAttribute('points', points);
+  }
 }
 
 export function createVectorEditor({ state, compose, record, undo, redo, sound, notify }) {
@@ -490,7 +503,10 @@ export function createVectorEditor({ state, compose, record, undo, redo, sound, 
       startY: event.clientY,
       pointer: event.pointerId,
       original: target.getAttribute?.('transform') ?? '',
-      points: group.querySelector('polyline')?.getAttribute('points'),
+      points: annotationPolylines(group).map(node => ({
+        node,
+        value: node.getAttribute('points'),
+      })),
       pivot: corner ? resizePivot(group, box, sheet, unit) : null,
     };
     host.setPointerCapture(event.pointerId);
@@ -537,7 +553,9 @@ export function createVectorEditor({ state, compose, record, undo, redo, sound, 
     if (!move || !group.isConnected) return;
     if (original) target.setAttribute('transform', original);
     else target.removeAttribute('transform');
-    if (points) group.querySelector('polyline').setAttribute('points', points);
+    for (const line of points) {
+      if (line.value != null) line.node.setAttribute('points', line.value);
+    }
     for (const label of labels) restoreAnnotation(label);
     updateSelection();
   }

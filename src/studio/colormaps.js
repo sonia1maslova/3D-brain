@@ -212,6 +212,53 @@ export const COLORMAPS = Object.freeze({
       [1.0, 253, 234, 69],
     ],
   },
+  brainchart: {
+    id: 'brainchart',
+    name: 'BrainChart 青珊瑚',
+    nameEn: 'BrainChart (Teal–Coral)',
+    type: 'diverging',
+    stops: [
+      [0.0, 15, 76, 92],
+      [0.125, 42, 123, 136],
+      [0.25, 101, 169, 176],
+      [0.375, 183, 217, 216],
+      [0.5, 247, 245, 238],
+      [0.625, 244, 199, 184],
+      [0.75, 228, 140, 116],
+      [0.875, 199, 82, 62],
+      [1.0, 139, 38, 32],
+    ],
+  },
+  sa_axis: {
+    id: 'sa_axis',
+    name: 'S–A 轴 金紫',
+    nameEn: 'S–A Axis (Gold–Purple)',
+    type: 'diverging',
+    stops: [
+      [0.0, 229, 164, 0],
+      [0.167, 246, 201, 69],
+      [0.333, 252, 228, 157],
+      [0.5, 250, 249, 245],
+      [0.667, 212, 180, 220],
+      [0.833, 164, 102, 179],
+      [1.0, 111, 29, 119],
+    ],
+  },
+  berlin: {
+    id: 'berlin',
+    name: 'Berlin 暗中',
+    nameEn: 'Crameri Berlin',
+    type: 'diverging',
+    stops: [
+      [0.0, 158, 176, 255],
+      [0.167, 79, 158, 209],
+      [0.333, 39, 100, 130],
+      [0.5, 21, 15, 15],
+      [0.667, 137, 62, 41],
+      [0.833, 203, 124, 114],
+      [1.0, 255, 173, 173],
+    ],
+  },
 });
 
 export const COLORMAP_LIST = Object.values(COLORMAPS);

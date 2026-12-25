@@ -10,6 +10,7 @@ import {
   getModuleColor,
 } from './connectome.js';
 import { buildSyntheticMniStatVolume } from './demo-datasets.js';
+import { PAPER_THEMES } from './recipe.js';
 import { computeArchetypeBodyBox } from './svg-composer.js';
 import { getArchetype } from './archetypes/registry.js';
 import { renderConnectogramSvg } from './archetypes/connectogram-2d.js';
@@ -89,7 +90,7 @@ function buildGraphLegendData(connectomeData, recipe) {
   };
 }
 
-function renderFlatmapBodySvg(sides, recipe, boxMm) {
+function renderFlatmapBodySvg(sides, recipe, boxMm, theme = PAPER_THEMES.white) {
   const gap = 3.5;
   const labelRoom = recipe.showOrientation ? 4.2 : 0.8;
   const count = sides.length;
@@ -101,6 +102,9 @@ function renderFlatmapBodySvg(sides, recipe, boxMm) {
   const usedW = totalSpanU * scale + gap * Math.max(0, count - 1);
   let cursorX = boxMm.x + (boxMm.w - usedW) * 0.5;
   const centerY = boxMm.y + availH * 0.5;
+  const borderStroke = theme.id === 'dark' ? '#cbd5e1' : '#334155';
+  const borderOpacity = theme.id === 'dark' ? 0.36 : 0.34;
+  const labelInk = theme.inkSecondary;
   const parts = ['<g id="archetype-cortical-flatmap">'];
 
   for (const side of sides) {
@@ -118,16 +122,16 @@ function renderFlatmapBodySvg(sides, recipe, boxMm) {
 
     if (recipe.flatmapShowBorders && side.buildBorderSvg) {
       const borderSvg = side.buildBorderSvg(imgBox, {
-        stroke: '#334155',
+        stroke: borderStroke,
         strokeWidth: 0.14,
-        opacity: 0.34,
+        opacity: borderOpacity,
       });
       if (borderSvg) parts.push(borderSvg);
     }
 
     if (recipe.contourEnabled && recipe.showSurfaceOverlay !== false && side.buildSigContourSvg) {
       const sigSvg = side.buildSigContourSvg(imgBox, {
-        stroke: recipe.contourColor || '#0f172a',
+        stroke: recipe.contourColor || theme.contourDefault,
         strokeWidth: 0.32,
         opacity: 0.92,
       });
@@ -137,7 +141,7 @@ function renderFlatmapBodySvg(sides, recipe, boxMm) {
     if (recipe.showOrientation) {
       parts.push(
         `<text x="${(drawX + drawW * 0.5).toFixed(2)}" y="${(boxMm.y + availH + 2.8).toFixed(2)}" ` +
-          `text-anchor="middle" font-size="2.35" font-weight="700" fill="#1e293b">` +
+          `text-anchor="middle" font-size="2.35" font-weight="700" fill="${labelInk}">` +
           `${escapeXml(side.label)}</text>`
       );
     }
@@ -180,10 +184,13 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
 
   const isExport = Boolean(options.isExport);
   const toDataUrl = options.rgbaToDataUrl ?? rgbaToPngDataUrl;
+  const theme = Object.hasOwn(PAPER_THEMES, recipe.paperTone)
+    ? PAPER_THEMES[recipe.paperTone]
+    : PAPER_THEMES.white;
 
   if (archetypeId === 'cortical_flatmap') {
     const sides = renderer?.renderFlatmapViews(recipe, 'flatmap', {
-      longSidePx: isExport ? 2000 : 920,
+      longSidePx: isExport ? 2000 : 1120,
     });
     const aspect = sides?.length === 1 ? 1.28 : 2.08;
     const layout = computeArchetypeBodyBox(recipe, spec, {
@@ -193,7 +200,7 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
       showConnectomeLegend: false,
     });
     const bodySvg = sides?.length
-      ? renderFlatmapBodySvg(sides, recipe, layout.bodyBox)
+      ? renderFlatmapBodySvg(sides, recipe, layout.bodyBox, theme)
       : '<g id="archetype-cortical-flatmap"></g>';
     return {
       layout,
@@ -219,12 +226,12 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
     });
     const statVol = state.activeVolume || getNormalizedDemoStatVolume(state);
     const t1Vol = state.mniT1Volume || null;
-    const resolution = isExport ? 180 : 108;
+    const resolution = isExport ? 300 : 160;
     const entries = [];
 
     if (mosaicSpec.includeScout) {
       const scoutSample = sampleT1wAndStatSlice(t1Vol, null, 'x', 0, recipe, {
-        resolution: isExport ? 160 : 96,
+        resolution: isExport ? 220 : 140,
         bounds: mosaicSpec.scoutBounds,
         includeOverlay: false,
       });
@@ -262,7 +269,7 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
       showDualLegend: recipe.showSurfaceOverlay !== false,
       showConnectomeLegend: false,
     });
-    const bodySvg = buildSliceMosaicSvg(entries, mosaicSpec, recipe, layout.bodyBox);
+    const bodySvg = buildSliceMosaicSvg(entries, mosaicSpec, recipe, layout.bodyBox, theme);
     return {
       layout,
       hasPValues: false,

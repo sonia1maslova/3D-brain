@@ -200,8 +200,137 @@ export function buildFlatmapBuffers(positions, indices, hemi = 'left', mode = 'f
 }
 
 /**
+ * Chain an undirected segment graph into maximal continuous polylines (open chains between
+ * degree != 2 endpoints/junctions, plus pure degree-2 closed loops) in O(V + E).
+ */
+function chainContourSegments(nodeCount, segA, segB) {
+  const segCount = segA.length;
+  const adjacency = Array.from({ length: nodeCount }, () => []);
+  for (let segIdx = 0; segIdx < segCount; segIdx++) {
+    adjacency[segA[segIdx]].push(segIdx);
+    adjacency[segB[segIdx]].push(segIdx);
+  }
+
+  const visited = new Uint8Array(segCount);
+  const chains = [];
+
+  // Pass 1: Trace all chains anchored at endpoints (deg 1) or triple junctions (deg >= 3).
+  for (let startNode = 0; startNode < nodeCount; startNode++) {
+    const incident = adjacency[startNode];
+    if (incident.length === 0 || incident.length === 2) continue;
+
+    for (let k = 0; k < incident.length; k++) {
+      const startSeg = incident[k];
+      if (visited[startSeg]) continue;
+
+      const nodes = [startNode];
+      let curSeg = startSeg;
+      let curNode = startNode;
+
+      while (true) {
+        visited[curSeg] = 1;
+        const nextNode = segA[curSeg] === curNode ? segB[curSeg] : segA[curSeg];
+        nodes.push(nextNode);
+        curNode = nextNode;
+
+        const nextIncident = adjacency[curNode];
+        if (nextIncident.length !== 2) break;
+
+        const seg0 = nextIncident[0];
+        const seg1 = nextIncident[1];
+        const nextSeg = !visited[seg0] ? seg0 : (!visited[seg1] ? seg1 : -1);
+        if (nextSeg === -1) break;
+        curSeg = nextSeg;
+      }
+
+      chains.push({ nodes, closed: false });
+    }
+  }
+
+  // Pass 2: Any remaining unvisited segments belong strictly to pure degree-2 closed loops.
+  for (let startSeg = 0; startSeg < segCount; startSeg++) {
+    if (visited[startSeg]) continue;
+
+    const startNode = segA[startSeg];
+    const nodes = [startNode];
+    let curSeg = startSeg;
+    let curNode = startNode;
+    let isClosed = false;
+
+    while (true) {
+      visited[curSeg] = 1;
+      const nextNode = segA[curSeg] === curNode ? segB[curSeg] : segA[curSeg];
+      curNode = nextNode;
+      if (curNode === startNode) {
+        isClosed = true;
+        break;
+      }
+      nodes.push(curNode);
+
+      const nextIncident = adjacency[curNode];
+      let nextSeg = -1;
+      for (let k = 0; k < nextIncident.length; k++) {
+        if (!visited[nextIncident[k]]) {
+          nextSeg = nextIncident[k];
+          break;
+        }
+      }
+      if (nextSeg === -1) break;
+      curSeg = nextSeg;
+    }
+
+    chains.push({ nodes, closed: isClosed && nodes.length >= 3 });
+  }
+
+  return chains;
+}
+
+/**
+ * Apply 1 pass of [0.25, 0.5, 0.25] midpoint-blend fairing to interior degree-2 vertices
+ * (keeping open endpoints & triple-junction vertices fixed) to remove triangular sawtooth.
+ */
+function formatFairedPolylineSvg(nodes, closed, nodeX, nodeY) {
+  const count = nodes.length;
+  if (count < 2) return '';
+
+  const xs = new Float64Array(count);
+  const ys = new Float64Array(count);
+
+  if (closed && count >= 3) {
+    for (let i = 0; i < count; i++) {
+      const prevNode = nodes[(i - 1 + count) % count];
+      const curNode = nodes[i];
+      const nextNode = nodes[(i + 1) % count];
+      xs[i] = 0.25 * nodeX[prevNode] + 0.5 * nodeX[curNode] + 0.25 * nodeX[nextNode];
+      ys[i] = 0.25 * nodeY[prevNode] + 0.5 * nodeY[curNode] + 0.25 * nodeY[nextNode];
+    }
+  } else {
+    xs[0] = nodeX[nodes[0]];
+    ys[0] = nodeY[nodes[0]];
+    for (let i = 1; i < count - 1; i++) {
+      const prevNode = nodes[i - 1];
+      const curNode = nodes[i];
+      const nextNode = nodes[i + 1];
+      xs[i] = 0.25 * nodeX[prevNode] + 0.5 * nodeX[curNode] + 0.25 * nodeX[nextNode];
+      ys[i] = 0.25 * nodeY[prevNode] + 0.5 * nodeY[curNode] + 0.25 * nodeY[nextNode];
+    }
+    xs[count - 1] = nodeX[nodes[count - 1]];
+    ys[count - 1] = nodeY[nodes[count - 1]];
+  }
+
+  let pathCmd = `M${xs[0].toFixed(2)} ${ys[0].toFixed(2)}`;
+  for (let i = 1; i < count; i++) {
+    pathCmd += `L${xs[i].toFixed(2)} ${ys[i].toFixed(2)}`;
+  }
+  if (closed) {
+    pathCmd += 'Z';
+  }
+  return pathCmd;
+}
+
+/**
  * Extract crisp pure-vector SVG parcel boundary polylines on top of a 2D flatmap
- * (for pycortex-style ROI outlines overlaid in Hybrid SVG exports).
+ * using Marching-Triangles dual cut-edge contours (for pycortex-style ROI outlines).
  */
 export function buildFlatmapBorderSvg(
   uv,
@@ -219,39 +348,92 @@ export function buildFlatmapBorderSvg(
   const offsetX = boxMm.x + (boxMm.w - spanU * scale) * 0.5;
   const offsetY = boxMm.y + (boxMm.h - spanV * scale) * 0.5;
 
-  const toX = vertex => (offsetX + (uv[vertex * 2] - minU) * scale).toFixed(2);
-  const toY = vertex => (offsetY + (maxV - uv[vertex * 2 + 1]) * scale).toFixed(2);
+  const vertexStride = Math.floor(uv.length / 2) + 1;
+  const edgeMidpointNodes = new Map();
+  const nodeX = [];
+  const nodeY = [];
+  const segA = [];
+  const segB = [];
 
-  const edgeSegments = [];
-  const seenEdges = new Set();
+  const projectX = u => offsetX + (u - minU) * scale;
+  const projectY = v => offsetY + (maxV - v) * scale;
+
+  // Canonical undirected edge key ensures neighboring triangles share exact midpoint nodes.
+  const getEdgeMidpointNode = (v1, v2) => {
+    const lo = v1 < v2 ? v1 : v2;
+    const hi = v1 < v2 ? v2 : v1;
+    const key = lo * vertexStride + hi;
+    const existing = edgeMidpointNodes.get(key);
+    if (existing !== undefined) return existing;
+
+    const midU = (uv[v1 * 2] + uv[v2 * 2]) * 0.5;
+    const midV = (uv[v1 * 2 + 1] + uv[v2 * 2 + 1]) * 0.5;
+    const nodeId = nodeX.length;
+    nodeX.push(projectX(midU));
+    nodeY.push(projectY(midV));
+    edgeMidpointNodes.set(key, nodeId);
+    return nodeId;
+  };
 
   for (let t = 0; t < keptIndices.length; t += 3) {
-    const tri = [keptIndices[t], keptIndices[t + 1], keptIndices[t + 2]];
-    const la = labels[tri[0]] || 0;
-    const lb = labels[tri[1]] || 0;
-    const lc = labels[tri[2]] || 0;
+    const a = keptIndices[t];
+    const b = keptIndices[t + 1];
+    const c = keptIndices[t + 2];
+    const la = labels[a] || 0;
+    const lb = labels[b] || 0;
+    const lc = labels[c] || 0;
     if (la === lb && lb === lc) continue;
 
-    // Collect edges shared between two differently labeled vertices (or medial wall edge).
-    const pairs = [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]];
-    for (const [v1, v2] of pairs) {
-      const l1 = labels[v1] || 0;
-      const l2 = labels[v2] || 0;
-      if (l1 === l2) continue;
-      const lo = Math.min(v1, v2);
-      const hi = Math.max(v1, v2);
-      const key = lo * 100000 + hi;
-      if (seenEdges.has(key)) continue;
-      seenEdges.add(key);
-      // Draw tiny midpoint-connected tick along boundary vertices for clean crisp lines.
-      edgeSegments.push(`M${toX(v1)} ${toY(v1)}L${toX(v2)} ${toY(v2)}`);
-      if (edgeSegments.length >= 6000) break;
+    if (la !== lb && lb !== lc && lc !== la) {
+      // Triple junction: connect all 3 cut-edge midpoints to the triangle centroid.
+      const centU = (uv[a * 2] + uv[b * 2] + uv[c * 2]) / 3;
+      const centV = (uv[a * 2 + 1] + uv[b * 2 + 1] + uv[c * 2 + 1]) / 3;
+      const centerNode = nodeX.length;
+      nodeX.push(projectX(centU));
+      nodeY.push(projectY(centV));
+
+      const midAB = getEdgeMidpointNode(a, b);
+      const midBC = getEdgeMidpointNode(b, c);
+      const midCA = getEdgeMidpointNode(c, a);
+      segA.push(midAB, midBC, midCA);
+      segB.push(centerNode, centerNode, centerNode);
+      continue;
     }
-    if (edgeSegments.length >= 6000) break;
+
+    // Two-label triangle: cut between the two edges incident to the lone apex vertex.
+    let apex = a;
+    let base1 = b;
+    let base2 = c;
+    if (lb !== la && la === lc) {
+      apex = b;
+      base1 = c;
+      base2 = a;
+    } else if (lc !== la && la === lb) {
+      apex = c;
+      base1 = a;
+      base2 = b;
+    }
+
+    const n1 = getEdgeMidpointNode(apex, base1);
+    const n2 = getEdgeMidpointNode(apex, base2);
+    if (n1 !== n2) {
+      segA.push(n1);
+      segB.push(n2);
+    }
   }
 
-  if (!edgeSegments.length) return '';
-  return `<path d="${edgeSegments.join('')}" fill="none" stroke="${stroke}" ` +
+  if (!segA.length) return '';
+
+  const chains = chainContourSegments(nodeX.length, segA, segB);
+  const pathParts = [];
+  for (let i = 0; i < chains.length; i++) {
+    const chain = chains[i];
+    const subPath = formatFairedPolylineSvg(chain.nodes, chain.closed, nodeX, nodeY);
+    if (subPath) pathParts.push(subPath);
+  }
+
+  if (!pathParts.length) return '';
+  return `<path d="${pathParts.join('')}" fill="none" stroke="${stroke}" ` +
     `stroke-width="${strokeWidth}" stroke-opacity="${opacity}" ` +
     'stroke-linecap="round" stroke-linejoin="round"/>';
 }
