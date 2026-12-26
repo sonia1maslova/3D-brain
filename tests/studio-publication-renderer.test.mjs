@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { decodeSurfaceTemplate } from '../src/surface-data.js';
 import { parseSurfaceLabelFile } from '../src/surface-formats.js';
-import { computeCorticalShadingFields } from '../src/mesh-concavity.js';
+import {
+  computeEnvelopeSmoothedPositions,
+  computeTaubinSmoothedPositions,
+} from '../src/studio/brain-renderer.js';
+import { computeCorticalShadingFields, meshConcavity } from '../src/mesh-concavity.js';
 import {
   buildParcelSplitTopology,
   extractContinuousIsoContourChains,
@@ -27,6 +31,79 @@ import {
 } from '../src/studio/archetypes/cortical-flatmap.js';
 import { buildSchaeferDemoCsv } from '../src/studio/demo-datasets.js';
 import { evaluateDualCoding } from '../src/studio/colormaps.js';
+
+function loadLeftSurface(template) {
+  const url = new URL(`../public/surface/${template}-left.bin.gz`, import.meta.url);
+  return decodeSurfaceTemplate(new Uint8Array(readFileSync(url)));
+}
+
+function meanConcavity(positions, indices) {
+  const values = meshConcavity(positions, indices);
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function signedMeshVolume(positions, indices) {
+  let sum = 0;
+  for (let face = 0; face < indices.length; face += 3) {
+    const a = 3 * indices[face];
+    const b = 3 * indices[face + 1];
+    const c = 3 * indices[face + 2];
+    const x = positions[b + 1] * positions[c + 2] - positions[b + 2] * positions[c + 1];
+    const y = positions[b + 2] * positions[c] - positions[b] * positions[c + 2];
+    const z = positions[b] * positions[c + 1] - positions[b + 1] * positions[c];
+    sum += positions[a] * x + positions[a + 1] * y + positions[a + 2] * z;
+  }
+  return sum / 6;
+}
+
+test(
+  'BrainNet envelope smoothing bridges deep sulci to ICBM152-smooth concavity while preserving volume & anatomy',
+  context => {
+    const { positions, indices } = loadLeftSurface('fsLR32k');
+    const envelope = computeEnvelopeSmoothedPositions(positions, indices, 96, 0.5);
+    const porcelain = computeTaubinSmoothedPositions(positions, indices, 6);
+    const vertexCount = positions.length / 3;
+    assert.equal(envelope.length, positions.length);
+    assert.ok(envelope.every(Number.isFinite));
+
+    const drift = [0, 0, 0];
+    let displacement = 0;
+    for (let offset = 0; offset < positions.length; offset += 3) {
+      for (let axis = 0; axis < 3; axis++) {
+        drift[axis] += (envelope[offset + axis] - positions[offset + axis]) / vertexCount;
+      }
+      displacement += Math.hypot(
+        envelope[offset] - porcelain[offset],
+        envelope[offset + 1] - porcelain[offset + 1],
+        envelope[offset + 2] - porcelain[offset + 2]
+      );
+    }
+
+    const rawMean = meanConcavity(positions, indices);
+    const smoothMean = meanConcavity(envelope, indices);
+    const driftMm = Math.hypot(...drift);
+    const displacementMm = displacement / vertexCount;
+    const rawVolume = signedMeshVolume(positions, indices);
+    const smoothVolume = signedMeshVolume(envelope, indices);
+    const volumeError = Math.abs(smoothVolume / rawVolume - 1);
+    context.diagnostic(JSON.stringify({
+      rawMean, smoothMean, driftMm, displacementMm, rawVolume, smoothVolume, volumeError,
+    }));
+    assert.ok(rawMean > 20);
+    assert.ok(smoothMean > 4.5 && smoothMean < 9.5);
+    assert.ok(driftMm < 1e-2);
+    assert.ok(volumeError < 0.01);
+    assert.ok(displacementMm > 1.2);
+
+    const coarse = loadLeftSurface('fsaverage5');
+    const shell = computeEnvelopeSmoothedPositions(coarse.positions, coarse.indices, 30, 0.5);
+    assert.equal(shell.length, coarse.positions.length);
+    assert.ok(shell.every(Number.isFinite));
+    const coarseMean = meanConcavity(shell, coarse.indices);
+    context.diagnostic(`fsaverage5 mean concavity = ${coarseMean}`);
+    assert.ok(coarseMean < 11);
+  }
+);
 
 test('publication shading fields: smooth multiscale sulc/curv/ao on real fsLR32k with zero NaNs', () => {
   const baseBytes = new Uint8Array(

@@ -258,6 +258,17 @@ function laplacianPass(source, target, neighbors, weight) {
 export function computeTaubinSmoothedPositions(
   positions, indices, iterations = 18, lambda = 0.5, mu = -0.53
 ) {
+  return smoothMesh(positions, indices, iterations, lambda, mu);
+}
+
+export function computeEnvelopeSmoothedPositions(
+  positions, indices, iterations = 96, lambda = 0.5
+) {
+  if (iterations <= 0 || positions.length === 0) return new Float32Array(positions);
+  return smoothMesh(positions, indices, iterations, lambda);
+}
+
+function smoothMesh(positions, indices, iterations, lambda, mu) {
   const count = positions.length / 3;
   const centroid = [0, 0, 0];
   const faces = new Set();
@@ -284,15 +295,22 @@ export function computeTaubinSmoothedPositions(
     }
   }
 
-  const points = Float64Array.from(positions, (value, index) => value - centroid[index % 3]);
-  const scratch = points.slice();
+  let points = Float64Array.from(positions, (value, index) => value - centroid[index % 3]);
+  let scratch = points.slice();
   const closed = faces.size > 0 && [...edgeCounts.values()].every(uses => uses === 2);
   const originalVolume = closed ? signedVolume(points, uniqueIndices) : 0;
   const squaredRadius = values => values.reduce((sum, value) => sum + value * value, 0);
   const originalRadius = squaredRadius(points);
   for (let step = 0; step < iterations; step++) {
     laplacianPass(points, scratch, neighbors, lambda);
-    laplacianPass(scratch, points, neighbors, mu);
+    if (mu === undefined) {
+      // The envelope retains the positive pass so narrow folds gradually close.
+      const previous = points;
+      points = scratch;
+      scratch = previous;
+    } else {
+      laplacianPass(scratch, points, neighbors, mu);
+    }
   }
 
   // Unequal vertex degrees can move the centroid during normalized Laplacian passes.
@@ -319,22 +337,23 @@ export function computeTaubinSmoothedPositions(
 
 function morphSource(bundle, style) {
   const { basePositions, indices } = bundle;
+  const vertexCount = basePositions.length / 3;
   if (style === 'glass_brain') {
-    bundle.glassPositions ??= computeTaubinSmoothedPositions(basePositions, indices, 24);
+    const glassIterations = vertexCount >= 1000
+      ? Math.max(16, Math.round(52 * (vertexCount / 32492)))
+      : 6;
+    bundle.glassPositions ??= computeEnvelopeSmoothedPositions(
+      basePositions, indices, glassIterations, 0.5
+    );
     return bundle.glassPositions;
   }
   if (style === 'brainnet_smooth') {
-    if (!bundle.smoothedPositions) {
-      let seed = basePositions;
-      if (bundle.inflPositions && bundle.inflPositions.length === basePositions.length) {
-        const preBlend = new Float32Array(basePositions.length);
-        for (let i = 0; i < basePositions.length; i++) {
-          preBlend[i] = basePositions[i] + (bundle.inflPositions[i] - basePositions[i]) * 0.18;
-        }
-        seed = preBlend;
-      }
-      bundle.smoothedPositions = computeTaubinSmoothedPositions(seed, indices, 36);
-    }
+    const smoothIterations = vertexCount >= 1000
+      ? Math.max(24, Math.round(96 * (vertexCount / 32492)))
+      : 8;
+    bundle.smoothedPositions ??= computeEnvelopeSmoothedPositions(
+      basePositions, indices, smoothIterations, 0.5
+    );
     return bundle.smoothedPositions;
   }
   if (style === 'porcelain_block') {
@@ -1379,6 +1398,7 @@ export class StudioBrainRenderer {
         indices: base.indices,
         parcelIds,
         shading,
+        concavity: concavityFloat.slice(),
         splitSurface,
         geometry,
         material,
@@ -1510,6 +1530,27 @@ export class StudioBrainRenderer {
       const h = tpl[side];
       const pos = h.geometry.getAttribute('position').array;
       const base = sources[side];
+      const isEnvelope = brainStyle === 'brainnet_smooth';
+      if (isEnvelope && h.shading) {
+        h.smoothedShading ??= computeCorticalShadingFields(base, h.indices);
+      }
+      if (isEnvelope && h.concavity) {
+        // Match the normalized float attribute used by the anatomical mesh.
+        h.smoothedConcavity ??= Float32Array.from(
+          meshConcavity(base, h.indices), value => value / 255
+        );
+      }
+      const activeShading = isEnvelope && h.smoothedShading ? h.smoothedShading : h.shading;
+      const activeConcavity = isEnvelope && h.smoothedConcavity
+        ? h.smoothedConcavity
+        : h.concavity;
+      const concavityAttr = h.geometry.getAttribute('concavity');
+      if (activeConcavity && concavityAttr && h._activeConcavityRef !== activeConcavity) {
+        concavityAttr.array.set(activeConcavity);
+        concavityAttr.needsUpdate = true;
+        h._activeConcavityRef = activeConcavity;
+      }
+
       const infl = targets[side];
       const xShift = side === 'left' ? leftShift : rightShift;
 
@@ -1556,17 +1597,17 @@ export class StudioBrainRenderer {
             {
               positions: pos,
               normals: norm,
-              sulc: h.shading?.sulc,
-              curv: h.shading?.curv,
-              ao: h.shading?.ao,
+              sulc: activeShading?.sulc,
+              curv: activeShading?.curv,
+              ao: activeShading?.ao,
             },
             ss.splitTargets
           );
         } else {
           splitPosAttr.array.set(pos);
           splitNormAttr.array.set(norm);
-          if (h.shading?.sulc) splitSulcAttr.array.set(h.shading.sulc);
-          if (h.shading?.ao) splitAoAttr.array.set(h.shading.ao);
+          if (activeShading?.sulc) splitSulcAttr.array.set(activeShading.sulc);
+          if (activeShading?.ao) splitAoAttr.array.set(activeShading.ao);
         }
 
         splitPosAttr.needsUpdate = true;

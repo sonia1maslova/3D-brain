@@ -311,7 +311,7 @@ export const PUBLICATION_PRESETS = Object.freeze({
     brainStyle: 'brainnet_smooth',
     material: 'porcelain',
     inflation: 0.0,
-    concavityStrength: 0.16,
+    concavityStrength: 0.24,
     parcelBorder: 'none',
     contourEnabled: false,
     unthresholded: false,
