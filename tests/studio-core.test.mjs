@@ -231,6 +231,11 @@ test('csv-mapper: fuzzy matching, duplicate whole-row overwrite, invalid p audit
   assert.equal(normalizeParcelKey('7Networks_LH_Cont_PFCl_1'), normalizeParcelKey('lh_Cont_PFCl_1'));
   assert.equal(normalizeParcelKey('Left_Vis_1'), normalizeParcelKey('Vis_1_L'));
   assert.equal(inferPLabelType('p_fdr'), 'p_fdr');
+  assert.equal(inferPLabelType('p_bonf'), 'p_bonf');
+  assert.equal(inferPLabelType('p_holm'), 'p_holm');
+  assert.equal(inferPLabelType('p_fwe'), 'p_fwe');
+  assert.equal(inferPLabelType('p_spin'), 'p_spin');
+  assert.equal(inferPLabelType('p_adj'), 'p_adj');
   assert.equal(inferPLabelType('qval'), 'q');
   assert.equal(inferPLabelType('p'), 'p');
 
@@ -1054,14 +1059,15 @@ function editedRecipe() {
 
 const testImages = { 'lh-lat': 'data:image/png;base64,AA==' };
 
-test('all six styles, vector edits and label offsets round-trip through PNG and SVG', () => {
+test('all seven styles, vector edits and label offsets round-trip through PNG and SVG', () => {
   const png = Uint8Array.from([
     137, 80, 78, 71, 13, 10, 26, 10,
     0, 0, 0, 0, 73, 68, 65, 84, 0, 0, 0, 0,
     0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
   ]);
-  assert.equal(Object.keys(BRAIN_STYLES).length, 6);
+  assert.equal(Object.keys(BRAIN_STYLES).length, 7);
   assert.equal(BRAIN_STYLES.brainnet_smooth.desc, 'BrainNet 风格 · 当前模板平滑');
+  assert.ok(BRAIN_STYLES.very_inflated);
   for (const style of Object.values(BRAIN_STYLES)) {
     assert.ok(Object.isFrozen(style));
     const recipe = { ...editedRecipe(), brainStyle: style.id, material: style.defaultMaterial };

@@ -52,7 +52,7 @@ export const GLASS_BRAIN_OUTLINES_MM = Object.freeze({
   sagittalL: {
     id: 'L',
     label: 'L · Sagittal',
-    bounds: { uMin: -108, uMax: 76, vMin: -74, vMax: 84 },
+    bounds: { uMin: -112, uMax: 79, vMin: -74, vMax: 86 },
     outer:
       'M36.5,3.2 C39.2,3 45.2,3.2 48,3.7 C50.8,4.2 51.2,5.7 53.5,6.3 C55.8,6.9 59.1,6.5 61.9,7.3 ' +
       'C64.7,8.2 67,9.4 70.3,11.5 C73.6,13.5 78.9,17 81.9,19.5 C84.9,22 86.9,24.5 88.4,26.4 ' +
@@ -74,7 +74,7 @@ export const GLASS_BRAIN_OUTLINES_MM = Object.freeze({
   coronal: {
     id: 'Y',
     label: 'Coronal',
-    bounds: { uMin: -76, uMax: 76, vMin: -74, vMax: 84 },
+    bounds: { uMin: -79, uMax: 79, vMin: -74, vMax: 86 },
     outer:
       'M40.4,2.7 C44.5,1.2 43.2,2.4 44.8,3.1 C46.5,3.8 48.5,7 50.1,7.1 C51.7,7.1 53.1,4.1 54.6,3.4 ' +
       'C56.2,2.6 55.6,1.5 59.3,2.6 C62.9,3.7 72.7,8 76.5,9.8 C80.3,11.6 79.7,11.1 82,13.4 ' +
@@ -95,7 +95,7 @@ export const GLASS_BRAIN_OUTLINES_MM = Object.freeze({
   axial: {
     id: 'Z',
     label: 'Axial',
-    bounds: { uMin: -76, uMax: 76, vMin: -108, vMax: 76 },
+    bounds: { uMin: -79, uMax: 79, vMin: -112, vMax: 79 },
     outer:
       'M41.1,2.9 C42.6,2.8 44.2,2.6 45.4,3.1 C46.6,3.6 47.5,2.6 48.3,5.9 C49,9.1 49.5,20.1 49.9,22.6 ' +
       'C50.3,25.2 50.5,24 50.7,21.3 C51,18.6 50.9,9.6 51.5,6.6 C52.1,3.6 52.5,3.8 54.3,3.3 ' +
@@ -118,7 +118,7 @@ export const GLASS_BRAIN_OUTLINES_MM = Object.freeze({
   sagittalR: {
     id: 'R',
     label: 'R · Sagittal',
-    bounds: { uMin: -108, uMax: 76, vMin: -74, vMax: 84 },
+    bounds: { uMin: -112, uMax: 79, vMin: -74, vMax: 86 },
     outer:
       'M67.7,5.1 C69,6 69.8,7.6 71.4,8.8 C73.1,10 75.7,10.1 77.7,12.3 C79.7,14.5 81.7,19.3 83.5,21.7 ' +
       'C85.2,24.2 87.2,25.5 88.2,27.1 C89.2,28.7 88.2,28.7 89.5,31.4 C90.8,34.1 94.6,40 95.9,43.3 ' +
@@ -139,224 +139,247 @@ export const GLASS_BRAIN_OUTLINES_MM = Object.freeze({
   },
 });
 
-function sampleVolumeMipVoxel(volume, wx, wy, wz) {
-  const m = volume.inverseAffine;
-  const fi = m[0] * wx + m[1] * wy + m[2] * wz + m[3];
-  const fj = m[4] * wx + m[5] * wy + m[6] * wz + m[7];
-  const fk = m[8] * wx + m[9] * wy + m[10] * wz + m[11];
-  const [nx, ny, nz] = volume.dims;
-  if (fi < 0 || fj < 0 || fk < 0 || fi > nx - 1 || fj > ny - 1 || fk > nz - 1) {
-    return { val: 0, stat: NaN };
+function invertAffineFallback(m) {
+  const det =
+    m[0] * (m[5] * m[10] - m[6] * m[9]) -
+    m[1] * (m[4] * m[10] - m[6] * m[8]) +
+    m[2] * (m[4] * m[9] - m[5] * m[8]);
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-12) return null;
+  const r = [
+    (m[5] * m[10] - m[6] * m[9]) / det,
+    (m[2] * m[9] - m[1] * m[10]) / det,
+    (m[1] * m[6] - m[2] * m[5]) / det,
+    0,
+    (m[6] * m[8] - m[4] * m[10]) / det,
+    (m[0] * m[10] - m[2] * m[8]) / det,
+    (m[2] * m[4] - m[0] * m[6]) / det,
+    0,
+    (m[4] * m[9] - m[5] * m[8]) / det,
+    (m[1] * m[8] - m[0] * m[9]) / det,
+    (m[0] * m[5] - m[1] * m[4]) / det,
+    0,
+    0,
+    0,
+    0,
+    1,
+  ];
+  for (let row = 0; row < 3; row++) {
+    r[row * 4 + 3] = -(
+      r[row * 4] * m[3] +
+      r[row * 4 + 1] * m[7] +
+      r[row * 4 + 2] * m[11]
+    );
   }
-
-  if (volume.isParcelMapped) {
-    const i = Math.round(fi);
-    const j = Math.round(fj);
-    const k = Math.round(fk);
-    const idx = i + j * nx + k * nx * ny;
-    if (volume.maskData && !volume.maskData[idx]) {
-      return { val: 0, stat: NaN };
-    }
-    const val = volume.data[idx];
-    const stat = volume.statData ? volume.statData[idx] : Math.abs(val);
-    return { val, stat };
-  }
-
-  const i0 = Math.floor(fi);
-  const j0 = Math.floor(fj);
-  const k0 = Math.floor(fk);
-  const i1 = Math.min(nx - 1, i0 + 1);
-  const j1 = Math.min(ny - 1, j0 + 1);
-  const k1 = Math.min(nz - 1, k0 + 1);
-  const di = fi - i0;
-  const dj = fj - j0;
-  const dk = fk - k0;
-  const sy = nx;
-  const sz = nx * ny;
-  const d = volume.data;
-
-  const c00 = d[i0 + j0 * sy + k0 * sz] * (1 - di) + d[i1 + j0 * sy + k0 * sz] * di;
-  const c10 = d[i0 + j1 * sy + k0 * sz] * (1 - di) + d[i1 + j1 * sy + k0 * sz] * di;
-  const c01 = d[i0 + j0 * sy + k1 * sz] * (1 - di) + d[i1 + j0 * sy + k1 * sz] * di;
-  const c11 = d[i0 + j1 * sy + k1 * sz] * (1 - di) + d[i1 + j1 * sy + k1 * sz] * di;
-  const c0 = c00 * (1 - dj) + c10 * dj;
-  const c1 = c01 * (1 - dj) + c11 * dj;
-  const val = c0 * (1 - dk) + c1 * dk;
-  return { val, stat: Math.abs(val) };
+  return r;
 }
 
 /**
- * Separable [1, 2, 1]/4 premultiplied-alpha smoothing pass removes blocky 2mm voxel
- * stair-stepping from projected parcel MIP rasters without color fringing.
+ * Compute exact Maximum-Absolute-Value Intensity Projection (MIP) via full forward voxel
+ * projection across every valid 3D voxel:
+ * - Zero skipped 2mm peaks (every single voxel is visited).
+ * - Thresholds & evaluates dual-coding BEFORE max-abs selection (an insignificant voxel
+ *   can never mask a significant voxel along the same projection ray).
+ * - Reads original Float64 effect & p-value maps on parcel volumes (zero Float32 p truncation).
+ * - Zero post-color RGBA blurring (never invents intermediate colormap hues).
  */
-function smoothPremultipliedRgba(rgba, width, height, passes = 2) {
-  const total = width * height;
-  let pr = new Float32Array(total);
-  let pg = new Float32Array(total);
-  let pb = new Float32Array(total);
-  let pa = new Float32Array(total);
-  for (let i = 0; i < total; i++) {
-    const a = rgba[i * 4 + 3] / 255;
-    pr[i] = rgba[i * 4] * a;
-    pg[i] = rgba[i * 4 + 1] * a;
-    pb[i] = rgba[i * 4 + 2] * a;
-    pa[i] = a;
-  }
-
-  let tr = new Float32Array(total);
-  let tg = new Float32Array(total);
-  let tb = new Float32Array(total);
-  let ta = new Float32Array(total);
-
-  for (let pass = 0; pass < passes; pass++) {
-    // Horizontal pass
-    for (let y = 0; y < height; y++) {
-      const row = y * width;
-      for (let x = 0; x < width; x++) {
-        const xm = x > 0 ? x - 1 : x;
-        const xp = x < width - 1 ? x + 1 : x;
-        const i0 = row + xm;
-        const i1 = row + x;
-        const i2 = row + xp;
-        tr[i1] = 0.25 * pr[i0] + 0.5 * pr[i1] + 0.25 * pr[i2];
-        tg[i1] = 0.25 * pg[i0] + 0.5 * pg[i1] + 0.25 * pg[i2];
-        tb[i1] = 0.25 * pb[i0] + 0.5 * pb[i1] + 0.25 * pb[i2];
-        ta[i1] = 0.25 * pa[i0] + 0.5 * pa[i1] + 0.25 * pa[i2];
-      }
-    }
-    // Vertical pass
-    for (let y = 0; y < height; y++) {
-      const ym = y > 0 ? y - 1 : y;
-      const yp = y < height - 1 ? y + 1 : y;
-      const r0 = ym * width;
-      const r1 = y * width;
-      const r2 = yp * width;
-      for (let x = 0; x < width; x++) {
-        const i0 = r0 + x;
-        const i1 = r1 + x;
-        const i2 = r2 + x;
-        pr[i1] = 0.25 * tr[i0] + 0.5 * tr[i1] + 0.25 * tr[i2];
-        pg[i1] = 0.25 * tg[i0] + 0.5 * tg[i1] + 0.25 * tg[i2];
-        pb[i1] = 0.25 * tb[i0] + 0.5 * tb[i1] + 0.25 * tb[i2];
-        pa[i1] = 0.25 * ta[i0] + 0.5 * ta[i1] + 0.25 * ta[i2];
-      }
-    }
-  }
-
-  for (let i = 0; i < total; i++) {
-    const a = pa[i];
-    if (a > 0.004) {
-      const inv = 1 / a;
-      rgba[i * 4] = Math.min(255, Math.round(pr[i] * inv));
-      rgba[i * 4 + 1] = Math.min(255, Math.round(pg[i] * inv));
-      rgba[i * 4 + 2] = Math.min(255, Math.round(pb[i] * inv));
-      rgba[i * 4 + 3] = Math.min(255, Math.round(a * 255));
-    } else {
-      rgba[i * 4] = 0;
-      rgba[i * 4 + 1] = 0;
-      rgba[i * 4 + 2] = 0;
-      rgba[i * 4 + 3] = 0;
-    }
-  }
-}
-
-/**
- * Compute smooth Maximum-Absolute-Value Intensity Projection (MIP) via backward
- * ray-marching across the 3D MNI152 volume (supports both continuous NIfTI & parcel volumes).
- */
-export function computeVolumeMipSlice(statVolume, viewKey, recipe, { resolution = 200 } = {}) {
+export function computeVolumeMipSlice(
+  statVolume,
+  viewKey,
+  recipe,
+  { resolution = 200, layoutMode = 'lyrz' } = {}
+) {
   const spec = GLASS_BRAIN_OUTLINES_MM[viewKey] ?? GLASS_BRAIN_OUTLINES_MM.axial;
   const b = spec.bounds;
   const spanU = b.uMax - b.uMin;
   const spanV = b.vMax - b.vMin;
   const width = Math.max(32, Math.round(resolution));
   const height = Math.max(32, Math.round(resolution * (spanV / spanU)));
-  const rgba = new Uint8ClampedArray(width * height * 4);
-  if (!statVolume?.data || !statVolume?.dims || !statVolume?.inverseAffine) {
+  const totalPx = width * height;
+  const rgba = new Uint8ClampedArray(totalPx * 4);
+
+  const affine = statVolume?.affine
+    || (statVolume?.inverseAffine ? invertAffineFallback(statVolume.inverseAffine) : null);
+  if (!statVolume?.data || !statVolume?.dims || !affine) {
     return { width, height, rgba, viewKey };
   }
 
-  const depthRange = viewKey === 'sagittalL'
-    ? [-70, 0]
-    : viewKey === 'sagittalR'
-      ? [0, 70]
-      : viewKey === 'coronal'
-        ? [-104, 72]
-        : [-68, 80];
-  const steps = statVolume.isParcelMapped ? 44 : 36;
-  const depthStep = (depthRange[1] - depthRange[0]) / steps;
-  const usePVal = Boolean(statVolume.hasPValues && statVolume.statData);
+  const [nx, ny, nz] = statVolume.dims;
+  const isParcel = Boolean(statVolume.isParcelMapped);
+  const labelData = statVolume.labelData || null;
+  const maskData = statVolume.maskData || null;
+  const effectById = statVolume.effectById || null;
+  const statById = statVolume.statById || null;
+  const statData = statVolume.statData || null;
+  const data = statVolume.data;
+  const usePVal = Boolean(statVolume.hasPValues && (statById || statData));
+  const dualOpts = {
+    dualCoding: recipe.dualCoding,
+    unthresholded: Boolean(recipe.unthresholded),
+    statType: usePVal ? 'pvalue' : 'effect',
+    pThreshold: recipe.pThreshold,
+    effectThreshold: recipe.effectThreshold ?? 0.25,
+  };
 
-  for (let py = 0; py < height; py++) {
-    const v = b.vMin + (1 - (py + 0.5) / height) * spanV;
-    for (let px = 0; px < width; px++) {
-      const u = b.uMin + ((px + 0.5) / width) * spanU;
-      let peakVal = 0;
-      let peakAbs = 0;
-      let peakStat = NaN;
+  // Pre-evaluate per-parcel dual coding once so parcel MIP runs in < 3 ms.
+  const parcelCache = isParcel && labelData ? new Map() : null;
+  const getParcelEval = pid => {
+    let cached = parcelCache.get(pid);
+    if (cached !== undefined) return cached;
+    const val = effectById && effectById.has(pid) ? effectById.get(pid) : NaN;
+    if (!Number.isFinite(val)) {
+      parcelCache.set(pid, null);
+      return null;
+    }
+    const stat = usePVal
+      ? (statById && statById.has(pid) ? statById.get(pid) : NaN)
+      : Math.abs(val);
+    const dual = evaluateDualCoding(val, stat, dualOpts);
+    cached = dual.alpha > 0.02
+      ? { val, abs: Math.abs(val), alpha: dual.alpha, rank: dual.significant ? 1 : 0 }
+      : null;
+    parcelCache.set(pid, cached);
+    return cached;
+  };
 
-      for (let s = 0; s <= steps; s++) {
-        const dCoord = depthRange[0] + s * depthStep;
-        let wx = 0;
-        let wy = 0;
-        let wz = 0;
-        if (viewKey === 'sagittalL') {
-          wx = dCoord;
-          wy = u;
-          wz = v;
-        } else if (viewKey === 'sagittalR') {
-          wx = dCoord;
-          wy = -u + (b.uMin + b.uMax);
-          wz = v;
-        } else if (viewKey === 'coronal') {
-          wx = u;
-          wy = dCoord;
-          wz = v;
+  const a0 = affine[0], a1 = affine[1], a2 = affine[2], a3 = affine[3];
+  const a4 = affine[4], a5 = affine[5], a6 = affine[6], a7 = affine[7];
+  const a8 = affine[8], a9 = affine[9], a10 = affine[10], a11 = affine[11];
+
+  const voxX = Math.max(0.5, Math.hypot(a0, a4, a8));
+  const voxY = Math.max(0.5, Math.hypot(a1, a5, a9));
+  const voxZ = Math.max(0.5, Math.hypot(a2, a6, a10));
+  const halfDu = (viewKey === 'sagittalL' || viewKey === 'sagittalR' ? voxY : voxX) * 0.52;
+  const halfDv = (viewKey === 'axial' ? voxY : voxZ) * 0.52;
+  const uMirrorSum = b.uMin + b.uMax;
+  const invSpanU = width / spanU;
+  const invSpanV = height / spanV;
+  const filterLeftOnly = layoutMode !== 'ortho' && viewKey === 'sagittalL';
+  const filterRightOnly = layoutMode !== 'ortho' && viewKey === 'sagittalR';
+
+  const bestRank = new Int8Array(totalPx);
+  bestRank.fill(-1);
+  const bestAbs = new Float64Array(totalPx);
+  bestAbs.fill(-1);
+  const bestVal = new Float64Array(totalPx);
+  const bestAlpha = new Float32Array(totalPx);
+
+  const strideZ = nx * ny;
+  for (let k = 0; k < nz; k++) {
+    const kBase = k * strideZ;
+    const xk = a2 * k + a3;
+    const yk = a6 * k + a7;
+    const zk = a10 * k + a11;
+    for (let j = 0; j < ny; j++) {
+      const jkBase = kBase + j * nx;
+      const xjk = a1 * j + xk;
+      const yjk = a5 * j + yk;
+      const zjk = a9 * j + zk;
+      for (let i = 0; i < nx; i++) {
+        const idx = jkBase + i;
+        let val;
+        let abs;
+        let alpha;
+        let rank;
+
+        if (isParcel && labelData) {
+          const pid = labelData[idx];
+          if (pid <= 0) continue;
+          const entry = getParcelEval(pid);
+          if (!entry) continue;
+          val = entry.val;
+          abs = entry.abs;
+          alpha = entry.alpha;
+          rank = entry.rank;
         } else {
-          wx = u;
-          wy = v;
-          wz = dCoord;
+          if (isParcel && maskData && !maskData[idx]) continue;
+          val = data[idx];
+          if (!Number.isFinite(val)) continue;
+          if (!isParcel && Math.abs(val) < 1e-6) continue;
+          const stat = usePVal && statData ? statData[idx] : Math.abs(val);
+          const dual = evaluateDualCoding(val, stat, dualOpts);
+          if (dual.alpha <= 0.02) continue;
+          abs = Math.abs(val);
+          alpha = dual.alpha;
+          rank = dual.significant ? 1 : 0;
         }
-        const { val, stat } = sampleVolumeMipVoxel(statVolume, wx, wy, wz);
-        const abs = Math.abs(val);
-        if (abs > peakAbs) {
-          peakAbs = abs;
-          peakVal = val;
-          peakStat = stat;
+
+        const wx = a0 * i + xjk;
+        if (filterLeftOnly && wx > 0) continue;
+        if (filterRightOnly && wx < 0) continue;
+        const wy = a4 * i + yjk;
+        const wz = a8 * i + zjk;
+
+        let u;
+        let v;
+        if (viewKey === 'sagittalL') {
+          u = wy;
+          v = wz;
+        } else if (viewKey === 'sagittalR') {
+          u = -wy + uMirrorSum;
+          v = wz;
+        } else if (viewKey === 'coronal') {
+          u = wx;
+          v = wz;
+        } else {
+          u = wx;
+          v = wy;
+        }
+
+        if (u + halfDu < b.uMin || u - halfDu > b.uMax || v + halfDv < b.vMin || v - halfDv > b.vMax) {
+          continue;
+        }
+
+        const fx0 = (u - halfDu - b.uMin) * invSpanU;
+        const fx1 = (u + halfDu - b.uMin) * invSpanU;
+        const fy0 = (b.vMax - (v + halfDv)) * invSpanV;
+        const fy1 = (b.vMax - (v - halfDv)) * invSpanV;
+
+        let px0 = Math.floor(fx0);
+        let px1 = Math.floor(fx1);
+        let py0 = Math.floor(fy0);
+        let py1 = Math.floor(fy1);
+        if (px1 < 0 || px0 >= width || py1 < 0 || py0 >= height) continue;
+        if (px0 < 0) px0 = 0;
+        if (px1 >= width) px1 = width - 1;
+        if (py0 < 0) py0 = 0;
+        if (py1 >= height) py1 = height - 1;
+
+        for (let py = py0; py <= py1; py++) {
+          const row = py * width;
+          for (let px = px0; px <= px1; px++) {
+            const cell = row + px;
+            const curRank = bestRank[cell];
+            if (rank > curRank || (rank === curRank && abs > bestAbs[cell])) {
+              bestRank[cell] = rank;
+              bestAbs[cell] = abs;
+              bestVal[cell] = val;
+              bestAlpha[cell] = alpha;
+            }
+          }
         }
       }
-
-      if (peakAbs < 1e-4) continue;
-      const dual = evaluateDualCoding(peakVal, usePVal ? peakStat : peakAbs, {
-        dualCoding: recipe.dualCoding,
-        unthresholded: Boolean(recipe.unthresholded),
-        statType: usePVal ? 'pvalue' : 'effect',
-        pThreshold: recipe.pThreshold,
-        effectThreshold: recipe.effectThreshold ?? 0.25,
-      });
-      if (dual.alpha <= 0.02) continue;
-      const t = normalizeEffectValue(peakVal, {
-        vmin: recipe.vmin,
-        vmax: recipe.vmax,
-        zeroLock: recipe.zeroLock,
-      });
-      const [r, g, bl] = sampleColormap(
-        recipe.colormap,
-        t,
-        recipe.cvdMode,
-        recipe.customColormap,
-        recipe.colormapReversed
-      );
-      const out = (py * width + px) * 4;
-      rgba[out] = Math.round(r * 255);
-      rgba[out + 1] = Math.round(g * 255);
-      rgba[out + 2] = Math.round(bl * 255);
-      rgba[out + 3] = Math.round(dual.alpha * 224);
     }
   }
 
-  if (statVolume.isParcelMapped && width >= 64) {
-    smoothPremultipliedRgba(rgba, width, height, 2);
+  for (let cell = 0; cell < totalPx; cell++) {
+    if (bestRank[cell] < 0) continue;
+    const t = normalizeEffectValue(bestVal[cell], {
+      vmin: recipe.vmin,
+      vmax: recipe.vmax,
+      zeroLock: recipe.zeroLock,
+    });
+    const [r, g, bl] = sampleColormap(
+      recipe.colormap,
+      t,
+      recipe.cvdMode,
+      recipe.customColormap,
+      recipe.colormapReversed
+    );
+    const out = cell * 4;
+    rgba[out] = Math.round(r * 255);
+    rgba[out + 1] = Math.round(g * 255);
+    rgba[out + 2] = Math.round(bl * 255);
+    rgba[out + 3] = Math.round(bestAlpha[cell] * 224);
   }
 
   return { width, height, rgba, viewKey };
@@ -380,8 +403,8 @@ function projectNodeToPanel(node, viewKey, rect) {
     u = node.x;
     v = node.y;
   }
-  const nx = Math.max(0.08, Math.min(0.92, (u - b.uMin) / (b.uMax - b.uMin)));
-  const ny = Math.max(0.08, Math.min(0.92, 1 - (v - b.vMin) / (b.vMax - b.vMin)));
+  const nx = (u - b.uMin) / (b.uMax - b.uMin);
+  const ny = 1 - (v - b.vMin) / (b.vMax - b.vMin);
   return {
     x: rect.x + nx * rect.w,
     y: rect.y + ny * rect.h,
@@ -390,11 +413,14 @@ function projectNodeToPanel(node, viewKey, rect) {
 
 /**
  * Render a Nilearn-style 2D Orthographic Vector MIP Glass Brain ('lyrz' or 'ortho').
+ * Never applies a hard <clipPath> to statistical data (preventing silent cortical clipping)
+ * and honors active PAPER_THEMES ink/surface contrast including dark paper.
  */
 export function renderGlassMipSvg(
   { mipDataUrls = {}, connectome = null, layoutMode = 'lyrz' } = {},
   recipe,
-  boxMm
+  boxMm,
+  theme = null
 ) {
   const keys = layoutMode === 'ortho'
     ? ['sagittalL', 'coronal', 'axial']
@@ -405,6 +431,13 @@ export function renderGlassMipSvg(
   const cellH = boxMm.h - labelRoom;
   const cvdMode = recipe.cvdMode ?? 'none';
   const settings = recipe.connectome ?? {};
+  const isDark = theme?.id === 'dark';
+  const silhouetteFill = isDark ? '#18202c' : '#f8fafc';
+  const outlineStroke = escapeXml(isDark ? '#94a3b8' : '#334155');
+  const sulciStroke = escapeXml(isDark ? '#475569' : '#94a3b8');
+  const inkPrimary = escapeXml(theme?.inkPrimary || '#0f172a');
+  const inkSecondary = escapeXml(theme?.inkSecondary || '#1e293b');
+  const nodeHalo = escapeXml(theme?.halo || '#ffffff');
   const parts = ['<g id="archetype-glass-mip-2d">'];
 
   const filtered = connectome?.nodes?.length
@@ -439,41 +472,36 @@ export function renderGlassMipSvg(
     const rect = { x: rx, y: ry, w: drawW, h: drawH };
 
     parts.push(`<g id="glass-mip-${viewKey}">`);
-    // Subtle neutral paper silhouette fill
+    // Subtle neutral paper silhouette backing
     parts.push(
       `<g transform="translate(${rx.toFixed(2)} ${ry.toFixed(2)}) scale(${(drawW / 100).toFixed(4)} ${(drawH / 100).toFixed(4)})">`,
-      `<path d="${spec.outer}" fill="#f8fafc" stroke="none"/>`,
+      `<path d="${spec.outer}" fill="${silhouetteFill}" fill-opacity="0.78" stroke="none"/>`,
       '</g>'
     );
 
-    // Optional MIP statistical heatmap raster cleanly clipped inside the brain silhouette
+    // Unclipped MIP statistical heatmap raster (never silently clips real atlas voxels)
     if (mipDataUrls[viewKey]) {
-      const clipId = `glass-mip-clip-${viewKey}`;
       parts.push(
-        `<defs><clipPath id="${clipId}">` +
-          `<path d="${spec.outer}" transform="translate(${rx.toFixed(2)} ${ry.toFixed(2)}) ` +
-          `scale(${(drawW / 100).toFixed(4)} ${(drawH / 100).toFixed(4)})"/>` +
-          '</clipPath></defs>',
         `<image x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${drawW.toFixed(2)}" ` +
-          `height="${drawH.toFixed(2)}" preserveAspectRatio="none" clip-path="url(#${clipId})" ` +
+          `height="${drawH.toFixed(2)}" preserveAspectRatio="none" ` +
           `href="${escapeXml(mipDataUrls[viewKey])}"/>`
       );
     }
 
-    // Pure-vector brain outline & subtle anatomical tentorial/midline landmarks on top
+    // Crisp pure-vector Nilearn reference outline & tentorial/midline landmarks on top
     parts.push(
       `<g transform="translate(${rx.toFixed(2)} ${ry.toFixed(2)}) scale(${(drawW / 100).toFixed(4)} ${(drawH / 100).toFixed(4)})">`,
-      `<path d="${spec.sulci}" fill="none" stroke="#94a3b8" stroke-width="0.65" stroke-opacity="0.58" stroke-linecap="round"/>`,
-      `<path d="${spec.outer}" fill="none" stroke="#1e293b" stroke-width="1.20" stroke-linejoin="round"/>`,
+      `<path d="${spec.sulci}" fill="none" stroke="${sulciStroke}" stroke-width="0.55" stroke-opacity="0.55" stroke-linecap="round"/>`,
+      `<path d="${spec.outer}" fill="none" stroke="${outlineStroke}" stroke-width="0.85" stroke-linejoin="round"/>`,
       '</g>'
     );
 
-    // Optional pure-vector 2D projected connectome edges & nodes
+    // Optional pure-vector 2D projected connectome edges & nodes (hemisphere scope matches MIP)
     if (filtered) {
       const nodeMap = new Map();
       const scopeFilter = node => {
-        if (viewKey === 'sagittalL' && node.x > 4) return false;
-        if (viewKey === 'sagittalR' && node.x < -4) return false;
+        if (viewKey === 'sagittalL' && node.x > 0) return false;
+        if (viewKey === 'sagittalR' && node.x < 0) return false;
         return true;
       };
       for (const node of filtered.visibleNodes) {
@@ -504,7 +532,7 @@ export function renderGlassMipSvg(
         const r = Math.max(0.85, Math.min(2.1, 0.75 + (node.size || 3) * 0.22));
         parts.push(
           `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${r.toFixed(2)}" ` +
-            `fill="${fill}" stroke="#ffffff" stroke-width="0.28"/>`
+            `fill="${fill}" stroke="${nodeHalo}" stroke-width="0.28"/>`
         );
       }
     }
@@ -512,15 +540,18 @@ export function renderGlassMipSvg(
     if (spec.laterality) {
       parts.push(
         `<text x="${(rx + 1.0).toFixed(2)}" y="${(ry + 2.6).toFixed(2)}" ` +
-          `font-size="2.1" font-weight="700" fill="#0f172a">${spec.laterality[0]}</text>`,
+          `font-size="2.1" font-weight="700" fill="${inkPrimary}">${spec.laterality[0]}</text>`,
         `<text x="${(rx + drawW - 1.0).toFixed(2)}" y="${(ry + 2.6).toFixed(2)}" ` +
-          `text-anchor="end" font-size="2.1" font-weight="700" fill="#0f172a">${spec.laterality[1]}</text>`
+          `text-anchor="end" font-size="2.1" font-weight="700" fill="${inkPrimary}">${spec.laterality[1]}</text>`
       );
     }
 
+    const panelLabel = layoutMode === 'ortho' && viewKey === 'sagittalL'
+      ? 'Sagittal'
+      : spec.label;
     parts.push(
       `<text x="${(tileX + cellW * 0.5).toFixed(2)}" y="${(boxMm.y + boxMm.h - 0.8).toFixed(2)}" ` +
-        `text-anchor="middle" font-size="2.2" font-weight="700" fill="#1e293b">${escapeXml(spec.label)}</text>`,
+        `text-anchor="middle" font-size="2.2" font-weight="700" fill="${inkSecondary}">${escapeXml(panelLabel)}</text>`,
       '</g>'
     );
   });

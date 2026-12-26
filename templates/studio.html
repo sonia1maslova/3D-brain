@@ -356,7 +356,7 @@
               <span>叠加矢量 ROI 分区边界线</span>
               <input id="flatmapBordersToggle" type="checkbox" checked />
             </label>
-            <p class="st-hint">基于当前加载的 fs_LR 32k / fsaverage5 表面解析展开。</p>
+            <p class="st-hint">基于真实 HCP fs_LR 32k 切缝平坦网格展开，零脑区重叠。</p>
           </section>
 
           <section class="st-settings-card" id="sliceLayoutSection" hidden>
@@ -468,8 +468,11 @@
                 <span>校正标签形式</span>
                 <select id="pLabelTypeSelect">
                   <option value="p_fdr">p_FDR (BH-FDR)</option>
+                  <option value="p_bonf">p_Bonf (Bonferroni)</option>
+                  <option value="p_holm">p_Holm (Holm-Bonferroni)</option>
                   <option value="p_fwe">p_FWE (族错误率)</option>
                   <option value="p_spin">p_spin (空间置换)</option>
+                  <option value="p_adj">p_adj (校正 p 值)</option>
                   <option value="q">q 值</option>
                   <option value="p">未校正 p 值</option>
                 </select>
@@ -535,6 +538,17 @@
             </label>
           </section>
 
+          <section class="st-settings-card" id="paperThemeCard">
+            <div class="st-field-row">
+              <span>图纸底色</span>
+              <div class="st-seg" id="paperToneSeg" role="group" aria-label="图纸底色主题">
+                <button type="button" data-paper-tone="white" class="active">纯白</button>
+                <button type="button" data-paper-tone="ivory">暖瓷</button>
+                <button type="button" data-paper-tone="dark">暗夜</button>
+              </div>
+            </div>
+          </section>
+
           <details class="st-disclosure" id="materialDisclosure">
             <summary>材质与沟回光影</summary>
             <div class="st-seg" id="materialSeg">
@@ -549,19 +563,12 @@
               </div>
               <input id="aoSlider" type="range" min="0" max="100" step="1" value="42" />
             </label>
-            <div class="st-field-row" style="margin-top:8px;">
-              <span>图纸底色</span>
-              <div class="st-seg" id="paperToneSeg" role="group" aria-label="图纸底色主题">
-                <button type="button" data-paper-tone="white" class="active">纯白</button>
-                <button type="button" data-paper-tone="ivory">暖瓷</button>
-                <button type="button" data-paper-tone="dark">暗夜</button>
-              </div>
-            </div>
             <label class="st-field" style="margin-top:8px;">
               <span>光影方案</span>
               <select id="lightingRigSelect">
-                <option value="gallery_softbox">Nature 画廊柔光</option>
-                <option value="workbench_crisp">Workbench 清晰</option>
+                <option value="workbench_crisp">Connectome Workbench (wb_view)</option>
+                <option value="brainnet_matlab">BrainNet Viewer (MATLAB)</option>
+                <option value="gallery_softbox">Nature / 主站柔光</option>
                 <option value="freesurfer_even">FreeSurfer 均匀</option>
                 <option value="blender_clay">Blender 柔光陶土</option>
                 <option value="glass_studio">BrainNet 玻璃壳</option>

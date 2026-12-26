@@ -41,7 +41,6 @@ const COLORBREWER_DIVERGING_IDS = new Set([
 const SURFACE_ARCHETYPE_IDS = new Set([
   'cortical_3d',
   'cortical_flatmap',
-  'mollweide_2d',
 ]);
 
 const ATLAS_LABELS = Object.freeze({
@@ -202,41 +201,6 @@ const BIBTEX_ENTRIES = Object.freeze({
     '  pages = {774--781},',
     '  year = {2012},',
     '  doi = {10.1016/j.neuroimage.2012.01.021}',
-    '}',
-  ].join('\n'),
-  diedrichsen2015: [
-    '@article{diedrichsen2015suit,',
-    '  title = {Surface-based display of volume-averaged cerebellar imaging data},',
-    '  author = {Diedrichsen, J{\\"o}rn and Zotow, Ewa},',
-    '  journal = {PLoS ONE},',
-    '  volume = {10},',
-    '  number = {7},',
-    '  pages = {e0133402},',
-    '  year = {2015},',
-    '  doi = {10.1371/journal.pone.0133402}',
-    '}',
-  ].join('\n'),
-  dekraker2022: [
-    '@article{dekraker2022hippunfold,',
-    '  title = {Automated hippocampal unfolding for morphometry and subfield segmentation with HippUnfold},',
-    '  author = {DeKraker, Jordan and Haast, Roy A. M. and Yousif, Mohamed D. and Karat, Bradley and Lau, Jonathan C. and K{\\"o}hler, Stefan and Khan, Ali R.},',
-    '  journal = {eLife},',
-    '  volume = {11},',
-    '  pages = {e77945},',
-    '  year = {2022},',
-    '  doi = {10.7554/eLife.77945}',
-    '}',
-  ].join('\n'),
-  lariviere2021: [
-    '@article{lariviere2021enigma,',
-    '  title = {The ENIGMA Toolbox: multiscale neural contextualization of multisite neuroimaging datasets},',
-    '  author = {Larivi{\\`e}re, Sara and Paquola, Casey and Park, Bo-yong and Royer, Jessica and Wang, Yezhou and Benkarim, Oualid and Vos de Wael, Reinder and Valk, Sofie L. and Thomopoulos, Sophia I. and Kirschner, Matthias and others},',
-    '  journal = {Nature Methods},',
-    '  volume = {18},',
-    '  number = {7},',
-    '  pages = {698--700},',
-    '  year = {2021},',
-    '  doi = {10.1038/s41592-021-01186-4}',
     '}',
   ].join('\n'),
   abraham2014: [
@@ -439,126 +403,76 @@ function resolveTemplateSummary(recipe, archetype, context, isZh) {
     }
 
     if (archetype.id === 'cortical_flatmap') {
+      const hemiEn = recipe.hemisphereFilter === 'left'
+        ? 'left-hemisphere'
+        : recipe.hemisphereFilter === 'right'
+          ? 'right-hemisphere'
+          : 'bilateral';
+      const hemiZh = recipe.hemisphereFilter === 'left'
+        ? '左半球'
+        : recipe.hemisphereFilter === 'right'
+          ? '右半球'
+          : '双半球';
+      const borderClauseEn = recipe.flatmapShowBorders !== false
+        ? ' and vector ROI parcel boundaries'
+        : '';
+      const borderClauseZh = recipe.flatmapShowBorders !== false
+        ? '与矢量 ROI 分区边界轮廓'
+        : '';
       if (isZh) {
         const atlasClause = atlasLabel ? `（分区图谱：${atlasLabel}）` : '';
         return (
-          `采用双半球 2D 皮层展开图（Flatmap），基于 ${templateTextZh}${atlasClause}` +
-          '呈现连续皮层统计图，并保留沟回深度底纹与矢量 ROI 边界轮廓。'
+          `采用${hemiZh} 2D 皮层切缝展开图（Flatmap），基于 ${templateTextZh}${atlasClause}` +
+          `呈现无重叠皮层统计分布，保留沟回深度底纹${borderClauseZh}。`
         );
       }
       const atlasClause = atlasLabel ? ` (${atlasLabel})` : '';
       return (
-        `Cortical maps were rendered as a bilateral 2D cortical flatmap on the ` +
-        `${templateTextEn}${atlasClause}, preserving sulcal-depth shading and vector ROI contours.`
+        `Cortical maps were rendered as a ${hemiEn} 2D cut-seam cortical flatmap on the ` +
+        `${templateTextEn}${atlasClause}, preserving sulcal-depth shading${borderClauseEn}.`
       );
     }
-
-    if (isZh) {
-      const atlasClause = atlasLabel ? `（分区图谱：${atlasLabel}）` : '';
-      return (
-        `采用无切口球面 Mollweide 等面积投影，基于 ${templateTextZh}${atlasClause}` +
-        '呈现全皮层分布，在二维平面上保持各脑区表面积比例不变。'
-      );
-    }
-    const atlasClause = atlasLabel ? ` (${atlasLabel})` : '';
-    return (
-      `Cortical maps were projected onto an equal-area, cut-free spherical Mollweide ` +
-      `projection derived from the ${templateTextEn}${atlasClause}, preserving relative ` +
-      'cortical surface area across the hemisphere.'
-    );
-  }
-
-  if (archetype.id === 'cerebellum_flat') {
-    if (isZh) {
-      return (
-        '小脑统计分布采用 SUIT 风格纯矢量小脑小叶展平图（参照 Diedrichsen & Zotow, 2015），' +
-        '完整呈现小叶 I–X、Crus I/II 及主要小脑裂隙解剖界标。'
-      );
-    }
-    return (
-      'Cerebellar maps were rendered on a SUIT-style pure-vector cerebellar lobular flatmap ' +
-      '(following Diedrichsen & Zotow, 2015), depicting lobules I–X, Crus I/II, and major fissures.'
-    );
-  }
-
-  if (archetype.id === 'hippocampus_unfold') {
-    if (isZh) {
-      return (
-        '海马亚区分布采用 HippUnfold 风格 AP×PD 纯矢量海马展开图（参照 DeKraker et al., 2022），' +
-        '按前–后轴（AP）与近–远端轴（PD）清晰划分 Sub、CA1–CA4 与 DG 亚区，并附三维定位示意插图。'
-      );
-    }
-    return (
-      'Hippocampal subfield data were displayed on a HippUnfold-style pure-vector AP×PD ' +
-      'unfolded coordinate map (following DeKraker et al., 2022) covering Sub, CA1–CA4, and DG ' +
-      'with an accompanying 3D anatomical reference inset.'
-    );
-  }
-
-  if (archetype.id === 'subcortical_2d') {
-    if (isZh) {
-      return (
-        '皮层下结构结果采用 ENIGMA/FreeSurfer aseg 风格纯矢量 2D 核团轮廓图' +
-        '（参照 Larivière et al., 2021），以冠状位与轴位视图展示双侧 14 个皮层下核团。'
-      );
-    }
-    return (
-      'Subcortical results were rendered using an ENIGMA/FreeSurfer aseg-style pure-vector ' +
-      '2D silhouette display (following Larivière et al., 2021) across 14 bilateral subcortical ' +
-      'nuclei in coronal and axial projections.'
-    );
   }
 
   if (archetype.id === 'slice_montage') {
+    const orient = recipe.sliceOrientation || 'axial';
+    const sliceCount = Math.max(4, Math.min(12, Math.round(Number(recipe.sliceCount) || 6)));
+    const orientEn = orient === 'coronal' ? 'coronal' : orient === 'sagittal' ? 'sagittal' : 'axial';
+    const orientZh = orient === 'coronal' ? '冠状位' : orient === 'sagittal' ? '矢状位' : '轴位';
+    const hasScout = orient !== 'sagittal';
+    const contourEn = recipe.contourEnabled && recipe.showSurfaceOverlay !== false
+      ? ' and vector significance contours'
+      : '';
+    const contourZh = recipe.contourEnabled && recipe.showSurfaceOverlay !== false
+      ? '及矢量显著性轮廓叠加'
+      : '';
     if (isZh) {
+      const scoutZh = hasScout ? '，配套矢状位切片定位线' : '';
       return (
-        '体素级三维统计图采用 MNI152 T1 加权标准脑模板多片层马赛克布局呈现，' +
-        '配套矢状位切片定位线及矢量显著性轮廓叠加。'
+        `体素级三维统计图采用 MNI152 T1 加权标准脑模板 ${sliceCount} 片${orientZh}多片层马赛克布局呈现` +
+        `${scoutZh}${contourZh}。`
       );
     }
+    const scoutEn = hasScout ? ' with a sagittal scout locator panel' : '';
     return (
-      'Volumetric statistical maps were displayed as a multi-slice mosaic overlaid on the ' +
-      'MNI152 T1-weighted anatomical template with a sagittal scout locator panel and vector ' +
-      'significance contours.'
+      `Volumetric statistical maps were displayed as a ${sliceCount}-slice ${orientEn} mosaic ` +
+      `overlaid on the MNI152 T1-weighted anatomical template${scoutEn}${contourEn}.`
     );
   }
 
-  if (archetype.id === 'glass_mip_2d') {
-    if (isZh) {
-      return (
-        '三维统计分布与网络拓扑采用 Nilearn 风格 2D 正交玻璃脑轮廓' +
-        '（lyrz/ortho 矢量外框，参照 Abraham et al., 2014），以最大密度投影（MIP）' +
-        '及/或连接组边叠加方式展示全脑空间定位。'
-      );
-    }
-    return (
-      'Whole-brain spatial distributions were rendered on Nilearn-style 2D orthographic ' +
-      'glass-brain outlines (lyrz/ortho vector silhouettes, following Abraham et al., 2014) ' +
-      'using maximum-intensity projection (MIP) and/or connectome overlays.'
-    );
-  }
-
-  if (archetype.id === 'connectogram_2d') {
-    if (isZh) {
-      return (
-        '全脑连接组拓扑采用纯矢量 2D 环形连接图呈现，外环按功能/解剖模块分段排布，' +
-        '内部以分层捆绑贝塞尔弦线展示节点间连接强度与方向。'
-      );
-    }
-    return (
-      'Whole-brain connectivity patterns were depicted as a pure-vector 2D circular ' +
-      'connectogram with module-grouped outer ring segments and hierarchically bundled chords.'
-    );
-  }
-
+  const modeLabelEn = recipe.glassMipMode === 'ortho' ? 'ortho 3-view' : 'lyrz 4-view';
+  const modeLabelZh = recipe.glassMipMode === 'ortho' ? 'ortho 三正交视图' : 'lyrz 四视图';
   if (isZh) {
     return (
-      '脑网络连接矩阵采用纯矢量模块化邻接热图呈现，按功能网络模块分块并辅以模块边界标识。'
+      `三维统计分布与网络拓扑采用 Nilearn 风格 2D 正交玻璃脑参考轮廓` +
+      `（${modeLabelZh}，参照 Abraham et al., 2014），以全脑体素最大绝对值投影（MIP）` +
+      '及/或连接组边叠加方式展示空间定位。'
     );
   }
   return (
-    'Brain connectivity matrices were rendered as a pure-vector modular adjacency heatmap ' +
-    'grouped by functional network blocks with explicit module boundary annotations.'
+    `Whole-brain spatial distributions were rendered on Nilearn-style 2D orthographic ` +
+    `glass-brain reference outlines (${modeLabelEn}, following Abraham et al., 2014) ` +
+    'using exact maximum-absolute-value intensity projection (MIP) and/or connectome overlays.'
   );
 }
 
@@ -710,9 +624,21 @@ function resolveThresholdCriterion(recipe, isZh) {
       en: `FWE-corrected p_FWE < ${pValueText}`,
       zh: `FWE 校正 p_FWE < ${pValueText}`,
     },
+    p_bonf: {
+      en: `Bonferroni-corrected p_Bonf < ${pValueText}`,
+      zh: `Bonferroni 校正 p_Bonf < ${pValueText}`,
+    },
+    p_holm: {
+      en: `Holm-Bonferroni-corrected p_Holm < ${pValueText}`,
+      zh: `Holm 校正 p_Holm < ${pValueText}`,
+    },
     p_spin: {
       en: `spatial-autocorrelation-preserving spin-test p_spin < ${pValueText}`,
       zh: `空间自相关校正旋转检验 p_spin < ${pValueText}`,
+    },
+    p_adj: {
+      en: `adjusted p_adj < ${pValueText}`,
+      zh: `校正后 p_adj < ${pValueText}`,
     },
   };
 
@@ -724,75 +650,7 @@ function resolveThresholdCriterion(recipe, isZh) {
   };
 }
 
-function buildColormapAndThresholdSentence(recipe, isZh) {
-  const cmapInfo = resolveColormapCitation(recipe.colormap, recipe.customColormap);
-  const vminText = formatCleanNumber(recipe.vmin, '-1');
-  const vmaxText = formatCleanNumber(recipe.vmax, '1');
-  const metricText = recipe.metricLabel
-    ? `${recipe.metricLabel}${recipe.metricSymbol ? ` (${recipe.metricSymbol})` : ''}`
-    : (recipe.metricSymbol || (isZh ? '效应量' : 'effect values'));
-  const reversedNoteEn = recipe.colormapReversed ? ' (reversed polarity)' : '';
-  const reversedNoteZh = recipe.colormapReversed ? '（反向极性）' : '';
-  const zeroLockNoteEn = recipe.zeroLock && Number(recipe.vmin) < 0 && Number(recipe.vmax) > 0
-    ? ', symmetrically anchored at zero'
-    : '';
-  const zeroLockNoteZh = recipe.zeroLock && Number(recipe.vmin) < 0 && Number(recipe.vmax) > 0
-    ? '，并以零点为中心对称锚定'
-    : '';
-
-  const colorSentence = isZh
-    ? `统计指标「${metricText}」使用${cmapInfo.citationZh}${reversedNoteZh}进行颜色映射，` +
-      `显示范围为 [${vminText}, ${vmaxText}]${zeroLockNoteZh}。`
-    : `Statistical values (${metricText}) were mapped using ${cmapInfo.citationEn}` +
-      `${reversedNoteEn} over the range [${vminText}, ${vmaxText}]${zeroLockNoteEn}.`;
-
-  const criterion = resolveThresholdCriterion(recipe, isZh);
-  let thresholdSentence = '';
-
-  if (recipe.unthresholded) {
-    const contourClauseEn = recipe.contourEnabled
-      ? ` with significance contours highlighting ${criterion.en}`
-      : '';
-    const contourClauseZh = recipe.contourEnabled
-      ? `，并叠加轮廓线标注满足 ${criterion.zh} 的显著区域`
-      : '';
-    thresholdSentence = isZh
-      ? `全脑所有脑区均以不设阈值的连续全皮层填色方式呈现${contourClauseZh}。`
-      : `Unthresholded continuous statistical values were displayed across all cortical ` +
-        `parcels at full opacity${contourClauseEn}.`;
-  } else if (recipe.dualCoding) {
-    const contourClauseEn = recipe.contourEnabled
-      ? ' and outlined with crisp significance contours'
-      : '';
-    const contourClauseZh = recipe.contourEnabled
-      ? '并辅以显著性轮廓线勾勒'
-      : '';
-    thresholdSentence = isZh
-      ? `统计显著性与效应量采用透明阈值双编码策略呈现（Allen et al., 2012, Neuron；` +
-        `Taylor et al., 2023, NeuroImage）：颜色编码效应量大小，不透明度编码统计显著性；` +
-        `满足 ${criterion.zh} 的区域以完全不透明显示${contourClauseZh}，` +
-        '亚阈值区域则按平滑幂律衰减透明度保留于背景中，以避免硬阈值截断造成的信息损失。'
-      : 'Effect magnitude and statistical significance were jointly visualized using ' +
-        'transparent-threshold dual coding (Allen et al., 2012, Neuron; Taylor et al., 2023, ' +
-        `NeuroImage), in which color encodes effect size and opacity encodes statistical ` +
-        `evidence: regions meeting ${criterion.en} were displayed at full opacity` +
-        `${contourClauseEn}, whereas subthreshold regions remained softly visible with ` +
-        'smoothly attenuated opacity rather than being hard-masked.';
-  } else {
-    const contourClauseEn = recipe.contourEnabled
-      ? ' with vector significance contours'
-      : '';
-    const contourClauseZh = recipe.contourEnabled
-      ? '并叠加显著性边界轮廓'
-      : '';
-    thresholdSentence = isZh
-      ? `显著性显示采用标准硬阈值截断：仅满足 ${criterion.zh} 的区域以完全不透明呈现` +
-        `${contourClauseZh}，未达阈值区域予以隐藏。`
-      : `Standard hard thresholding was applied such that only regions meeting ` +
-        `${criterion.en} were displayed at full opacity${contourClauseEn}, while subthreshold ` +
-        'regions were masked out.';
-  }
-
+function buildColormapAndThresholdSentence(recipe, archetype, isZh) {
   let cvdSentence = '';
   if (recipe.cvdMode && recipe.cvdMode !== 'none' && Object.hasOwn(CVD_MODE_LABELS, recipe.cvdMode)) {
     const cvdLabel = CVD_MODE_LABELS[recipe.cvdMode];
@@ -802,13 +660,103 @@ function buildColormapAndThresholdSentence(recipe, isZh) {
         'simulation matrix (Machado et al., 2009).';
   }
 
+  // Never describe a hidden statistical overlay as visible (e.g., pure connectome glass brain).
+  if (recipe.showSurfaceOverlay === false) {
+    return cvdSentence;
+  }
+
+  const cmapInfo = resolveColormapCitation(recipe.colormap, recipe.customColormap);
+  const vminNum = Number(recipe.vmin);
+  const vmaxNum = Number(recipe.vmax);
+  const vminText = formatCleanNumber(vminNum, '-1');
+  const vmaxText = formatCleanNumber(vmaxNum, '1');
+  const metricText = recipe.metricLabel
+    ? `${recipe.metricLabel}${recipe.metricSymbol ? ` (${recipe.metricSymbol})` : ''}`
+    : (recipe.metricSymbol || (isZh ? '效应量' : 'effect values'));
+  const reversedNoteEn = recipe.colormapReversed ? ' (reversed polarity)' : '';
+  const reversedNoteZh = recipe.colormapReversed ? '（反向极性）' : '';
+  const spansZero = recipe.zeroLock && vminNum < 0 && vmaxNum > 0;
+  const isSymmetric = spansZero && Math.abs(Math.abs(vminNum) - Math.abs(vmaxNum)) < 1e-6;
+  const zeroLockNoteEn = !spansZero
+    ? ''
+    : isSymmetric
+      ? ', symmetrically anchored at zero'
+      : ', with zero anchored at the neutral colormap midpoint';
+  const zeroLockNoteZh = !spansZero
+    ? ''
+    : isSymmetric
+      ? '，并以零点为中心对称锚定'
+      : '，并将零点锚定于色带中性中点';
+
+  const colorSentence = isZh
+    ? `统计指标「${metricText}」使用${cmapInfo.citationZh}${reversedNoteZh}进行颜色映射，` +
+      `显示范围为 [${vminText}, ${vmaxText}]${zeroLockNoteZh}。`
+    : `Statistical values (${metricText}) were mapped using ${cmapInfo.citationEn}` +
+      `${reversedNoteEn} over the range [${vminText}, ${vmaxText}]${zeroLockNoteEn}.`;
+
+  const criterion = resolveThresholdCriterion(recipe, isZh);
+  const supportsContours = archetype.id !== 'glass_mip_2d';
+  const peakOpacityEn = archetype.id === 'slice_montage'
+    ? 'at 86% overlay opacity over the anatomical underlay'
+    : archetype.id === 'glass_mip_2d'
+      ? 'at ~88% peak overlay opacity'
+      : 'at full opacity';
+  const peakOpacityZh = archetype.id === 'slice_montage'
+    ? '以 86% 叠加不透明度覆盖于 T1w 底图上'
+    : archetype.id === 'glass_mip_2d'
+      ? '以约 88% 峰值叠加不透明度呈现'
+      : '以完全不透明显示';
+
+  let thresholdSentence = '';
+  if (recipe.unthresholded) {
+    const contourClauseEn = supportsContours && recipe.contourEnabled
+      ? ` with significance contours highlighting ${criterion.en}`
+      : '';
+    const contourClauseZh = supportsContours && recipe.contourEnabled
+      ? `，并叠加轮廓线标注满足 ${criterion.zh} 的显著区域`
+      : '';
+    thresholdSentence = isZh
+      ? `全脑所有脑区/体素均以不设阈值的连续统计图方式${peakOpacityZh}${contourClauseZh}。`
+      : `Unthresholded continuous statistical values were displayed across all mapped regions ` +
+        `${peakOpacityEn}${contourClauseEn}.`;
+  } else if (recipe.dualCoding) {
+    const contourClauseEn = supportsContours && recipe.contourEnabled
+      ? ' and outlined with crisp significance contours'
+      : '';
+    const contourClauseZh = supportsContours && recipe.contourEnabled
+      ? '并辅以显著性轮廓线勾勒'
+      : '';
+    thresholdSentence = isZh
+      ? `统计显著性与效应量采用透明阈值双编码策略呈现（Allen et al., 2012, Neuron；` +
+        `Taylor et al., 2023, NeuroImage）：颜色编码效应量大小，不透明度编码统计显著性；` +
+        `满足 ${criterion.zh} 的区域${peakOpacityZh}${contourClauseZh}，` +
+        '亚阈值区域则按平滑幂律衰减透明度保留于背景中，以避免硬阈值截断造成的信息损失。'
+      : 'Effect magnitude and statistical significance were jointly visualized using ' +
+        'transparent-threshold dual coding (Allen et al., 2012, Neuron; Taylor et al., 2023, ' +
+        `NeuroImage), in which color encodes effect size and opacity encodes statistical ` +
+        `evidence: regions meeting ${criterion.en} were displayed ${peakOpacityEn}` +
+        `${contourClauseEn}, whereas subthreshold regions remained softly visible with ` +
+        'smoothly attenuated opacity rather than being hard-masked.';
+  } else {
+    const contourClauseEn = supportsContours && recipe.contourEnabled
+      ? ' with vector significance contours'
+      : '';
+    const contourClauseZh = supportsContours && recipe.contourEnabled
+      ? '并叠加显著性边界轮廓'
+      : '';
+    thresholdSentence = isZh
+      ? `显著性显示采用标准硬阈值截断：仅满足 ${criterion.zh} 的区域${peakOpacityZh}` +
+        `${contourClauseZh}，未达阈值区域予以隐藏。`
+      : `Standard hard thresholding was applied such that only regions meeting ` +
+        `${criterion.en} were displayed ${peakOpacityEn}${contourClauseEn}, while subthreshold ` +
+        'regions were masked out.';
+  }
+
   return [colorSentence, thresholdSentence, cvdSentence].filter(Boolean).join(isZh ? '' : ' ');
 }
 
-function buildConnectomeSentence(recipe, archetype, isZh) {
-  const isConnectomeArchetype =
-    archetype.id === 'connectogram_2d' || archetype.id === 'matrix_2d';
-  if (!isConnectomeArchetype && !recipe.connectome?.enabled) {
+function buildConnectomeSentence(recipe, _archetype, isZh) {
+  if (!recipe.connectome?.enabled) {
     return '';
   }
 
@@ -869,16 +817,20 @@ function buildVolumeProjectionDisclosure(recipe, archetype, context, isZh) {
   );
 }
 
-function buildSoftwareAndExportSentence(recipe, archetype, dimensions, isZh) {
+function buildSoftwareAndExportSentence(recipe, archetype, dimensions, context, isZh) {
   const widthText = formatCleanNumber(dimensions.widthMm, '180');
   const heightText = formatCleanNumber(dimensions.heightMm, '70');
   const dpi = Number.isFinite(Number(recipe.exportDpi)) ? Number(recipe.exportDpi) : 600;
+  const effDpi = Number.isFinite(Number(context?.effectiveDpi))
+    ? Math.min(dpi, Math.round(Number(context.effectiveDpi)))
+    : dpi;
   const isPureSvg = archetype.outputKind === 'pure-svg';
 
   if (isZh) {
+    const rasterDpiZh = effDpi < dpi ? `${effDpi} DPI（受纹理尺寸上限约束）` : `${dpi} DPI`;
     const formatText = isPureSvg
       ? `纯矢量 SVG（并可按 ${dpi} DPI 栅格化导出 PNG）`
-      : `混合矢量/位图 SVG（嵌入式栅格渲染分辨率 ${dpi} DPI）与 ${dpi} DPI PNG`;
+      : `混合矢量/位图 SVG（嵌入式栅格渲染分辨率 ${rasterDpiZh}）与 ${dpi} DPI PNG`;
     return (
       `所有神经影像可视化图表均在本地浏览器端使用 3D_brain Studio（无原始数据上传至外部服务器）生成，` +
       `按期刊物理版面尺寸 ${widthText} mm × ${heightText} mm 排版并导出为${formatText}，` +
@@ -886,15 +838,27 @@ function buildSoftwareAndExportSentence(recipe, archetype, dimensions, isZh) {
     );
   }
 
+  const rasterDpiEn = effDpi < dpi ? `${effDpi} DPI (capped by raster texture budget)` : `${dpi} DPI`;
   const formatText = isPureSvg
     ? `pure scalable vector graphics (SVG; optionally rasterized to PNG at ${dpi} DPI)`
-    : `hybrid vector-annotated SVG (with ${dpi} DPI embedded raster layers) and ${dpi} DPI PNG`;
+    : `hybrid vector-annotated SVG (with ${rasterDpiEn} embedded raster layers) and ${dpi} DPI PNG`;
   return (
     'Neuroimaging figures were generated locally on the client side using 3D_brain Studio ' +
     '(with all processing performed in-browser and no raw data transmitted to external servers), ' +
     `typeset to exact physical publication dimensions of ${widthText} mm × ${heightText} mm, ` +
     `and exported as ${formatText} with lossless embedded .brainfig.json recipe metadata for ` +
     'exact visual reproducibility.'
+  );
+}
+
+function buildDemoDisclosureSentence(context, isZh) {
+  if (context?.isDemo !== true) return '';
+  if (isZh) {
+    return '注意：当前图件展示的是内置模拟演示数据，投稿前请替换为真实研究统计结果。';
+  }
+  return (
+    'Note: this figure currently depicts a built-in simulated demonstration dataset and should ' +
+    'be replaced with empirical study results prior to publication.'
   );
 }
 
@@ -909,11 +873,12 @@ export function generateMethodsText(recipeInput, context = {}, lang = 'en') {
   const dimensions = resolvePhysicalDimensions(recipe, archetype, safeContext);
 
   const sentences = [
-    buildSoftwareAndExportSentence(recipe, archetype, dimensions, isZh),
+    buildSoftwareAndExportSentence(recipe, archetype, dimensions, safeContext, isZh),
     resolveTemplateSummary(recipe, archetype, safeContext, isZh),
-    buildColormapAndThresholdSentence(recipe, isZh),
+    buildColormapAndThresholdSentence(recipe, archetype, isZh),
     buildConnectomeSentence(recipe, archetype, isZh),
     buildVolumeProjectionDisclosure(recipe, archetype, safeContext, isZh),
+    buildDemoDisclosureSentence(safeContext, isZh),
   ].filter(Boolean);
 
   return sentences.join(isZh ? '' : ' ');
@@ -931,24 +896,20 @@ export function generateBibtexCitations(recipeInput, context = {}) {
   if (SURFACE_ARCHETYPE_IDS.has(archetype.id)) {
     const templateId = safeContext.templateId || recipe.templateId || 'fsLR32k';
     keys.add(templateId === 'fsaverage5' ? 'fischl2012' : 'vanEssen2012');
-  } else if (archetype.id === 'cerebellum_flat') {
-    keys.add('diedrichsen2015');
-  } else if (archetype.id === 'hippocampus_unfold') {
-    keys.add('dekraker2022');
-  } else if (archetype.id === 'subcortical_2d') {
-    keys.add('lariviere2021');
   } else if (archetype.id === 'glass_mip_2d') {
     keys.add('abraham2014');
   }
 
-  const cmapInfo = resolveColormapCitation(recipe.colormap, recipe.customColormap);
-  if (cmapInfo.citationKey) {
-    keys.add(cmapInfo.citationKey);
-  }
+  if (recipe.showSurfaceOverlay !== false) {
+    const cmapInfo = resolveColormapCitation(recipe.colormap, recipe.customColormap);
+    if (cmapInfo.citationKey) {
+      keys.add(cmapInfo.citationKey);
+    }
 
-  if (!recipe.unthresholded && recipe.dualCoding) {
-    keys.add('allen2012');
-    keys.add('taylor2023');
+    if (!recipe.unthresholded && recipe.dualCoding) {
+      keys.add('allen2012');
+      keys.add('taylor2023');
+    }
   }
 
   if (recipe.cvdMode && recipe.cvdMode !== 'none' && Object.hasOwn(CVD_MODE_LABELS, recipe.cvdMode)) {

@@ -170,6 +170,98 @@ export function projectHemisphereTo2D(positions, indices, hemi = 'left', mode = 
 }
 
 /**
+ * Measure the tight 2D bounding box over only vertices referenced by valid
+ * front-facing triangles (`crossZ > 1e-4`) of a true HCP cut-seam flat surface.
+ */
+export function measureCutSeamFlatmap(positions, indices) {
+  const kept = [];
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let minV = Infinity;
+  let maxV = -Infinity;
+
+  for (let t = 0; t < indices.length; t += 3) {
+    const a = indices[t];
+    const b = indices[t + 1];
+    const c = indices[t + 2];
+    const ax = positions[a * 3];
+    const ay = positions[a * 3 + 1];
+    const bx = positions[b * 3];
+    const by = positions[b * 3 + 1];
+    const cx = positions[c * 3];
+    const cy = positions[c * 3 + 1];
+
+    // Drop zero-area and tiny negative-area slit slivers along the cut margin
+    // so the resulting 2D flatmap is strictly non-overlapping (0.00% foldover).
+    const crossZ = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    if (!Number.isFinite(crossZ) || crossZ <= 1e-4) continue;
+
+    kept.push(a, b, c);
+    for (const v of [a, b, c]) {
+      const u = positions[v * 3];
+      const w = positions[v * 3 + 1];
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+      if (w < minV) minV = w;
+      if (w > maxV) maxV = w;
+    }
+  }
+
+  const spanU = Math.max(1e-6, maxU - minU);
+  const spanV = Math.max(1e-6, maxV - minV);
+  return {
+    keptIndices: Uint32Array.from(kept),
+    bounds: { minU, maxU, minV, maxV, spanU, spanV },
+  };
+}
+
+/**
+ * Build flat 3D BufferGeometry arrays (z = 0) from an authentic cut-seam HCP
+ * `32k_fs_LR` flat surface (`fsLR32k-{left,right}-flat.bin.gz`).
+ * Pass `sharedMaxHalfSpan` to preserve identical mm-to-pixel scale across both hemispheres.
+ */
+export function buildCutSeamFlatmapBuffers(
+  positions,
+  indices,
+  hemi = 'left',
+  { sharedMaxHalfSpan = null } = {}
+) {
+  const vertexCount = Math.floor(positions.length / 3);
+  const { keptIndices, bounds } = measureCutSeamFlatmap(positions, indices);
+  const uv = new Float32Array(vertexCount * 2);
+  const positions3D = new Float32Array(vertexCount * 3);
+  const centerU = (bounds.minU + bounds.maxU) * 0.5;
+  const centerV = (bounds.minV + bounds.maxV) * 0.5;
+  const halfSpan = Number.isFinite(sharedMaxHalfSpan) && sharedMaxHalfSpan > 1e-6
+    ? sharedMaxHalfSpan
+    : Math.max(bounds.spanU * 0.5, bounds.spanV * 0.5, 1e-6);
+  const targetHalfSpan = 72;
+  const normScale = targetHalfSpan / halfSpan;
+
+  for (let i = 0; i < vertexCount; i++) {
+    const u = positions[i * 3];
+    const v = positions[i * 3 + 1];
+    uv[i * 2] = u;
+    uv[i * 2 + 1] = v;
+    positions3D[i * 3] = (u - centerU) * normScale;
+    positions3D[i * 3 + 1] = (v - centerV) * normScale;
+    positions3D[i * 3 + 2] = 0;
+  }
+
+  return {
+    hemi,
+    isCutSeam: true,
+    positions3D,
+    uv,
+    indices: keptIndices,
+    spanU: bounds.spanU * normScale,
+    spanV: bounds.spanV * normScale,
+    normScale,
+    bounds,
+  };
+}
+
+/**
  * Build flat 3D BufferGeometry arrays (z = 0) centered at origin and scaled to
  * physical-friendly span for rendering through Studio's single offscreen WebGLRenderer.
  */

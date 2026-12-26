@@ -81,12 +81,18 @@ function parseFiniteNumber(raw) {
 
 /**
  * Determine the scientific display symbol for a significance column name.
- * Never labels plain uncorrected `p` as `p_FDR`.
+ * Distinguishes FDR, Bonferroni, Holm, FWE, spin-test, generic adjusted p, q, and uncorrected p.
+ * Never mislabels Bonferroni/Holm/uncorrected `p` as `p_FDR`.
  */
 export function inferPLabelType(colName) {
   const s = String(colName || '').trim().toLowerCase();
-  if (/(?:fdr|padj|p_?adj|p_?corr|bonf|holm)/i.test(s)) return 'p_fdr';
+  if (/bonf/i.test(s)) return 'p_bonf';
+  if (/holm/i.test(s)) return 'p_holm';
+  if (/fwe/i.test(s)) return 'p_fwe';
+  if (/spin/i.test(s)) return 'p_spin';
+  if (/fdr/i.test(s)) return 'p_fdr';
   if (/^q(?:val|_?val)?$/i.test(s)) return 'q';
+  if (/(?:padj|p_?adj|p_?corr)/i.test(s)) return 'p_adj';
   return 'p';
 }
 
@@ -107,7 +113,7 @@ export function inferTableColumns(headers, rows) {
   const regionNameRe =
     /^(?:region|parcel|label|roi|area|name|structure|atlas_?id|region_?name|parcel_?name|id|node|脑区|区域)$/i;
   const pColRe =
-    /^(?:p|pval|p_?val|p_?value|p_?fdr|fdr|q|qval|q_?val|p_?adj|padj|p_?corr|sig)$/i;
+    /^(?:p|pval|p_?val|p_?value|p_?fdr|fdr|p_?fwe|fwe|p_?bonf|bonf|p_?holm|holm|p_?spin|spin|q|qval|q_?val|p_?adj|padj|p_?corr|sig)$/i;
   const effectColRe =
     /^(?:d|cohen_?d|effect|effect_?size|t|tval|t_?stat|z|zval|z_?score|beta|b|r|corr|stat|value|score|mean|diff|fc)$/i;
 

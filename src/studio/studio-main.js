@@ -137,11 +137,15 @@ const state = {
   viewImages: {},
   mniT1Volume: null,
   mniT1Loading: false,
+  mniT1Promise: null,
   schaeferAtlasVolume: null,
   schaeferAtlasLoading: false,
+  schaeferAtlasPromise: null,
   parcelStatVolume: null,
   fallbackStatVolume: null,
   archetypeComposition: null,
+  lastLayoutMm: null,
+  lastEffectiveDpi: null,
   annotationProjections: new Map(),
   isExporting: false,
   renderTimer: null,
@@ -201,6 +205,7 @@ function initStudioTools() {
     sound,
     notify: showToast,
     compose() {
+      state.archetypeComposition = null;
       renderAnnotationList();
       composeAndMountSvg();
     },
@@ -526,7 +531,14 @@ function updatePThresholdLabel() {
   }
   italicEl.textContent = 'p';
   labelEl.append(italicEl);
-  const subs = { p_fdr: 'FDR', p_fwe: 'FWE', p_spin: 'spin' };
+  const subs = {
+    p_fdr: 'FDR',
+    p_fwe: 'FWE',
+    p_bonf: 'Bonf',
+    p_holm: 'Holm',
+    p_spin: 'spin',
+    p_adj: 'adj',
+  };
   if (Object.hasOwn(subs, state.recipe.pLabelType)) {
     const subEl = document.createElement('sub');
     subEl.textContent = subs[state.recipe.pLabelType];
@@ -559,16 +571,27 @@ function updateAuditUi() {
   detail.textContent = '';
 
   if (state.mode === 'nifti' && state.activeVolume) {
+    const missingTransform = state.activeVolume.hasValidSpatialTransform === false;
     box.className = 'st-audit st-audit-warn';
-    summary.textContent = `实验性近似投影 (${state.activeVolume.name})`;
+    summary.textContent = missingTransform
+      ? `⚠ 缺少空间仿射 (${state.activeVolume.name})`
+      : `实验性近似投影 (${state.activeVolume.name})`;
     detailBtn.hidden = false;
     detailBtn.textContent = detail.hidden ? '空间说明 ▾' : '收起说明 ▴';
-    appendAuditSection(detail, '空间配准说明（请核对）：', [
+    const notes = [];
+    if (missingTransform) {
+      notes.push(
+        '⚠ 该 NIfTI 文件头中 sform_code 与 qform_code 均为 0（无空间仿射矩阵），当前仅按体素尺寸构造对角原点矩阵，空间坐标可能未与 MNI152 对齐。'
+      );
+    }
+    notes.push(
       `当前直接以 ${state.recipe.templateId} 显示表面 RAS 坐标近似采样 MNI152 体素，未经非线性 Registration Fusion 配准。`,
-      '如需期刊级精确定位，建议使用分区统计 CSV 映射或先用 Workbench / neuromaps 投影为原生表面文件。',
-    ]);
-    topStatus.textContent =
-      `实验性 NIfTI 近似投影 · ${state.recipe.templateId} · ${state.activeVolume.dims.join('×')}`;
+      '如需期刊级精确定位，建议使用分区统计 CSV 映射或先用 Workbench / neuromaps 投影为原生表面文件。'
+    );
+    appendAuditSection(detail, '空间配准说明（请核对）：', notes);
+    topStatus.textContent = missingTransform
+      ? `⚠ NIfTI 缺少 sform/qform · ${state.activeVolume.dims.join('×')}`
+      : `实验性 NIfTI 近似投影 · ${state.recipe.templateId} · ${state.activeVolume.dims.join('×')}`;
     byId('csvColumnGroup').hidden = true;
     byId('niftiProjectGroup').hidden = false;
     byId('pThreshRow').hidden = true;
@@ -703,55 +726,78 @@ function rebuildParcelStatVolume() {
   );
 }
 
-async function ensureSchaeferAtlasVolume() {
+function ensureSchaeferAtlasVolume() {
   if (state.schaeferAtlasVolume) {
     rebuildParcelStatVolume();
-    return;
+    return Promise.resolve(true);
   }
-  if (state.schaeferAtlasLoading) return;
+  if (state.schaeferAtlasPromise) return state.schaeferAtlasPromise;
   state.schaeferAtlasLoading = true;
-  try {
-    const url = new URL('../demo/Schaefer100_2mm.nii.gz', window.location.href).href;
-    const response = await fetch(url);
-    if (!response.ok) return;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    state.schaeferAtlasVolume = parseContinuousNifti(bytes, 'Schaefer100_2mm.nii.gz');
-    rebuildParcelStatVolume();
-    if (
-      state.recipe.archetype === 'slice_montage' ||
-      state.recipe.archetype === 'glass_mip_2d'
-    ) {
-      renderScene({ updateStyle: false });
+  state.schaeferAtlasPromise = (async () => {
+    try {
+      const url = new URL('../demo/Schaefer100_2mm.nii.gz', window.location.href).href;
+      const response = await fetch(url);
+      if (!response.ok) return false;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      state.schaeferAtlasVolume = parseContinuousNifti(bytes, 'Schaefer100_2mm.nii.gz');
+      rebuildParcelStatVolume();
+      if (
+        state.recipe.archetype === 'slice_montage' ||
+        state.recipe.archetype === 'glass_mip_2d'
+      ) {
+        state.archetypeComposition = null;
+        renderScene({ updateStyle: false });
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      state.schaeferAtlasLoading = false;
+      if (!state.schaeferAtlasVolume) state.schaeferAtlasPromise = null;
     }
-  } catch {
-    // Graceful fallback stays active when Schaefer100 NIfTI is unavailable.
-  } finally {
-    state.schaeferAtlasLoading = false;
-  }
+  })();
+  return state.schaeferAtlasPromise;
 }
 
-async function ensureMniT1Volume() {
-  if (state.mniT1Volume || state.mniT1Loading) return;
+function ensureMniT1Volume() {
+  if (state.mniT1Volume) return Promise.resolve(true);
+  if (state.mniT1Promise) return state.mniT1Promise;
   state.mniT1Loading = true;
-  try {
-    const url = new URL('../underlay/mni152-t1w-1.5mm.nii.gz', window.location.href).href;
-    const response = await fetch(url);
-    if (!response.ok) return;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const vol = parseContinuousNifti(bytes, 'MNI152_T1w_1.5mm.nii.gz');
-    let maxVal = 0;
-    for (let i = 0; i < vol.data.length; i++) {
-      if (vol.data[i] > maxVal) maxVal = vol.data[i];
+  state.mniT1Promise = (async () => {
+    try {
+      const url = new URL('../underlay/mni152-t1w-1.5mm.nii.gz', window.location.href).href;
+      const response = await fetch(url);
+      if (!response.ok) return false;
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const vol = parseContinuousNifti(bytes, 'MNI152_T1w_1.5mm.nii.gz');
+      let maxVal = 0;
+      for (let i = 0; i < vol.data.length; i++) {
+        if (vol.data[i] > maxVal) maxVal = vol.data[i];
+      }
+      vol.maxVal = maxVal || 255;
+      state.mniT1Volume = vol;
+      if (state.recipe.archetype === 'slice_montage') {
+        state.archetypeComposition = null;
+        renderScene({ updateStyle: false });
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      state.mniT1Loading = false;
+      if (!state.mniT1Volume) state.mniT1Promise = null;
     }
-    vol.maxVal = maxVal || 255;
-    state.mniT1Volume = vol;
-    if (state.recipe.archetype === 'slice_montage') {
-      renderScene({ updateStyle: false });
-    }
-  } catch {
-    // Smooth anatomical silhouette fallback stays active when T1w file is unavailable.
-  } finally {
-    state.mniT1Loading = false;
+  })();
+  return state.mniT1Promise;
+}
+
+async function ensureArchetypeAssets(archetypeId) {
+  if (archetypeId === 'slice_montage') {
+    const tasks = [ensureMniT1Volume()];
+    if (state.mode === 'csv') tasks.push(ensureSchaeferAtlasVolume());
+    await Promise.all(tasks);
+  } else if (archetypeId === 'glass_mip_2d') {
+    if (state.mode === 'csv') await ensureSchaeferAtlasVolume();
   }
 }
 
@@ -772,7 +818,7 @@ function renderArchetypePillStrip() {
   }
 }
 
-function selectArchetype(archetypeId) {
+async function selectArchetype(archetypeId) {
   const spec = getArchetype(archetypeId);
   if (!spec) return;
   if (state.recipe.archetype !== archetypeId) {
@@ -783,15 +829,32 @@ function selectArchetype(archetypeId) {
     }
     sound.playLensSwitch();
   }
-  if (archetypeId === 'slice_montage') {
-    ensureMniT1Volume();
-    ensureSchaeferAtlasVolume();
-  } else if (archetypeId === 'glass_mip_2d') {
-    ensureSchaeferAtlasVolume();
+  if (archetypeId === 'cortical_flatmap' && !renderer.hasCutSeamFlatmap()) {
+    const columns = currentCsvColumns();
+    const switched = await switchTemplateSafely('fsLR32k', () => {
+      reanchorViews(state.recipe, state.recipe.customViews, true);
+      if (state.mode === 'nifti' && state.activeVolume) {
+        applyContinuousVolume(state.activeVolume, { autoRange: false });
+      } else if (state.mode === 'csv' && state.rawCsvText) {
+        applyCsvText(state.rawCsvText, {
+          autoRange: false,
+          keepTitle: true,
+          columns,
+          preservePLabelType: true,
+        });
+      } else {
+        renderScene({ updateMorph: true, updateStyle: true });
+      }
+    });
+    if (switched) {
+      showToast('皮层展开图基于真实 HCP 切缝平坦网格，已自动切换至 fs_LR 32k 模板。', 3200);
+    }
+    return;
   }
   state.archetypeComposition = null;
   syncControlsFromRecipe();
   renderScene({ updateStyle: true });
+  await ensureArchetypeAssets(archetypeId);
 }
 
 function syncArchetypeUi(recipe) {
@@ -963,7 +1026,10 @@ function syncControlsFromRecipe({ vectorOnly = false } = {}) {
       preset.brainStyle === recipe.brainStyle &&
       preset.lightingRig === recipe.lightingRig &&
       preset.shadingMode === recipe.shadingMode &&
-      preset.material === recipe.material
+      preset.material === recipe.material &&
+      preset.parcelBorder === recipe.parcelBorder &&
+      Boolean(preset.unthresholded) === Boolean(recipe.unthresholded) &&
+      preset.paperTone === recipe.paperTone
     );
     card.classList.toggle('active', active);
     card.setAttribute('aria-pressed', String(active));
@@ -1149,6 +1215,33 @@ function prepareViews(recipe, { updateMorph, updateStyle, updateConnectome }) {
   return ids;
 }
 
+function archetypeLayoutSignature(recipe) {
+  const edits = recipe.editState ?? {};
+  const texts = edits.textOverrides ?? {};
+  const title = texts['header:title'] ?? recipe.title;
+  const panelTag = texts['header:panelTag'] ?? recipe.panelTag;
+  const hidden = Array.isArray(edits.hiddenElements) ? edits.hiddenElements.join(',') : '';
+  return [
+    recipe.archetype,
+    recipe.paperWidthMm ?? '',
+    recipe.customLayout ? JSON.stringify(recipe.customLayout) : '',
+    title ? '1' : '0',
+    panelTag ? '1' : '0',
+    edits.colorbarOrientation ?? 'horizontal',
+    hidden,
+    recipe.showColorbar ? '1' : '0',
+    recipe.showDualLegend ? '1' : '0',
+    recipe.showOrientation ? '1' : '0',
+    recipe.showSurfaceOverlay ? '1' : '0',
+    recipe.dualCoding ? '1' : '0',
+    recipe.unthresholded ? '1' : '0',
+    recipe.contourEnabled ? '1' : '0',
+    recipe.paperTone ?? 'white',
+    recipe.connectome?.enabled ? '1' : '0',
+    recipe.connectome?.showLegend ? '1' : '0',
+  ].join('|');
+}
+
 function composeAndMountSvg() {
   const is3d = !state.recipe.archetype || state.recipe.archetype === 'cortical_3d';
   let layout;
@@ -1161,9 +1254,15 @@ function composeAndMountSvg() {
     svg = composed.svg;
     projected = composed.projectedAnnotations;
   } else {
+    const sig = archetypeLayoutSignature(state.recipe);
+    if (state.archetypeComposition && state.archetypeComposition._layoutSig !== sig) {
+      state.archetypeComposition = null;
+    }
     const comp = state.archetypeComposition
       || buildArchetypeComposition(state.recipe, state, renderer, { isExport: false });
     if (!comp) return;
+    comp._layoutSig = sig;
+    state.archetypeComposition = comp;
     layout = comp.layout;
     svg = buildHybridSvg(state.recipe, {}, {
       hasPValues: comp.hasPValues,
@@ -1173,6 +1272,7 @@ function composeAndMountSvg() {
     });
   }
 
+  state.lastLayoutMm = { widthMm: layout.widthMm, heightMm: layout.heightMm };
   buildPhysicalRuler(
     layout.widthMm,
     layout.heightMm,
@@ -1247,7 +1347,13 @@ function renderScene(options = {}) {
     );
     updateConnectomeSummary();
     composeAndMountSvg();
-    for (const url of Object.values(previous)) URL.revokeObjectURL(url);
+    // Defer revoking previous blob URLs so any in-flight browser SVG <image> decode finishes cleanly.
+    const staleUrls = Object.values(previous);
+    if (staleUrls.length) {
+      setTimeout(() => {
+        for (const url of staleUrls) URL.revokeObjectURL(url);
+      }, 1500);
+    }
     return;
   }
 
@@ -1344,6 +1450,8 @@ function setDatasetLabels({ title, metricLabel, metricSymbol }) {
 function applyCsvText(rawText, {
   autoRange = true,
   keepTitle = false,
+  preservePLabelType = false,
+  fixedRange = null,
   columns,
   demoLabels,
   sourceName = state.sourceName,
@@ -1360,6 +1468,7 @@ function applyCsvText(rawText, {
     // Trying another file must not overwrite the imported scale while the guard is pending.
     autoRange = false;
     keepTitle = true;
+    fixedRange = null;
   }
   const parsed = parseDelimitedTable(rawText);
   const mapping = mapTableToParcels(parsed, tpl.regions, columns);
@@ -1381,8 +1490,15 @@ function applyCsvText(rawText, {
   };
   rebuildParcelStatVolume();
 
-  state.recipe.pLabelType = mapping.columns.pLabelType || 'p';
-  if (autoRange) {
+  if (!preservePLabelType) {
+    state.recipe.pLabelType = mapping.columns.pLabelType || 'p';
+  }
+  if (Array.isArray(fixedRange) && fixedRange.length === 2) {
+    state.recipe.vmin = fixedRange[0];
+    state.recipe.vmax = fixedRange[1];
+    state.recipe.zeroLock = fixedRange[0] < 0 && fixedRange[1] > 0;
+    state.recipe.statType = mapping.hasPValues ? 'pvalue' : 'magnitude';
+  } else if (autoRange) {
     state.recipe.vmin = mapping.stats.suggestedVmin;
     state.recipe.vmax = mapping.stats.suggestedVmax;
     state.recipe.zeroLock = mapping.stats.isDiverging;
@@ -1470,6 +1586,9 @@ function applyContinuousVolume(volume, {
       if (effect > maxV) maxV = effect;
     }
   }
+  // Include full 3D volumetric extrema so subcortical peaks are not clipped on slices or MIP.
+  if (Number.isFinite(volume.minVal)) minV = Math.min(minV, volume.minVal);
+  if (Number.isFinite(volume.maxVal)) maxV = Math.max(maxV, volume.maxVal);
 
   state.mode = 'nifti';
   state.sourceName = sourceName;
@@ -1614,12 +1733,20 @@ async function switchTemplateSafely(nextTemplateId, commit) {
 }
 
 async function applyLoadedRecipe(importedRecipe, sourceLabel) {
+  const rawArchetype = importedRecipe?.archetype;
+  const legacyRemovedArchetype = typeof rawArchetype === 'string' &&
+    ['connectogram_2d', 'matrix_2d', 'cerebellum_flat', 'hippocampus_unfold', 'subcortical_2d', 'mollweide_2d']
+      .includes(rawArchetype);
   const clean = sanitizeRecipe(importedRecipe);
+  if (clean.archetype === 'cortical_flatmap' && clean.templateId !== 'fsLR32k') {
+    clean.templateId = 'fsLR32k';
+  }
   const templateChanged = clean.templateId !== state.recipe.templateId;
   const projectionChanged = clean.projectionMode !== state.recipe.projectionMode;
   const restore = () => {
     resetAiResults();
     state.recipe = clean;
+    state.archetypeComposition = null;
     state.expectedIdentity = clean.dataIdentity;
     const restoreColumns = matchesExpectedSurface(currentDataIdentity());
     state.titleSource = 'user';
@@ -1633,7 +1760,12 @@ async function applyLoadedRecipe(importedRecipe, sourceLabel) {
       const columns = restoreColumns
         ? csvColumnsFromIdentity(clean.dataIdentity)
         : currentCsvColumns();
-      applyCsvText(state.rawCsvText, { autoRange: false, keepTitle: true, columns });
+      applyCsvText(state.rawCsvText, {
+        autoRange: false,
+        keepTitle: true,
+        preservePLabelType: true,
+        columns,
+      });
     } else {
       updateDataIdentity();
       updateAuditUi();
@@ -1648,10 +1780,15 @@ async function applyLoadedRecipe(importedRecipe, sourceLabel) {
     cancelTemplateSwitch();
     restore();
   }
+  await ensureArchetypeAssets(clean.archetype);
   sound.playHeatmapActivate();
   if (state.dataMismatchWarning) {
     revealMismatch();
     showToast('仅还原排版样式，数据来源不一致。请加载原始数据或在数据面板确认。', 4500);
+    return;
+  }
+  if (legacyRemovedArchetype) {
+    showToast(`已从 ${sourceLabel} 还原配方（旧范式 ${rawArchetype} 已自动迁移至 ${clean.archetype}）`, 4200);
     return;
   }
   showToast('已从 ' + sourceLabel + ' 还原全部出图配方');
@@ -1856,7 +1993,7 @@ async function handleDroppedOrSelectedFile(file) {
   }
 }
 
-function prepareFrozenExport() {
+async function prepareFrozenExport() {
   endComparison();
   const frozenRecipe = sanitizeRecipe(structuredClone(state.recipe));
   const safeName = (frozenRecipe.title || 'brain-figure')
@@ -1864,6 +2001,7 @@ function prepareFrozenExport() {
     .slice(0, 40);
 
   if (frozenRecipe.archetype && frozenRecipe.archetype !== 'cortical_3d') {
+    await ensureArchetypeAssets(frozenRecipe.archetype);
     const isFlat = frozenRecipe.archetype === 'cortical_flatmap';
     if (isFlat && renderer.getActiveTemplate()) {
       renderer.applyMorph(frozenRecipe.inflation, frozenRecipe.brainStyle);
@@ -1878,12 +2016,15 @@ function prepareFrozenExport() {
       isPreview: false,
     });
     parseStudioSvg(svg);
+    const effectiveDpi = comp.effectiveDpi ?? frozenRecipe.exportDpi;
+    state.lastEffectiveDpi = effectiveDpi;
+    state.lastLayoutMm = { widthMm: comp.layout.widthMm, heightMm: comp.layout.heightMm };
     return {
       frozenRecipe,
       layout: comp.layout,
       svg,
       safeName,
-      effectiveDpi: frozenRecipe.exportDpi,
+      effectiveDpi,
     };
   }
 
@@ -1896,6 +2037,8 @@ function prepareFrozenExport() {
   const images = renderer.renderViews(viewIds, frozenRecipe, { perView: dims.perView });
   const { svg } = composeFigure(frozenRecipe, images, layout, false);
   parseStudioSvg(svg);
+  state.lastEffectiveDpi = dims.effectiveDpi;
+  state.lastLayoutMm = { widthMm: layout.widthMm, heightMm: layout.heightMm };
   return { frozenRecipe, layout, svg, safeName, effectiveDpi: dims.effectiveDpi };
 }
 
@@ -1920,7 +2063,7 @@ async function exportHybridSvg() {
   if (!canExport()) return;
   state.isExporting = true;
   try {
-    const { frozenRecipe, layout, svg, safeName, effectiveDpi } = prepareFrozenExport();
+    const { frozenRecipe, layout, svg, safeName, effectiveDpi } = await prepareFrozenExport();
     downloadBytes(svg, `${safeName}_${layout.widthMm}mm.svg`, 'image/svg+xml;charset=utf-8');
     const message = `已导出 Hybrid SVG（${layout.widthMm}×${layout.heightMm}mm）`;
     exportSuccess(frozenRecipe, message, effectiveDpi);
@@ -1936,7 +2079,7 @@ async function exportHiResPng() {
   if (!canExport()) return;
   state.isExporting = true;
   try {
-    const { frozenRecipe, layout, svg, safeName, effectiveDpi } = prepareFrozenExport();
+    const { frozenRecipe, layout, svg, safeName, effectiveDpi } = await prepareFrozenExport();
     const pngBytes = await rasterizeHybridSvgToPngBytes(
       svg,
       layout.widthMm,
@@ -2078,6 +2221,7 @@ function loadDemo(demoKey, { silent = false } = {}) {
         shadingMode: 'smooth',
         parcelBorder: 'none',
         contourEnabled: true,
+        unthresholded: false,
         paperTone: 'white',
         viewSpacing: 2.8,
       });
@@ -2088,13 +2232,12 @@ function loadDemo(demoKey, { silent = false } = {}) {
     }
     state.recipe.annotations = includeAuditIssues ? [] : buildDefaultDemoAnnotations();
   }
-  applyCsvText(csv, { demoLabels, sourceName, isDemo: true });
-  if (!state.expectedIdentity && !includeAuditIssues) {
-    state.recipe.vmin = -1.0;
-    state.recipe.vmax = 1.0;
-    syncControlsFromRecipe();
-    renderScene({ updateStyle: true });
-  }
+  applyCsvText(csv, {
+    demoLabels,
+    sourceName,
+    isDemo: true,
+    fixedRange: !state.expectedIdentity && !includeAuditIssues ? [-1.0, 1.0] : null,
+  });
   if (!silent) {
     showToast(
       includeAuditIssues
@@ -2439,10 +2582,12 @@ function applyStudioSnapshot(recipe) {
   editor.cancelDrag();
   clearTimeout(state.renderTimer);
   state.recipe = recipe;
+  state.archetypeComposition = null;
   updateDataIdentity();
   updateAuditUi();
   syncControlsFromRecipe();
   renderScene({ updateMorph: true });
+  ensureArchetypeAssets(state.recipe.archetype);
 }
 
 function activeAiRecord() {
@@ -2458,6 +2603,7 @@ function syncHistoryButtons() {
 function restoreChange(recipe, record, result) {
   if (record.type === 'vector') {
     state.recipe = recipe;
+    state.archetypeComposition = null;
     syncControlsFromRecipe({ vectorOnly: true });
     composeAndMountSvg();
   } else {
@@ -2934,6 +3080,10 @@ function bindEvents() {
   });
 
   byId('openAiSheetBtn')?.addEventListener('click', () => openAiSheet());
+  const aiKbd = byId('openAiSheetBtn')?.querySelector('kbd');
+  if (aiKbd && typeof navigator !== 'undefined' && !/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)) {
+    aiKbd.textContent = 'Ctrl+K';
+  }
   byId('closeAiSheetBtn')?.addEventListener('click', () => openAiSheet(false));
 
   const bindPopoverToggle = (btnId, menuId) => {
@@ -2960,11 +3110,6 @@ function bindEvents() {
   byId('flatmapBordersToggle')?.addEventListener('change', event => {
     saveManualChange(['flatmapShowBorders']);
     state.recipe.flatmapShowBorders = event.target.checked;
-    scheduleRender({ updateStyle: false });
-  });
-  byId('matrixSplitToggle')?.addEventListener('change', event => {
-    saveManualChange(['matrixSplit']);
-    state.recipe.matrixSplit = event.target.checked;
     scheduleRender({ updateStyle: false });
   });
   for (const btn of document.querySelectorAll('[data-slice-orient]')) {
@@ -2997,10 +3142,16 @@ function bindEvents() {
 
   byId('copyMethodsBtn')?.addEventListener('click', async () => {
     closeTopPopovers();
+    const layoutMm = state.lastLayoutMm;
     const text = generateMethodsText(state.recipe, {
       templateId: state.recipe.templateId,
+      atlasId: state.mode === 'csv' ? 'schaefer100' : undefined,
       inputMode: state.mode,
       hasPValues: Boolean(state.overlayData?.hasPValues),
+      widthMm: layoutMm?.widthMm,
+      heightMm: layoutMm?.heightMm,
+      effectiveDpi: state.lastEffectiveDpi ?? state.recipe.exportDpi,
+      isDemo: Boolean(state.isDemoData),
     }, 'en');
     try {
       await navigator.clipboard.writeText(text);

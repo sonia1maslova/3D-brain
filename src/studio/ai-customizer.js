@@ -138,6 +138,7 @@ export function saveAiConfig(raw, storage = globalThis) {
 
 const fields = {
   layout: {
+    archetype: '脑图范式',
     brainStyle: '脑表面风格',
     inflation: '皮层展开度',
     presetId: '视角布局',
@@ -159,6 +160,7 @@ const fields = {
     vmin: '色阶下限',
     vmax: '色阶上限',
     zeroLock: '零点锁定',
+    unthresholded: '全皮层不设阈值',
     dualCoding: '双编码',
     contourEnabled: '轮廓',
     contourColor: '轮廓色',
@@ -326,13 +328,14 @@ const instructions = [
   'glassOpacity 为玻璃脑不透明度 0..1。showSurfaceOverlay 控制皮层数据与轮廓的显示。',
   'showSurfaceOverlay 为 false 时，禁止引用或推测隐藏的皮层数据，只用可见的连接组摘要。',
   'showLaterality 控制背面、腹面、前面和后面视角的左右标记。',
+  'archetype cortical_3d|cortical_flatmap|slice_montage|glass_mip_2d，unthresholded 为布尔值。',
   'brainStyle ' + Object.keys(BRAIN_STYLES).join('|') + '，colormapReversed 为布尔值。',
-  'brainnet_smooth 为当前模板的 BrainNet 风格平滑，保留原始顶点索引。',
+  'very_inflated 为 HCP Connectome Workbench 风格极度膨胀皮层；brainnet_smooth 为 BrainNet Viewer 风格平滑皮层。',
   'colormap ' + Object.keys(COLORMAPS).join('|') + '|custom',
   'hemisphereFilter left|right|both，material porcelain|clay|glass，exportDpi 300|600。',
   'parcelBorder none|hairline，shadingMode smooth|sharp|flat，paperTone ' +
     Object.keys(PAPER_THEMES).join('|') + '。',
-  'lightingRig gallery_softbox|workbench_crisp|freesurfer_even|' +
+  'lightingRig gallery_softbox|workbench_crisp|brainnet_matlab|freesurfer_even|' +
     'blender_clay|glass_studio|flat_editorial。',
   'stageBg porcelain|darkroom|checker，cvdMode none|deuteranopia|protanopia|tritanopia。',
   'inflation、concavityStrength 为 0..1，vmin < vmax，contourColor 为 #rrggbb。',

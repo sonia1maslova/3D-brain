@@ -244,6 +244,7 @@ export function parseContinuousNifti(inputBytes, name = 'stat-map.nii.gz') {
     throw new Error('NIfTI 体素总数超过 33,554,432 上限，请先降采样。');
   }
 
+  const hasValidSpatialTransform = header.sform_code > 0 || header.qform_code > 0;
   const affine = readValidatedAffine(header, rawBuffer);
   const inverseAffine = invertAffine4(affine);
   const data = readTypedImageData(header, rawBuffer, voxelCount);
@@ -274,6 +275,7 @@ export function parseContinuousNifti(inputBytes, name = 'stat-map.nii.gz') {
     data,
     affine,
     inverseAffine,
+    hasValidSpatialTransform,
     minVal,
     maxVal,
     nonZeroCount,

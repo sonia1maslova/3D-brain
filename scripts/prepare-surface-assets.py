@@ -21,6 +21,8 @@ RAW = OUT / 'source-files'
 CBIG = '634f676630929a71297852d01dd92a287103e861'
 NILEARN = 'cccc7ab5b157fcd2e747323ace72599a3a04fb98'
 FS_LICENSE_COMMIT = '4d62e6707105e4292196724dc12fdd846efaab69'
+FSLR32_COMMIT = '8ad85c20b95dcab5c8935a85eeb634b35db833ae'
+HCP_TPL_COMMIT = 'eba8b60c2b4f3b3a0ed12b32f7b28e1e5ba89753'
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -202,6 +204,9 @@ def main():
         for shape in ['midthickness_orig', 'inflated']:
             name = 'fsaverage.' + side + '.' + shape + '.32k_fs_LR.surf.gii'
             tasks.append(('source-files/' + name, 'https://raw.githubusercontent.com/ThomasYeoLab/CBIG/' + CBIG + '/data/templates/surface/fs_LR_32k/' + name))
+        for shape in ['very_inflated', 'flat']:
+            name = 'fs_LR.32k.' + side + '.' + shape + '.surf.gii'
+            tasks.append(('source-files/' + name, 'https://raw.githubusercontent.com/DiedrichsenLab/fs_LR_32/' + FSLR32_COMMIT + '/' + name))
         fs_side = 'lh' if hemi == 'left' else 'rh'
         fs_base = 'https://raw.githubusercontent.com/ThomasYeoLab/CBIG/' + CBIG + '/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/FreeSurfer5.3/fsaverage5/'
         for shape in ['pial', 'inflated']:
@@ -212,7 +217,8 @@ def main():
     tasks += [(demo_file, 'https://raw.githubusercontent.com/ThomasYeoLab/CBIG/' + CBIG + '/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/HCP/fslr32k/cifti/' + demo_name),
               ('licenses/CBIG-LICENSE.txt', 'https://raw.githubusercontent.com/ThomasYeoLab/CBIG/' + CBIG + '/LICENSE.md'),
               ('licenses/NILEARN-LICENSE.txt', 'https://raw.githubusercontent.com/nilearn/nilearn/' + NILEARN + '/LICENSE'),
-              ('licenses/FREESURFER-LICENSE.txt', 'https://raw.githubusercontent.com/freesurfer/freesurfer/' + FS_LICENSE_COMMIT + '/LICENSE.txt')]
+              ('licenses/FREESURFER-LICENSE.txt', 'https://raw.githubusercontent.com/freesurfer/freesurfer/' + FS_LICENSE_COMMIT + '/LICENSE.txt'),
+              ('licenses/HCP-PIPELINES-LICENSE.txt', 'https://raw.githubusercontent.com/templateflow/tpl-fsLR/' + HCP_TPL_COMMIT + '/LICENSE')]
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         records = list(pool.map(fetch, tasks))
     templates = []
@@ -241,6 +247,19 @@ def main():
             checks[identifier + '-' + hemi] = topology(points, faces)
             template['hemispheres'][hemi] = binary_template(OUT / (identifier + '-' + hemi + '.bin.gz'), points, faces)
             template['optionalShapes']['inflated'][hemi] = binary_template(OUT / (identifier + '-' + hemi + '-inflated.bin.gz'), inflated_points, faces)
+            if identifier == 'fsLR32k':
+                very_infl_pts, very_infl_faces = geometry(RAW / ('fs_LR.32k.' + side + '.very_inflated.surf.gii'))
+                assert np.array_equal(faces, very_infl_faces), (identifier, hemi, 'very_inflated topology mismatch')
+                assert very_infl_pts.shape == points.shape
+                template['optionalShapes'].setdefault('very_inflated', {})[hemi] = binary_template(
+                    OUT / (identifier + '-' + hemi + '-very-inflated.bin.gz'), very_infl_pts, very_infl_faces
+                )
+                flat_pts, flat_faces = geometry(RAW / ('fs_LR.32k.' + side + '.flat.surf.gii'))
+                assert flat_pts.shape == points.shape
+                assert len(flat_faces) > 50000 and flat_faces.max() < expected
+                template['optionalShapes'].setdefault('flat', {})[hemi] = binary_template(
+                    OUT / (identifier + '-' + hemi + '-flat.bin.gz'), flat_pts, flat_faces
+                )
         templates.append(template)
     hemispheres, table, map_name = read_cifti(OUT / demo_file)
     labels_files = {}
@@ -271,7 +290,9 @@ def main():
                      'All or portions of this licensed product (such portions are the "Software") have been obtained under license from The General Hospital Corporation "MGH" and are subject to the following terms and conditions:\n',
                      (OUT / 'licenses/FREESURFER-LICENSE.txt').read_text(encoding='utf-8'),
                      'Nilearn files retained for source comparison only (not the runtime template source):\n',
-                     (OUT / 'licenses/NILEARN-LICENSE.txt').read_text(encoding='utf-8')]
+                     (OUT / 'licenses/NILEARN-LICENSE.txt').read_text(encoding='utf-8'),
+                     'HCP fs_LR 32k very_inflated & flat surfaces (DiedrichsenLab/fs_LR_32 @ ' + FSLR32_COMMIT + '; WU-Minn HCP Pipelines):\n',
+                     (OUT / 'licenses/HCP-PIPELINES-LICENSE.txt').read_text(encoding='utf-8')]
     (OUT / 'SURFACE-LICENSES.txt').write_text('\n\n'.join(license_parts), encoding='utf-8')
     comparisons = []
     for hemi in ['left', 'right']:
@@ -287,7 +308,7 @@ def main():
                 'demo': {'file': demo_file, 'format': 'cifti-label', 'templateId': 'fsLR32k', 'name': 'Schaefer 2018 · 100分区 · fs_LR32k',
                          'mapName': map_name, 'sha256': digest((OUT / demo_file).read_bytes()), 'giftiLabels': labels_files},
                 'sources': records, 'comparisonSources': comparisons, 'geometryChecks': checks,
-                'licenses': ['licenses/CBIG-LICENSE.txt', 'licenses/NILEARN-LICENSE.txt', 'licenses/FREESURFER-LICENSE.txt'],
+                'licenses': ['licenses/CBIG-LICENSE.txt', 'licenses/NILEARN-LICENSE.txt', 'licenses/FREESURFER-LICENSE.txt', 'licenses/HCP-PIPELINES-LICENSE.txt'],
                 'combinedLicense': 'SURFACE-LICENSES.txt'}
     (OUT / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     summary = {'templates': [{'id': x['id'], 'vertices': sum(y['vertexCount'] for y in x['hemispheres'].values()),

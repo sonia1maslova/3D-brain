@@ -13,7 +13,11 @@
 
 import { sanitizeConnectomeState, sanitizeCustomViews } from './recipe.js';
 import { filterConnectomeForView, getModuleColor, MAX_EDGE_INSTANCES } from './connectome.js';
-import { buildFlatmapBuffers, buildFlatmapBorderSvg } from './archetypes/cortical-flatmap.js';
+import {
+  buildCutSeamFlatmapBuffers,
+  buildFlatmapBorderSvg,
+  measureCutSeamFlatmap,
+} from './archetypes/cortical-flatmap.js';
 import * as THREE from 'three';
 import { decodeSurfaceTemplate } from '../surface-data.js';
 import { parseSurfaceLabelFile } from '../surface-formats.js';
@@ -320,7 +324,17 @@ function morphSource(bundle, style) {
     return bundle.glassPositions;
   }
   if (style === 'brainnet_smooth') {
-    bundle.smoothedPositions ??= computeTaubinSmoothedPositions(basePositions, indices);
+    if (!bundle.smoothedPositions) {
+      let seed = basePositions;
+      if (bundle.inflPositions && bundle.inflPositions.length === basePositions.length) {
+        const preBlend = new Float32Array(basePositions.length);
+        for (let i = 0; i < basePositions.length; i++) {
+          preBlend[i] = basePositions[i] + (bundle.inflPositions[i] - basePositions[i]) * 0.18;
+        }
+        seed = preBlend;
+      }
+      bundle.smoothedPositions = computeTaubinSmoothedPositions(seed, indices, 36);
+    }
     return bundle.smoothedPositions;
   }
   if (style === 'porcelain_block') {
@@ -590,8 +604,8 @@ function buildSplitSurface(hemi, base, shading, splitTopology, baseNormals = nul
 
   const borderRibbonMat = createContourRibbonMaterial({
     color: '#06090f',
-    opacity: 0.88,
-    widthPx: 1.8,
+    opacity: 0.94,
+    widthPx: 2.0,
     depthBias: 0.42,
   });
   const borderRibbonMesh = new THREE.Mesh(buildContourRibbonGeometry([]), borderRibbonMat);
@@ -725,14 +739,14 @@ function buildSplitFlatmapSeamSvg(
   boxMm,
   predicate,
   mode,
-  { stroke = '#1e293b', strokeWidth = 0.16, opacity = 0.42 } = {}
+  { stroke = '#1e293b', strokeWidth = 0.16, opacity = 0.42, isCutSeam = false } = {}
 ) {
   if (!topology || !positions3D || !boxMm || halfW <= 0 || halfH <= 0) return '';
   const chains = extractParcelBoundaryChains(topology, positions3D, flatNormals, predicate);
   if (!chains.length) return '';
 
-  const maxJumpX = halfW * (mode === 'mollweide' ? 0.64 : 0.48);
-  const maxJumpY = halfH * (mode === 'mollweide' ? 0.70 : 0.48);
+  const maxJumpX = isCutSeam ? Infinity : halfW * (mode === 'mollweide' ? 0.64 : 0.48);
+  const maxJumpY = isCutSeam ? Infinity : halfH * (mode === 'mollweide' ? 0.70 : 0.48);
   const invSpanX = 1 / (2 * halfW);
   const invSpanY = 1 / (2 * halfH);
   const projectX = px => boxMm.x + (px + halfW) * invSpanX * boxMm.w;
@@ -857,15 +871,35 @@ function updateGlassPasses(bundle, glass, opacity) {
   sigMesh.material.metalness = bundle.material.metalness;
 }
 
+function resolveHitSurface(bundle) {
+  const ss = bundle.splitSurface;
+  if (ss?.pubMesh && ss.indices && ss.geometry) {
+    return {
+      geometry: ss.geometry,
+      mesh: ss.pubMesh,
+      indices: ss.indices,
+      fullIndex: ss.fullIndex,
+      splitSurface: ss,
+    };
+  }
+  return {
+    geometry: bundle.geometry,
+    mesh: bundle.mesh,
+    indices: bundle.indices,
+    fullIndex: bundle.fullIndex,
+    splitSurface: null,
+  };
+}
+
 // Hidden parcels may require hundreds of rays. Bin triangles by projected bounds,
-// then let Three.js test the exact triangles under each ray, including both glass passes.
+// then let Three.js test the exact triangles under each ray on the rendered surface.
 function buildRaycastGrid(template, camera, spec) {
   const size = 32;
   const tile = value => Math.max(0, Math.min(size - 1, Math.floor((value + 1) * size / 2)));
   const grids = [];
   for (const side of ['left', 'right']) {
     if (spec.hemi !== 'both' && spec.hemi !== side) continue;
-    const { geometry, mesh, indices } = template[side];
+    const { geometry, mesh, indices, splitSurface } = resolveHitSurface(template[side]);
     const positions = geometry.attributes.position;
     const tilesX = new Uint8Array(positions.count);
     const tilesY = new Uint8Array(positions.count);
@@ -895,6 +929,7 @@ function buildRaycastGrid(template, camera, spec) {
     subset.setAttribute('position', positions);
     const target = new THREE.Mesh(subset, mesh.material);
     target.userData.hemi = side;
+    target.userData.isSplitPick = Boolean(splitSurface);
     target.matrixAutoUpdate = false;
     target.matrix.copy(mesh.matrixWorld);
     target.updateMatrixWorld(true);
@@ -1189,6 +1224,10 @@ export class StudioBrainRenderer {
       rhBaseBytes,
       lhInflBytes,
       rhInflBytes,
+      lhVeryInflBytes,
+      rhVeryInflBytes,
+      lhFlatBytes,
+      rhFlatBytes,
       lhLabelBytes,
       rhLabelBytes,
     ] = await Promise.all([
@@ -1199,6 +1238,18 @@ export class StudioBrainRenderer {
         : Promise.resolve(null),
       meta.optionalShapes?.inflated?.right
         ? this.fetchBytes(meta.optionalShapes.inflated.right.file)
+        : Promise.resolve(null),
+      meta.optionalShapes?.very_inflated?.left
+        ? this.fetchBytes(meta.optionalShapes.very_inflated.left.file)
+        : Promise.resolve(null),
+      meta.optionalShapes?.very_inflated?.right
+        ? this.fetchBytes(meta.optionalShapes.very_inflated.right.file)
+        : Promise.resolve(null),
+      meta.optionalShapes?.flat?.left
+        ? this.fetchBytes(meta.optionalShapes.flat.left.file)
+        : Promise.resolve(null),
+      meta.optionalShapes?.flat?.right
+        ? this.fetchBytes(meta.optionalShapes.flat.right.file)
         : Promise.resolve(null),
       meta.demoLabels?.left
         ? this.fetchBytes(meta.demoLabels.left.file)
@@ -1212,6 +1263,10 @@ export class StudioBrainRenderer {
     const rhBase = decodeSurfaceTemplate(rhBaseBytes);
     const lhInfl = lhInflBytes ? decodeSurfaceTemplate(lhInflBytes) : lhBase;
     const rhInfl = rhInflBytes ? decodeSurfaceTemplate(rhInflBytes) : rhBase;
+    const lhVeryInfl = lhVeryInflBytes ? decodeSurfaceTemplate(lhVeryInflBytes) : null;
+    const rhVeryInfl = rhVeryInflBytes ? decodeSurfaceTemplate(rhVeryInflBytes) : null;
+    const lhFlat = lhFlatBytes ? decodeSurfaceTemplate(lhFlatBytes) : null;
+    const rhFlat = rhFlatBytes ? decodeSurfaceTemplate(rhFlatBytes) : null;
 
     const lhConcavity = meshConcavity(lhBase.positions, lhBase.indices);
     const rhConcavity = meshConcavity(rhBase.positions, rhBase.indices);
@@ -1271,7 +1326,9 @@ export class StudioBrainRenderer {
 
     regions.sort((a, b) => a.id - b.id);
 
-    const buildHemiBundle = (hemi, base, infl, concavityBytes, shading, parcelIds) => {
+    const buildHemiBundle = (
+      hemi, base, infl, veryInfl, flatMesh, concavityBytes, shading, parcelIds
+    ) => {
       const vCount = base.positions.length / 3;
       const morphed = new Float32Array(base.positions);
       const concavityFloat = new Float32Array(vCount);
@@ -1316,6 +1373,9 @@ export class StudioBrainRenderer {
         hemi,
         basePositions: base.positions,
         inflPositions: infl.positions,
+        veryInflPositions: veryInfl?.positions || null,
+        flatPositions: flatMesh?.positions || null,
+        flatIndices: flatMesh?.indices || null,
         indices: base.indices,
         parcelIds,
         shading,
@@ -1333,9 +1393,15 @@ export class StudioBrainRenderer {
       id: meta.id,
       name: meta.name,
       shape: meta.shape || 'midthickness',
+      hasVeryInflated: Boolean(lhVeryInfl && rhVeryInfl),
+      hasCutSeamFlatmap: Boolean(lhFlat && rhFlat),
       regions,
-      left: buildHemiBundle('left', lhBase, lhInfl, lhConcavity, lhShading, labelMap.left),
-      right: buildHemiBundle('right', rhBase, rhInfl, rhConcavity, rhShading, labelMap.right),
+      left: buildHemiBundle(
+        'left', lhBase, lhInfl, lhVeryInfl, lhFlat, lhConcavity, lhShading, labelMap.left
+      ),
+      right: buildHemiBundle(
+        'right', rhBase, rhInfl, rhVeryInfl, rhFlat, rhConcavity, rhShading, labelMap.right
+      ),
     };
 
     this.templates.set(meta.id, bundle);
@@ -1396,9 +1462,15 @@ export class StudioBrainRenderer {
     return this.templates.get(this.activeTemplateId) || null;
   }
 
+  hasCutSeamFlatmap() {
+    const tpl = this.getActiveTemplate();
+    return Boolean(tpl?.left?.flatPositions && tpl?.left?.flatIndices &&
+      tpl?.right?.flatPositions && tpl?.right?.flatIndices);
+  }
+
   /**
-   * Apply vertex morphing between base (0) and inflated (1), enforcing dynamic
-   * midline clearance so hemispheres never intersect in dorsal/ventral views.
+   * Apply vertex morphing between base (0) and inflated / HCP very_inflated (1),
+   * enforcing dynamic midline clearance so hemispheres never intersect in dorsal/ventral views.
    */
   applyMorph(inflation, brainStyle = 'semi_inflated') {
     const tpl = this.getActiveTemplate();
@@ -1413,14 +1485,22 @@ export class StudioBrainRenderer {
       left: morphSource(tpl.left, brainStyle),
       right: morphSource(tpl.right, brainStyle),
     };
+    const targets = {
+      left: brainStyle === 'very_inflated' && tpl.left.veryInflPositions
+        ? tpl.left.veryInflPositions
+        : tpl.left.inflPositions,
+      right: brainStyle === 'very_inflated' && tpl.right.veryInflPositions
+        ? tpl.right.veryInflPositions
+        : tpl.right.inflPositions,
+    };
     let leftRawMaxX = -Infinity;
     let rightRawMinX = Infinity;
     for (let i = 0; i < sources.left.length; i += 3) {
-      const x = sources.left[i] + (tpl.left.inflPositions[i] - sources.left[i]) * t;
+      const x = sources.left[i] + (targets.left[i] - sources.left[i]) * t;
       if (x > leftRawMaxX) leftRawMaxX = x;
     }
     for (let i = 0; i < sources.right.length; i += 3) {
-      const x = sources.right[i] + (tpl.right.inflPositions[i] - sources.right[i]) * t;
+      const x = sources.right[i] + (targets.right[i] - sources.right[i]) * t;
       if (x < rightRawMinX) rightRawMinX = x;
     }
 
@@ -1430,7 +1510,7 @@ export class StudioBrainRenderer {
       const h = tpl[side];
       const pos = h.geometry.getAttribute('position').array;
       const base = sources[side];
-      const infl = h.inflPositions;
+      const infl = targets[side];
       const xShift = side === 'left' ? leftShift : rightShift;
 
       let minX = Infinity;
@@ -2259,8 +2339,8 @@ export class StudioBrainRenderer {
           const isFlat = activeRecipe.shadingMode === 'flat' ||
             (ss.pubMaterial?.uniforms?.uFlatUnlit?.value ?? 0) > 0.5;
           const isWorkbench = activeRecipe.lightingRig === 'workbench_crisp';
-          const borderStrokeMm = isFlat ? 0.42 : isWorkbench ? 0.36 : 0.32;
-          const borderWidthPx = clampValue(borderStrokeMm * pxPerMm, 2.0, 5.8);
+          const borderStrokeMm = isFlat ? 0.44 : isWorkbench ? 0.48 : 0.34;
+          const borderWidthPx = clampValue(borderStrokeMm * pxPerMm, 2.2, 6.8);
 
           ss.sigRibbonMat.uniforms.uWidthPx.value = sigWidthPx;
           ss.sigRibbonMat.uniforms.uViewport.value.set(target.width, target.height);
@@ -2291,6 +2371,8 @@ export class StudioBrainRenderer {
 
   /**
    * Raycast a normalized click (0..1, 0..1) inside the view's natural image rectangle.
+   * Always intersects the exact rendered split-parcel surface when present so picked
+   * parcel IDs and occlusion tests agree 100% with displayed parcel boundaries.
    */
   pickAtNormalizedPoint(viewId, normX, normY, options = {}, configuredView = null, grid = null) {
     const { widthPx = 640, heightPx = 480, customViews = [] } = options;
@@ -2303,33 +2385,99 @@ export class StudioBrainRenderer {
     this.raycaster.setFromCamera(ndc, this.camera);
 
     const targets = [];
-    for (const side of ['left', 'right']) {
-      if (spec.hemi !== 'both' && spec.hemi !== side) continue;
-      targets.push(tpl[side].glass ? tpl[side].glassShellMesh : tpl[side].mesh);
-      if (tpl[side].sigMesh.visible) targets.push(tpl[side].sigMesh);
+    const savedIndexState = [];
+    if (!grid) {
+      for (const side of ['left', 'right']) {
+        if (spec.hemi !== 'both' && spec.hemi !== side) continue;
+        const h = tpl[side];
+        const ss = h.splitSurface;
+        if (ss?.pubMesh && ss.fullIndex && ss.geometry) {
+          const prevIndex = ss.geometry.index;
+          const prevDrawStart = ss.geometry.drawRange.start;
+          const prevDrawCount = ss.geometry.drawRange.count;
+          savedIndexState.push({
+            geometry: ss.geometry,
+            prevIndex,
+            prevDrawStart,
+            prevDrawCount,
+          });
+          ss.geometry.setIndex(ss.fullIndex);
+          ss.geometry.setDrawRange(0, ss.fullIndex.count);
+          ss.pubMesh.userData.isSplitPick = true;
+          targets.push(ss.pubMesh);
+        } else {
+          targets.push(h.glass ? h.glassShellMesh : h.mesh);
+          if (h.sigMesh.visible) targets.push(h.sigMesh);
+        }
+      }
     }
 
-    const hits = this.raycaster.intersectObjects(grid ? grid(ndc) : targets, false);
+    let hits;
+    try {
+      hits = this.raycaster.intersectObjects(grid ? grid(ndc) : targets, false);
+    } finally {
+      for (const saved of savedIndexState) {
+        saved.geometry.setIndex(saved.prevIndex);
+        saved.geometry.setDrawRange(saved.prevDrawStart, saved.prevDrawCount);
+      }
+    }
     if (!hits.length) return null;
 
     const hit = hits[0];
     const hemi = hit.object.userData.hemi;
     const h = tpl[hemi];
     if (!hit.face) return null;
+
+    const isSplitPick = Boolean(hit.object.userData.isSplitPick && h.splitSurface);
+    const ss = isSplitPick ? h.splitSurface : null;
     const localPoint = hit.object.worldToLocal(hit.point.clone());
     const positions = hit.object.geometry.getAttribute('position');
     const vertex = new THREE.Vector3();
-    let vertexIndex = hit.face.a;
+    let hitCorner = hit.face.a;
     let closestDistance = Infinity;
     for (const index of [hit.face.a, hit.face.b, hit.face.c]) {
       vertex.fromBufferAttribute(positions, index);
       const distance = vertex.distanceToSquared(localPoint);
       if (distance < closestDistance) {
         closestDistance = distance;
-        vertexIndex = index;
+        hitCorner = index;
       }
     }
-    const parcelId = h.parcelIds ? h.parcelIds[vertexIndex] : 0;
+
+    // Split triangles are 100% label-homogeneous; map split vertices back to an authentic
+    // original-mesh vertex index in the same parcel so saved annotations round-trip cleanly.
+    const parcelId = ss?.splitLabels
+      ? ss.splitLabels[hit.face.a]
+      : (h.parcelIds ? h.parcelIds[hitCorner] : 0);
+
+    let vertexIndex = hitCorner;
+    if (ss?.topology && hitCorner >= ss.topology.origVertexCount) {
+      const origPos = h.geometry.getAttribute('position');
+      const sources = [
+        ss.topology.srcA[hitCorner],
+        ss.topology.srcB[hitCorner],
+        ss.topology.srcC[hitCorner],
+      ];
+      let bestOrig = sources[0];
+      let bestDist2 = Infinity;
+      let matchedSameParcel = false;
+      for (const src of sources) {
+        if (!Number.isInteger(src) || src < 0 || src >= origPos.count) continue;
+        const sameLabel = !h.parcelIds || h.parcelIds[src] === parcelId;
+        vertex.fromBufferAttribute(origPos, src);
+        const dist2 = vertex.distanceToSquared(localPoint);
+        if (
+          (sameLabel && !matchedSameParcel) ||
+          (sameLabel === matchedSameParcel && dist2 < bestDist2)
+        ) {
+          matchedSameParcel = sameLabel;
+          bestDist2 = dist2;
+          bestOrig = src;
+        }
+      }
+      vertexIndex = bestOrig;
+    }
+
     const region = tpl.regions.find(region => region.id === parcelId);
 
     let effectVal = NaN;
@@ -2357,13 +2505,16 @@ export class StudioBrainRenderer {
   }
 
   /**
-   * Render 2D analytical cortical unfolded flatmaps or equal-area Mollweide
-   * projections via the single shared WebGLRenderer, reusing the already-painted
-   * vertex colors, dual-coding alpha fade, concavity AO, and CVD simulation.
+   * Render authentic HCP cut-seam 2D cortical flatmaps via the single shared WebGLRenderer.
+   * Uses real cut-seam geometry (`optionalShapes.flat`) and builds a label-homogeneous
+   * split topology directly on the flat mesh so zero parcel overlap or cross-seam streaking occurs.
    */
   renderFlatmapViews(recipe, mode = 'flatmap', options = {}) {
     const tpl = this.getActiveTemplate();
     if (!tpl) return null;
+    if (!this.hasCutSeamFlatmap()) {
+      return [];
+    }
     const sides = recipe.hemisphereFilter === 'left'
       ? ['left']
       : recipe.hemisphereFilter === 'right'
@@ -2372,94 +2523,192 @@ export class StudioBrainRenderer {
     const targetLongPx = Math.max(480, Math.min(2400, Number(options.longSidePx) || 960));
     const results = [];
 
+    // Share one physical mm-to-world scale across both hemispheres so L and R flatmaps
+    // maintain exact anatomical proportions relative to each other.
+    if (!tpl._sharedFlatMaxHalfSpan) {
+      let maxHalf = 1e-6;
+      for (const side of ['left', 'right']) {
+        const hb = tpl[side];
+        if (!hb?.flatPositions || !hb?.flatIndices) continue;
+        const { bounds } = measureCutSeamFlatmap(hb.flatPositions, hb.flatIndices);
+        maxHalf = Math.max(maxHalf, bounds.spanU * 0.5, bounds.spanV * 0.5);
+      }
+      tpl._sharedFlatMaxHalfSpan = maxHalf;
+    }
+
     const cvdFn = (r, g, b) => applyCvdRgb(r, g, b, recipe.cvdMode);
     if (this._flatPubMaterial) {
       updatePublicationMaterial(this._flatPubMaterial, recipe, cvdFn);
     }
 
+    const overlayData = recipe.showSurfaceOverlay === false ? null : this.activeData;
+    const dualOpts = {
+      dualCoding: recipe.dualCoding,
+      unthresholded: Boolean(recipe.unthresholded),
+      statType: overlayData?.hasPValues ? 'pvalue' : 'magnitude',
+      pThreshold: recipe.pThreshold,
+      effectThreshold: recipe.effectThreshold,
+    };
+    const normOpts = {
+      vmin: recipe.vmin,
+      vmax: recipe.vmax,
+      zeroLock: recipe.zeroLock,
+    };
+
     this.renderer.setPixelRatio(1);
 
     for (const side of sides) {
       const h = tpl[side];
-      if (!h) continue;
-      const ss = h.splitSurface;
-      const usePubFlat = Boolean(ss && this._ssaa && this._flatPubMaterial);
+      if (!h?.flatPositions || !h?.flatIndices) continue;
+      const usePubFlat = Boolean(this._ssaa && this._flatPubMaterial);
 
-      let cached;
-      if (usePubFlat) {
-        h._flatPubCache ??= {};
-        if (!h._flatPubCache[mode]) {
-          const splitInflPos = ss.topology
-            ? syncSplitGeometryAttributes(ss.topology, { positions: h.inflPositions }).positions
-            : h.inflPositions;
-          const built = buildFlatmapBuffers(splitInflPos, ss.indices, side, mode);
-          const vertexCount = Math.floor(built.positions3D.length / 3);
-          const flatGeo = new THREE.BufferGeometry();
-          flatGeo.setAttribute('position', new THREE.BufferAttribute(built.positions3D, 3));
-          flatGeo.setAttribute(
-            'color',
-            new THREE.BufferAttribute(new Float32Array(vertexCount * 4), 4)
-          );
-          flatGeo.setAttribute('aSulc', new THREE.BufferAttribute(new Float32Array(vertexCount), 1));
-          flatGeo.setAttribute('aAo', new THREE.BufferAttribute(new Float32Array(vertexCount), 1));
-          flatGeo.setAttribute(
-            'aMedialWall',
-            new THREE.BufferAttribute(new Float32Array(vertexCount), 1)
-          );
-          flatGeo.setIndex(new THREE.BufferAttribute(built.indices, 1));
-          const flatMesh = new THREE.Mesh(flatGeo, this._flatPubMaterial);
-
-          const flatNormals = new Float32Array(vertexCount * 3);
-          for (let i = 0; i < vertexCount; i++) {
-            flatNormals[i * 3 + 2] = 1;
-          }
-
-          h._flatPubCache[mode] = {
-            ...built,
-            flatNormals,
-            geometry: flatGeo,
-            mesh: flatMesh,
-          };
-        }
-
-        cached = h._flatPubCache[mode];
-        cached.geometry.getAttribute('color').array.set(ss.geometry.getAttribute('color').array);
-        cached.geometry.getAttribute('aSulc').array.set(ss.geometry.getAttribute('aSulc').array);
-        cached.geometry.getAttribute('aAo').array.set(ss.geometry.getAttribute('aAo').array);
-        cached.geometry.getAttribute('aMedialWall').array.set(
-          ss.geometry.getAttribute('aMedialWall').array
+      h._flatPubCache ??= {};
+      if (!h._flatPubCache.cutSeam) {
+        const built = buildCutSeamFlatmapBuffers(
+          h.flatPositions,
+          h.flatIndices,
+          side,
+          { sharedMaxHalfSpan: tpl._sharedFlatMaxHalfSpan }
         );
-        cached.geometry.getAttribute('color').needsUpdate = true;
-        cached.geometry.getAttribute('aSulc').needsUpdate = true;
-        cached.geometry.getAttribute('aAo').needsUpdate = true;
-        cached.geometry.getAttribute('aMedialWall').needsUpdate = true;
-      } else {
-        h._flatCache ??= {};
-        if (!h._flatCache[mode]) {
-          const built = buildFlatmapBuffers(h.inflPositions, h.indices, side, mode);
-          const vertexCount = Math.floor(built.positions3D.length / 3);
-          const flatGeo = new THREE.BufferGeometry();
-          flatGeo.setAttribute('position', new THREE.BufferAttribute(built.positions3D, 3));
-          flatGeo.setAttribute(
-            'color',
-            new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3)
+        const hasParcels = Boolean(
+          h.parcelIds && h.parcelIds.length * 3 === built.positions3D.length
+        );
+        const flatTopology = hasParcels
+          ? buildParcelSplitTopology(built.indices, h.parcelIds, built.positions3D)
+          : null;
+        const vCount = flatTopology ? flatTopology.vertexCount : built.positions3D.length / 3;
+        const flatPos = new Float32Array(vCount * 3);
+        const flatSulc = new Float32Array(vCount);
+        const flatAo = new Float32Array(vCount);
+        const flatMedialWall = new Float32Array(vCount);
+
+        if (flatTopology) {
+          syncSplitGeometryAttributes(
+            flatTopology,
+            {
+              positions: built.positions3D,
+              sulc: h.shading?.sulc,
+              ao: h.shading?.ao,
+            },
+            {
+              positions: flatPos,
+              sulc: flatSulc,
+              ao: flatAo,
+            }
           );
-          flatGeo.setIndex(new THREE.BufferAttribute(built.indices, 1));
-          const flatMesh = new THREE.Mesh(flatGeo, this._flatMaterial);
-          h._flatCache[mode] = { ...built, geometry: flatGeo, mesh: flatMesh };
+          for (let v = 0; v < vCount; v++) {
+            flatMedialWall[v] = flatTopology.splitLabels[v] === 0 ? 1 : 0;
+          }
+        } else {
+          flatPos.set(built.positions3D);
+          if (h.shading?.sulc) flatSulc.set(h.shading.sulc);
+          if (h.shading?.ao) flatAo.set(h.shading.ao);
         }
 
-        cached = h._flatCache[mode];
-        const srcColor = h.geometry.getAttribute('color').array;
-        const dstColor = cached.geometry.getAttribute('color').array;
-        const vertexCount = Math.floor(dstColor.length / 3);
-        for (let i = 0; i < vertexCount; i++) {
-          dstColor[i * 3] = srcColor[i * 4];
-          dstColor[i * 3 + 1] = srcColor[i * 4 + 1];
-          dstColor[i * 3 + 2] = srcColor[i * 4 + 2];
-        }
-        cached.geometry.getAttribute('color').needsUpdate = true;
+        const flatIndices = flatTopology ? flatTopology.indices : built.indices;
+        const flatGeo = new THREE.BufferGeometry();
+        flatGeo.setAttribute('position', new THREE.BufferAttribute(flatPos, 3));
+        flatGeo.setAttribute(
+          'color',
+          new THREE.BufferAttribute(new Float32Array(vCount * 4), 4)
+        );
+        flatGeo.setAttribute('aSulc', new THREE.BufferAttribute(flatSulc, 1));
+        flatGeo.setAttribute('aAo', new THREE.BufferAttribute(flatAo, 1));
+        flatGeo.setAttribute('aMedialWall', new THREE.BufferAttribute(flatMedialWall, 1));
+        flatGeo.setIndex(new THREE.BufferAttribute(flatIndices, 1));
+
+        const flatNormals = new Float32Array(vCount * 3);
+        for (let i = 0; i < vCount; i++) flatNormals[i * 3 + 2] = 1;
+
+        const flatMesh = new THREE.Mesh(
+          flatGeo,
+          usePubFlat ? this._flatPubMaterial : this._flatMaterial
+        );
+
+        h._flatPubCache.cutSeam = {
+          ...built,
+          topology: flatTopology,
+          splitLabels: flatTopology ? flatTopology.splitLabels : h.parcelIds,
+          splitIndices: flatIndices,
+          positions3D: flatPos,
+          medialWall: flatMedialWall,
+          sigMask: new Uint8Array(vCount),
+          flatNormals,
+          geometry: flatGeo,
+          mesh: flatMesh,
+        };
       }
+
+      const cached = h._flatPubCache.cutSeam;
+      const colorAttr = cached.geometry.getAttribute('color');
+      const colors = colorAttr.array;
+      cached.sigMask.fill(0);
+      const sigByLabel = new Set();
+
+      if (overlayData?.type === 'parcel') {
+        for (const [pid, effVal] of overlayData.effectById.entries()) {
+          if (pid <= 0 || !Number.isFinite(effVal)) continue;
+          const statVal = overlayData.statById?.has(pid) ? overlayData.statById.get(pid) : NaN;
+          if (evaluateDualCoding(effVal, statVal, dualOpts).significant) {
+            sigByLabel.add(pid);
+          }
+        }
+      }
+
+      const effArr = overlayData?.type === 'vertex'
+        ? (side === 'left' ? overlayData.leftEffect : overlayData.rightEffect)
+        : null;
+      const statArr = overlayData?.type === 'vertex'
+        ? (side === 'left' ? overlayData.leftStat : overlayData.rightStat)
+        : null;
+      const vCount = cached.sigMask.length;
+
+      for (let v = 0; v < vCount; v++) {
+        const at = v * 4;
+        if (cached.medialWall[v] > 0.5) {
+          colors[at] = 0;
+          colors[at + 1] = 0;
+          colors[at + 2] = 0;
+          colors[at + 3] = 0;
+          continue;
+        }
+        let eff = NaN;
+        let stat = NaN;
+        if (overlayData?.type === 'parcel') {
+          const pid = cached.splitLabels ? cached.splitLabels[v] : 0;
+          if (pid > 0 && overlayData.effectById.has(pid)) {
+            eff = overlayData.effectById.get(pid);
+            stat = overlayData.statById?.has(pid) ? overlayData.statById.get(pid) : NaN;
+          }
+        } else if (overlayData?.type === 'vertex' && effArr) {
+          const val = sampleSplitScalar(effArr, v, cached.topology);
+          if (Number.isFinite(val) && Math.abs(val) > 1e-6) {
+            eff = val;
+            stat = statArr ? sampleSplitScalar(statArr, v, cached.topology) : Math.abs(val);
+          }
+        }
+
+        if (Number.isFinite(eff)) {
+          const { alpha, significant } = evaluateDualCoding(eff, stat, dualOpts);
+          if (significant) cached.sigMask[v] = 1;
+          if (alpha > 0.001) {
+            const u = normalizeEffectValue(eff, normOpts);
+            const [cr, cg, cb] = sampleColormap(
+              recipe.colormap, u, recipe.cvdMode, recipe.customColormap, recipe.colormapReversed
+            );
+            colors[at] = cr;
+            colors[at + 1] = cg;
+            colors[at + 2] = cb;
+            colors[at + 3] = alpha;
+            continue;
+          }
+        }
+        colors[at] = 0;
+        colors[at + 1] = 0;
+        colors[at + 2] = 0;
+        colors[at + 3] = 0;
+      }
+      colorAttr.needsUpdate = true;
 
       const pad = 1.04;
       const halfW = (cached.spanU * 0.5) * pad;
@@ -2510,9 +2759,9 @@ export class StudioBrainRenderer {
         spanV: cached.bounds.spanV * pad,
       };
 
-      const buildBorderSvg = usePubFlat && ss.topology
+      const buildBorderSvg = cached.topology
         ? (boxMm, opts) => buildSplitFlatmapSeamSvg(
-          ss.topology,
+          cached.topology,
           cached.positions3D,
           cached.flatNormals,
           halfW,
@@ -2520,22 +2769,22 @@ export class StudioBrainRenderer {
           boxMm,
           (la, lb) => la !== lb && (la > 0 || lb > 0),
           mode,
-          opts
+          { ...opts, isCutSeam: true }
         )
         : (boxMm, opts) => buildFlatmapBorderSvg(
           cached.uv,
           cached.indices,
           h.parcelIds,
-          cached.bounds,
+          paddedBounds,
           boxMm,
           opts
         );
 
-      const sigSnapshot = usePubFlat && ss.topology ? new Set(ss.sigByLabel) : null;
-      const isParcelData = this.activeData?.type === 'parcel';
-      const buildSigContourSvg = usePubFlat && ss.topology && isParcelData
+      const sigSnapshot = cached.topology ? new Set(sigByLabel) : null;
+      const isParcelData = overlayData?.type === 'parcel';
+      const buildSigContourSvg = cached.topology && isParcelData
         ? (boxMm, opts) => buildSplitFlatmapSeamSvg(
-          ss.topology,
+          cached.topology,
           cached.positions3D,
           cached.flatNormals,
           halfW,
@@ -2543,22 +2792,23 @@ export class StudioBrainRenderer {
           boxMm,
           (la, lb) => sigSnapshot.has(la) !== sigSnapshot.has(lb),
           mode,
-          opts
+          { ...opts, isCutSeam: true }
         )
         : (boxMm, opts) => buildFlatmapBorderSvg(
           cached.uv,
           cached.indices,
-          usePubFlat ? ss.sigMask : h.sigMask,
-          usePubFlat ? paddedBounds : cached.bounds,
+          cached.sigMask,
+          paddedBounds,
           boxMm,
           opts
         );
 
       results.push({
         hemi: side,
+        isCutSeam: true,
         label: side === 'left'
-          ? (mode === 'mollweide' ? 'Left Hemisphere (Mollweide)' : 'Left Hemisphere (Flatmap)')
-          : (mode === 'mollweide' ? 'Right Hemisphere (Mollweide)' : 'Right Hemisphere (Flatmap)'),
+          ? 'Left Hemisphere (HCP Flatmap)'
+          : 'Right Hemisphere (HCP Flatmap)',
         dataUrl,
         spanU: cached.spanU * pad,
         spanV: cached.spanV * pad,
@@ -2566,8 +2816,8 @@ export class StudioBrainRenderer {
         uv: cached.uv,
         indices: cached.indices,
         bounds: cached.bounds,
-        parcelIds: usePubFlat ? ss.splitLabels : h.parcelIds,
-        sigMask: usePubFlat ? ss.sigMask : h.sigMask,
+        parcelIds: cached.splitLabels,
+        sigMask: cached.sigMask,
         buildBorderSvg,
         buildSigContourSvg,
       });

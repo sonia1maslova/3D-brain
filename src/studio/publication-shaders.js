@@ -20,6 +20,7 @@ const DEFAULT_GLASS_BASE_HEX = '#f2f4f8';
 const DEFAULT_GLASS_RIM_HEX = '#6a809c';
 const DEFAULT_GLASS_SPEC_HEX = '#ffffff';
 const FLAT_SILHOUETTE_RGB = Object.freeze([0.20, 0.25, 0.32]);
+const FLAT_SILHOUETTE_DARK_RGB = Object.freeze([0.78, 0.83, 0.90]);
 
 function freezeRig(rig) {
   const frozen = {};
@@ -69,32 +70,65 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
 
   workbench_crisp: freezeRig({
     id: 'workbench_crisp',
-    name: 'Workbench Crisp (HCP wb_view / surfplot)',
+    name: 'Workbench Crisp (HCP wb_view OpenGL Headlight)',
     baseCortex: [0.855, 0.862, 0.872],
-    medialWall: [0.858, 0.865, 0.875],
-    keyDir: [-0.08, 0.22, 0.97],
+    medialWall: [0.906, 0.910, 0.914],
+    keyDir: [-0.03, 0.12, 0.992],
     keyColor: [1.0, 1.0, 1.0],
-    keyInt: 0.88,
-    fillDir: [0.45, -0.25, 0.86],
+    keyInt: 0.90,
+    fillDir: [0.42, -0.22, 0.88],
     fillColor: [0.98, 0.99, 1.0],
-    fillInt: 0.12,
+    fillInt: 0.06,
     rimDir: [0.0, 0.0, 1.0],
     rimColor: [1.0, 1.0, 1.0],
     rimInt: 0.0,
     hemiSky: [0.98, 0.99, 1.0],
-    hemiGround: [0.70, 0.72, 0.76],
-    hemiInt: 0.24,
-    wrap: 0.06,
-    specInt: 0.015,
-    specPow: 18.0,
-    sulcBareFloor: 0.62,
-    sulcDataStrength: 0.20,
-    aoBareStrength: 0.44,
-    aoDataStrength: 0.16,
+    hemiGround: [0.76, 0.78, 0.82],
+    hemiInt: 0.22,
+    wrap: 0.02,
+    specInt: 0.0,
+    specPow: 16.0,
+    sulcBareFloor: 0.74,
+    sulcDataStrength: 0.08,
+    aoBareStrength: 0.36,
+    aoDataStrength: 0.08,
     sulcStep: 0.0,
     flatUnlit: 0.0,
-    silhouetteDarken: 0.72,
+    silhouetteDarken: 0.46,
     warmShadow: [0.86, 0.88, 0.92],
+    glassBaseColor: DEFAULT_GLASS_BASE_HEX,
+    glassRimColor: DEFAULT_GLASS_RIM_HEX,
+    glassSpecColor: DEFAULT_GLASS_SPEC_HEX,
+  }),
+
+  brainnet_matlab: freezeRig({
+    id: 'brainnet_matlab',
+    name: 'BrainNet Viewer (MATLAB Dull / camlight right)',
+    baseCortex: [0.945, 0.948, 0.952],
+    medialWall: [0.915, 0.920, 0.928],
+    keyDir: [0.52, 0.28, 0.80],
+    keyColor: [1.0, 1.0, 1.0],
+    keyInt: 0.80,
+    fillDir: [-0.55, -0.18, 0.81],
+    fillColor: [0.96, 0.97, 1.0],
+    fillInt: 0.20,
+    rimDir: [0.0, 0.0, 1.0],
+    rimColor: [1.0, 1.0, 1.0],
+    rimInt: 0.0,
+    hemiSky: [1.0, 1.0, 1.0],
+    hemiGround: [0.85, 0.87, 0.90],
+    hemiInt: 0.34,
+    wrap: 0.18,
+    specInt: 0.015,
+    specPow: 16.0,
+    sulcBareFloor: 0.86,
+    sulcDataStrength: 0.10,
+    aoBareStrength: 0.24,
+    aoDataStrength: 0.10,
+    sulcStep: 0.0,
+    flatUnlit: 0.0,
+    silhouetteDarken: 0.06,
+    warmShadow: [0.92, 0.93, 0.96],
     glassBaseColor: DEFAULT_GLASS_BASE_HEX,
     glassRimColor: DEFAULT_GLASS_RIM_HEX,
     glassSpecColor: DEFAULT_GLASS_SPEC_HEX,
@@ -266,11 +300,14 @@ function inferLightingRigId(recipe) {
   if (material === 'clay') {
     return 'blender_clay';
   }
+  if (brainStyle === 'very_inflated') {
+    return 'workbench_crisp';
+  }
   if (brainStyle === 'inflated') {
     return 'freesurfer_even';
   }
   if (brainStyle === 'brainnet_smooth') {
-    return 'workbench_crisp';
+    return 'brainnet_matlab';
   }
   return DEFAULT_LIGHTING_RIG_ID;
 }
@@ -355,22 +392,37 @@ export function resolveShadingUniforms(recipe = {}) {
     }
   }
 
+  const isDarkPaper = recipe?.paperTone === 'dark';
+  let silhouetteDarken = isFlat ? 0.0 : clamp01(rig.silhouetteDarken ?? 0.22);
+  let rimDir = normalizeDir(rig.rimDir);
+  let rimColor = [...rig.rimColor];
+  let rimInt = rig.rimInt;
+  if (isDarkPaper && !isFlat) {
+    // Prevent dark limb falloff from swallowing cortical silhouettes against dark paper.
+    silhouetteDarken = Math.min(silhouetteDarken, 0.16);
+    if (rimInt < 0.20) {
+      rimDir = normalizeDir([0.12, 0.36, -0.92]);
+      rimColor = [0.88, 0.93, 1.0];
+      rimInt = 0.24;
+    }
+  }
+
   return {
     rigId,
     shadingMode,
     baseCortex: [...rig.baseCortex],
     medialWall: [...rig.medialWall],
     warmShadow: [...rig.warmShadow],
-    silhouetteColor: [...FLAT_SILHOUETTE_RGB],
+    silhouetteColor: isDarkPaper ? [...FLAT_SILHOUETTE_DARK_RGB] : [...FLAT_SILHOUETTE_RGB],
     keyDir: normalizeDir(rig.keyDir),
     keyColor: [...rig.keyColor],
     keyInt: rig.keyInt,
     fillDir: normalizeDir(rig.fillDir),
     fillColor: [...rig.fillColor],
     fillInt: rig.fillInt,
-    rimDir: normalizeDir(rig.rimDir),
-    rimColor: [...rig.rimColor],
-    rimInt: rig.rimInt,
+    rimDir,
+    rimColor,
+    rimInt,
     hemiSky: [...rig.hemiSky],
     hemiGround: [...rig.hemiGround],
     hemiInt: rig.hemiInt,
@@ -383,7 +435,7 @@ export function resolveShadingUniforms(recipe = {}) {
     aoData,
     sulcStep: rig.sulcStep,
     flatUnlit,
-    silhouetteDarken: isFlat ? 0.0 : clamp01(rig.silhouetteDarken ?? 0.22),
+    silhouetteDarken,
     glassBaseColor: rig.glassBaseColor,
     glassRimColor: rig.glassRimColor,
     glassSpecColor: rig.glassSpecColor,
@@ -439,8 +491,10 @@ const GLSL_ALBEDO_UNDERLAY = `
 
     vec3 albedo = mix(bareAlbedo, shadedStat, clamp(dataAlpha, 0.0, 1.0));
     if (medialWall > 0.5) {
-      // Cool pearl medial wall with sculpted concave shadow along the callosal margin.
-      float mwRimShade = mix(1.0, 0.66, clamp(aoClamped * 1.12, 0.0, 1.0));
+      // Cool pearl medial wall: keep Workbench very_inflated silky-clean while preserving
+      // sculpted callosal concavity on higher-AO rigs.
+      float mwAoWeight = mix(0.14, 1.0, clamp(aoBare * 2.4, 0.0, 1.0));
+      float mwRimShade = mix(1.0, 0.72, clamp(aoClamped * mwAoWeight, 0.0, 1.0));
       albedo = srgbToLinear(medialWallSrgb) * mwRimShade;
     }
     return albedo;

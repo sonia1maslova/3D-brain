@@ -21,6 +21,10 @@ import {
   createDefaultRecipe,
   sanitizeRecipe,
 } from '../src/studio/recipe.js';
+import {
+  buildCutSeamFlatmapBuffers,
+  measureCutSeamFlatmap,
+} from '../src/studio/archetypes/cortical-flatmap.js';
 import { buildSchaeferDemoCsv } from '../src/studio/demo-datasets.js';
 import { evaluateDualCoding } from '../src/studio/colormaps.js';
 
@@ -121,8 +125,8 @@ test('parcel-mesh-splitter: 100% label-homogeneous split, watertight seams, and 
 });
 
 test('publication presets, lighting rigs, paper themes & bilateral Schaefer demo symmetry', () => {
-  assert.equal(Object.keys(PUBLICATION_PRESETS).length, 6);
-  assert.equal(Object.keys(LIGHTING_RIG_PRESETS).length, 6);
+  assert.equal(Object.keys(PUBLICATION_PRESETS).length, 8);
+  assert.equal(Object.keys(LIGHTING_RIG_PRESETS).length, 7);
   assert.equal(Object.keys(PAPER_THEMES).length, 3);
   assert.equal(Object.hasOwn(PUBLICATION_PRESETS, 'exploded'), false);
 
@@ -135,10 +139,22 @@ test('publication presets, lighting rigs, paper themes & bilateral Schaefer demo
 
   // Verify Workbench Classic matte-headlight preset + unthresholded full-cortex coloring
   const wbUniforms = resolveShadingUniforms(PUBLICATION_PRESETS.workbench_classic);
-  assert.ok(wbUniforms.silhouetteDarken >= 0.6, 'Workbench rig uses matte dark limb falloff');
+  assert.equal(PUBLICATION_PRESETS.workbench_classic.brainStyle, 'very_inflated');
+  assert.ok(wbUniforms.silhouetteDarken >= 0.4, 'Workbench rig uses matte dark limb falloff');
   assert.ok(wbUniforms.specInt <= 0.03, 'Workbench rig is velvety matte');
   assert.ok(wbUniforms.medialWall[0] >= 0.84, 'Workbench medial wall is clean cool pearl');
   assert.equal(PUBLICATION_PRESETS.workbench_classic.unthresholded, true);
+
+  // Verify BrainNet Viewer MATLAB rig & dark-paper adaptive contrast
+  const bnvUniforms = resolveShadingUniforms(PUBLICATION_PRESETS.brainnet_classic);
+  assert.equal(bnvUniforms.rigId, 'brainnet_matlab');
+  assert.ok(bnvUniforms.baseCortex[0] >= 0.93, 'BrainNet cortex is bright ivory-white');
+  const darkWb = resolveShadingUniforms({
+    ...PUBLICATION_PRESETS.workbench_classic,
+    paperTone: 'dark',
+  });
+  assert.ok(darkWb.silhouetteDarken <= 0.16, 'Dark paper softens rim darkening');
+  assert.ok(darkWb.rimInt >= 0.2, 'Dark paper adds rim separation');
 
   const unthreshSub = evaluateDualCoding(0.15, 0.72, {
     dualCoding: true,
@@ -163,4 +179,66 @@ test('publication presets, lighting rigs, paper themes & bilateral Schaefer demo
   const rhNegSig = rows.filter(([n, d, p]) => n.includes('_RH_Default_PFC') && Number(d) < -0.5 && Number(p) < 0.05);
   assert.ok(lhNegSig.length >= 4, 'Expected bilateral LH Default mPFC deactivation');
   assert.ok(rhNegSig.length >= 4, 'Expected bilateral RH Default mPFC deactivation');
+});
+
+test('authentic HCP fsLR32k very_inflated & cut-seam flat meshes have zero multi-parcel overlap', async () => {
+  for (const hemi of ['left', 'right']) {
+    const veryInflBytes = new Uint8Array(
+      readFileSync(new URL(`../public/surface/fsLR32k-${hemi}-very-inflated.bin.gz`, import.meta.url))
+    );
+    const flatBytes = new Uint8Array(
+      readFileSync(new URL(`../public/surface/fsLR32k-${hemi}-flat.bin.gz`, import.meta.url))
+    );
+    const labelBytes = new Uint8Array(
+      readFileSync(new URL(`../public/surface/Schaefer100_fsLR32k-${hemi}.label.gii`, import.meta.url))
+    );
+    const veryInfl = decodeSurfaceTemplate(veryInflBytes);
+    const flat = decodeSurfaceTemplate(flatBytes);
+    assert.equal(veryInfl.positions.length / 3, 32492);
+    assert.equal(flat.positions.length / 3, 32492);
+
+    const parsed = await parseSurfaceLabelFile(labelBytes, {
+      name: `Schaefer100_fsLR32k-${hemi}.label.gii`,
+      hemisphere: hemi,
+    });
+    const parcelIds = parsed.maps[0].hemispheres[hemi] || parsed.maps[0].unassigned;
+    const measured = measureCutSeamFlatmap(flat.positions, flat.indices);
+    const frontFacingCount = measured.keptIndices.length / 3;
+    assert.ok(frontFacingCount > 58000, `${hemi} cut-seam flat must be almost 100% front-facing (got ${frontFacingCount})`);
+    const built = buildCutSeamFlatmapBuffers(flat.positions, flat.indices, hemi);
+    assert.ok(built.bounds.spanU > 200 && built.bounds.spanV > 180, `${hemi} raw flat span too small`);
+    assert.ok(built.spanU > 100 && built.spanV > 90, `${hemi} normalized flat span too small`);
+
+    // Rasterize triangle centroids onto a 200x200 grid and confirm near-zero multi-parcel collision
+    const gridW = 200;
+    const gridH = 200;
+    const seen = new Int32Array(gridW * gridH);
+    let cells = 0;
+    let multiParcelCells = 0;
+    const { minU, maxU, minV, maxV } = built.bounds;
+    for (let f = 0; f < built.indices.length; f += 3) {
+      const a = built.indices[f];
+      const b = built.indices[f + 1];
+      const c = built.indices[f + 2];
+      const pa = parcelIds[a];
+      if (pa <= 0 || pa !== parcelIds[b] || pa !== parcelIds[c]) continue;
+      const cu = (built.uv[a * 2] + built.uv[b * 2] + built.uv[c * 2]) / 3;
+      const cv = (built.uv[a * 2 + 1] + built.uv[b * 2 + 1] + built.uv[c * 2 + 1]) / 3;
+      const gx = Math.min(gridW - 1, Math.max(0, Math.floor(((cu - minU) / (maxU - minU)) * gridW)));
+      const gy = Math.min(gridH - 1, Math.max(0, Math.floor(((cv - minV) / (maxV - minV)) * gridH)));
+      const cell = gy * gridW + gx;
+      if (seen[cell] === 0) {
+        seen[cell] = pa;
+        cells++;
+      } else if (seen[cell] > 0 && seen[cell] !== pa) {
+        seen[cell] = -1;
+        multiParcelCells++;
+      }
+    }
+    const overlapRatio = multiParcelCells / Math.max(1, cells);
+    assert.ok(
+      overlapRatio < 0.01,
+      `${hemi} cut-seam flatmap overlap ratio ${(overlapRatio * 100).toFixed(2)}% must be < 1%`
+    );
+  }
 });

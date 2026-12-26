@@ -46,6 +46,42 @@
             "sha256": "eb68446a92f2cd7f5180a334fe0bbf687f5e3d751d7d9e10da97eecfc9b63973",
             "uncompressedSha256": "bab494f8a1b49109c4eacecffbb1a3fdebaaaf4b75dccadade2c1baa2530d36e"
           }
+        },
+        "very_inflated": {
+          "left": {
+            "file": "fsLR32k-left-very-inflated.bin.gz",
+            "vertexCount": 32492,
+            "triangleCount": 64980,
+            "bytes": 538237,
+            "sha256": "9df6cc7650991d22a0eb3f8fe41be9e8f301ad8f5612cc172a5729135640e84e",
+            "uncompressedSha256": "b98cfbc088a77d679cee00103921bf2900e379056f5a1bc0bfc5e83d45ca0993"
+          },
+          "right": {
+            "file": "fsLR32k-right-very-inflated.bin.gz",
+            "vertexCount": 32492,
+            "triangleCount": 64980,
+            "bytes": 529168,
+            "sha256": "b5c1c1cf429d0b7c5bf7b85b331854915dc1bc28f2d3cc50852c078107745418",
+            "uncompressedSha256": "46d8c95a18d36e6da4ceda65047081cef1bbbb48d21e254078bb6705ce0ff5bf"
+          }
+        },
+        "flat": {
+          "left": {
+            "file": "fsLR32k-left-flat.bin.gz",
+            "vertexCount": 32492,
+            "triangleCount": 59013,
+            "bytes": 401738,
+            "sha256": "1de7e7fdd35c927fa1e48b0b8ae409bb39e1b5677ad99f312274e668cf1f1d6c",
+            "uncompressedSha256": "bfed5edc77ba30dba696a96be8a8698e50c3b3878e5495f34a2eb6d407e441d1"
+          },
+          "right": {
+            "file": "fsLR32k-right-flat.bin.gz",
+            "vertexCount": 32492,
+            "triangleCount": 58914,
+            "bytes": 393565,
+            "sha256": "6a0753e2a0220e1d48a77e55bbaa4359f4f67ca28d8f494c0c581876c8ecfeb9",
+            "uncompressedSha256": "2d21ba86b1adf91c6c6180cdd64b822502812cf404ffb3cf148ed94d654a7ce2"
+          }
         }
       },
       "demoLabels": {
@@ -467,6 +503,18 @@
       "sha256": "34de10227f4010a0a04eaa437d02b6526d3cec004736d9f70f4178c292906c29"
     },
     {
+      "file": "source-files/fs_LR.32k.L.very_inflated.surf.gii",
+      "url": "https://raw.githubusercontent.com/DiedrichsenLab/fs_LR_32/8ad85c20b95dcab5c8935a85eeb634b35db833ae/fs_LR.32k.L.very_inflated.surf.gii",
+      "bytes": 723384,
+      "sha256": "76073d45d49f60a8d92c94dcfdbdd0b63c67c775b4a95854a4d7750b0fee36aa"
+    },
+    {
+      "file": "source-files/fs_LR.32k.L.flat.surf.gii",
+      "url": "https://raw.githubusercontent.com/DiedrichsenLab/fs_LR_32/8ad85c20b95dcab5c8935a85eeb634b35db833ae/fs_LR.32k.L.flat.surf.gii",
+      "bytes": 538686,
+      "sha256": "1862739a2924032a9a19e95efa6024c494094c2f7851ae45b11d6bf2e38dfca4"
+    },
+    {
       "file": "source-files/fsaverage5_lh.pial",
       "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations/FreeSurfer5.3/fsaverage5/surf/lh.pial",
       "bytes": 368962,
@@ -495,6 +543,18 @@
       "url": "https://raw.githubusercontent.com/ThomasYeoLab/CBIG/634f676630929a71297852d01dd92a287103e861/data/templates/surface/fs_LR_32k/fsaverage.R.inflated.32k_fs_LR.surf.gii",
       "bytes": 712614,
       "sha256": "6a53b516630296232a03816f07dce1706cecd5b7e5085e91227adc4af23bd3cc"
+    },
+    {
+      "file": "source-files/fs_LR.32k.R.very_inflated.surf.gii",
+      "url": "https://raw.githubusercontent.com/DiedrichsenLab/fs_LR_32/8ad85c20b95dcab5c8935a85eeb634b35db833ae/fs_LR.32k.R.very_inflated.surf.gii",
+      "bytes": 710585,
+      "sha256": "352c54049948d1d3311dcae38d5db53f5299f22d9c0e5140f2eaf9a520b1f0e5"
+    },
+    {
+      "file": "source-files/fs_LR.32k.R.flat.surf.gii",
+      "url": "https://raw.githubusercontent.com/DiedrichsenLab/fs_LR_32/8ad85c20b95dcab5c8935a85eeb634b35db833ae/fs_LR.32k.R.flat.surf.gii",
+      "bytes": 527373,
+      "sha256": "db135bb704cd4ab0664fc2b4e97abef705f368948e4f514010905e850f9bf005"
     },
     {
       "file": "source-files/fsaverage5_rh.pial",
@@ -537,6 +597,12 @@
       "url": "https://raw.githubusercontent.com/freesurfer/freesurfer/4d62e6707105e4292196724dc12fdd846efaab69/LICENSE.txt",
       "bytes": 10297,
       "sha256": "632d404ea17b9101d9ac87cf8f09e651d18eb20d2cc0ba8dbee77e85b8516307"
+    },
+    {
+      "file": "licenses/HCP-PIPELINES-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/templateflow/tpl-fsLR/eba8b60c2b4f3b3a0ed12b32f7b28e1e5ba89753/LICENSE",
+      "bytes": 3194,
+      "sha256": "09e43fc8f38839349ae9174497f7c94cb90f668ed81475c8b2a864a6694e639a"
     }
   ],
   "comparisonSources": [
@@ -654,7 +720,8 @@
   "licenses": [
     "licenses/CBIG-LICENSE.txt",
     "licenses/NILEARN-LICENSE.txt",
-    "licenses/FREESURFER-LICENSE.txt"
+    "licenses/FREESURFER-LICENSE.txt",
+    "licenses/HCP-PIPELINES-LICENSE.txt"
   ],
   "combinedLicense": "SURFACE-LICENSES.txt"
 }

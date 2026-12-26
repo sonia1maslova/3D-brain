@@ -98,39 +98,6 @@ const ICON_GLASS_MIP_2D = buildThumbnailSvg(
   '<path d="M32.7 10.8L35.8 14.8" stroke="#364248" stroke-width="0.75"/>'
 );
 
-const ICON_CONNECTOGRAM_2D = buildThumbnailSvg(
-  '<rect x="1" y="1" width="42" height="24" rx="4" fill="#f6f3ee" stroke="#dcd6cc" stroke-width="1"/>' +
-  '<path d="M22 4.3a8.7 8.7 0 0 1 7.8 4.8" stroke="#c45c40" stroke-width="2" stroke-linecap="round"/>' +
-  '<path d="M30.4 11.3a8.7 8.7 0 0 1-3.1 8.8" stroke="#3c6e9e" stroke-width="2" stroke-linecap="round"/>' +
-  '<path d="M25.1 21.1a8.7 8.7 0 0 1-9.4-1.7" stroke="#4c7d6c" stroke-width="2" stroke-linecap="round"/>' +
-  '<path d="M14.1 17a8.7 8.7 0 0 1 5.8-12.5" stroke="#8b7355" stroke-width="2" stroke-linecap="round"/>' +
-  '<path d="M16.5 8.5Q22 13 28.4 15.8" stroke="#c45c40" stroke-width="1" stroke-opacity="0.85"/>' +
-  '<path d="M27.6 8.6Q22 13 17.2 18.4" stroke="#3c6e9e" stroke-width="1" stroke-opacity="0.85"/>' +
-  '<path d="M14.6 13.6Q22 13 29.2 11.5" stroke="#556268" stroke-width="0.9" stroke-opacity="0.75"/>'
-);
-
-const ICON_MATRIX_2D = buildThumbnailSvg(
-  '<rect x="1" y="1" width="42" height="24" rx="4" fill="#f6f3ee" stroke="#dcd6cc" stroke-width="1"/>' +
-  '<rect x="14" y="5" width="16" height="16" rx="1.2" fill="#faf8f4" stroke="#364248" stroke-width="1"/>' +
-  '<rect x="14.5" y="5.5" width="3.7" height="3.7" fill="#c45c40"/>' +
-  '<rect x="18.2" y="5.5" width="3.7" height="3.7" fill="#e5b09b"/>' +
-  '<rect x="21.9" y="5.5" width="3.7" height="3.7" fill="#dce5ee"/>' +
-  '<rect x="25.6" y="5.5" width="3.9" height="3.7" fill="#6d92b8"/>' +
-  '<rect x="14.5" y="9.2" width="3.7" height="3.7" fill="#e5b09b"/>' +
-  '<rect x="18.2" y="9.2" width="3.7" height="3.7" fill="#c45c40"/>' +
-  '<rect x="21.9" y="9.2" width="3.7" height="3.7" fill="#f1ece4"/>' +
-  '<rect x="25.6" y="9.2" width="3.9" height="3.7" fill="#aac3db"/>' +
-  '<rect x="14.5" y="12.9" width="3.7" height="3.7" fill="#dce5ee"/>' +
-  '<rect x="18.2" y="12.9" width="3.7" height="3.7" fill="#f1ece4"/>' +
-  '<rect x="21.9" y="12.9" width="3.7" height="3.7" fill="#3c6e9e"/>' +
-  '<rect x="25.6" y="12.9" width="3.9" height="3.7" fill="#6d92b8"/>' +
-  '<rect x="14.5" y="16.6" width="3.7" height="3.9" fill="#6d92b8"/>' +
-  '<rect x="18.2" y="16.6" width="3.7" height="3.9" fill="#aac3db"/>' +
-  '<rect x="21.9" y="16.6" width="3.7" height="3.9" fill="#6d92b8"/>' +
-  '<rect x="25.6" y="16.6" width="3.9" height="3.9" fill="#3c6e9e"/>' +
-  '<path d="M14 12.9h16M21.9 5v16" stroke="#2f3a40" stroke-width="0.9"/>'
-);
-
 function defineArchetype(entry) {
   return Object.freeze({
     ...entry,

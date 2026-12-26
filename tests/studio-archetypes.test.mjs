@@ -14,6 +14,7 @@ import {
   createDefaultRecipe,
   extractRecipeFromSvg,
   JOURNAL_WIDTH_PRESETS,
+  PAPER_THEMES,
   sanitizeRecipe,
 } from '../src/studio/recipe.js';
 import {
@@ -295,4 +296,150 @@ test('methods-generator produces honest EN/ZH COBIDAS text and deduplicated BibT
   assert.match(bib, /@article\{taylor2023/i);
   assert.match(bib, /@article\{abraham2014/i);
   assert.equal(resolveColormapCitation('roma').citationKey, 'crameri2020');
+});
+
+test('Codex P0 regressions: zero fallback fabrication, exact parcel slice/Float64 p/zero, full-voxel MIP, unclipped glass & honest methods', () => {
+  // P0-1: Real CSV mode without loaded Schaefer atlas must NEVER fabricate synthetic Gaussians
+  const sliceRecipe = sanitizeRecipe({ ...createDefaultRecipe(), archetype: 'slice_montage' });
+  const incompleteState = {
+    mode: 'csv',
+    isDemoData: false,
+    mniT1Volume: { dims: [2, 2, 2], affine: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], inverseAffine: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], data: new Float32Array(8).fill(100), maxVal: 100 },
+    parcelStatVolume: null,
+    schaeferAtlasLoading: true,
+    overlayData: { hasPValues: true },
+  };
+  const previewComp = buildArchetypeComposition(sliceRecipe, incompleteState, null, { isExport: false });
+  assert.equal(previewComp.missingAsset, 'schaefer_atlas');
+  assert.throws(
+    () => buildArchetypeComposition(sliceRecipe, incompleteState, null, { isExport: true }),
+    /Schaefer 100/
+  );
+
+  // P0-2: Parcel slice must NEVER blend opposite-sign neighbors, NEVER round p=0.01 to Float32 < 0.01, and preserve exact 0
+  const atlas = {
+    name: 'two_parcel.nii.gz',
+    dims: [4, 2, 2],
+    affine: [10, 0, 0, -15, 0, 10, 0, -5, 0, 0, 10, -5, 0, 0, 0, 1],
+    inverseAffine: [0.1, 0, 0, 1.5, 0, 0.1, 0, 0.5, 0, 0, 0.1, 0.5, 0, 0, 0, 1],
+    data: new Float32Array(16),
+  };
+  for (let k = 0; k < 2; k++) {
+    for (let j = 0; j < 2; j++) {
+      atlas.data[0 + j * 4 + k * 8] = 1; // x = -15: effect +1, p = 0.01 (NOT < 0.01!)
+      atlas.data[1 + j * 4 + k * 8] = 2; // x = -5:  effect -1, p = 0.001 (significant)
+      atlas.data[2 + j * 4 + k * 8] = 3; // x = +5:  effect 0,  p = 0.001 (exact zero parcel!)
+    }
+  }
+  const parcelVol = buildParcelStatVolume(
+    atlas,
+    new Map([[1, 1.0], [2, -1.0], [3, 0.0]]),
+    new Map([[1, 0.01], [2, 0.001], [3, 0.001]]),
+    true
+  );
+  const t1 = { ...atlas, data: new Float32Array(16).fill(180), maxVal: 200 };
+  const exactP01Recipe = sanitizeRecipe({
+    ...createDefaultRecipe(),
+    vmin: -1,
+    vmax: 1,
+    pThreshold: 0.01,
+    dualCoding: false,
+    unthresholded: false,
+  });
+  const slice = sampleT1wAndStatSlice(t1, parcelVol, 'z', 0, exactP01Recipe, {
+    resolution: 40,
+    bounds: { uMin: -20, uMax: 20, vMin: -10, vMax: 10 },
+  });
+  const midRow = Math.floor(slice.height / 2);
+  // x = -15 => uFrac = 5/40 => px = 5: p === 0.01 is NOT < 0.01!
+  assert.equal(slice.sigMask[midRow * slice.width + 5], 0, 'Float64 p=0.01 must NOT trigger p < 0.01');
+  // x = -5 => uFrac = 15/40 => px = 15: p = 0.001 IS significant!
+  assert.equal(slice.sigMask[midRow * slice.width + 15], 1, 'Parcel 2 with p=0.001 must be significant');
+  // x = +5 => uFrac = 25/40 => px = 25: exact zero effect with p = 0.001 MUST NOT be deleted!
+  assert.equal(slice.sigMask[midRow * slice.width + 25], 1, 'Exact zero parcel must remain valid');
+
+  // P0-3: Full-voxel MIP never misses single 2mm voxel and hard-thresholds BEFORE max-abs
+  const mipVol = {
+    name: 'single_voxel_test.nii.gz',
+    dims: [3, 3, 20],
+    affine: [2, 0, 0, -2, 0, 2, 0, -2, 0, 0, 2, -20, 0, 0, 0, 1],
+    inverseAffine: [0.5, 0, 0, 1, 0, 0.5, 0, 1, 0, 0, 0.5, 10, 0, 0, 0, 1],
+    data: new Float32Array(3 * 3 * 20),
+    statData: new Float32Array(3 * 3 * 20).fill(1),
+    hasPValues: true,
+    isParcelMapped: false,
+  };
+  // Place a huge INSIGNIFICANT voxel (val=5, p=0.8) and a smaller SIGNIFICANT voxel (val=1.5, p=0.001) on same axial ray!
+  const insigIdx = 1 + 1 * 3 + 3 * 9;
+  const sigIdx = 1 + 1 * 3 + 12 * 9;
+  mipVol.data[insigIdx] = 5.0;
+  mipVol.statData[insigIdx] = 0.8;
+  mipVol.data[sigIdx] = 1.5;
+  mipVol.statData[sigIdx] = 0.001;
+  const hardMipRecipe = sanitizeRecipe({
+    ...createDefaultRecipe(),
+    vmin: -2,
+    vmax: 2,
+    pThreshold: 0.05,
+    dualCoding: false,
+    unthresholded: false,
+  });
+  const mip = computeVolumeMipSlice(mipVol, 'axial', hardMipRecipe, { resolution: 160 });
+  const centerPx = Math.floor((0 - GLASS_BRAIN_OUTLINES_MM.axial.bounds.uMin) / (GLASS_BRAIN_OUTLINES_MM.axial.bounds.uMax - GLASS_BRAIN_OUTLINES_MM.axial.bounds.uMin) * mip.width);
+  const centerPy = Math.floor((1 - (0 - GLASS_BRAIN_OUTLINES_MM.axial.bounds.vMin) / (GLASS_BRAIN_OUTLINES_MM.axial.bounds.vMax - GLASS_BRAIN_OUTLINES_MM.axial.bounds.vMin)) * mip.height);
+  const centerAlpha = mip.rgba[(centerPy * mip.width + centerPx) * 4 + 3];
+  assert.ok(centerAlpha > 200, 'Hard-threshold MIP must keep smaller significant voxel instead of letting large insignificant voxel mask it');
+
+  // P0-4: Glass MIP SVG has NO <clipPath>, respects dark paper theme, and doesn't clamp nodes to 8%..92%
+  const glassSvgDark = renderGlassMipSvg(
+    { mipDataUrls: { axial: 'data:image/png;base64,AA==' }, connectome: buildDemoConnectome(), layoutMode: 'ortho' },
+    hardMipRecipe,
+    { x: 4, y: 10, w: 170, h: 64 },
+    PAPER_THEMES.dark
+  );
+  assert.equal(glassSvgDark.includes('<clipPath'), false, 'Glass MIP must never clip statistical data');
+  assert.ok(glassSvgDark.includes(PAPER_THEMES.dark.inkPrimary), 'Glass MIP must honor dark paper theme');
+  assert.ok(glassSvgDark.includes('>Sagittal<'), 'Ortho mode sagittal panel must label whole-brain Sagittal');
+
+  // P0-9: Sagittal slice labels P/A + mm units
+  const sagSpec = computeSliceMosaicSpec({ axis: 'x', count: 4 });
+  const sagSvg = buildSliceMosaicSvg(
+    sagSpec.sliceCoords.map(coordMm => ({ isScout: false, coordMm, width: 64, height: 64, dataUrl: 'data:image/png;base64,AA==', contours: [] })),
+    sagSpec,
+    sliceRecipe,
+    { x: 4, y: 10, w: 170, h: 60 }
+  );
+  assert.ok(sagSvg.includes('>P<') && sagSvg.includes('>A<'), 'Sagittal mosaic must label P/A');
+  assert.ok(sagSvg.includes(' mm<'), 'Slice coordinate labels must include mm unit');
+
+  // P0-7: Unthresholded + contour shows contour legend; p_bonf renders Bonf; methods honors hidden overlay, asymmetric range, sagittal no-scout & demo disclosure
+  const unthreshContour = sanitizeRecipe({
+    ...createDefaultRecipe(),
+    unthresholded: true,
+    contourEnabled: true,
+    pLabelType: 'p_bonf',
+  });
+  const contourSvg = buildHybridSvg(unthreshContour, {});
+  assert.ok(contourSvg.includes('>Bonf</tspan>') && contourSvg.includes('(contour)'), 'Unthresholded contour map must explain significance contours');
+  assert.equal(contourSvg.includes('subthreshold faded'), false);
+
+  const hiddenOverlayMethods = generateMethodsText(
+    sanitizeRecipe({ ...createDefaultRecipe(), showSurfaceOverlay: false, connectome: { enabled: true } }),
+    { isDemo: true, widthMm: 180, heightMm: 72, effectiveDpi: 450 },
+    'en'
+  );
+  assert.equal(hiddenOverlayMethods.includes('mapped using'), false, 'Methods must not describe hidden overlay');
+  assert.match(hiddenOverlayMethods, /180 mm × 72 mm/);
+  assert.match(hiddenOverlayMethods, /450 DPI/);
+  assert.match(hiddenOverlayMethods, /simulated demonstration dataset/);
+
+  const asymMethods = generateMethodsText(
+    sanitizeRecipe({ ...createDefaultRecipe(), vmin: -1, vmax: 3, zeroLock: true, archetype: 'slice_montage', sliceOrientation: 'sagittal' }),
+    {},
+    'en'
+  );
+  assert.equal(asymMethods.includes('symmetrically anchored at zero'), false);
+  assert.match(asymMethods, /neutral colormap midpoint/);
+  assert.equal(asymMethods.includes('sagittal scout'), false);
+  assert.match(asymMethods, /86% overlay opacity/);
 });

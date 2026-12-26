@@ -237,7 +237,10 @@ export function computeJournalLayout(recipe, viewMetrics = null) {
   const overlay = recipe.showSurfaceOverlay !== false;
   const showBar = overlay && recipe.showColorbar;
   const vertical = showBar && recipe.editState?.colorbarOrientation === 'vertical';
-  const dual = overlay && recipe.showDualLegend && recipe.dualCoding && !recipe.unthresholded;
+  const dual = overlay && recipe.showDualLegend && (
+    (recipe.dualCoding && !recipe.unthresholded) ||
+    (recipe.unthresholded && recipe.contourEnabled)
+  );
   const connectome = recipe.connectome?.enabled && recipe.connectome.showLegend !== false;
   const labelRoom = recipe.showOrientation ? 4 : 0;
   const sideMargin = vertical ? Math.min(widthMm / 3, Math.max(18, fontPt * 2.6)) : 0;
@@ -430,7 +433,10 @@ function plainSignificanceText(recipe, hasPValues) {
   const labels = {
     p_fdr: 'pFDR',
     p_fwe: 'pFWE',
+    p_bonf: 'pBonf',
+    p_holm: 'pHolm',
     p_spin: 'pspin',
+    p_adj: 'padj',
     q: 'q',
     p: 'p',
   };
@@ -444,17 +450,17 @@ function renderSignificanceLabelSvg(recipe, hasPValues, fontMm) {
     return `|<tspan font-style="italic">${symbol}</tspan>| &#x2265; ${recipe.effectThreshold}`;
   }
   const subSize = (fontMm * 0.62).toFixed(2);
-  if (recipe.pLabelType === 'p_fdr') {
+  const subMap = {
+    p_fdr: 'FDR',
+    p_fwe: 'FWE',
+    p_bonf: 'Bonf',
+    p_holm: 'Holm',
+    p_spin: 'spin',
+    p_adj: 'adj',
+  };
+  if (Object.hasOwn(subMap, recipe.pLabelType)) {
     return '<tspan font-style="italic">p</tspan>' +
-      `<tspan baseline-shift="sub" font-size="${subSize}">FDR</tspan> &lt; ${recipe.pThreshold}`;
-  }
-  if (recipe.pLabelType === 'p_fwe') {
-    return '<tspan font-style="italic">p</tspan>' +
-      `<tspan baseline-shift="sub" font-size="${subSize}">FWE</tspan> &lt; ${recipe.pThreshold}`;
-  }
-  if (recipe.pLabelType === 'p_spin') {
-    return '<tspan font-style="italic">p</tspan>' +
-      `<tspan baseline-shift="sub" font-size="${subSize}">spin</tspan> &lt; ${recipe.pThreshold}`;
+      `<tspan baseline-shift="sub" font-size="${subSize}">${subMap[recipe.pLabelType]}</tspan> &lt; ${recipe.pThreshold}`;
   }
   if (recipe.pLabelType === 'q') {
     return `<tspan font-style="italic">q</tspan> &lt; ${recipe.pThreshold}`;
@@ -490,9 +496,12 @@ export function computeArchetypeBodyBox(recipeInput, archetypeSpec, options = {}
     ? Boolean(options.showColorbar && recipe.showColorbar)
     : Boolean(recipe.showSurfaceOverlay !== false && recipe.showColorbar);
   const vertical = showBar && recipe.editState?.colorbarOrientation === 'vertical';
+  const supportsContours = options.hasContours !== false;
+  const dualActive = (recipe.dualCoding && !recipe.unthresholded) ||
+    (supportsContours && recipe.unthresholded && recipe.contourEnabled);
   const dual = options.showDualLegend !== undefined
-    ? Boolean(options.showDualLegend && recipe.showDualLegend && recipe.dualCoding && !recipe.unthresholded)
-    : Boolean(recipe.showSurfaceOverlay !== false && recipe.showDualLegend && recipe.dualCoding && !recipe.unthresholded);
+    ? Boolean(options.showDualLegend && recipe.showDualLegend && dualActive)
+    : Boolean(recipe.showSurfaceOverlay !== false && recipe.showDualLegend && dualActive);
   const connectome = options.showConnectomeLegend !== undefined
     ? Boolean(options.showConnectomeLegend)
     : Boolean(recipe.connectome?.enabled && recipe.connectome.showLegend !== false);
@@ -732,9 +741,11 @@ function drawColorbar(parts, recipe, layout, gradientId, theme) {
   parts.push('</g>');
 }
 
-function drawLegend(parts, recipe, layout, hasPValues, theme) {
-  if (!recipe.showDualLegend || !recipe.dualCoding || recipe.unthresholded ||
-      recipe.editState.hiddenElements.includes('dualLegend')) return;
+function drawLegend(parts, recipe, layout, hasPValues, theme, hasContours = true) {
+  if (!recipe.showDualLegend || recipe.editState.hiddenElements.includes('dualLegend')) return;
+  const contourOnlyMode = Boolean(recipe.unthresholded && recipe.contourEnabled && hasContours);
+  const dualMode = Boolean(!recipe.unthresholded && recipe.dualCoding);
+  if (!dualMode && !contourOnlyMode) return;
 
   const { colormap, cvdMode, customColormap, colormapReversed } = recipe;
   const rgb = sampleColormap(colormap, 0.85, cvdMode, customColormap, colormapReversed);
@@ -744,8 +755,13 @@ function drawLegend(parts, recipe, layout, hasPValues, theme) {
   const { fontMm, widthMm, dualLegendY } = layout;
   const legendFontMm = fontMm * 0.82;
   const formula = renderSignificanceLabelSvg(recipe, hasPValues, fontMm);
-  const stroke = recipe.contourEnabled ? (recipe.contourColor || theme.contourDefault) : 'none';
-  const description = recipe.contourEnabled ? '(opaque + contour)' : '(opaque)';
+  const showContourStroke = contourOnlyMode || (recipe.contourEnabled && hasContours);
+  const stroke = showContourStroke ? (recipe.contourColor || theme.contourDefault) : 'none';
+  const description = contourOnlyMode
+    ? '(contour)'
+    : showContourStroke
+      ? '(opaque + contour)'
+      : '(opaque)';
   const firstPlainText = `${plainSignificanceText(recipe, hasPValues)} ${description}`;
   const secondPlainText = 'subthreshold faded';
   const measureUnits = text => Array.from(text).reduce(
@@ -756,9 +772,11 @@ function drawLegend(parts, recipe, layout, hasPValues, theme) {
   const chipGap = 1.2;
   const itemGap = 5.5;
   const firstWidth = chipW + chipGap + measureUnits(firstPlainText) * legendFontMm;
-  const secondWidth = chipW + chipGap + measureUnits(secondPlainText) * legendFontMm;
+  const secondWidth = dualMode
+    ? chipW + chipGap + measureUnits(secondPlainText) * legendFontMm
+    : 0;
   const second = Number((firstWidth + itemGap).toFixed(2));
-  const width = Number((second + secondWidth).toFixed(2));
+  const width = Number((dualMode ? second + secondWidth : firstWidth).toFixed(2));
   const scale = Math.min(1, (widthMm - 9) / width);
   const x = (widthMm - width * scale) / 2;
   const y = dualLegendY;
@@ -772,12 +790,16 @@ function drawLegend(parts, recipe, layout, hasPValues, theme) {
     `<g transform="translate(${x} ${y}) scale(${scale})">`,
     `<rect y="-1.75" width="${chipW}" height="${chipH}" rx="0.25" fill="${color}" ` +
       `stroke="${stroke}" stroke-width="0.32"/>`,
-    `<text x="${textOffset}" ${primaryStyle}>${formula} ${description}</text>`,
-    `<rect x="${second}" y="-1.75" width="${chipW}" height="${chipH}" rx="0.25" ` +
-      `fill="${color}" fill-opacity="0.38"/>`,
-    `<text x="${secondTextX}" ${mutedStyle}>${secondPlainText}</text>`,
-    '</g></g>'
+    `<text x="${textOffset}" ${primaryStyle}>${formula} ${description}</text>`
   );
+  if (dualMode) {
+    parts.push(
+      `<rect x="${second}" y="-1.75" width="${chipW}" height="${chipH}" rx="0.25" ` +
+        `fill="${color}" fill-opacity="0.38"/>`,
+      `<text x="${secondTextX}" ${mutedStyle}>${secondPlainText}</text>`
+    );
+  }
+  parts.push('</g></g>');
 }
 
 function legendColor(value) {
@@ -912,6 +934,9 @@ export function buildHybridSvg(
   const allowConnectome = isArchetypeBody
     ? (archetypeContent.showConnectomeLegend ?? layout.showConnectome ?? false)
     : true;
+  const legendHasContours = isArchetypeBody
+    ? (archetypeContent.hasContours !== false)
+    : true;
   if (vertical && allowColorbar) drawColorbar(parts, recipe, layout, gradientId, theme);
   const { footerY, footerScale } = layout;
   const cx = widthMm / 2;
@@ -920,7 +945,7 @@ export function buildHybridSvg(
       `translate(${-cx} ${-footerY})">`);
   }
   if (!vertical && allowColorbar) drawColorbar(parts, recipe, layout, gradientId, theme);
-  if (allowDual) drawLegend(parts, recipe, layout, hasPValues, theme);
+  if (allowDual) drawLegend(parts, recipe, layout, hasPValues, theme, legendHasContours);
   if (allowConnectome) drawConnectomeLegend(parts, recipe, layout, connectomeLegend, theme);
   if (footerScale < 1) parts.push('</g>');
   parts.push('</g></svg>');

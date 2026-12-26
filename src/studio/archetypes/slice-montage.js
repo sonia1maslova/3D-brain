@@ -37,11 +37,13 @@ export function extractMarchingSquaresContours(maskGrid, width, height) {
     [[1, 3]], [[1, 2]], [[2, 3]], [],
   ];
 
+  // Marching-squares cell (x,y) connects pixel centers (x+0.5, y+0.5) .. (x+1.5, y+1.5)
+  // so vector contours align half-pixel-accurately with the underlying <image> raster.
   const edgePoint = (x, y, edge) => {
-    if (edge === 0) return [x + 0.5, y];
-    if (edge === 1) return [x + 1, y + 0.5];
-    if (edge === 2) return [x + 0.5, y + 1];
-    return [x, y + 0.5];
+    if (edge === 0) return [x + 1.0, y + 0.5];
+    if (edge === 1) return [x + 1.5, y + 1.0];
+    if (edge === 2) return [x + 1.0, y + 1.5];
+    return [x + 0.5, y + 1.0];
   };
 
   for (let y = 0; y < height - 1; y++) {
@@ -70,27 +72,33 @@ export function extractMarchingSquaresContours(maskGrid, width, height) {
 export function buildParcelStatVolume(atlasVolume, effectById, statById = null, hasPValues = false) {
   if (!atlasVolume?.data?.length || !effectById) return null;
   const total = atlasVolume.data.length;
+  const labelData = new Int32Array(total);
   const data = new Float32Array(total);
   const maskData = new Uint8Array(total);
   const statData = hasPValues && statById ? new Float32Array(total) : null;
   if (statData) statData.fill(NaN);
 
+  // Preserve original Float64 effect & p-value maps so Float32 rounding never alters p < threshold.
+  const effectMap = new Map(effectById);
+  const statMap = hasPValues && statById ? new Map(statById) : null;
+
   let minVal = Infinity;
   let maxVal = -Infinity;
-  let nonZeroCount = 0;
+  let validVoxelCount = 0;
 
   for (let i = 0; i < total; i++) {
     const pid = Math.round(atlasVolume.data[i]);
-    if (pid <= 0 || !effectById.has(pid)) continue;
-    const eff = effectById.get(pid);
+    if (pid <= 0 || !effectMap.has(pid)) continue;
+    const eff = effectMap.get(pid);
     if (!Number.isFinite(eff)) continue;
+    labelData[i] = pid;
     maskData[i] = 1;
     data[i] = eff;
-    nonZeroCount++;
+    validVoxelCount++;
     if (eff < minVal) minVal = eff;
     if (eff > maxVal) maxVal = eff;
-    if (statData && statById.has(pid)) {
-      const pVal = statById.get(pid);
+    if (statData && statMap && statMap.has(pid)) {
+      const pVal = statMap.get(pid);
       if (Number.isFinite(pVal)) statData[i] = pVal;
     }
   }
@@ -100,14 +108,18 @@ export function buildParcelStatVolume(atlasVolume, effectById, statById = null, 
     dims: atlasVolume.dims,
     affine: atlasVolume.affine,
     inverseAffine: atlasVolume.inverseAffine,
+    labelData,
+    effectById: effectMap,
+    statById: statMap,
     data,
     maskData,
     statData,
-    hasPValues: Boolean(statData),
+    hasPValues: Boolean(statMap),
     isParcelMapped: true,
-    minVal: nonZeroCount ? minVal : 0,
-    maxVal: nonZeroCount ? maxVal : 0,
-    nonZeroCount,
+    minVal: validVoxelCount ? minVal : 0,
+    maxVal: validVoxelCount ? maxVal : 0,
+    nonZeroCount: validVoxelCount,
+    validVoxelCount,
   };
 }
 
@@ -138,10 +150,10 @@ export function computeSliceMosaicSpec({
   const resolvedCols = cols || (sliceCoords.length <= 4 ? 4 : sliceCoords.length <= 6 ? 3 : 4);
   const rows = Math.ceil(sliceCoords.length / resolvedCols);
   const bounds = axis === 'x'
-    ? { uMin: -108, uMax: 80, vMin: -66, vMax: 90 }
+    ? { uMin: -114, uMax: 86, vMin: -72, vMax: 92 }
     : axis === 'y'
-      ? { uMin: -78, uMax: 78, vMin: -66, vMax: 90 }
-      : { uMin: -78, uMax: 78, vMin: -110, vMax: 84 };
+      ? { uMin: -82, uMax: 82, vMin: -72, vMax: 92 }
+      : { uMin: -82, uMax: 82, vMin: -114, vMax: 86 };
   return {
     axis,
     sliceCoords,
@@ -149,7 +161,7 @@ export function computeSliceMosaicSpec({
     rows,
     includeScout: includeScout && axis !== 'x',
     bounds,
-    scoutBounds: { uMin: -108, uMax: 80, vMin: -66, vMax: 90 },
+    scoutBounds: { uMin: -114, uMax: 86, vMin: -72, vMax: 92 },
   };
 }
 
@@ -262,8 +274,9 @@ function smoothContrast(value) {
 }
 
 /**
- * Sample a parcel-mapped cortical ribbon volume using normalized trilinear interpolation
- * strictly over active gray-matter voxels (no zero-bleed edge halos, crisp anatomical edges).
+ * Sample a parcel-mapped cortical ribbon volume using strict nearest-voxel label lookup
+ * and original Float64 effect/p-value maps — NEVER blends across neighboring parcels,
+ * NEVER truncates p-values to Float32, and preserves exact-zero parcel values.
  */
 function sampleParcelMappedVolume(volume, wx, wy, wz) {
   const m = volume.inverseAffine;
@@ -271,61 +284,48 @@ function sampleParcelMappedVolume(volume, wx, wy, wz) {
   const fj = m[4] * wx + m[5] * wy + m[6] * wz + m[7];
   const fk = m[8] * wx + m[9] * wy + m[10] * wz + m[11];
   const [nx, ny, nz] = volume.dims;
-  if (fi < 0 || fj < 0 || fk < 0 || fi > nx - 1 || fj > ny - 1 || fk > nz - 1) {
-    return { val: 0, stat: NaN, coverage: 0 };
+  if (fi < -0.5 || fj < -0.5 || fk < -0.5 || fi > nx - 0.5 || fj > ny - 0.5 || fk > nz - 0.5) {
+    return { val: 0, stat: NaN, coverage: 0, valid: false };
   }
 
-  const i0 = Math.floor(fi);
-  const j0 = Math.floor(fj);
-  const k0 = Math.floor(fk);
-  const i1 = Math.min(nx - 1, i0 + 1);
-  const j1 = Math.min(ny - 1, j0 + 1);
-  const k1 = Math.min(nz - 1, k0 + 1);
-  const di = fi - i0;
-  const dj = fj - j0;
-  const dk = fk - k0;
+  const i = Math.max(0, Math.min(nx - 1, Math.round(fi)));
+  const j = Math.max(0, Math.min(ny - 1, Math.round(fj)));
+  const k = Math.max(0, Math.min(nz - 1, Math.round(fk)));
+  const idx = i + j * nx + k * nx * ny;
 
-  const sy = nx;
-  const sz = nx * ny;
-  const data = volume.data;
-  const mask = volume.maskData;
-
-  const corners = [
-    [i0 + j0 * sy + k0 * sz, (1 - di) * (1 - dj) * (1 - dk)],
-    [i1 + j0 * sy + k0 * sz, di * (1 - dj) * (1 - dk)],
-    [i0 + j1 * sy + k0 * sz, (1 - di) * dj * (1 - dk)],
-    [i1 + j1 * sy + k0 * sz, di * dj * (1 - dk)],
-    [i0 + j0 * sy + k1 * sz, (1 - di) * (1 - dj) * dk],
-    [i1 + j0 * sy + k1 * sz, di * (1 - dj) * dk],
-    [i0 + j1 * sy + k1 * sz, (1 - di) * dj * dk],
-    [i1 + j1 * sy + k1 * sz, di * dj * dk],
-  ];
-
-  let activeWeight = 0;
-  let valSum = 0;
-  let bestCornerWeight = -1;
-  let bestCornerIdx = -1;
-
-  for (let c = 0; c < 8; c++) {
-    const idx = corners[c][0];
-    const w = corners[c][1];
-    if (mask ? mask[idx] : Math.abs(data[idx]) > 1e-6) {
-      activeWeight += w;
-      valSum += data[idx] * w;
-      if (w > bestCornerWeight) {
-        bestCornerWeight = w;
-        bestCornerIdx = idx;
+  if (volume.labelData) {
+    const pid = volume.labelData[idx];
+    if (pid <= 0) {
+      return { val: 0, stat: NaN, coverage: 0, valid: false };
+    }
+    const val = volume.effectById && volume.effectById.has(pid)
+      ? volume.effectById.get(pid)
+      : volume.data[idx];
+    if (!Number.isFinite(val)) {
+      return { val: 0, stat: NaN, coverage: 0, valid: false };
+    }
+    let stat = Math.abs(val);
+    if (volume.hasPValues) {
+      if (volume.statById) {
+        stat = volume.statById.has(pid) ? volume.statById.get(pid) : NaN;
+      } else if (volume.statData) {
+        stat = volume.statData[idx];
+      } else {
+        stat = NaN;
       }
     }
+    return { val, stat, coverage: 1, valid: true };
   }
 
-  if (activeWeight < 0.38 || bestCornerIdx < 0) {
-    return { val: 0, stat: NaN, coverage: 0 };
+  if (volume.maskData && !volume.maskData[idx]) {
+    return { val: 0, stat: NaN, coverage: 0, valid: false };
   }
-  const val = valSum / activeWeight;
-  const stat = volume.statData ? volume.statData[bestCornerIdx] : Math.abs(val);
-  const coverage = Math.min(1, (activeWeight - 0.38) / 0.24);
-  return { val, stat, coverage };
+  const val = volume.data[idx];
+  if (!Number.isFinite(val) || (!volume.maskData && Math.abs(val) <= 1e-6)) {
+    return { val: 0, stat: NaN, coverage: 0, valid: false };
+  }
+  const stat = volume.hasPValues && volume.statData ? volume.statData[idx] : Math.abs(val);
+  return { val, stat, coverage: 1, valid: true };
 }
 
 /**
@@ -419,10 +419,10 @@ export function sampleT1wAndStatSlice(
 ) {
   const b = bounds ?? (
     axis === 'x'
-      ? { uMin: -108, uMax: 80, vMin: -66, vMax: 86 }
+      ? { uMin: -114, uMax: 86, vMin: -72, vMax: 92 }
       : axis === 'y'
-        ? { uMin: -78, uMax: 78, vMin: -66, vMax: 86 }
-        : { uMin: -78, uMax: 78, vMin: -108, vMax: 82 }
+        ? { uMin: -82, uMax: 82, vMin: -72, vMax: 92 }
+        : { uMin: -82, uMax: 82, vMin: -114, vMax: 86 }
   );
   const spanU = b.uMax - b.uMin;
   const spanV = b.vMax - b.vMin;
@@ -478,7 +478,7 @@ export function sampleT1wAndStatSlice(
   // Pass 2: Border-connected flood fill keeps interior CSF/sulci 100% solid (zero pinholes!).
   const maskCutoff = hasT1Data ? 0.11 : 0.04;
   const isOutsideAir = buildExteriorAirMask(rawFracGrid, width, height, maskCutoff);
-  const usePVal = Boolean(statVolume?.hasPValues && statVolume?.statData);
+  const usePVal = Boolean(statVolume?.hasPValues && (statVolume?.statById || statVolume?.statData));
 
   // Pass 3: Composite anatomical grayscale + cortical-masked statistical overlay.
   for (let py = 0; py < height; py++) {
@@ -532,17 +532,20 @@ export function sampleT1wAndStatSlice(
         let val = 0;
         let statVal = NaN;
         let coverage = 1;
+        let hasSample = false;
         if (statVolume.isParcelMapped) {
           const sampled = sampleParcelMappedVolume(statVolume, wx, wy, wz);
           val = sampled.val;
           statVal = sampled.stat;
           coverage = sampled.coverage;
+          hasSample = sampled.valid && coverage > 0.02;
         } else {
           val = sampleVolumeTrilinear(statVolume, wx, wy, wz);
           statVal = Math.abs(val);
+          hasSample = Number.isFinite(val) && Math.abs(val) > 1e-6;
         }
 
-        if (coverage > 0.02 && Math.abs(val) > 1e-4) {
+        if (hasSample) {
           const dual = evaluateDualCoding(val, usePVal ? statVal : Math.abs(val), {
             dualCoding: recipe.dualCoding,
             unthresholded: Boolean(recipe.unthresholded),
@@ -578,8 +581,6 @@ export function sampleT1wAndStatSlice(
       rgba[idx + 3] = Math.round(255 * edgeFade);
     }
   }
-
-  removeTinyMaskSpeckles(sigMask, width, height, Math.max(4, Math.round((width * height) / 4200)));
 
   return { width, height, rgba, sigMask, bounds: b };
 }
@@ -813,13 +814,15 @@ export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm, the
     }
     parts.push(
       `<text x="${(sx + drawW * 0.5).toFixed(2)}" y="${(sy + drawH + 3.0).toFixed(2)}" ` +
-        `text-anchor="middle" font-size="2.0" font-weight="700" fill="${inkSecondary}">Scout x = 0</text>`,
+        `text-anchor="middle" font-size="2.0" font-weight="700" fill="${inkSecondary}">Scout x = 0 mm</text>`,
       '</g>'
     );
   }
 
   // 2. Render each slice tile + vector Marching-Squares contours + MNI label
   const tiles = sliceEntries.filter(item => !item.isScout);
+  const leftEndLabel = axis === 'x' ? 'P' : 'L';
+  const rightEndLabel = axis === 'x' ? 'A' : 'R';
   tiles.forEach((tile, index) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
@@ -852,7 +855,7 @@ export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm, the
       }
     }
     const sign = tile.coordMm > 0 ? '+' : tile.coordMm < 0 ? '−' : '';
-    const coordLabel = `${axis} = ${sign}${Math.abs(tile.coordMm)}`;
+    const coordLabel = `${axis} = ${sign}${Math.abs(tile.coordMm)} mm`;
     parts.push(
       `<text x="${(tileX + cellW * 0.5).toFixed(2)}" y="${(tileY + cellH + 2.4).toFixed(2)}" ` +
         `text-anchor="middle" font-size="2.1" font-weight="700" fill="${tileLabelColor}">${escapeXml(coordLabel)}</text>`
@@ -860,9 +863,9 @@ export function buildSliceMosaicSvg(sliceEntries, mosaicSpec, recipe, boxMm, the
     if (index === 0) {
       parts.push(
         `<text x="${(dx + 0.8).toFixed(2)}" y="${(dy + 2.4).toFixed(2)}" ` +
-          `font-size="2.0" font-weight="700" fill="${inkPrimary}">L</text>`,
+          `font-size="2.0" font-weight="700" fill="${inkPrimary}">${leftEndLabel}</text>`,
         `<text x="${(dx + drawW - 0.8).toFixed(2)}" y="${(dy + 2.4).toFixed(2)}" ` +
-          `text-anchor="end" font-size="2.0" font-weight="700" fill="${inkPrimary}">R</text>`
+          `text-anchor="end" font-size="2.0" font-weight="700" fill="${inkPrimary}">${rightEndLabel}</text>`
       );
     }
     parts.push('</g>');
