@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3D_brain Studio — 科研级脑图出图工作台</title>
-  <meta name="description" content="零安装、纯浏览器科研脑图出版工作台：覆盖 3D 皮层、皮层展开图、MNI152 T1w 多片层、2D 玻璃脑、环形连接图与模块连接矩阵，支持双编码与 Hybrid SVG 矢量导出。" />
+  <meta name="description" content="零安装、纯浏览器科研脑图出版工作台：覆盖 3D 皮层多视角、皮层展开图、MNI152 T1w 多片层与 2D 玻璃脑，支持双编码与 Hybrid SVG 矢量导出。" />
   <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png?v=2" />
   <link rel="stylesheet" href="../assets/studio.9160c0a4.css">
 </head>
@@ -41,7 +41,7 @@
           </button>
           <button type="button" data-demo="connectome_glass">
             <strong>玻璃脑连接组示例</strong>
-            <span>18 节点 4 网络 · 适配玻璃脑、环形图与矩阵</span>
+            <span>18 节点 4 网络 · 适配 3D 与 2D 玻璃脑</span>
           </button>
           <div class="st-pop-sep"></div>
           <button type="button" id="downloadSampleCsvBtn">
@@ -336,7 +336,7 @@
               <span>脑区边界</span>
               <div class="st-seg" id="borderStyleSeg" role="group" aria-label="脑区边界样式">
                 <button type="button" data-border-style="none">无边界</button>
-                <button type="button" data-border-style="hairline">极细轮廓</button>
+                <button type="button" data-border-style="hairline">分区轮廓</button>
                 <button type="button" data-border-style="sig_contour" class="active">显著描边</button>
               </div>
             </div>
@@ -381,14 +381,6 @@
               <button type="button" data-mip-mode="lyrz" class="active">lyrz 四视图</button>
               <button type="button" data-mip-mode="ortho">ortho 三正交</button>
             </div>
-          </section>
-
-          <section class="st-settings-card" id="matrixLayoutSection" hidden>
-            <div class="st-group-title">模块矩阵显示模式</div>
-            <label class="st-switch-row">
-              <span>上三角原始值 / 下三角阈值过滤</span>
-              <input id="matrixSplitToggle" type="checkbox" checked />
-            </label>
           </section>
 
           <details class="st-disclosure">
@@ -452,9 +444,13 @@
 
           <section class="st-settings-card" id="dualCodingCard">
             <div class="st-group-title">
-              透明阈值双编码
+              统计显示与双编码
               <span class="st-subtle-note">Taylor 2023</span>
             </div>
+            <label class="st-switch-row">
+              <span>全皮层填色（不设阈值）</span>
+              <input id="unthresholdedToggle" type="checkbox" />
+            </label>
             <label class="st-switch-row">
               <span>淡出亚阈值区域</span>
               <input id="dualCodingToggle" type="checkbox" checked />
@@ -643,7 +639,7 @@
                 <button type="button" class="st-link-btn" id="importConnectomeBtn">导入</button>
               </div>
             </div>
-            <p class="st-hint" id="connectomeEmpty">未加载 · 适配玻璃脑、环形连接图与矩阵</p>
+            <p class="st-hint" id="connectomeEmpty">未加载 · 适配 3D 磨砂玻璃脑与 2D 正交玻璃脑</p>
             <div id="connectomeActiveBody" hidden>
               <div class="st-field-row">
                 <label class="st-switch-row" style="flex:1;">
@@ -883,6 +879,6 @@
   </aside>
   <div class="st-toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="../assets/studio.b29dd79d.js"></script>
+  <script src="../assets/studio.cc80ae82.js"></script>
 </body>
 </html>

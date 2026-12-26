@@ -237,7 +237,7 @@ export function computeJournalLayout(recipe, viewMetrics = null) {
   const overlay = recipe.showSurfaceOverlay !== false;
   const showBar = overlay && recipe.showColorbar;
   const vertical = showBar && recipe.editState?.colorbarOrientation === 'vertical';
-  const dual = overlay && recipe.showDualLegend && recipe.dualCoding;
+  const dual = overlay && recipe.showDualLegend && recipe.dualCoding && !recipe.unthresholded;
   const connectome = recipe.connectome?.enabled && recipe.connectome.showLegend !== false;
   const labelRoom = recipe.showOrientation ? 4 : 0;
   const sideMargin = vertical ? Math.min(widthMm / 3, Math.max(18, fontPt * 2.6)) : 0;
@@ -491,8 +491,8 @@ export function computeArchetypeBodyBox(recipeInput, archetypeSpec, options = {}
     : Boolean(recipe.showSurfaceOverlay !== false && recipe.showColorbar);
   const vertical = showBar && recipe.editState?.colorbarOrientation === 'vertical';
   const dual = options.showDualLegend !== undefined
-    ? Boolean(options.showDualLegend && recipe.showDualLegend && recipe.dualCoding)
-    : Boolean(recipe.showSurfaceOverlay !== false && recipe.showDualLegend && recipe.dualCoding);
+    ? Boolean(options.showDualLegend && recipe.showDualLegend && recipe.dualCoding && !recipe.unthresholded)
+    : Boolean(recipe.showSurfaceOverlay !== false && recipe.showDualLegend && recipe.dualCoding && !recipe.unthresholded);
   const connectome = options.showConnectomeLegend !== undefined
     ? Boolean(options.showConnectomeLegend)
     : Boolean(recipe.connectome?.enabled && recipe.connectome.showLegend !== false);
@@ -708,8 +708,8 @@ function drawColorbar(parts, recipe, layout, gradientId, theme) {
       `text-anchor="middle" transform="${rotation}" ` +
       textAttributes(recipe, 'colorbar:label', fontMm * 0.98, 700, theme.inkPrimary, 'colorbar') +
       `>${title}</text>`,
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="0.2" ` +
-      `fill="url(#${gradientId})" stroke="${theme.hairline}" stroke-width="0.16"/>`
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="0" ` +
+      `fill="url(#${gradientId})" stroke="${theme.inkPrimary}" stroke-width="0.22"/>`
   );
   const ticks = computeColorbarTicks(recipe.vmin, recipe.vmax, { zeroLock: recipe.zeroLock });
   const step = (recipe.vmax - recipe.vmin) / Math.max(1, ticks.length - 1);
@@ -733,7 +733,7 @@ function drawColorbar(parts, recipe, layout, gradientId, theme) {
 }
 
 function drawLegend(parts, recipe, layout, hasPValues, theme) {
-  if (!recipe.showDualLegend || !recipe.dualCoding ||
+  if (!recipe.showDualLegend || !recipe.dualCoding || recipe.unthresholded ||
       recipe.editState.hiddenElements.includes('dualLegend')) return;
 
   const { colormap, cvdMode, customColormap, colormapReversed } = recipe;

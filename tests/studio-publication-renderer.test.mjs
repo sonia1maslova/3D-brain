@@ -22,6 +22,7 @@ import {
   sanitizeRecipe,
 } from '../src/studio/recipe.js';
 import { buildSchaeferDemoCsv } from '../src/studio/demo-datasets.js';
+import { evaluateDualCoding } from '../src/studio/colormaps.js';
 
 test('publication shading fields: smooth multiscale sulc/curv/ao on real fsLR32k with zero NaNs', () => {
   const baseBytes = new Uint8Array(
@@ -131,6 +132,22 @@ test('publication presets, lighting rigs, paper themes & bilateral Schaefer demo
     assert.equal(uniforms.rigId, preset.lightingRig);
     assert.equal(uniforms.shadingMode, preset.shadingMode);
   }
+
+  // Verify Workbench Classic matte-headlight preset + unthresholded full-cortex coloring
+  const wbUniforms = resolveShadingUniforms(PUBLICATION_PRESETS.workbench_classic);
+  assert.ok(wbUniforms.silhouetteDarken >= 0.6, 'Workbench rig uses matte dark limb falloff');
+  assert.ok(wbUniforms.specInt <= 0.03, 'Workbench rig is velvety matte');
+  assert.ok(wbUniforms.medialWall[0] >= 0.84, 'Workbench medial wall is clean cool pearl');
+  assert.equal(PUBLICATION_PRESETS.workbench_classic.unthresholded, true);
+
+  const unthreshSub = evaluateDualCoding(0.15, 0.72, {
+    dualCoding: true,
+    unthresholded: true,
+    statType: 'pvalue',
+    pThreshold: 0.05,
+  });
+  assert.equal(unthreshSub.alpha, 1);
+  assert.equal(unthreshSub.significant, false);
 
   const labelLines = readFileSync(new URL('../public/demo/Schaefer100_labels.txt', import.meta.url), 'utf8')
     .trim()

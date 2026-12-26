@@ -749,7 +749,18 @@ function buildColormapAndThresholdSentence(recipe, isZh) {
   const criterion = resolveThresholdCriterion(recipe, isZh);
   let thresholdSentence = '';
 
-  if (recipe.dualCoding) {
+  if (recipe.unthresholded) {
+    const contourClauseEn = recipe.contourEnabled
+      ? ` with significance contours highlighting ${criterion.en}`
+      : '';
+    const contourClauseZh = recipe.contourEnabled
+      ? `，并叠加轮廓线标注满足 ${criterion.zh} 的显著区域`
+      : '';
+    thresholdSentence = isZh
+      ? `全脑所有脑区均以不设阈值的连续全皮层填色方式呈现${contourClauseZh}。`
+      : `Unthresholded continuous statistical values were displayed across all cortical ` +
+        `parcels at full opacity${contourClauseEn}.`;
+  } else if (recipe.dualCoding) {
     const contourClauseEn = recipe.contourEnabled
       ? ' and outlined with crisp significance contours'
       : '';
@@ -935,7 +946,7 @@ export function generateBibtexCitations(recipeInput, context = {}) {
     keys.add(cmapInfo.citationKey);
   }
 
-  if (recipe.dualCoding) {
+  if (!recipe.unthresholded && recipe.dualCoding) {
     keys.add('allen2012');
     keys.add('taylor2023');
   }

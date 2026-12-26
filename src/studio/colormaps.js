@@ -585,6 +585,7 @@ export function evaluateDualCoding(
   statVal,
   {
     dualCoding = true,
+    unthresholded = false,
     statType = 'pvalue',
     pThreshold = 0.05,
     effectThreshold = 0.25,
@@ -601,6 +602,9 @@ export function evaluateDualCoding(
 
   if (statType === 'pvalue') {
     if (!Number.isFinite(statVal) || statVal < 0 || statVal > 1) {
+      if (unthresholded) {
+        return { alpha: 1, significant: false };
+      }
       return { alpha: 0, significant: false };
     }
     const safeP = Math.max(1e-12, statVal);
@@ -620,6 +624,9 @@ export function evaluateDualCoding(
     confidence = significant ? 1 : clamp01(metric / threshold);
   }
 
+  if (unthresholded) {
+    return { alpha: 1, significant };
+  }
   if (significant) {
     return { alpha: 1, significant: true };
   }

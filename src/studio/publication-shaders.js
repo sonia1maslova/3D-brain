@@ -38,21 +38,21 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     id: 'gallery_softbox',
     name: 'Gallery Softbox (Nature Editorial Porcelain)',
     baseCortex: [0.894, 0.902, 0.916],
-    medialWall: [0.835, 0.847, 0.871],
+    medialWall: [0.878, 0.886, 0.898],
     keyDir: [-0.35, 0.67, 0.65],
     keyColor: [1.0, 0.992, 0.973],
-    keyInt: 0.74,
+    keyInt: 0.76,
     fillDir: [0.80, -0.21, 0.56],
     fillColor: [0.945, 0.965, 1.0],
-    fillInt: 0.28,
+    fillInt: 0.26,
     rimDir: [0.38, 0.42, -0.82],
     rimColor: [1.0, 1.0, 1.0],
-    rimInt: 0.18,
+    rimInt: 0.08,
     hemiSky: [1.0, 1.0, 1.0],
-    hemiGround: [0.84, 0.86, 0.90],
-    hemiInt: 0.32,
-    wrap: 0.26,
-    specInt: 0.09,
+    hemiGround: [0.82, 0.84, 0.88],
+    hemiInt: 0.30,
+    wrap: 0.24,
+    specInt: 0.07,
     specPow: 24.0,
     sulcBareFloor: 0.78,
     sulcDataStrength: 0.18,
@@ -60,6 +60,7 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     aoDataStrength: 0.18,
     sulcStep: 0.0,
     flatUnlit: 0.0,
+    silhouetteDarken: 0.22,
     warmShadow: [0.92, 0.94, 0.98],
     glassBaseColor: DEFAULT_GLASS_BASE_HEX,
     glassRimColor: DEFAULT_GLASS_RIM_HEX,
@@ -68,31 +69,32 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
 
   workbench_crisp: freezeRig({
     id: 'workbench_crisp',
-    name: 'Workbench Crisp (HCP wb_view Classic)',
-    baseCortex: [0.805, 0.812, 0.824],
-    medialWall: [0.63, 0.64, 0.66],
-    keyDir: [-0.29, 0.53, 0.80],
+    name: 'Workbench Crisp (HCP wb_view / surfplot)',
+    baseCortex: [0.855, 0.862, 0.872],
+    medialWall: [0.858, 0.865, 0.875],
+    keyDir: [-0.08, 0.22, 0.97],
     keyColor: [1.0, 1.0, 1.0],
-    keyInt: 0.74,
-    fillDir: [0.0, 0.0, 1.0],
+    keyInt: 0.88,
+    fillDir: [0.45, -0.25, 0.86],
     fillColor: [0.98, 0.99, 1.0],
-    fillInt: 0.24,
-    rimDir: [0.46, 0.31, -0.83],
+    fillInt: 0.12,
+    rimDir: [0.0, 0.0, 1.0],
     rimColor: [1.0, 1.0, 1.0],
-    rimInt: 0.14,
-    hemiSky: [1.0, 1.0, 1.0],
-    hemiGround: [0.78, 0.80, 0.84],
-    hemiInt: 0.28,
-    wrap: 0.18,
-    specInt: 0.17,
-    specPow: 34.0,
-    sulcBareFloor: 0.56,
-    sulcDataStrength: 0.38,
-    aoBareStrength: 0.54,
-    aoDataStrength: 0.36,
+    rimInt: 0.0,
+    hemiSky: [0.98, 0.99, 1.0],
+    hemiGround: [0.70, 0.72, 0.76],
+    hemiInt: 0.24,
+    wrap: 0.06,
+    specInt: 0.015,
+    specPow: 18.0,
+    sulcBareFloor: 0.62,
+    sulcDataStrength: 0.20,
+    aoBareStrength: 0.44,
+    aoDataStrength: 0.16,
     sulcStep: 0.0,
     flatUnlit: 0.0,
-    warmShadow: [0.88, 0.90, 0.94],
+    silhouetteDarken: 0.72,
+    warmShadow: [0.86, 0.88, 0.92],
     glassBaseColor: DEFAULT_GLASS_BASE_HEX,
     glassRimColor: DEFAULT_GLASS_RIM_HEX,
     glassSpecColor: DEFAULT_GLASS_SPEC_HEX,
@@ -102,28 +104,29 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     id: 'freesurfer_even',
     name: 'FreeSurfer Even (Smooth Inflated Ribbons)',
     baseCortex: [0.835, 0.840, 0.850],
-    medialWall: [0.74, 0.75, 0.77],
-    keyDir: [-0.18, 0.68, 0.71],
+    medialWall: [0.860, 0.868, 0.880],
+    keyDir: [-0.14, 0.45, 0.88],
     keyColor: [1.0, 1.0, 1.0],
-    keyInt: 0.68,
+    keyInt: 0.76,
     fillDir: [0.76, -0.24, 0.60],
     fillColor: [0.96, 0.97, 1.0],
-    fillInt: 0.28,
+    fillInt: 0.22,
     rimDir: [0.0, 0.0, 1.0],
     rimColor: [1.0, 1.0, 1.0],
-    rimInt: 0.16,
+    rimInt: 0.04,
     hemiSky: [1.0, 1.0, 1.0],
-    hemiGround: [0.84, 0.85, 0.88],
-    hemiInt: 0.32,
-    wrap: 0.30,
-    specInt: 0.06,
+    hemiGround: [0.80, 0.82, 0.86],
+    hemiInt: 0.28,
+    wrap: 0.22,
+    specInt: 0.03,
     specPow: 16.0,
     sulcBareFloor: 0.58,
-    sulcDataStrength: 0.30,
+    sulcDataStrength: 0.26,
     aoBareStrength: 0.36,
-    aoDataStrength: 0.24,
+    aoDataStrength: 0.20,
     sulcStep: 0.62,
     flatUnlit: 0.0,
+    silhouetteDarken: 0.44,
     warmShadow: [0.90, 0.91, 0.94],
     glassBaseColor: DEFAULT_GLASS_BASE_HEX,
     glassRimColor: DEFAULT_GLASS_RIM_HEX,
@@ -134,7 +137,7 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     id: 'blender_clay',
     name: 'Blender Clay (Cell / Quanta Sculpted Clay)',
     baseCortex: [0.910, 0.878, 0.836],
-    medialWall: [0.835, 0.808, 0.772],
+    medialWall: [0.855, 0.828, 0.794],
     keyDir: [-0.42, 0.62, 0.66],
     keyColor: [1.0, 0.976, 0.935],
     keyInt: 0.78,
@@ -143,12 +146,12 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     fillInt: 0.26,
     rimDir: [0.45, 0.37, -0.81],
     rimColor: [1.0, 0.93, 0.84],
-    rimInt: 0.24,
+    rimInt: 0.16,
     hemiSky: [1.0, 0.985, 0.96],
     hemiGround: [0.82, 0.76, 0.72],
     hemiInt: 0.30,
-    wrap: 0.38,
-    specInt: 0.05,
+    wrap: 0.36,
+    specInt: 0.04,
     specPow: 14.0,
     sulcBareFloor: 0.68,
     sulcDataStrength: 0.30,
@@ -156,6 +159,7 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     aoDataStrength: 0.42,
     sulcStep: 0.0,
     flatUnlit: 0.0,
+    silhouetteDarken: 0.26,
     warmShadow: [0.78, 0.68, 0.62],
     glassBaseColor: DEFAULT_GLASS_BASE_HEX,
     glassRimColor: DEFAULT_GLASS_RIM_HEX,
@@ -166,7 +170,7 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     id: 'glass_studio',
     name: 'Glass Studio (Airy Translucent Crystal)',
     baseCortex: [0.93, 0.94, 0.96],
-    medialWall: [0.86, 0.88, 0.91],
+    medialWall: [0.88, 0.90, 0.92],
     keyDir: [0.48, 0.34, 0.81],
     keyColor: [1.0, 1.0, 1.0],
     keyInt: 0.76,
@@ -175,7 +179,7 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     fillInt: 0.24,
     rimDir: [0.0, 0.45, -0.89],
     rimColor: [1.0, 1.0, 1.0],
-    rimInt: 0.20,
+    rimInt: 0.18,
     hemiSky: [1.0, 1.0, 1.0],
     hemiGround: [0.86, 0.89, 0.94],
     hemiInt: 0.32,
@@ -188,6 +192,7 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     aoDataStrength: 0.20,
     sulcStep: 0.0,
     flatUnlit: 0.0,
+    silhouetteDarken: 0.12,
     warmShadow: [0.92, 0.95, 1.0],
     glassBaseColor: DEFAULT_GLASS_BASE_HEX,
     glassRimColor: DEFAULT_GLASS_RIM_HEX,
@@ -198,7 +203,7 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     id: 'flat_editorial',
     name: 'Flat Editorial (ggseg Zero-Shading-Bias)',
     baseCortex: [0.905, 0.912, 0.924],
-    medialWall: [0.845, 0.855, 0.870],
+    medialWall: [0.870, 0.878, 0.890],
     keyDir: [0.0, 0.0, 1.0],
     keyColor: [1.0, 1.0, 1.0],
     keyInt: 0.0,
@@ -220,6 +225,7 @@ export const LIGHTING_RIG_PRESETS = Object.freeze({
     aoDataStrength: 0.0,
     sulcStep: 0.0,
     flatUnlit: 1.0,
+    silhouetteDarken: 0.0,
     warmShadow: [0.94, 0.95, 0.97],
     glassBaseColor: DEFAULT_GLASS_BASE_HEX,
     glassRimColor: DEFAULT_GLASS_RIM_HEX,
@@ -377,6 +383,7 @@ export function resolveShadingUniforms(recipe = {}) {
     aoData,
     sulcStep: rig.sulcStep,
     flatUnlit,
+    silhouetteDarken: isFlat ? 0.0 : clamp01(rig.silhouetteDarken ?? 0.22),
     glassBaseColor: rig.glassBaseColor,
     glassRimColor: rig.glassRimColor,
     glassSpecColor: rig.glassSpecColor,
@@ -432,7 +439,9 @@ const GLSL_ALBEDO_UNDERLAY = `
 
     vec3 albedo = mix(bareAlbedo, shadedStat, clamp(dataAlpha, 0.0, 1.0));
     if (medialWall > 0.5) {
-      albedo = srgbToLinear(medialWallSrgb);
+      // Cool pearl medial wall with sculpted concave shadow along the callosal margin.
+      float mwRimShade = mix(1.0, 0.66, clamp(aoClamped * 1.12, 0.0, 1.0));
+      albedo = srgbToLinear(medialWallSrgb) * mwRimShade;
     }
     return albedo;
   }
@@ -491,6 +500,7 @@ const CORTICAL_FRAGMENT_SHADER = `
   uniform float uAoData;
   uniform float uSulcStep;
   uniform float uFlatUnlit;
+  uniform float uSilhouetteDarken;
 
   varying vec3 vNormal;
   varying vec3 vStatRgb;
@@ -606,7 +616,15 @@ const CORTICAL_FRAGMENT_SHADER = `
     vec3 rimTint = mix(albedo, mix(albedo, vec3(1.0), 0.55), isBackRim);
     vec3 rimContrib = srgbToLinear(uRimColor) * (uRimInt * rimFactor) * rimTint;
 
-    vec3 finalLin = softKneeRolloff(max(diffuseLit + specContrib + rimContrib, vec3(0.0)));
+    // VTK / Workbench matte limb darkening and dark grazing silhouette contour on light paper.
+    float grazingRim = 1.0 - smoothstep(0.03, 0.25, ndotv);
+    float limbCurve = 0.44 * pow(1.0 - ndotv, 1.75) + 0.56 * grazingRim;
+    float limbStrength = vMedialWall > 0.5 ? uSilhouetteDarken * 0.48 : uSilhouetteDarken;
+    float limbShade = clamp(1.0 - limbStrength * limbCurve, 0.20, 1.0);
+
+    vec3 finalLin = softKneeRolloff(
+      max((diffuseLit + specContrib + rimContrib) * limbShade, vec3(0.0))
+    );
     gl_FragColor = vec4(finalLin, 1.0);
     #include <colorspace_fragment>
   }
@@ -639,6 +657,7 @@ function createCorticalUniforms(resolved) {
     uAoData: { value: resolved.aoData },
     uSulcStep: { value: resolved.sulcStep },
     uFlatUnlit: { value: resolved.flatUnlit },
+    uSilhouetteDarken: { value: resolved.silhouetteDarken },
   };
 }
 
@@ -736,6 +755,7 @@ export function updatePublicationMaterial(material, recipe = {}, cvdAdjustFn = n
   setScalarUniform(uniforms, 'uAoData', resolved.aoData);
   setScalarUniform(uniforms, 'uSulcStep', resolved.sulcStep);
   setScalarUniform(uniforms, 'uFlatUnlit', resolved.flatUnlit);
+  setScalarUniform(uniforms, 'uSilhouetteDarken', resolved.silhouetteDarken);
 
   return resolved;
 }

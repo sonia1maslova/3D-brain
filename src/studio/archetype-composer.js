@@ -1,6 +1,6 @@
 /**
- * Unified composition dispatcher for Studio v4's 5 mainstream non-3D archetypes:
- * cortical_flatmap, slice_montage, glass_mip_2d, connectogram_2d, and matrix_2d.
+ * Unified composition dispatcher for Studio's 3 non-3D anatomical brain-map archetypes:
+ * cortical_flatmap, slice_montage, and glass_mip_2d.
  */
 
 import { applyCvdRgb } from './colormaps.js';
@@ -13,8 +13,6 @@ import { buildSyntheticMniStatVolume } from './demo-datasets.js';
 import { PAPER_THEMES } from './recipe.js';
 import { computeArchetypeBodyBox } from './svg-composer.js';
 import { getArchetype } from './archetypes/registry.js';
-import { renderConnectogramSvg } from './archetypes/connectogram-2d.js';
-import { renderMatrixSvg } from './archetypes/matrix-2d.js';
 import {
   buildSliceMosaicSvg,
   computeSliceMosaicSpec,
@@ -224,14 +222,14 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
       count: recipe.sliceCount || 6,
       includeScout: axis !== 'x',
     });
-    const statVol = state.activeVolume || getNormalizedDemoStatVolume(state);
+    const statVol = state.activeVolume || state.parcelStatVolume || getNormalizedDemoStatVolume(state);
     const t1Vol = state.mniT1Volume || null;
-    const resolution = isExport ? 300 : 160;
+    const resolution = isExport ? 320 : 210;
     const entries = [];
 
     if (mosaicSpec.includeScout) {
       const scoutSample = sampleT1wAndStatSlice(t1Vol, null, 'x', 0, recipe, {
-        resolution: isExport ? 220 : 140,
+        resolution: isExport ? 220 : 148,
         bounds: mosaicSpec.scoutBounds,
         includeOverlay: false,
       });
@@ -272,7 +270,7 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
     const bodySvg = buildSliceMosaicSvg(entries, mosaicSpec, recipe, layout.bodyBox, theme);
     return {
       layout,
-      hasPValues: false,
+      hasPValues: Boolean(statVol?.hasPValues),
       connectomeLegend: null,
       archetypeContent: {
         bodySvg,
@@ -287,7 +285,7 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
   if (archetypeId === 'glass_mip_2d') {
     const layoutMode = recipe.glassMipMode === 'ortho' ? 'ortho' : 'lyrz';
     const statVol = recipe.showSurfaceOverlay !== false
-      ? (state.activeVolume || getNormalizedDemoStatVolume(state))
+      ? (state.activeVolume || state.parcelStatVolume || getNormalizedDemoStatVolume(state))
       : null;
     const connectome = state.connectomeData?.nodes?.length
       ? (recipe.connectome?.enabled !== false ? state.connectomeData : null)
@@ -298,7 +296,7 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
       : ['sagittalL', 'coronal', 'axial', 'sagittalR'];
     const mipDataUrls = {};
     if (statVol) {
-      const res = isExport ? 160 : 96;
+      const res = isExport ? 260 : 190;
       for (const viewKey of viewKeys) {
         const mip = computeVolumeMipSlice(statVol, viewKey, recipe, { resolution: res });
         mipDataUrls[viewKey] = toDataUrl(mip.rgba, mip.width, mip.height);
@@ -315,7 +313,7 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
     const bodySvg = renderGlassMipSvg({ mipDataUrls, connectome, layoutMode }, recipe, layout.bodyBox);
     return {
       layout,
-      hasPValues: false,
+      hasPValues: Boolean(statVol?.hasPValues),
       connectomeLegend: showConnectomeLeg ? buildGraphLegendData(connectome, recipe) : null,
       archetypeContent: {
         bodySvg,
@@ -323,59 +321,6 @@ export function buildArchetypeComposition(recipe, state, renderer, options = {})
         showColorbar: layout.showBar,
         showDualLegend: false,
         showConnectomeLegend: showConnectomeLeg,
-      },
-    };
-  }
-
-  if (archetypeId === 'connectogram_2d') {
-    const connectome = state.connectomeData?.nodes?.length
-      ? state.connectomeData
-      : buildDemoConnectome();
-    const showConnectomeLeg = recipe.connectome?.showLegend !== false;
-    const layout = computeArchetypeBodyBox(recipe, spec, {
-      aspect: 1.06,
-      showColorbar: false,
-      showDualLegend: false,
-      showConnectomeLegend: showConnectomeLeg,
-    });
-    const { svg } = renderConnectogramSvg(connectome, recipe, layout.bodyBox);
-    return {
-      layout,
-      hasPValues: false,
-      connectomeLegend: showConnectomeLeg ? buildGraphLegendData(connectome, recipe) : null,
-      archetypeContent: {
-        bodySvg: svg,
-        layout,
-        showColorbar: false,
-        showDualLegend: false,
-        showConnectomeLegend: showConnectomeLeg,
-      },
-    };
-  }
-
-  if (archetypeId === 'matrix_2d') {
-    const connectome = state.connectomeData?.nodes?.length
-      ? state.connectomeData
-      : buildDemoConnectome();
-    const layout = computeArchetypeBodyBox(recipe, spec, {
-      aspect: 1.06,
-      showColorbar: true,
-      showDualLegend: false,
-      showConnectomeLegend: false,
-    });
-    const { svg } = renderMatrixSvg(connectome, recipe, layout.bodyBox, {
-      splitTriangle: recipe.matrixSplit !== false,
-    });
-    return {
-      layout,
-      hasPValues: false,
-      connectomeLegend: null,
-      archetypeContent: {
-        bodySvg: svg,
-        layout,
-        showColorbar: layout.showBar,
-        showDualLegend: false,
-        showConnectomeLegend: false,
       },
     };
   }

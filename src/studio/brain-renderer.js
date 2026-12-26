@@ -589,10 +589,10 @@ function buildSplitSurface(hemi, base, shading, splitTopology, baseNormals = nul
   sigRibbonMesh.visible = false;
 
   const borderRibbonMat = createContourRibbonMaterial({
-    color: '#334155',
-    opacity: 0.42,
-    widthPx: 1.2,
-    depthBias: 0.28,
+    color: '#06090f',
+    opacity: 0.88,
+    widthPx: 1.8,
+    depthBias: 0.42,
   });
   const borderRibbonMesh = new THREE.Mesh(buildContourRibbonGeometry([]), borderRibbonMat);
   borderRibbonMesh.userData = { hemi };
@@ -1600,6 +1600,7 @@ export class StudioBrainRenderer {
         if (Number.isFinite(eff)) {
           const { alpha, significant } = evaluateDualCoding(eff, stat, {
             dualCoding: recipe.dualCoding,
+            unthresholded: Boolean(recipe.unthresholded),
             statType: overlayData?.hasPValues ? 'pvalue' : 'magnitude',
             pThreshold: recipe.pThreshold,
             effectThreshold: recipe.effectThreshold,
@@ -1673,6 +1674,7 @@ export class StudioBrainRenderer {
 
     const dualOpts = {
       dualCoding: recipe.dualCoding,
+      unthresholded: Boolean(recipe.unthresholded),
       statType: overlayData?.hasPValues ? 'pvalue' : 'magnitude',
       pThreshold: recipe.pThreshold,
       effectThreshold: recipe.effectThreshold,
@@ -1849,11 +1851,20 @@ export class StudioBrainRenderer {
     }
 
     const isFlatStyle = recipe.shadingMode === 'flat' || resolved.flatUnlit > 0.5;
+    const isWorkbenchRig = resolved.rigId === 'workbench_crisp';
     const borderHex = isFlatStyle
       ? '#ffffff'
-      : (recipe.paperTone === 'dark' ? '#e2e8f0' : '#1e293b');
+      : recipe.paperTone === 'dark'
+        ? '#e2e8f0'
+        : isWorkbenchRig
+          ? '#06090f'
+          : '#1e293b';
     ss.borderRibbonMat.uniforms.uColor.value.copy(simulatedColor(borderHex, recipe.cvdMode));
-    ss.borderRibbonMat.uniforms.uOpacity.value = isFlatStyle ? 0.94 : 0.58;
+    ss.borderRibbonMat.uniforms.uOpacity.value = isFlatStyle
+      ? 0.94
+      : isWorkbenchRig
+        ? 0.94
+        : 0.66;
   }
 
   _clearConnectome() {
@@ -2247,8 +2258,9 @@ export class StudioBrainRenderer {
           const ss = tpl[side].splitSurface;
           const isFlat = activeRecipe.shadingMode === 'flat' ||
             (ss.pubMaterial?.uniforms?.uFlatUnlit?.value ?? 0) > 0.5;
-          const borderStrokeMm = isFlat ? 0.44 : 0.36;
-          const borderWidthPx = clampValue(borderStrokeMm * pxPerMm, 1.8, 6.2);
+          const isWorkbench = activeRecipe.lightingRig === 'workbench_crisp';
+          const borderStrokeMm = isFlat ? 0.42 : isWorkbench ? 0.36 : 0.32;
+          const borderWidthPx = clampValue(borderStrokeMm * pxPerMm, 2.0, 5.8);
 
           ss.sigRibbonMat.uniforms.uWidthPx.value = sigWidthPx;
           ss.sigRibbonMat.uniforms.uViewport.value.set(target.width, target.height);

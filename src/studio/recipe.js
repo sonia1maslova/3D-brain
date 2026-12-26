@@ -288,6 +288,7 @@ export const PUBLICATION_PRESETS = Object.freeze({
     concavityStrength: 0.42,
     parcelBorder: 'none',
     contourEnabled: true,
+    unthresholded: false,
     shadingMode: 'smooth',
     lightingRig: 'gallery_softbox',
     paperTone: 'white',
@@ -297,19 +298,20 @@ export const PUBLICATION_PRESETS = Object.freeze({
   workbench_classic: Object.freeze({
     id: 'workbench_classic',
     name: 'Workbench 经典',
-    desc: '高对比沟回 · 极细分区界',
-    swatch: '#c8ccd2',
-    brainStyle: 'midthickness',
+    desc: '平滑膨胀 · 细黑分区界',
+    swatch: '#2d6a87',
+    brainStyle: 'inflated',
     material: 'porcelain',
-    inflation: 0.16,
-    concavityStrength: 0.56,
+    inflation: 0.88,
+    concavityStrength: 0.42,
     parcelBorder: 'hairline',
     contourEnabled: false,
-    shadingMode: 'sharp',
+    unthresholded: true,
+    shadingMode: 'smooth',
     lightingRig: 'workbench_crisp',
     paperTone: 'white',
-    recommendedColormap: 'rdbu',
-    recommendedSeqColormap: 'batlow',
+    recommendedColormap: 'viridis',
+    recommendedSeqColormap: 'viridis',
   }),
   freesurfer_inflated: Object.freeze({
     id: 'freesurfer_inflated',
@@ -322,6 +324,7 @@ export const PUBLICATION_PRESETS = Object.freeze({
     concavityStrength: 0.50,
     parcelBorder: 'none',
     contourEnabled: true,
+    unthresholded: false,
     shadingMode: 'smooth',
     lightingRig: 'freesurfer_even',
     paperTone: 'white',
@@ -339,6 +342,7 @@ export const PUBLICATION_PRESETS = Object.freeze({
     concavityStrength: 0.62,
     parcelBorder: 'none',
     contourEnabled: false,
+    unthresholded: false,
     shadingMode: 'smooth',
     lightingRig: 'blender_clay',
     paperTone: 'ivory',
@@ -356,6 +360,7 @@ export const PUBLICATION_PRESETS = Object.freeze({
     concavityStrength: 0.22,
     parcelBorder: 'none',
     contourEnabled: false,
+    unthresholded: false,
     shadingMode: 'smooth',
     lightingRig: 'glass_studio',
     paperTone: 'white',
@@ -374,6 +379,7 @@ export const PUBLICATION_PRESETS = Object.freeze({
     concavityStrength: 0.16,
     parcelBorder: 'hairline',
     contourEnabled: false,
+    unthresholded: false,
     shadingMode: 'flat',
     lightingRig: 'flat_editorial',
     paperTone: 'white',
@@ -581,6 +587,7 @@ export function createDefaultRecipe() {
     vmax: 1.0,
     zeroLock: true,
     dualCoding: true,
+    unthresholded: false,
     contourEnabled: true,
     contourColor: '#0f172a',
     statType: 'pvalue',
@@ -844,6 +851,7 @@ export function sanitizeRecipe(input) {
 
   out.zeroLock = Boolean(input.zeroLock ?? base.zeroLock);
   out.dualCoding = Boolean(input.dualCoding ?? base.dualCoding);
+  out.unthresholded = input.unthresholded === true;
   out.contourEnabled = Boolean(input.contourEnabled ?? base.contourEnabled);
   if (typeof input.contourColor === 'string' && /^#[0-9a-f]{6}$/i.test(input.contourColor)) {
     out.contourColor = input.contourColor;

@@ -145,13 +145,21 @@ export function buildSyntheticMniStatVolume() {
 
   for (let k = 0; k < nz; k++) {
     const z = 2 * k - 72;
-    if (z < -55 || z > 82) continue;
+    if (z < -55 || z > 76) continue;
     for (let j = 0; j < ny; j++) {
       const y = 2 * j - 126;
-      if (y < -108 || y > 74) continue;
+      if (y < -104 || y > 70) continue;
       for (let i = 0; i < nx; i++) {
         const x = -2 * i + 90;
-        if (x < -74 || x > 74) continue;
+        if (x < -68 || x > 68) continue;
+
+        // Smooth brain-envelope taper keeps synthetic activations inside cortical bounds.
+        const ex = x / 66;
+        const ey = (y + 18) / 84;
+        const ez = (z - 12) / 62;
+        const envR2 = ex * ex + ey * ey + ez * ez;
+        if (envR2 >= 1.0) continue;
+        const envWeight = envR2 > 0.78 ? Math.max(0, (1.0 - envR2) / 0.22) : 1.0;
 
         let val = 0;
         for (let f = 0; f < foci.length; f++) {
@@ -163,6 +171,7 @@ export function buildSyntheticMniStatVolume() {
           if (d2 > sigma * sigma * 9) continue;
           val += amp * Math.exp(-d2 / (2 * sigma * sigma));
         }
+        val *= envWeight;
 
         if (Math.abs(val) >= 0.08) {
           data[i + j * nx + k * nx * ny] = val;

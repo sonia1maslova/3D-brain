@@ -31,6 +31,7 @@ import {
 import { renderConnectogramSvg } from '../src/studio/archetypes/connectogram-2d.js';
 import { renderMatrixSvg } from '../src/studio/archetypes/matrix-2d.js';
 import {
+  buildParcelStatVolume,
   buildSliceMosaicSvg,
   computeSliceMosaicSpec,
   extractMarchingSquaresContours,
@@ -51,14 +52,18 @@ import {
 import { buildDemoConnectome } from '../src/studio/connectome.js';
 import { buildSyntheticMniStatVolume } from '../src/studio/demo-datasets.js';
 
-test('registry exposes 6 mainstream neuroimaging archetypes across 3 groups', () => {
-  assert.equal(ARCHETYPE_LIST.length, 6);
-  assert.equal(ARCHETYPE_GROUP_LIST.length, 3);
+test('registry exposes 4 pure anatomical brain-map archetypes across 2 groups', () => {
+  assert.equal(ARCHETYPE_LIST.length, 4);
+  assert.equal(ARCHETYPE_GROUP_LIST.length, 2);
   const grouped = getArchetypesByGroup();
   const totalInGroups = grouped.reduce((sum, g) => sum + g.archetypes.length, 0);
-  assert.equal(totalInGroups, 6);
+  assert.equal(totalInGroups, 4);
+  assert.equal(isValidArchetype('cortical_3d'), true);
   assert.equal(isValidArchetype('cortical_flatmap'), true);
   assert.equal(isValidArchetype('slice_montage'), true);
+  assert.equal(isValidArchetype('glass_mip_2d'), true);
+  assert.equal(isValidArchetype('connectogram_2d'), false);
+  assert.equal(isValidArchetype('matrix_2d'), false);
   assert.equal(isValidArchetype('nonexistent_plot'), false);
   assert.equal(getArchetype('unknown'), null);
   for (const item of ARCHETYPE_LIST) {
@@ -153,6 +158,55 @@ test('slice-montage and glass-mip-2d sample synthetic MNI152 volume and extract 
   const contours = extractMarchingSquaresContours(sample.sigMask, sample.width, sample.height);
   assert.ok(contours.length > 10);
 
+  // Verify buildParcelStatVolume maps cortical parcels cleanly with zero background spillover.
+  const tinyAtlas = {
+    name: 'tiny.nii.gz',
+    dims: [4, 4, 4],
+    affine: [2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1],
+    inverseAffine: [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 1],
+    data: new Float32Array(64),
+  };
+  tinyAtlas.data[21] = 7;
+  tinyAtlas.data[22] = 12;
+  const mapped = buildParcelStatVolume(
+    tinyAtlas,
+    new Map([[7, 0.85], [12, -0.6]]),
+    new Map([[7, 0.002], [12, 0.2]]),
+    true
+  );
+  assert.equal(mapped.isParcelMapped, true);
+  assert.equal(mapped.hasPValues, true);
+  assert.equal(mapped.maskData[21], 1);
+  assert.equal(mapped.maskData[0], 0);
+  assert.ok(Math.abs(mapped.data[21] - 0.85) < 1e-5);
+  assert.ok(Math.abs(mapped.statData[21] - 0.002) < 1e-5);
+
+  // Verify flood-fill exterior mask keeps dark interior sulcal/ventricular pixels opaque.
+  const ringT1 = {
+    dims: [16, 16, 4],
+    affine: [10, 0, 0, -75, 0, 10, 0, -75, 0, 0, 10, -15, 0, 0, 0, 1],
+    inverseAffine: [0.1, 0, 0, 7.5, 0, 0.1, 0, 7.5, 0, 0, 0.1, 1.5, 0, 0, 0, 1],
+    data: new Float32Array(16 * 16 * 4),
+    maxVal: 100,
+  };
+  for (let k = 0; k < 4; k++) {
+    for (let j = 3; j <= 12; j++) {
+      for (let i = 3; i <= 12; i++) {
+        // Leave a dark interior hole at (7..8, 7..8) representing CSF / sulcus
+        const isDarkInterior = i >= 7 && i <= 8 && j >= 7 && j <= 8;
+        ringT1.data[i + j * 16 + k * 256] = isDarkInterior ? 2 : 90;
+      }
+    }
+  }
+  const ringSlice = sampleT1wAndStatSlice(ringT1, null, 'z', 0, recipe, {
+    resolution: 32,
+    bounds: { uMin: -75, uMax: 75, vMin: -75, vMax: 75 },
+    includeOverlay: false,
+  });
+  const centerIdx = (Math.floor(ringSlice.height / 2) * ringSlice.width + Math.floor(ringSlice.width / 2)) * 4;
+  assert.equal(ringSlice.rgba[centerIdx + 3], 255, 'Dark interior sulcus/CSF must remain opaque');
+  assert.equal(ringSlice.rgba[3], 0, 'Exterior air corner must remain transparent');
+
   const mosaicSvg = buildSliceMosaicSvg(
     spec.sliceCoords.map(coordMm => ({
       isScout: false,
@@ -179,7 +233,7 @@ test('slice-montage and glass-mip-2d sample synthetic MNI152 volume and extract 
   assert.doesNotThrow(() => parseXML(`<svg xmlns="http://www.w3.org/2000/svg">${glassSvg}</svg>`));
 });
 
-test('recipe, svg-composer, and archetype-composer round-trip all 5 non-3D mainstream archetypes', () => {
+test('recipe, svg-composer, and archetype-composer round-trip all 3 non-3D brain-map archetypes', () => {
   assert.ok(JOURNAL_WIDTH_PRESETS.length >= 5);
   for (const [labelType, token] of [['p_fwe', '>FWE</tspan>'], ['p_spin', '>spin</tspan>']]) {
     const r = sanitizeRecipe({ ...createDefaultRecipe(), pLabelType: labelType });

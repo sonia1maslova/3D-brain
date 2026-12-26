@@ -35,6 +35,7 @@ import {
   getArchetype,
 } from './archetypes/registry.js';
 import { buildArchetypeComposition } from './archetype-composer.js';
+import { buildParcelStatVolume } from './archetypes/slice-montage.js';
 import { generateBibtexCitations, generateMethodsText } from './methods-generator.js';
 import {
   BRAIN_STYLES,
@@ -136,6 +137,9 @@ const state = {
   viewImages: {},
   mniT1Volume: null,
   mniT1Loading: false,
+  schaeferAtlasVolume: null,
+  schaeferAtlasLoading: false,
+  parcelStatVolume: null,
   fallbackStatVolume: null,
   archetypeComposition: null,
   annotationProjections: new Map(),
@@ -174,6 +178,7 @@ function saveBrainStyle() {
     'concavityStrength',
     'parcelBorder',
     'contourEnabled',
+    'unthresholded',
     'shadingMode',
     'lightingRig',
     'paperTone',
@@ -242,6 +247,7 @@ function initStudioTools() {
         concavityStrength: preset.concavityStrength,
         parcelBorder: preset.parcelBorder,
         contourEnabled: preset.contourEnabled,
+        unthresholded: Boolean(preset.unthresholded),
         shadingMode: preset.shadingMode,
         lightingRig: preset.lightingRig,
         paperTone: preset.paperTone,
@@ -671,8 +677,6 @@ const ARCHETYPE_AUTO_TITLES = Object.freeze({
   cortical_flatmap: 'Cortical Unfolded Flatmap',
   slice_montage: 'MNI152 Statistical Slice Mosaic',
   glass_mip_2d: '2D Orthographic Glass Brain',
-  connectogram_2d: 'Whole-Brain Circular Connectogram',
-  matrix_2d: 'Modular Connectivity Matrix',
 });
 
 const PANEL_TITLES = Object.freeze({
@@ -681,6 +685,50 @@ const PANEL_TITLES = Object.freeze({
   data: '数据与图层',
   annotate: '文字与标注',
 });
+
+function rebuildParcelStatVolume() {
+  if (
+    state.mode !== 'csv' ||
+    !state.schaeferAtlasVolume ||
+    state.overlayData?.type !== 'parcel'
+  ) {
+    state.parcelStatVolume = null;
+    return;
+  }
+  state.parcelStatVolume = buildParcelStatVolume(
+    state.schaeferAtlasVolume,
+    state.overlayData.effectById,
+    state.overlayData.statById,
+    Boolean(state.overlayData.hasPValues)
+  );
+}
+
+async function ensureSchaeferAtlasVolume() {
+  if (state.schaeferAtlasVolume) {
+    rebuildParcelStatVolume();
+    return;
+  }
+  if (state.schaeferAtlasLoading) return;
+  state.schaeferAtlasLoading = true;
+  try {
+    const url = new URL('../demo/Schaefer100_2mm.nii.gz', window.location.href).href;
+    const response = await fetch(url);
+    if (!response.ok) return;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    state.schaeferAtlasVolume = parseContinuousNifti(bytes, 'Schaefer100_2mm.nii.gz');
+    rebuildParcelStatVolume();
+    if (
+      state.recipe.archetype === 'slice_montage' ||
+      state.recipe.archetype === 'glass_mip_2d'
+    ) {
+      renderScene({ updateStyle: false });
+    }
+  } catch {
+    // Graceful fallback stays active when Schaefer100 NIfTI is unavailable.
+  } finally {
+    state.schaeferAtlasLoading = false;
+  }
+}
 
 async function ensureMniT1Volume() {
   if (state.mniT1Volume || state.mniT1Loading) return;
@@ -737,6 +785,9 @@ function selectArchetype(archetypeId) {
   }
   if (archetypeId === 'slice_montage') {
     ensureMniT1Volume();
+    ensureSchaeferAtlasVolume();
+  } else if (archetypeId === 'glass_mip_2d') {
+    ensureSchaeferAtlasVolume();
   }
   state.archetypeComposition = null;
   syncControlsFromRecipe();
@@ -761,8 +812,6 @@ function syncArchetypeUi(recipe) {
   const isFlat = id === 'cortical_flatmap';
   const isSlice = id === 'slice_montage';
   const isGlassMip = id === 'glass_mip_2d';
-  const isMatrix = id === 'matrix_2d';
-  const isConnectome2d = id === 'connectogram_2d' || isMatrix || isGlassMip;
 
   const toggleEl = (elId, show) => {
     const el = byId(elId);
@@ -774,16 +823,13 @@ function syncArchetypeUi(recipe) {
   toggleEl('flatmapLayoutSection', isFlat);
   toggleEl('sliceLayoutSection', isSlice);
   toggleEl('glassMipLayoutSection', isGlassMip);
-  toggleEl('matrixLayoutSection', isMatrix);
   toggleEl('hemiTemplateSection', is3d || isFlat);
   toggleEl('materialDisclosure', is3d || isFlat);
-  toggleEl('dualCodingCard', !isConnectome2d || isGlassMip);
+  toggleEl('dualCodingCard', true);
   toggleEl('annotationsCard', is3d);
 
   const bordersToggle = byId('flatmapBordersToggle');
   if (bordersToggle) bordersToggle.checked = recipe.flatmapShowBorders !== false;
-  const matrixSplitToggle = byId('matrixSplitToggle');
-  if (matrixSplitToggle) matrixSplitToggle.checked = recipe.matrixSplit !== false;
 
   const sliceSlider = byId('sliceCountSlider');
   if (sliceSlider) {
@@ -991,7 +1037,10 @@ function syncControlsFromRecipe({ vectorOnly = false } = {}) {
   byId('metricSymInput').value = recipe.metricSymbol;
   byId('titleInput').value = recipe.title;
   byId('metricLabelInput').value = recipe.metricLabel;
+  const unthreshEl = byId('unthresholdedToggle');
+  if (unthreshEl) unthreshEl.checked = Boolean(recipe.unthresholded);
   byId('dualCodingToggle').checked = recipe.dualCoding;
+  byId('dualCodingToggle').disabled = Boolean(recipe.unthresholded);
   byId('contourToggle').checked = recipe.contourEnabled;
   byId('pThreshInput').value = String(recipe.pThreshold);
   byId('effThreshInput').value = String(recipe.effectThreshold);
@@ -1330,6 +1379,7 @@ function applyCsvText(rawText, {
     statById: mapping.statById,
     hasPValues: mapping.hasPValues,
   };
+  rebuildParcelStatVolume();
 
   state.recipe.pLabelType = mapping.columns.pLabelType || 'p';
   if (autoRange) {
@@ -1370,6 +1420,7 @@ function reapplyCsvWithSelectedColumns() {
     statById: mapping.statById,
     hasPValues: mapping.hasPValues,
   };
+  rebuildParcelStatVolume();
   state.recipe.pLabelType = mapping.columns.pLabelType || 'p';
   state.recipe.vmin = mapping.stats.suggestedVmin;
   state.recipe.vmax = mapping.stats.suggestedVmax;
@@ -1436,6 +1487,7 @@ function applyContinuousVolume(volume, {
     rightEffect,
     hasPValues: false,
   };
+  state.parcelStatVolume = null;
 
   if (autoRange && Number.isFinite(minV) && Number.isFinite(maxV)) {
     const peak = Math.max(Math.abs(minV), Math.abs(maxV));
@@ -3172,6 +3224,12 @@ function bindEvents() {
     composeAndMountSvg();
   });
 
+  byId('unthresholdedToggle')?.addEventListener('change', event => {
+    saveManualChange(['unthresholded']);
+    state.recipe.unthresholded = event.target.checked;
+    syncControlsFromRecipe();
+    scheduleRender({ updateStyle: true });
+  });
   byId('dualCodingToggle').addEventListener('change', event => {
     saveManualChange(['dualCoding']);
     state.recipe.dualCoding = event.target.checked;

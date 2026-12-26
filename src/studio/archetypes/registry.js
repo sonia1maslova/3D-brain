@@ -1,9 +1,9 @@
 /**
- * Declarative, zero-DOM figure archetype registry for 3D_brain Studio v4.
+ * Declarative, zero-DOM figure archetype registry for 3D_brain Studio.
  *
- * Focused exclusively on the 6 mainstream publication neuroimaging archetypes:
+ * Focused strictly on the 4 core anatomical brain-map archetypes:
  * 3D Cortical Multi-View, 2D Cortical Flatmap, MNI152 T1w Slice Mosaic,
- * 2D Orthographic Glass Brain (MIP), Circular Connectogram, and Modular Matrix.
+ * and 2D Orthographic Glass Brain (MIP).
  */
 
 export const ARCHETYPE_GROUPS = Object.freeze({
@@ -20,13 +20,6 @@ export const ARCHETYPE_GROUPS = Object.freeze({
     name: '体素与玻璃脑',
     nameEn: 'Volumetric & Glass Brain',
     desc: 'MNI152 T1w 多片层马赛克与 2D 正交玻璃脑 MIP',
-  }),
-  connectome: Object.freeze({
-    id: 'connectome',
-    order: 3,
-    name: '连接组网络',
-    nameEn: 'Connectome & Matrix',
-    desc: '2D 环形捆绑连接图与模块化邻接矩阵热图',
   }),
 });
 
@@ -199,43 +192,13 @@ export const ARCHETYPES = Object.freeze({
     name: '2D 玻璃脑 (MIP)',
     nameEn: '2D Orthographic Glass Brain',
     shortTag: '玻璃脑 MIP',
-    desc: 'Nilearn 风格 lyrz/ortho 正交玻璃脑，支持统计图 MIP 与连接组叠加',
+    desc: 'Nilearn 风格真实 MNI152 正交玻璃脑，支持统计图 MIP 与连接组叠加',
     outputKind: 'hybrid-svg',
-    acceptedInputs: ['nifti', 'connectome'],
+    acceptedInputs: ['csv', 'nifti', 'connectome'],
     defaultPaperWidthMm: 180,
     defaultAspect: 2.5,
     inspectorGroups: ['layout', 'glassMip', 'colormap', 'dualCoding', 'connectome'],
     iconSvg: ICON_GLASS_MIP_2D,
-  }),
-  connectogram_2d: defineArchetype({
-    id: 'connectogram_2d',
-    group: 'connectome',
-    pillLabel: '环形连接',
-    name: '2D 环形连接图',
-    nameEn: 'Circular Connectogram',
-    shortTag: '纯矢量 · 环形',
-    desc: '纯矢量分层捆绑弦图与模块外环，清晰呈现全脑网络强连接',
-    outputKind: 'pure-svg',
-    acceptedInputs: ['connectome', 'matrix'],
-    defaultPaperWidthMm: 120,
-    defaultAspect: 1.0,
-    inspectorGroups: ['layout', 'connectome'],
-    iconSvg: ICON_CONNECTOGRAM_2D,
-  }),
-  matrix_2d: defineArchetype({
-    id: 'matrix_2d',
-    group: 'connectome',
-    pillLabel: '连接矩阵',
-    name: '模块连接矩阵',
-    nameEn: 'Modular Adjacency Matrix',
-    shortTag: '纯矢量 · 矩阵',
-    desc: '纯矢量模块分块邻接热图，支持上下三角原始/阈值拆分对比',
-    outputKind: 'pure-svg',
-    acceptedInputs: ['connectome', 'matrix'],
-    defaultPaperWidthMm: 115,
-    defaultAspect: 1.05,
-    inspectorGroups: ['layout', 'matrix', 'colormap'],
-    iconSvg: ICON_MATRIX_2D,
   }),
 });
 

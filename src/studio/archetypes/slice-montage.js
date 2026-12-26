@@ -63,6 +63,55 @@ export function extractMarchingSquaresContours(maskGrid, width, height) {
 }
 
 /**
+ * Map a parcel-level statistical table (`effectById`, optional `statById`) onto a real
+ * 3D MNI152 parcellation label NIfTI (e.g. Schaefer100_2mm.nii.gz) so volumetric slices
+ * and 2D glass brain projections strictly follow true cortical gray-matter anatomy.
+ */
+export function buildParcelStatVolume(atlasVolume, effectById, statById = null, hasPValues = false) {
+  if (!atlasVolume?.data?.length || !effectById) return null;
+  const total = atlasVolume.data.length;
+  const data = new Float32Array(total);
+  const maskData = new Uint8Array(total);
+  const statData = hasPValues && statById ? new Float32Array(total) : null;
+  if (statData) statData.fill(NaN);
+
+  let minVal = Infinity;
+  let maxVal = -Infinity;
+  let nonZeroCount = 0;
+
+  for (let i = 0; i < total; i++) {
+    const pid = Math.round(atlasVolume.data[i]);
+    if (pid <= 0 || !effectById.has(pid)) continue;
+    const eff = effectById.get(pid);
+    if (!Number.isFinite(eff)) continue;
+    maskData[i] = 1;
+    data[i] = eff;
+    nonZeroCount++;
+    if (eff < minVal) minVal = eff;
+    if (eff > maxVal) maxVal = eff;
+    if (statData && statById.has(pid)) {
+      const pVal = statById.get(pid);
+      if (Number.isFinite(pVal)) statData[i] = pVal;
+    }
+  }
+
+  return {
+    name: atlasVolume.name || 'Schaefer100_2mm_mapped.nii.gz',
+    dims: atlasVolume.dims,
+    affine: atlasVolume.affine,
+    inverseAffine: atlasVolume.inverseAffine,
+    data,
+    maskData,
+    statData,
+    hasPValues: Boolean(statData),
+    isParcelMapped: true,
+    minVal: nonZeroCount ? minVal : 0,
+    maxVal: nonZeroCount ? maxVal : 0,
+    nonZeroCount,
+  };
+}
+
+/**
  * Compute evenly spaced MNI152 axial or coronal mosaic slice coordinates & layout boxes.
  */
 export function computeSliceMosaicSpec({
@@ -76,10 +125,10 @@ export function computeSliceMosaicSpec({
   let sliceCoords = Array.isArray(coords) && coords.length ? coords : null;
   if (!sliceCoords) {
     const range = axis === 'x'
-      ? [-52, 52]
+      ? [-50, 50]
       : axis === 'y'
         ? [-64, 54]
-        : [-22, 58];
+        : [-16, 56];
     sliceCoords = [];
     for (let i = 0; i < n; i++) {
       const frac = n > 1 ? i / (n - 1) : 0.5;
@@ -89,10 +138,10 @@ export function computeSliceMosaicSpec({
   const resolvedCols = cols || (sliceCoords.length <= 4 ? 4 : sliceCoords.length <= 6 ? 3 : 4);
   const rows = Math.ceil(sliceCoords.length / resolvedCols);
   const bounds = axis === 'x'
-    ? { uMin: -108, uMax: 76, vMin: -58, vMax: 84 }
+    ? { uMin: -108, uMax: 80, vMin: -66, vMax: 90 }
     : axis === 'y'
-      ? { uMin: -76, uMax: 76, vMin: -58, vMax: 84 }
-      : { uMin: -76, uMax: 76, vMin: -108, vMax: 76 };
+      ? { uMin: -78, uMax: 78, vMin: -66, vMax: 90 }
+      : { uMin: -78, uMax: 78, vMin: -110, vMax: 84 };
   return {
     axis,
     sliceCoords,
@@ -100,7 +149,7 @@ export function computeSliceMosaicSpec({
     rows,
     includeScout: includeScout && axis !== 'x',
     bounds,
-    scoutBounds: { uMin: -108, uMax: 76, vMin: -58, vMax: 84 },
+    scoutBounds: { uMin: -108, uMax: 80, vMin: -66, vMax: 90 },
   };
 }
 
@@ -213,6 +262,151 @@ function smoothContrast(value) {
 }
 
 /**
+ * Sample a parcel-mapped cortical ribbon volume using normalized trilinear interpolation
+ * strictly over active gray-matter voxels (no zero-bleed edge halos, crisp anatomical edges).
+ */
+function sampleParcelMappedVolume(volume, wx, wy, wz) {
+  const m = volume.inverseAffine;
+  const fi = m[0] * wx + m[1] * wy + m[2] * wz + m[3];
+  const fj = m[4] * wx + m[5] * wy + m[6] * wz + m[7];
+  const fk = m[8] * wx + m[9] * wy + m[10] * wz + m[11];
+  const [nx, ny, nz] = volume.dims;
+  if (fi < 0 || fj < 0 || fk < 0 || fi > nx - 1 || fj > ny - 1 || fk > nz - 1) {
+    return { val: 0, stat: NaN, coverage: 0 };
+  }
+
+  const i0 = Math.floor(fi);
+  const j0 = Math.floor(fj);
+  const k0 = Math.floor(fk);
+  const i1 = Math.min(nx - 1, i0 + 1);
+  const j1 = Math.min(ny - 1, j0 + 1);
+  const k1 = Math.min(nz - 1, k0 + 1);
+  const di = fi - i0;
+  const dj = fj - j0;
+  const dk = fk - k0;
+
+  const sy = nx;
+  const sz = nx * ny;
+  const data = volume.data;
+  const mask = volume.maskData;
+
+  const corners = [
+    [i0 + j0 * sy + k0 * sz, (1 - di) * (1 - dj) * (1 - dk)],
+    [i1 + j0 * sy + k0 * sz, di * (1 - dj) * (1 - dk)],
+    [i0 + j1 * sy + k0 * sz, (1 - di) * dj * (1 - dk)],
+    [i1 + j1 * sy + k0 * sz, di * dj * (1 - dk)],
+    [i0 + j0 * sy + k1 * sz, (1 - di) * (1 - dj) * dk],
+    [i1 + j0 * sy + k1 * sz, di * (1 - dj) * dk],
+    [i0 + j1 * sy + k1 * sz, (1 - di) * dj * dk],
+    [i1 + j1 * sy + k1 * sz, di * dj * dk],
+  ];
+
+  let activeWeight = 0;
+  let valSum = 0;
+  let bestCornerWeight = -1;
+  let bestCornerIdx = -1;
+
+  for (let c = 0; c < 8; c++) {
+    const idx = corners[c][0];
+    const w = corners[c][1];
+    if (mask ? mask[idx] : Math.abs(data[idx]) > 1e-6) {
+      activeWeight += w;
+      valSum += data[idx] * w;
+      if (w > bestCornerWeight) {
+        bestCornerWeight = w;
+        bestCornerIdx = idx;
+      }
+    }
+  }
+
+  if (activeWeight < 0.38 || bestCornerIdx < 0) {
+    return { val: 0, stat: NaN, coverage: 0 };
+  }
+  const val = valSum / activeWeight;
+  const stat = volume.statData ? volume.statData[bestCornerIdx] : Math.abs(val);
+  const coverage = Math.min(1, (activeWeight - 0.38) / 0.24);
+  return { val, stat, coverage };
+}
+
+/**
+ * Flood-fill strictly from image borders so ONLY exterior air becomes transparent,
+ * keeping dark interior sulcal CSF and ventricles 100% opaque with zero pinhole holes.
+ */
+function buildExteriorAirMask(rawFracGrid, width, height, cutoff) {
+  const total = width * height;
+  const isOutside = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let head = 0;
+  let tail = 0;
+
+  const trySeed = p => {
+    if (!isOutside[p] && rawFracGrid[p] < cutoff) {
+      isOutside[p] = 1;
+      queue[tail++] = p;
+    }
+  };
+
+  for (let x = 0; x < width; x++) {
+    trySeed(x);
+    trySeed((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    trySeed(y * width);
+    trySeed(y * width + (width - 1));
+  }
+
+  while (head < tail) {
+    const p = queue[head++];
+    const x = p % width;
+    const y = (p - x) / width;
+    if (x > 0) trySeed(p - 1);
+    if (x < width - 1) trySeed(p + 1);
+    if (y > 0) trySeed(p - width);
+    if (y < height - 1) trySeed(p + width);
+  }
+  return isOutside;
+}
+
+/**
+ * Remove tiny isolated 1-5 px speckles from a binary significance mask before contour
+ * extraction so stray partial-volume dots never clutter publication slice contours.
+ */
+function removeTinyMaskSpeckles(sigMask, width, height, minAreaPx = 6) {
+  const total = width * height;
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  for (let start = 0; start < total; start++) {
+    if (!sigMask[start] || visited[start]) continue;
+    let head = 0;
+    let tail = 0;
+    visited[start] = 1;
+    queue[tail++] = start;
+    while (head < tail) {
+      const p = queue[head++];
+      const x = p % width;
+      const y = (p - x) / width;
+      const neighbors = [];
+      if (x > 0) neighbors.push(p - 1);
+      if (x < width - 1) neighbors.push(p + 1);
+      if (y > 0) neighbors.push(p - width);
+      if (y < height - 1) neighbors.push(p + width);
+      for (let k = 0; k < neighbors.length; k++) {
+        const np = neighbors[k];
+        if (sigMask[np] && !visited[np]) {
+          visited[np] = 1;
+          queue[tail++] = np;
+        }
+      }
+    }
+    if (tail < minAreaPx) {
+      for (let i = 0; i < tail; i++) {
+        sigMask[queue[i]] = 0;
+      }
+    }
+  }
+}
+
+/**
  * Sample a 2D anatomical T1w + dual-coded statistical overlay slice into RGBA + sigMask.
  */
 export function sampleT1wAndStatSlice(
@@ -225,22 +419,26 @@ export function sampleT1wAndStatSlice(
 ) {
   const b = bounds ?? (
     axis === 'x'
-      ? { uMin: -108, uMax: 76, vMin: -58, vMax: 84 }
+      ? { uMin: -108, uMax: 80, vMin: -66, vMax: 86 }
       : axis === 'y'
-        ? { uMin: -76, uMax: 76, vMin: -58, vMax: 84 }
-        : { uMin: -76, uMax: 76, vMin: -108, vMax: 76 }
+        ? { uMin: -78, uMax: 78, vMin: -66, vMax: 86 }
+        : { uMin: -78, uMax: 78, vMin: -108, vMax: 82 }
   );
   const spanU = b.uMax - b.uMin;
   const spanV = b.vMax - b.vMin;
   const width = Math.max(24, Math.round(resolution));
   const height = Math.max(24, Math.round(resolution * (spanV / spanU)));
-  const rgba = new Uint8ClampedArray(width * height * 4);
-  const sigMask = new Uint8Array(width * height);
+  const total = width * height;
+  const rgba = new Uint8ClampedArray(total * 4);
+  const sigMask = new Uint8Array(total);
+  const rawFracGrid = new Float32Array(total);
+  const grayGrid = new Float32Array(total);
   const hasT1Data = Boolean(t1Volume?.data);
   const { p02, p98 } = hasT1Data ? getT1RobustRange(t1Volume) : { p02: 0, p98: 255 };
   const t1Span = Math.max(1e-6, p98 - p02);
   const t1MaskScale = Math.max(1e-6, p98);
 
+  // Pass 1: Sample anatomical T1w intensity across the slice.
   for (let py = 0; py < height; py++) {
     const vFrac = 1 - (py + 0.5) / height;
     const vCoord = b.vMin + vFrac * spanV;
@@ -264,26 +462,45 @@ export function sampleT1wAndStatSlice(
         wz = vCoord;
       }
 
-      let rawFrac = 0;
-      let gray = 0;
+      const cell = py * width + px;
       if (hasT1Data) {
         const rawVal = sampleVolumeTrilinear(t1Volume, wx, wy, wz);
-        // Threshold air/background against p98 so dark ventricles stay opaque on skull-stripped T1w.
-        rawFrac = rawVal / t1MaskScale;
-        gray = Math.min(1, Math.max(0, (rawVal - p02) / t1Span));
+        rawFracGrid[cell] = rawVal / t1MaskScale;
+        grayGrid[cell] = Math.min(1, Math.max(0, (rawVal - p02) / t1Span));
       } else {
-        gray = syntheticAnatomicalBrainGray(wx, wy, wz);
-        rawFrac = gray;
+        const syn = syntheticAnatomicalBrainGray(wx, wy, wz);
+        rawFracGrid[cell] = syn;
+        grayGrid[cell] = syn;
       }
+    }
+  }
 
-      const idx = (py * width + px) * 4;
-      const maskCutoff = hasT1Data ? 0.12 : 0.04;
-      if (rawFrac < maskCutoff) {
+  // Pass 2: Border-connected flood fill keeps interior CSF/sulci 100% solid (zero pinholes!).
+  const maskCutoff = hasT1Data ? 0.11 : 0.04;
+  const isOutsideAir = buildExteriorAirMask(rawFracGrid, width, height, maskCutoff);
+  const usePVal = Boolean(statVolume?.hasPValues && statVolume?.statData);
+
+  // Pass 3: Composite anatomical grayscale + cortical-masked statistical overlay.
+  for (let py = 0; py < height; py++) {
+    const vFrac = 1 - (py + 0.5) / height;
+    const vCoord = b.vMin + vFrac * spanV;
+    for (let px = 0; px < width; px++) {
+      const cell = py * width + px;
+      const idx = cell * 4;
+      if (isOutsideAir[cell]) {
         rgba[idx + 3] = 0;
         continue;
       }
-      const edgeFade = hasT1Data
-        ? Math.min(1, (rawFrac - maskCutoff) / 0.06)
+
+      const rawFrac = rawFracGrid[cell];
+      const gray = grayGrid[cell];
+      const isBorderAdj =
+        (px > 0 && isOutsideAir[cell - 1]) ||
+        (px < width - 1 && isOutsideAir[cell + 1]) ||
+        (py > 0 && isOutsideAir[cell - width]) ||
+        (py < height - 1 && isOutsideAir[cell + width]);
+      const edgeFade = hasT1Data && isBorderAdj
+        ? Math.min(1, Math.max(0.35, (rawFrac - maskCutoff) / 0.06))
         : 1;
 
       const contrasted = smoothContrast(gray);
@@ -293,14 +510,47 @@ export function sampleT1wAndStatSlice(
       let bl = bgLum;
 
       if (includeOverlay && statVolume?.data) {
-        const val = sampleVolumeTrilinear(statVolume, wx, wy, wz);
-        if (Math.abs(val) > 1e-4) {
-          const dual = evaluateDualCoding(val, Math.abs(val), {
+        const uFrac = (px + 0.5) / width;
+        const uCoord = b.uMin + uFrac * spanU;
+        let wx = 0;
+        let wy = 0;
+        let wz = 0;
+        if (axis === 'z') {
+          wx = uCoord;
+          wy = vCoord;
+          wz = coordMm;
+        } else if (axis === 'y') {
+          wx = uCoord;
+          wy = coordMm;
+          wz = vCoord;
+        } else {
+          wx = coordMm;
+          wy = uCoord;
+          wz = vCoord;
+        }
+
+        let val = 0;
+        let statVal = NaN;
+        let coverage = 1;
+        if (statVolume.isParcelMapped) {
+          const sampled = sampleParcelMappedVolume(statVolume, wx, wy, wz);
+          val = sampled.val;
+          statVal = sampled.stat;
+          coverage = sampled.coverage;
+        } else {
+          val = sampleVolumeTrilinear(statVolume, wx, wy, wz);
+          statVal = Math.abs(val);
+        }
+
+        if (coverage > 0.02 && Math.abs(val) > 1e-4) {
+          const dual = evaluateDualCoding(val, usePVal ? statVal : Math.abs(val), {
             dualCoding: recipe.dualCoding,
-            statType: 'effect',
+            unthresholded: Boolean(recipe.unthresholded),
+            statType: usePVal ? 'pvalue' : 'effect',
+            pThreshold: recipe.pThreshold,
             effectThreshold: recipe.effectThreshold ?? 2.0,
           });
-          if (dual.significant) sigMask[py * width + px] = 1;
+          if (dual.significant) sigMask[cell] = 1;
           if (dual.alpha > 0.02) {
             const t = normalizeEffectValue(val, {
               vmin: recipe.vmin,
@@ -314,7 +564,7 @@ export function sampleT1wAndStatSlice(
               recipe.customColormap,
               recipe.colormapReversed
             );
-            const alpha = dual.alpha * 0.88;
+            const alpha = dual.alpha * coverage * 0.86;
             r = Math.round(r * (1 - alpha) + cr * 255 * alpha);
             g = Math.round(g * (1 - alpha) + cg * 255 * alpha);
             bl = Math.round(bl * (1 - alpha) + cb * 255 * alpha);
@@ -328,6 +578,8 @@ export function sampleT1wAndStatSlice(
       rgba[idx + 3] = Math.round(255 * edgeFade);
     }
   }
+
+  removeTinyMaskSpeckles(sigMask, width, height, Math.max(4, Math.round((width * height) / 4200)));
 
   return { width, height, rgba, sigMask, bounds: b };
 }
@@ -454,39 +706,34 @@ function buildSmoothedContourPath(contours, dx, dy, drawW, drawH) {
     const count = nodes.length;
     if (count < 2) continue;
 
-    const smoothed = [];
-    if (closed && count >= 3) {
-      for (let i = 0; i < count; i++) {
-        const a = nodes[i];
-        const b = nodes[(i + 1) % count];
-        smoothed.push([
-          0.75 * nodeX[a] + 0.25 * nodeX[b],
-          0.75 * nodeY[a] + 0.25 * nodeY[b],
-        ]);
-        smoothed.push([
-          0.25 * nodeX[a] + 0.75 * nodeX[b],
-          0.25 * nodeY[a] + 0.75 * nodeY[b],
-        ]);
+    const chaikinPass = (pts, isClosedLoop) => {
+      const len = pts.length;
+      if (len < 3) return pts;
+      const next = [];
+      if (isClosedLoop) {
+        for (let i = 0; i < len; i++) {
+          const a = pts[i];
+          const b = pts[(i + 1) % len];
+          next.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]);
+          next.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+        }
+      } else {
+        next.push(pts[0]);
+        for (let i = 0; i < len - 1; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          next.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]);
+          next.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+        }
+        next.push(pts[len - 1]);
       }
-    } else if (count >= 3) {
-      smoothed.push([nodeX[nodes[0]], nodeY[nodes[0]]]);
-      for (let i = 0; i < count - 1; i++) {
-        const a = nodes[i];
-        const b = nodes[i + 1];
-        smoothed.push([
-          0.75 * nodeX[a] + 0.25 * nodeX[b],
-          0.75 * nodeY[a] + 0.25 * nodeY[b],
-        ]);
-        smoothed.push([
-          0.25 * nodeX[a] + 0.75 * nodeX[b],
-          0.25 * nodeY[a] + 0.75 * nodeY[b],
-        ]);
-      }
-      smoothed.push([nodeX[nodes[count - 1]], nodeY[nodes[count - 1]]]);
-    } else {
-      smoothed.push([nodeX[nodes[0]], nodeY[nodes[0]]]);
-      smoothed.push([nodeX[nodes[1]], nodeY[nodes[1]]]);
-    }
+      return next;
+    };
+
+    const rawPts = nodes.map(id => [nodeX[id], nodeY[id]]);
+    const smoothed = count >= 3
+      ? chaikinPass(chaikinPass(rawPts, closed), closed)
+      : rawPts;
 
     let subPath = `M${smoothed[0][0].toFixed(2)} ${smoothed[0][1].toFixed(2)}`;
     for (let i = 1; i < smoothed.length; i++) {
